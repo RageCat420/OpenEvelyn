@@ -1,0 +1,22 @@
+package Evelyn.client.api.events.impl;
+
+import Evelyn.client.api.events.Event;
+import net.minecraft.world.entity.Entity;
+
+public class RenderEntityEvent extends Event {
+   private static final RenderEntityEvent INSTANCE = new RenderEntityEvent();
+   private Entity entity;
+
+   private RenderEntityEvent() {
+   }
+
+   public static RenderEntityEvent get(Entity entity) {
+      INSTANCE.entity = entity;
+      INSTANCE.setCancelled(false);
+      return INSTANCE;
+   }
+
+   public Entity getEntity() {
+      return this.entity;
+   }
+}

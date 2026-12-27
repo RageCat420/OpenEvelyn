@@ -1,0 +1,55 @@
+{
+  "blend": {
+    "func": "add",
+    "srcrgb": "srcalpha",
+    "dstrgb": "1-srcalpha",
+    "srcalpha": "one",
+    "dstalpha": "1-srcalpha"
+  },
+  "vertex": "flower:crystal_wave",
+  "fragment": "flower:crystal_wave",
+  "attributes": [
+    "Position",
+    "UV0",
+    "Color"
+  ],
+  "samplers": [],
+  "uniforms": [
+    {
+      "name": "ModelViewMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    },
+    {
+      "name": "ProjMat",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]
+    },
+    {
+      "name": "Time",
+      "type": "float",
+      "count": 1,
+      "values": [0]
+    },
+    {
+      "name": "WaveScale",
+      "type": "float",
+      "count": 1,
+      "values": [5]
+    },
+    {
+      "name": "WaveStrength",
+      "type": "float",
+      "count": 1,
+      "values": [0.7]
+    },
+    {
+      "name": "Layer",
+      "type": "float",
+      "count": 1,
+      "values": [0]
+    }
+  ]
+}

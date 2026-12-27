@@ -1,0 +1,2682 @@
+[
+  {
+    "name": "aurora",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "bloom",
+    "bytes": 80,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FastLines",
+        "type": "bool",
+        "offset": 20,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 24,
+        "components": 1
+      },
+      {
+        "name": "u_OuterOnly",
+        "type": "int",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "u_GlowQuality",
+        "type": "int",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 64,
+        "components": 4
+      }
+    ]
+  },
+  {
+    "name": "bloom_blur_h",
+    "bytes": 16,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "BlurRadius",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "bloom_blur_v",
+    "bytes": 16,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "BlurRadius",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "blurarea",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "InSize",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "BlurDir",
+        "type": "vec2",
+        "offset": 16,
+        "components": 2
+      },
+      {
+        "name": "BlurXY",
+        "type": "vec2",
+        "offset": 24,
+        "components": 2
+      },
+      {
+        "name": "BlurCoord",
+        "type": "vec2",
+        "offset": 32,
+        "components": 2
+      },
+      {
+        "name": "Radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "DiagonalLine",
+        "type": "vec2",
+        "offset": 48,
+        "components": 2
+      }
+    ]
+  },
+  {
+    "name": "cine",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "u_Mouse",
+        "type": "vec2",
+        "offset": 16,
+        "components": 2
+      },
+      {
+        "name": "u_Color",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_Scale",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      },
+      {
+        "name": "u_SkyMode",
+        "type": "float",
+        "offset": 56,
+        "components": 1
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 60,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "crystal",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "flow",
+    "bytes": 48,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 16,
+        "components": 2
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 24,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "flower_chams_glow_h",
+    "bytes": 16,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "BlurRadius",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "flower_chams_glow_v",
+    "bytes": 16,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "BlurRadius",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "GlowStrength",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "gradient",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 20,
+        "components": 1
+      },
+      {
+        "name": "alpha2",
+        "type": "float",
+        "offset": 24,
+        "components": 1
+      },
+      {
+        "name": "rgb",
+        "type": "vec3",
+        "offset": 32,
+        "components": 3
+      },
+      {
+        "name": "rgb1",
+        "type": "vec3",
+        "offset": 48,
+        "components": 3
+      },
+      {
+        "name": "rgb2",
+        "type": "vec3",
+        "offset": 64,
+        "components": 3
+      },
+      {
+        "name": "rgb3",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "step",
+        "type": "float",
+        "offset": 92,
+        "components": 1
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 96,
+        "components": 2
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 104,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "insanity",
+    "bytes": 96,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "u_Tint",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "u_Horizon",
+        "type": "vec3",
+        "offset": 32,
+        "components": 3
+      },
+      {
+        "name": "u_Cloud",
+        "type": "vec3",
+        "offset": 48,
+        "components": 3
+      },
+      {
+        "name": "u_Intensity",
+        "type": "float",
+        "offset": 60,
+        "components": 1
+      },
+      {
+        "name": "u_Desaturation",
+        "type": "float",
+        "offset": 64,
+        "components": 1
+      },
+      {
+        "name": "u_Contrast",
+        "type": "float",
+        "offset": 68,
+        "components": 1
+      },
+      {
+        "name": "u_Noise",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_Vignette",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Distortion",
+        "type": "float",
+        "offset": 80,
+        "components": 1
+      },
+      {
+        "name": "u_Pulse",
+        "type": "float",
+        "offset": 84,
+        "components": 1
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 88,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "local",
+    "bytes": 80,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Color",
+        "type": "vec4",
+        "offset": 16,
+        "components": 4
+      },
+      {
+        "name": "u_BackgroundColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 48,
+        "components": 2
+      },
+      {
+        "name": "u_Mouse",
+        "type": "vec2",
+        "offset": 56,
+        "components": 2
+      },
+      {
+        "name": "u_Scale",
+        "type": "float",
+        "offset": 64,
+        "components": 1
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 68,
+        "components": 1
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_bloom",
+    "bytes": 96,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Image",
+        "type": "bool",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_OverlayAlpha",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FastLines",
+        "type": "bool",
+        "offset": 20,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 24,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "u_GlowQuality",
+        "type": "int",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 64,
+        "components": 4
+      },
+      {
+        "name": "u_Dots",
+        "type": "int",
+        "offset": 80,
+        "components": 1
+      },
+      {
+        "name": "u_DotsRadius",
+        "type": "int",
+        "offset": 84,
+        "components": 1
+      },
+      {
+        "name": "u_DotsAlpha",
+        "type": "float",
+        "offset": 88,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_gradient",
+    "bytes": 128,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Image",
+        "type": "bool",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_OverlayAlpha",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FastLines",
+        "type": "bool",
+        "offset": 20,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 24,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_FillColor2",
+        "type": "vec4",
+        "offset": 64,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 80,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor2",
+        "type": "vec4",
+        "offset": 96,
+        "components": 4
+      },
+      {
+        "name": "u_Dots",
+        "type": "int",
+        "offset": 112,
+        "components": 1
+      },
+      {
+        "name": "u_DotsRadius",
+        "type": "int",
+        "offset": 116,
+        "components": 1
+      },
+      {
+        "name": "u_DotsAlpha",
+        "type": "float",
+        "offset": 120,
+        "components": 1
+      },
+      {
+        "name": "u_Step",
+        "type": "float",
+        "offset": 124,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_rainbow",
+    "bytes": 96,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Image",
+        "type": "bool",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_OverlayAlpha",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_Fill",
+        "type": "vec4",
+        "offset": 16,
+        "components": 4
+      },
+      {
+        "name": "u_Fill_Offset",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "u_Fill_Strength",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "u_Outline",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Outline_Offset",
+        "type": "float",
+        "offset": 64,
+        "components": 1
+      },
+      {
+        "name": "u_Outline_Strength",
+        "type": "float",
+        "offset": 68,
+        "components": 1
+      },
+      {
+        "name": "u_Radius",
+        "type": "int",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_FastLines",
+        "type": "bool",
+        "offset": 80,
+        "components": 1
+      },
+      {
+        "name": "u_Dots",
+        "type": "int",
+        "offset": 84,
+        "components": 1
+      },
+      {
+        "name": "u_DotsRadius",
+        "type": "int",
+        "offset": 88,
+        "components": 1
+      },
+      {
+        "name": "u_DotsAlpha",
+        "type": "float",
+        "offset": 92,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_solid",
+    "bytes": 80,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Image",
+        "type": "bool",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_OverlayAlpha",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FastLines",
+        "type": "bool",
+        "offset": 20,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 24,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Dots",
+        "type": "int",
+        "offset": 64,
+        "components": 1
+      },
+      {
+        "name": "u_DotsRadius",
+        "type": "int",
+        "offset": 68,
+        "components": 1
+      },
+      {
+        "name": "u_DotsAlpha",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "nebula",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "neon",
+    "bytes": 48,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "bodyAlpha",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "glowAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "neon_blur",
+    "bytes": 32,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "Direction",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "softness",
+        "type": "float",
+        "offset": 20,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "neon_seed",
+    "bytes": 16,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      }
+    ]
+  },
+  {
+    "name": "outline",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "pulse",
+    "bytes": 80,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "color2",
+        "type": "vec3",
+        "offset": 32,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 56,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 60,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 64,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 68,
+        "components": 1
+      },
+      {
+        "name": "size",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "rainbow",
+    "bytes": 48,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 20,
+        "components": 1
+      },
+      {
+        "name": "alpha2",
+        "type": "float",
+        "offset": 24,
+        "components": 1
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 32,
+        "components": 2
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "smoke",
+    "bytes": 96,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "alpha1",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 20,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 24,
+        "components": 1
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 32,
+        "components": 2
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "first",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "second",
+        "type": "vec3",
+        "offset": 64,
+        "components": 3
+      },
+      {
+        "name": "third",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "oct",
+        "type": "int",
+        "offset": 92,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "snow",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 16,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 56,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 60,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "sunset",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "vortex",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "waves",
+    "bytes": 64,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "motionblur_motion_blur",
+    "bytes": 32
+  },
+  {
+    "name": "sky_cine",
+    "bytes": 96,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "u_Color",
+        "type": "vec4",
+        "offset": 16,
+        "components": 4
+      },
+      {
+        "name": "u_Scale",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "u_SkyMode",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "u_Forward",
+        "type": "vec3",
+        "offset": 48,
+        "components": 3
+      },
+      {
+        "name": "u_Up",
+        "type": "vec3",
+        "offset": 64,
+        "components": 3
+      },
+      {
+        "name": "u_Left",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Focal",
+        "type": "float",
+        "offset": 92,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "sky_aurora",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "color",
+        "type": "vec3",
+        "offset": 16,
+        "components": 3
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 28,
+        "components": 1
+      },
+      {
+        "name": "minAlpha",
+        "type": "float",
+        "offset": 32,
+        "components": 1
+      },
+      {
+        "name": "quality",
+        "type": "float",
+        "offset": 36,
+        "components": 1
+      },
+      {
+        "name": "radius",
+        "type": "float",
+        "offset": 40,
+        "components": 1
+      },
+      {
+        "name": "divider",
+        "type": "float",
+        "offset": 44,
+        "components": 1
+      },
+      {
+        "name": "maxSample",
+        "type": "float",
+        "offset": 48,
+        "components": 1
+      },
+      {
+        "name": "time",
+        "type": "float",
+        "offset": 52,
+        "components": 1
+      },
+      {
+        "name": "u_Forward",
+        "type": "vec3",
+        "offset": 64,
+        "components": 3
+      },
+      {
+        "name": "u_Up",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Left",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_Focal",
+        "type": "float",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "sky_local",
+    "bytes": 144,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Color",
+        "type": "vec4",
+        "offset": 16,
+        "components": 4
+      },
+      {
+        "name": "u_BackgroundColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 48,
+        "components": 2
+      },
+      {
+        "name": "u_Mouse",
+        "type": "vec2",
+        "offset": 56,
+        "components": 2
+      },
+      {
+        "name": "u_Scale",
+        "type": "float",
+        "offset": 64,
+        "components": 1
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 68,
+        "components": 1
+      },
+      {
+        "name": "mixFactor",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_Fixed",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Forward",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Up",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_Left",
+        "type": "vec3",
+        "offset": 112,
+        "components": 3
+      },
+      {
+        "name": "u_Focal",
+        "type": "float",
+        "offset": 124,
+        "components": 1
+      },
+      {
+        "name": "u_SkyMode",
+        "type": "float",
+        "offset": 128,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "sky_black_hole",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_Forward",
+        "type": "vec3",
+        "offset": 32,
+        "components": 3
+      },
+      {
+        "name": "u_Up",
+        "type": "vec3",
+        "offset": 48,
+        "components": 3
+      },
+      {
+        "name": "u_Left",
+        "type": "vec3",
+        "offset": 64,
+        "components": 3
+      },
+      {
+        "name": "u_Focal",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Mix",
+        "type": "float",
+        "offset": 80,
+        "components": 1
+      },
+      {
+        "name": "u_Tint",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_SkyMode",
+        "type": "float",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "sky_dusk_sky",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_RealTime",
+        "type": "float",
+        "offset": 20,
+        "components": 1
+      },
+      {
+        "name": "u_Forward",
+        "type": "vec3",
+        "offset": 32,
+        "components": 3
+      },
+      {
+        "name": "u_Up",
+        "type": "vec3",
+        "offset": 48,
+        "components": 3
+      },
+      {
+        "name": "u_Left",
+        "type": "vec3",
+        "offset": 64,
+        "components": 3
+      },
+      {
+        "name": "u_Focal",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Mix",
+        "type": "float",
+        "offset": 80,
+        "components": 1
+      },
+      {
+        "name": "u_Tint",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_SkyMode",
+        "type": "float",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "sky_space",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 8,
+        "components": 2
+      },
+      {
+        "name": "u_Time",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_Forward",
+        "type": "vec3",
+        "offset": 32,
+        "components": 3
+      },
+      {
+        "name": "u_Up",
+        "type": "vec3",
+        "offset": 48,
+        "components": 3
+      },
+      {
+        "name": "u_Left",
+        "type": "vec3",
+        "offset": 64,
+        "components": 3
+      },
+      {
+        "name": "u_Focal",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Mix",
+        "type": "float",
+        "offset": 80,
+        "components": 1
+      },
+      {
+        "name": "u_Tint",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_Style",
+        "type": "float",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_circle",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 64,
+        "components": 2
+      },
+      {
+        "name": "u_StyleTime",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_StyleScale",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Color2",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Color3",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_OutlineStyle",
+        "type": "int",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_flowers",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 64,
+        "components": 2
+      },
+      {
+        "name": "u_StyleTime",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_StyleScale",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Color2",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Color3",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_OutlineStyle",
+        "type": "int",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_fluid",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 64,
+        "components": 2
+      },
+      {
+        "name": "u_StyleTime",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_StyleScale",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Color2",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Color3",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_OutlineStyle",
+        "type": "int",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_lines",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 64,
+        "components": 2
+      },
+      {
+        "name": "u_StyleTime",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_StyleScale",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Color2",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Color3",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_OutlineStyle",
+        "type": "int",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_smooth",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 64,
+        "components": 2
+      },
+      {
+        "name": "u_StyleTime",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_StyleScale",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Color2",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Color3",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_OutlineStyle",
+        "type": "int",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_soup",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 64,
+        "components": 2
+      },
+      {
+        "name": "u_StyleTime",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_StyleScale",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Color2",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Color3",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_OutlineStyle",
+        "type": "int",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  },
+  {
+    "name": "mio_truchet",
+    "bytes": 112,
+    "fields": [
+      {
+        "name": "OutSize",
+        "type": "vec2",
+        "offset": 0,
+        "components": 2
+      },
+      {
+        "name": "u_Width",
+        "type": "int",
+        "offset": 8,
+        "components": 1
+      },
+      {
+        "name": "u_ShapeMode",
+        "type": "int",
+        "offset": 12,
+        "components": 1
+      },
+      {
+        "name": "u_GlowMultiplier",
+        "type": "float",
+        "offset": 16,
+        "components": 1
+      },
+      {
+        "name": "u_FillColor",
+        "type": "vec4",
+        "offset": 32,
+        "components": 4
+      },
+      {
+        "name": "u_OutlineColor",
+        "type": "vec4",
+        "offset": 48,
+        "components": 4
+      },
+      {
+        "name": "u_Resolution",
+        "type": "vec2",
+        "offset": 64,
+        "components": 2
+      },
+      {
+        "name": "u_StyleTime",
+        "type": "float",
+        "offset": 72,
+        "components": 1
+      },
+      {
+        "name": "u_StyleScale",
+        "type": "float",
+        "offset": 76,
+        "components": 1
+      },
+      {
+        "name": "u_Color2",
+        "type": "vec3",
+        "offset": 80,
+        "components": 3
+      },
+      {
+        "name": "u_Color3",
+        "type": "vec3",
+        "offset": 96,
+        "components": 3
+      },
+      {
+        "name": "u_OutlineStyle",
+        "type": "int",
+        "offset": 108,
+        "components": 1
+      }
+    ]
+  }
+]

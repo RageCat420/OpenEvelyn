@@ -1,0 +1,14 @@
+{
+  "targets": [
+    "bufIn",
+    "bufOut"
+  ],
+  "passes": [
+    {
+      "name": "sky_dusk_sky",
+      "intarget": "bufIn",
+      "outtarget": "bufOut",
+      "uniforms": []
+    }
+  ]
+}

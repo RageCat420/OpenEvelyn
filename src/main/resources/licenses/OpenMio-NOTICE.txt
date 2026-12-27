@@ -1,0 +1,8 @@
+OpenMio shader port
+Source: https://github.com/GzSakura1338/OpenMio
+Commit: c711c61f69151fe7d8efc0fc1349075347885a61
+Upstream: assets/mio/shaders/{solid,rainbow,gradient,bloom}.frag and textures/overlay.png.
+License: GPL-3.0; see OpenMio-GPL-3.0.txt.
+Original Mio Client copyright belongs to its author (upstream README).
+Changes: GLSL 150/Satin binding, optional-overlay guard, initialized output;
+standalone Forever settings and framebuffer integration. No Mio loader dependency.

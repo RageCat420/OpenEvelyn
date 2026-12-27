@@ -1,0 +1,53 @@
+{
+  "cracked": {
+    "sounds": [
+      "flower:cracked"
+    ]
+  },
+  "mace.moan1": {
+    "sounds": [
+      "flower:mace/moan1"
+    ]
+  },
+  "mace.moan2": {
+    "sounds": [
+      "flower:mace/moan2"
+    ]
+  },
+  "mace.moan3": {
+    "sounds": [
+      "flower:mace/moan3"
+    ]
+  },
+  "mace.moan4": {
+    "sounds": [
+      "flower:mace/moan4"
+    ]
+  },
+  "effect.totem_slash": {
+    "sounds": [
+      "flower:effect/totem_slash"
+    ]
+  },
+  "effect.hexagram_strike": {
+    "sounds": [
+      "flower:effect/hexagram_strike",
+      "flower:effect/hexagram_strike_heavy"
+    ]
+  },
+  "effect.execute_charge": {
+    "sounds": [
+      "flower:effect/execute_charge"
+    ]
+  },
+  "effect.execute_final_strike": {
+    "sounds": [
+      "flower:effect/execute_final_strike"
+    ]
+  },
+  "effect.kill": {
+    "sounds": [
+      "flower:effect/kill"
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+package Evelyn.client.api.events.impl;
+
+import Evelyn.client.api.events.Event;
+import net.minecraft.client.resources.sounds.SoundInstance;
+
+public class PlaySoundEvent extends Event {
+   private static final PlaySoundEvent INSTANCE = new PlaySoundEvent();
+   public SoundInstance sound;
+
+   public static PlaySoundEvent get(SoundInstance sound) {
+      INSTANCE.setCancelled(false);
+      INSTANCE.sound = sound;
+      return INSTANCE;
+   }
+}

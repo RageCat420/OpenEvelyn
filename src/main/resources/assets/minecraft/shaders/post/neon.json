@@ -1,0 +1,49 @@
+{
+  "targets": [
+    "bufIn",
+    "seed",
+    "horizontal",
+    "vertical",
+    "bufOut"
+  ],
+  "passes": [
+    {
+      "name": "neon_seed",
+      "intarget": "bufIn",
+      "outtarget": "seed"
+    },
+    {
+      "name": "neon_blur",
+      "intarget": "seed",
+      "outtarget": "horizontal",
+      "uniforms": [
+        {
+          "name": "Direction",
+          "values": [
+            1,
+            0
+          ]
+        }
+      ]
+    },
+    {
+      "name": "neon_blur",
+      "intarget": "horizontal",
+      "outtarget": "vertical",
+      "uniforms": [
+        {
+          "name": "Direction",
+          "values": [
+            0,
+            1
+          ]
+        }
+      ]
+    },
+    {
+      "name": "neon",
+      "intarget": "vertical",
+      "outtarget": "bufOut"
+    }
+  ]
+}

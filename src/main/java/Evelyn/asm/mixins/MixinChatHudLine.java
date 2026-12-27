@@ -1,0 +1,47 @@
+package Evelyn.asm.mixins;
+
+import Evelyn.api.interfaces.IChatHudLineHook;
+import Evelyn.client.api.utils.math.FadeUtils;
+import net.minecraft.client.multiplayer.chat.GuiMessage;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+
+@Mixin(GuiMessage.class)
+public class MixinChatHudLine implements IChatHudLineHook {
+   @Unique
+   private int id = 0;
+   @Unique
+   private boolean sync = false;
+   @Unique
+   private FadeUtils fade;
+
+   @Override
+   public int alienClient$getMessageId() {
+      return this.id;
+   }
+
+   @Override
+   public void alienClient$setMessageId(int id) {
+      this.id = id;
+   }
+
+   @Override
+   public boolean alienClient$getSync() {
+      return this.sync;
+   }
+
+   @Override
+   public void alienClient$setSync(boolean sync) {
+      this.sync = sync;
+   }
+
+   @Override
+   public FadeUtils alienClient$getFade() {
+      return this.fade;
+   }
+
+   @Override
+   public void alienClient$setFade(FadeUtils fade) {
+      this.fade = fade;
+   }
+}

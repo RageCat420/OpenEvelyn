@@ -1,0 +1,23 @@
+{
+  "targets": [
+    "bufIn",
+    "bufOut"
+  ],
+  "passes": [
+    {
+      "name": "mio_gradient",
+      "intarget": "bufIn",
+      "outtarget": "bufOut",
+      "auxtargets": [
+        {
+          "name": "u_Overlay",
+          "id": "mio_overlay",
+          "width": 807,
+          "height": 471,
+          "bilinear": true
+        }
+      ],
+      "uniforms": []
+    }
+  ]
+}

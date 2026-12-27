@@ -1,0 +1,77 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	mavenCentral()
+	maven {
+		name = 'Modrinth'
+		url = 'https://api.modrinth.com/maven'
+		content {
+			includeGroup 'maven.modrinth'
+		}
+	}
+}
+
+loom {
+	accessWidenerPath = file("src/main/resources/flower.accesswidener")
+
+	mods {
+		"flower" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Bundled third-party libraries recovered from the original client jar
+	implementation files('libs/evelyn-shaded-libs.jar')
+	// Note: gson-2.11.0.jar is compile-only in dev. If it is on the runtime classpath, Fabric Loader's
+	// MinecraftGameProvider classifies it as the game's GSON logging library and adds it to Knot's
+	// classpath before mod discovery, which breaks classpath mod discovery (only gson would be found).
+	// At runtime in dev Minecraft's own gson is used; in the built jar it is still shipped as a nested jar.
+	implementation fileTree(dir: 'libs/nested', include: ['*.jar'], exclude: ['gson-2.11.0.jar'])
+	compileOnly files('libs/nested/gson-2.11.0.jar')
+
+	// Optional mod integrations (compile-only)
+	compileOnly "maven.modrinth:sodium:${project.sodium_version}"
+	compileOnly "maven.modrinth:litematica:${project.litematica_version}"
+}
+
+processResources {
+	inputs.property "version", project.version
+
+	from('libs/nested') {
+		into 'META-INF/jars'
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = "UTF-8"
+	it.options.release = 25
+	it.options.compilerArgs << "-Xmaxerrs" << "10000"
+}
+
+java {
+	withSourcesJar()
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	// Merge the recovered shaded libraries into the output jar (like the original shadow build)
+	from(zipTree('libs/evelyn-shaded-libs.jar')) {
+		exclude 'META-INF/**'
+	}
+}
