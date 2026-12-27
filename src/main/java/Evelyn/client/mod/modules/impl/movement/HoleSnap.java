@@ -94,20 +94,20 @@ public class HoleSnap extends Module {
    boolean applyTimer = false;
    Vec3 targetPos;
    private BlockPos pos2;
-   private int g;
-   private int h;
-   private int i;
+   private int holeScore;
+   private int collisionTicks;
+   private int elapsedTicks;
    boolean stepTimer;
    int stepPackets = 0;
-   private int j = 0;
-   private float k = 0.0F;
-   private float l = 0.0F;
-   private final boolean m = true;
-   private final boolean n = true;
-   private final boolean o = true;
-   private final boolean p = true;
-   private final boolean q = true;
-   private final boolean r = true;
+   private int physicTicks = 0;
+   private float spinAngle = 0.0F;
+   private float pulsePhase = 0.0F;
+   private final boolean predictHoleEntry = true;
+   private final boolean allowDoubleHoles = true;
+   private final boolean searchUpward = true;
+   private final boolean breakOnCollision = true;
+   private final boolean resetMotion = true;
+   private final boolean resetTimer = true;
 
    public HoleSnap() {
       super("HoleSnap", "HoleSnap", Module.Category.Movement);
@@ -115,7 +115,7 @@ public class HoleSnap extends Module {
       INSTANCE = this;
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean isBedrockHole(BlockPos pos) {
       if (mc.level == null) {
          return false;
       }
@@ -134,8 +134,8 @@ public class HoleSnap extends Module {
       return true;
    }
 
-   private int a(BlockPos pos, boolean isDouble) {
-      boolean isBedrock = this.a(pos);
+   private int getHoleScore(BlockPos pos, boolean isDouble) {
+      boolean isBedrock = this.isBedrockHole(pos);
       if (isBedrock) {
          return isDouble ? 80 : 100;
       } else {
@@ -143,7 +143,7 @@ public class HoleSnap extends Module {
       }
    }
 
-   private BlockPos a() {
+   private BlockPos findBestHole() {
       if (mc.player != null && mc.level != null) {
          Vec3 playerPos = mc.player.position();
          float searchRange = (float)this.range.getValue();
@@ -167,7 +167,7 @@ public class HoleSnap extends Module {
          }
 
          candidates.sort(
-            Comparator.<BlockPos>comparingInt(p -> -this.a(p, FlowerClient.HOLE.isDoubleHole(p)))
+            Comparator.<BlockPos>comparingInt(p -> -this.getHoleScore(p, FlowerClient.HOLE.isDoubleHole(p)))
                .thenComparingDouble(
                   p -> playerPos.distanceToSqr(
                      p.getX() + 0.5, p.getY(), p.getZ() + 0.5
@@ -175,14 +175,14 @@ public class HoleSnap extends Module {
                )
          );
          BlockPos best = candidates.get(0);
-         this.g = this.a(best, FlowerClient.HOLE.isDoubleHole(best));
+         this.holeScore = this.getHoleScore(best, FlowerClient.HOLE.isDoubleHole(best));
          return best;
       } else {
          return null;
       }
    }
 
-   private Vec3 b() {
+   private Vec3 computeTargetPos() {
       if (this.pos2 == null) {
          return null;
       }
@@ -206,17 +206,17 @@ public class HoleSnap extends Module {
 
    public static Vec2 getRotationTo(Vec3 posFrom, Vec3 posTo) {
       Vec3 vec3d = posTo.subtract(posFrom);
-      return a(vec3d);
+      return computeRotation(vec3d);
    }
 
-   private static Vec2 a(Vec3 vec) {
+   private static Vec2 computeRotation(Vec3 vec) {
       double xz = Math.hypot(vec.x, vec.z);
-      double yaw = a(Math.toDegrees(Math.atan2(vec.z, vec.x)) - 90.0);
-      double pitch = a(Math.toDegrees(-Math.atan2(vec.y, xz)));
+      double yaw = wrapAngle(Math.toDegrees(Math.atan2(vec.z, vec.x)) - 90.0);
+      double pitch = wrapAngle(Math.toDegrees(-Math.atan2(vec.y, xz)));
       return new Vec2((float)yaw, (float)pitch);
    }
 
-   private static double a(double angleIn) {
+   private static double wrapAngle(double angleIn) {
       double angle = angleIn % 360.0;
       if (angle >= 180.0) {
          angle -= 360.0;
@@ -232,30 +232,30 @@ public class HoleSnap extends Module {
    @Override
    public void onEnable() {
       this.applyTimer = false;
-      this.j = 0;
-      this.k = 0.0F;
-      this.l = 0.0F;
+      this.physicTicks = 0;
+      this.spinAngle = 0.0F;
+      this.pulsePhase = 0.0F;
       if (nullCheck()) {
          this.disable();
       } else {
          this.resetMove = false;
-         this.pos2 = this.a();
+         this.pos2 = this.findBestHole();
       }
    }
 
    @Override
    public void onDisable() {
       this.pos2 = null;
-      this.h = 0;
-      this.i = 0;
-      this.j = 0;
+      this.collisionTicks = 0;
+      this.elapsedTicks = 0;
+      this.physicTicks = 0;
       if (!nullCheck() && this.resetMove) {
          MovementUtil.setMotionX(0.0);
          MovementUtil.setMotionZ(0.0);
       }
 
       if (this.stepEnable.getValue() && !nullCheck()) {
-         a(0.6F);
+         setStepHeight(0.6F);
          FlowerClient.TIMER.reset();
       }
    }
@@ -271,11 +271,11 @@ public class HoleSnap extends Module {
    public void onReceivePacket(PacketEvent.Receive event) {
       if (event.getPacket() instanceof ClientboundPlayerPositionPacket) {
          if (this.speedMode.getValue() == HoleSnap.SpeedMode.Physic
-            && this.j % 2 == 1
+            && this.physicTicks % 2 == 1
             && mc.player != null
             && mc.player.onGround()
             && (!MovementUtil.isJumping() || mc.player.verticalCollision)) {
-            this.j++;
+            this.physicTicks++;
          }
 
          this.disable();
@@ -284,25 +284,25 @@ public class HoleSnap extends Module {
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      this.c();
-      this.pos2 = this.a();
+      this.updateStepHeight();
+      this.pos2 = this.findBestHole();
       if (this.pos2 == null) {
          this.disable();
       } else {
-         this.i++;
-         if (this.i > this.timeoutTicks.getValue() - 1.0) {
+         this.elapsedTicks++;
+         if (this.elapsedTicks > this.timeoutTicks.getValue() - 1.0) {
             this.disable();
          } else {
             this.applyTimer = true;
-            this.targetPos = this.b();
+            this.targetPos = this.computeTargetPos();
             if (this.speedMode.getValue() == HoleSnap.SpeedMode.Physic) {
-               this.d();
+               this.sendFallFlyingPacket();
             }
          }
       }
    }
 
-   private void c() {
+   private void updateStepHeight() {
       if (this.stepEnable.getValue() && !nullCheck()) {
          boolean pause = false;
          if (BaritoneUtil.isActive()) {
@@ -339,22 +339,22 @@ public class HoleSnap extends Module {
          }
 
          if (!pause) {
-            a(this.stepHeight.getValueFloat());
+            setStepHeight(this.stepHeight.getValueFloat());
          } else {
-            a(0.6F);
+            setStepHeight(0.6F);
          }
       }
    }
 
-   private void d() {
+   private void sendFallFlyingPacket() {
       if (mc.player != null && mc.level != null && this.targetPos != null) {
-         if (this.j % 2 == 0 || mc.player.onGround()) {
+         if (this.physicTicks % 2 == 0 || mc.player.onGround()) {
             mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, Action.START_FALL_FLYING));
          }
 
-         this.j++;
+         this.physicTicks++;
          if (!mc.player.onGround()) {
-            this.j = 1;
+            this.physicTicks = 1;
          }
       }
    }
@@ -469,13 +469,13 @@ public class HoleSnap extends Module {
    public void onMove(MoveEvent event) {
       if (!mc.player.isAlive() || mc.player.isFallFlying()) {
          this.disable();
-      } else if (this.h > 8) {
+      } else if (this.collisionTicks > 8) {
          this.disable();
       } else if (this.pos2 == null) {
          this.disable();
       } else {
          Vec3 playerPos = mc.player.position();
-         this.targetPos = this.b();
+         this.targetPos = this.computeTargetPos();
          if (this.targetPos == null) {
             this.disable();
          } else {
@@ -510,9 +510,9 @@ public class HoleSnap extends Module {
             }
 
             if (mc.player.horizontalCollision) {
-               this.h++;
+               this.collisionTicks++;
             } else {
-               this.h = 0;
+               this.collisionTicks = 0;
             }
          }
       }
@@ -522,17 +522,17 @@ public class HoleSnap extends Module {
    public void onRender3D(PoseStack matrixStack) {
       if (this.render.getValue()) {
          if (this.targetPos != null && this.pos2 != null) {
-            this.k = (this.k + 2.0F) % 360.0F;
-            this.l = (this.l + 0.05F) % 6.2831855F;
-            float[] rgb = this.a(this.g);
-            float baseAlpha = 0.55F + 0.25F * (float)Math.sin(this.l);
+            this.spinAngle = (this.spinAngle + 2.0F) % 360.0F;
+            this.pulsePhase = (this.pulsePhase + 0.05F) % 6.2831855F;
+            float[] rgb = this.getScoreColor(this.holeScore);
+            float baseAlpha = 0.55F + 0.25F * (float)Math.sin(this.pulsePhase);
             Vec3 camPos = mc.gameRenderer.getMainCamera().position();
             double renderY = this.pos2.getY() + this.renderHeight.getValue();
             double cx = this.targetPos.x - camPos.x;
             double cy = renderY - camPos.y;
             double cz = this.targetPos.z - camPos.z;
             matrixStack.pushPose();
-            this.a(
+            this.renderRing(
                matrixStack,
                cx,
                cy,
@@ -540,13 +540,13 @@ public class HoleSnap extends Module {
                0.48,
                0.5,
                72,
-               this.k,
+               this.spinAngle,
                rgb[0],
                rgb[1],
                rgb[2],
                baseAlpha * 0.9F
             );
-            this.a(
+            this.renderRing(
                matrixStack,
                cx,
                cy,
@@ -554,16 +554,16 @@ public class HoleSnap extends Module {
                0.33,
                0.35,
                60,
-               -this.k * 1.4F,
+               -this.spinAngle * 1.4F,
                rgb[0],
                rgb[1],
                rgb[2],
                baseAlpha * 0.7F
             );
-            this.a(
+            this.renderDisc(
                matrixStack, cx, cy, cz, 0.3, 48, rgb[0], rgb[1], rgb[2], baseAlpha * 0.18F
             );
-            this.b(
+            this.renderSpokes(
                matrixStack,
                cx,
                cy,
@@ -571,7 +571,7 @@ public class HoleSnap extends Module {
                0.5,
                0.58,
                8,
-               this.k,
+               this.spinAngle,
                rgb[0],
                rgb[1],
                rgb[2],
@@ -582,7 +582,7 @@ public class HoleSnap extends Module {
       }
    }
 
-   private void a(
+   private void renderRing(
       PoseStack matrixStack, double cx, double cy, double cz, double innerR, double outerR, int segments, float startAngle, float r, float g, float b, float a
    ) {
       Matrix4f matrix = matrixStack.last().pose();
@@ -599,7 +599,7 @@ public class HoleSnap extends Module {
       WorldDrawing.draw(buf.build(), false);
    }
 
-   private void a(PoseStack matrixStack, double cx, double cy, double cz, double radius, int segments, float r, float g, float b, float a) {
+   private void renderDisc(PoseStack matrixStack, double cx, double cy, double cz, double radius, int segments, float r, float g, float b, float a) {
       Matrix4f matrix = matrixStack.last().pose();
       BufferBuilder buf = Tesselator.getInstance().begin(Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_COLOR);
       buf.addVertex(matrix, (float)cx, (float)cy, (float)cz).setColor(r, g, b, a);
@@ -613,7 +613,7 @@ public class HoleSnap extends Module {
       WorldDrawing.draw(buf.build(), false);
    }
 
-   private void b(
+   private void renderSpokes(
       PoseStack matrixStack, double cx, double cy, double cz, double fromR, double toR, int count, float startAngle, float r, float g, float b, float a
    ) {
       Matrix4f matrix = matrixStack.last().pose();
@@ -630,7 +630,7 @@ public class HoleSnap extends Module {
       WorldDrawing.draw(buf.build(), false);
    }
 
-   private float[] a(int score) {
+   private float[] getScoreColor(int score) {
       return switch (score) {
          case 60 -> new float[]{0.0F, 0.86F, 0.31F};
          case 80 -> new float[]{0.0F, 0.78F, 1.0F};
@@ -639,7 +639,7 @@ public class HoleSnap extends Module {
       };
    }
 
-   private static void a(float v) {
+   private static void setStepHeight(float v) {
       if (mc.player != null) {
          mc.player.getAttribute(Attributes.STEP_HEIGHT).setBaseValue(v);
       }

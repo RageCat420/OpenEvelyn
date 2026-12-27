@@ -5,5 +5,5 @@ public interface ItemSubmissionMetadata {
 
    int flowerColor();
 
-   void flowerAppearance(boolean var1, int var2);
+   void flowerAppearance(boolean visible, int color);
 }

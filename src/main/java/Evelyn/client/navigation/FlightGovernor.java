@@ -11,16 +11,16 @@ public final class FlightGovernor {
       this.lastCorrection = 0L;
    }
 
-   public double limit(double var1) {
-      return var1 * this.scale;
+   public double limit(double speed) {
+      return speed * this.scale;
    }
 
-   public boolean correction(long var1) {
-      if (this.lastCorrection == 0L || var1 - this.lastCorrection > 10000000000L) {
+   public boolean correction(long nowNanos) {
+      if (this.lastCorrection == 0L || nowNanos - this.lastCorrection > 10000000000L) {
          this.corrections = 0;
       }
 
-      this.lastCorrection = var1;
+      this.lastCorrection = nowNanos;
       this.corrections++;
       this.scale = Math.max(0.125, this.scale * 0.5);
       return this.corrections >= 3;

@@ -9,5 +9,5 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 @Mixin(GameRenderer.class)
 public interface IGameRenderer {
    @Invoker("renderItemInHand")
-   void IRenderHand(CameraRenderState cameraRenderState, float var2, Matrix4fc matrix4fc);
+   void IRenderHand(CameraRenderState cameraRenderState, float partialTick, Matrix4fc matrix4fc);
 }

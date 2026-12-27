@@ -71,9 +71,9 @@ public class SmoothAnimationUtil {
       return (float)this.current;
    }
 
-   public void set(double value) {
-      this.current = value;
-      this.target = value;
+   public void set(double newValue) {
+      this.current = newValue;
+      this.target = newValue;
       this.velocity = 0.0;
    }
 

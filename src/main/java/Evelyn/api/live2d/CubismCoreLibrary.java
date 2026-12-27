@@ -19,15 +19,15 @@ interface CubismCoreLibrary extends Library {
 
    int csmGetLatestMocVersion();
 
-   int csmGetMocVersion(Pointer pointer, int var2);
+   int csmGetMocVersion(Pointer pointer, int mocSize);
 
-   int csmHasMocConsistency(Pointer pointer, int var2);
+   int csmHasMocConsistency(Pointer pointer, int mocSize);
 
-   Pointer csmReviveMocInPlace(Pointer pointer, int var2);
+   Pointer csmReviveMocInPlace(Pointer pointer, int mocSize);
 
    int csmGetSizeofModel(Pointer pointer);
 
-   Pointer csmInitializeModelInPlace(Pointer pointer, Pointer pointer2, int var3);
+   Pointer csmInitializeModelInPlace(Pointer pointer, Pointer pointer2, int modelSize);
 
    void csmUpdateModel(Pointer pointer);
 

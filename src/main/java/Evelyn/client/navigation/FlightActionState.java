@@ -72,26 +72,26 @@ public final class FlightActionState {
       }
 
       double count = v2.sub(v).length();
-      double var5 = v2.y() - v.y();
+      double heightGain = v2.y() - v.y();
       if (!this.climbingLead
          && v2.sub(v).horizontal() < 0.8
-         && var5 > 0.2) {
+         && heightGain > 0.2) {
          this.climbingLead = true;
          this.leadYaw = Double.NaN;
          this.bestHeightError = Double.POSITIVE_INFINITY;
       }
 
-      boolean var7 = (this.climbingLead || this.escapeLead) && var5 < this.bestHeightError - 0.015;
-      if (!(count < this.bestDistance - 0.15) && !var7) {
+      boolean heightImproved = (this.climbingLead || this.escapeLead) && heightGain < this.bestHeightError - 0.015;
+      if (!(count < this.bestDistance - 0.15) && !heightImproved) {
          this.stalledTicks++;
       } else {
          this.bestDistance = Math.min(this.bestDistance, count);
-         this.bestHeightError = var5;
+         this.bestHeightError = heightGain;
          this.stalledTicks = 0;
          this.recoveryTicks = 0;
       }
 
-      if (var5 <= 0.01) {
+      if (heightGain <= 0.01) {
          this.climbingLead = false;
          this.leadYaw = Double.NaN;
          this.escapeLead = false;
@@ -118,16 +118,16 @@ public final class FlightActionState {
       return this.visits.getOrDefault(cell(v), 0).intValue() * 0.16;
    }
 
-   double recoveryTurn(double var1) {
-      return Double.isNaN(this.recoveryYaw) ? 0.0 : Math.abs(FlightPlanner.wrap(var1 - this.recoveryYaw));
+   double recoveryTurn(double yaw) {
+      return Double.isNaN(this.recoveryYaw) ? 0.0 : Math.abs(FlightPlanner.wrap(yaw - this.recoveryYaw));
    }
 
    boolean climbingLead() {
       return this.climbingLead;
    }
 
-   double leadYaw(double var1) {
-      return Double.isNaN(this.leadYaw) ? var1 : this.leadYaw;
+   double leadYaw(double fallbackYaw) {
+      return Double.isNaN(this.leadYaw) ? fallbackYaw : this.leadYaw;
    }
 
    boolean retreating() {
@@ -146,15 +146,15 @@ public final class FlightActionState {
       return this.retreatGoal;
    }
 
-   void startRetreat(FlightPlanner.V v, double var2) {
+   void startRetreat(FlightPlanner.V v, double yaw) {
       this.retreatOrigin = v;
-      this.retreatYaw = var2;
-      double var4 = Math.toRadians(var2);
+      this.retreatYaw = yaw;
+      double yawRadians = Math.toRadians(yaw);
       this.retreatGoal = v.add(
          new FlightPlanner.V(
-            -Math.sin(var4) * 3.0,
+            -Math.sin(yawRadians) * 3.0,
             0.0,
-            Math.cos(var4) * 3.0
+            Math.cos(yawRadians) * 3.0
          )
       );
       this.retreatTicks = this.escapeTicks = 0;
@@ -166,9 +166,9 @@ public final class FlightActionState {
          return false;
       } else {
          FlightPlanner.V v = v2.sub(this.retreatOrigin);
-         double var3 = Math.toRadians(this.retreatYaw);
-         double var5 = -Math.sin(var3) * v.x() + Math.cos(var3) * v.z();
-         if (!(var5 < 2.94)
+         double yawRadians = Math.toRadians(this.retreatYaw);
+         double retreatDistance = -Math.sin(yawRadians) * v.x() + Math.cos(yawRadians) * v.z();
+         if (!(retreatDistance < 2.94)
             && !(v2.sub(this.retreatGoal).horizontal() > 0.06)) {
             this.retreatOrigin = this.retreatGoal = null;
             this.escapeLead = true;
@@ -180,16 +180,16 @@ public final class FlightActionState {
       }
    }
 
-   void accept(FlightActionState.Phase phase2, int var2, double var3) {
+   void accept(FlightActionState.Phase phase2, int predictedTicks, double yaw) {
       this.phase = phase2;
-      this.predictionTicks = Math.max(1, var2);
+      this.predictionTicks = Math.max(1, predictedTicks);
       if (this.climbingLead && phase2 == FlightActionState.Phase.PRIME) {
-         this.leadYaw = var3;
+         this.leadYaw = yaw;
       }
 
       if (phase2 == FlightActionState.Phase.RECOVER) {
          this.recoveryTicks++;
-         this.recoveryYaw = var3;
+         this.recoveryYaw = yaw;
       }
 
       if (phase2 == FlightActionState.Phase.RETREAT) {

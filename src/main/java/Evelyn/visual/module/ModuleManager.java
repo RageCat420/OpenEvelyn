@@ -183,7 +183,7 @@ public final class ModuleManager {
       return this.hudModules;
    }
 
-   private List<Module> inputModules(boolean var1) {
+   private List<Module> inputModules(boolean pressed) {
       return this.modules();
    }
 
@@ -283,8 +283,8 @@ public final class ModuleManager {
                      case SMART:
                         ModuleManager.SmartMouseState smartMouseState = this.smartMouseStates.remove(module);
                         if (smartMouseState != null) {
-                           boolean var6 = System.nanoTime() - smartMouseState.pressTimeNanos() >= 200000000L;
-                           module.setEnabled(var6 ? false : !smartMouseState.previouslyEnabled());
+                           boolean now = System.nanoTime() - smartMouseState.pressTimeNanos() >= 200000000L;
+                           module.setEnabled(now ? false : !smartMouseState.previouslyEnabled());
                         }
                      case TOGGLE:
                   }

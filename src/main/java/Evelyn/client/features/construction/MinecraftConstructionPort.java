@@ -55,9 +55,9 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
    private int miningToolSlot = -1;
    private boolean stopWhenFull = true;
 
-   public MinecraftConstructionPort(boolean var1, String text, String text2) {
+   public MinecraftConstructionPort(boolean usePacketMining, String text, String text2) {
       if (this.mc.player != null && this.mc.level != null && this.mc.getConnection() != null) {
-         this.packetMining = var1;
+         this.packetMining = usePacketMining;
          this.temporaryBlock = text;
          this.protectedIds = text2;
          this.connection = this.mc.getConnection();
@@ -76,9 +76,9 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
 
    @Override
    public boolean arrived(BlockPos pos) {
-      double var2 = this.player.getX() - (pos.getX() + 0.5);
-      double var4 = this.player.getZ() - (pos.getZ() + 0.5);
-      return var2 * var2 + var4 * var4 < 0.1
+      double deltaX = this.player.getX() - (pos.getX() + 0.5);
+      double deltaZ = this.player.getZ() - (pos.getZ() + 0.5);
+      return deltaX * deltaX + deltaZ * deltaZ < 0.1
          && Math.abs(this.player.getY() - pos.getY()) < 0.25
          && this.player.onGround();
    }
@@ -168,14 +168,14 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
 
    @Override
    public boolean transition(BlockPos pos2, BlockPos pos) {
-      int var3 = Math.abs(pos2.getX() - pos.getX());
-      int var4 = Math.abs(pos2.getZ() - pos.getZ());
-      int var5 = pos.getY() - pos2.getY();
-      if (var3 + var4 == 0) {
-         return Math.abs(var5) <= 1 && this.standable(pos);
+      int deltaX = Math.abs(pos2.getX() - pos.getX());
+      int deltaZ = Math.abs(pos2.getZ() - pos.getZ());
+      int y = pos.getY() - pos2.getY();
+      if (deltaX + deltaZ == 0) {
+         return Math.abs(y) <= 1 && this.standable(pos);
       } else {
-         return var3 + var4 == 1 && var5 >= -1 && var5 <= 1 && this.standable(pos)
-            ? var5 <= 0 || this.loaded(pos2.above(2)) && this.state(pos2.above(2)).getCollisionShape(this.mc.level, pos2.above(2)).isEmpty()
+         return deltaX + deltaZ == 1 && y >= -1 && y <= 1 && this.standable(pos)
+            ? y <= 0 || this.loaded(pos2.above(2)) && this.state(pos2.above(2)).getCollisionShape(this.mc.level, pos2.above(2)).isEmpty()
             : false;
       }
    }
@@ -221,13 +221,13 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
          return false;
       }
 
-      double var3 = Math.min(4.5, this.player.blockInteractionRange());
+      double interactionRange = Math.min(4.5, this.player.blockInteractionRange());
       if (this.state(pos).canBeReplaced()) {
          for (Direction direction : Direction.values()) {
             BlockPos pos2 = pos.relative(direction);
             if (this.loaded(pos2) && !this.state(pos2).canBeReplaced()) {
                Vec3 vec2 = pos2.getCenter().relative(direction.getOpposite(), 0.499);
-               if (!(vec.distanceToSqr(vec2) > var3 * var3)) {
+               if (!(vec.distanceToSqr(vec2) > interactionRange * interactionRange)) {
                   BlockHitResult blockHitResult = this.mc
                      .level
                      .clip(new ClipContext(vec, vec2, net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.NONE, this.player));
@@ -240,7 +240,7 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
 
          return false;
       } else {
-         return vec.distanceToSqr(pos.getCenter()) > var3 * var3
+         return vec.distanceToSqr(pos.getCenter()) > interactionRange * interactionRange
             ? false
             : this.mc
                .level
@@ -262,68 +262,68 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
          return this.modules.mine(pos);
       }
 
-      int var3 = this.plainTool(pos);
-      if (var3 >= 0) {
+      int toolSlot = this.plainTool(pos);
+      if (toolSlot >= 0) {
          if (this.originalToolSlot < 0) {
             this.originalToolSlot = this.player.getInventory().getSelectedSlot();
          }
 
-         this.miningToolSlot = var3;
-         InventoryUtil.switchToSlot(var3);
+         this.miningToolSlot = toolSlot;
+         InventoryUtil.switchToSlot(toolSlot);
       }
 
       return this.mc.gameMode != null && this.mc.gameMode.startDestroyBlock(pos, BlockUtil.getClickSide(pos));
    }
 
-   public void configureInventory(int var1, boolean var2) {
-      this.toolReserve = Math.max(1, Math.min(100, var1));
-      this.stopWhenFull = var2;
+   public void configureInventory(int reserve, boolean stopWhenFullEnabled) {
+      this.toolReserve = Math.max(1, Math.min(100, reserve));
+      this.stopWhenFull = stopWhenFullEnabled;
    }
 
    private int plainTool(BlockPos pos) {
-      int var2 = -1;
-      float var3 = 0.0F;
+      int bestSlot = -1;
+      float bestSpeed = 0.0F;
 
       for (int index = 0; index < 9; index++) {
          ItemStack stack = this.player.getInventory().getItem(index);
          if (!stack.isEmpty() && (!stack.isDamageableItem() || stack.getMaxDamage() - stack.getDamageValue() > this.toolReserve)) {
-            float var6 = stack.getDestroySpeed(this.state(pos));
-            if (var6 > var3) {
-               var3 = var6;
-               var2 = index;
+            float destroySpeed = stack.getDestroySpeed(this.state(pos));
+            if (destroySpeed > bestSpeed) {
+               bestSpeed = destroySpeed;
+               bestSlot = index;
             }
          }
       }
 
-      return var2;
+      return bestSlot;
    }
 
    private String inventoryProblem(BlockPos pos) {
       if (this.stopWhenFull) {
-         boolean var2 = false;
+         boolean hasEmptySlot = false;
 
          for (int index = 0; index < 36; index++) {
             if (this.player.getInventory().getItem(index).isEmpty()) {
-               var2 = true;
+               hasEmptySlot = true;
             }
          }
 
-         if (!var2) {
+         if (!hasEmptySlot) {
             return "背包已满，请整理后继续";
          }
       }
 
-      int var4 = this.packetMining ? this.modules.miningTool(pos) : this.plainTool(pos);
-      if (var4 < 0) {
-         var4 = this.player.getInventory().getSelectedSlot();
+      int packetMining2 = this.packetMining ? this.modules.miningTool(pos) : this.plainTool(pos);
+      if (packetMining2 < 0) {
+         packetMining2 = this.player.getInventory().getSelectedSlot();
       }
 
-      if (var4 >= 36) {
+      if (packetMining2 >= 36) {
          throw new IllegalStateException("SpeedMine 返回未知工具槽，施工已停止");
       }
 
-      if (var4 >= 0) {
-         ItemStack stack = this.player.getInventory().getItem(var4);
+      if (packetMining2 >= 0) {
+         ItemStack stack = this.player.getInventory().getItem(packetMining2);
          if (stack.isDamageableItem() && stack.getMaxDamage() - stack.getDamageValue() <= this.toolReserve) {
             return "挖掘工具已达到保留耐久，请更换后继续";
          }
@@ -374,17 +374,17 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
    }
 
    @Override
-   public boolean place(BlockPos pos, BlockState state2, boolean var3) {
+   public boolean place(BlockPos pos, BlockState state2, boolean skipProjection) {
       if (this.canAct(pos)
          && (this.state(pos).isAir() || this.state(pos).canBeReplaced())
          && !new AABB(pos).intersects(this.player.getBoundingBox())
          && this.ordinary(state2, pos)) {
-         int var4 = this.findMaterial(state2);
-         if (var4 < 0) {
+         int materialSlot = this.findMaterial(state2);
+         if (materialSlot < 0) {
             return false;
          }
 
-         int var5 = this.player.getInventory().getSelectedSlot();
+         int selectedSlot = this.player.getInventory().getSelectedSlot();
          boolean[] array = new boolean[]{false};
          MainHandPacketGuard.run(
             () -> {
@@ -394,31 +394,31 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
                   && this.mc.screen == null
                   && !this.player.isUsingItem()
                   && this.player.isAlive()) {
-                  boolean var7 = var4 >= 9;
+                  boolean fromInventory = materialSlot >= 9;
 
                   try {
-                     if (!var3 && this.modules.module("LitematicaPrinter") != null) {
+                     if (!skipProjection && this.modules.module("LitematicaPrinter") != null) {
                         array[0] = this.modules.placeProjection(pos, state2);
                      } else {
-                        if (var7) {
-                           InventoryUtil.inventorySwap(var4, var5);
+                        if (fromInventory) {
+                           InventoryUtil.inventorySwap(materialSlot, selectedSlot);
                         } else {
-                           InventoryUtil.switchToSlot(var4);
+                           InventoryUtil.switchToSlot(materialSlot);
                         }
 
                         array[0] = this.modules.placeScaffold(pos);
                      }
                   } finally {
-                     if (var7 && (var3 || this.modules.module("LitematicaPrinter") == null)) {
-                        InventoryUtil.inventorySwap(var4, var5);
+                     if (fromInventory && (skipProjection || this.modules.module("LitematicaPrinter") == null)) {
+                        InventoryUtil.inventorySwap(materialSlot, selectedSlot);
                      }
 
-                     InventoryUtil.switchToSlot(var5);
+                     InventoryUtil.switchToSlot(selectedSlot);
                      if (FlowerClient.ROTATION != null) {
                         FlowerClient.ROTATION.snapBack();
                      }
 
-                     if (var7) {
+                     if (fromInventory) {
                         EntityUtil.syncInventory();
                      }
 
@@ -561,13 +561,13 @@ public final class MinecraftConstructionPort implements ConstructionTask.Port {
             this.stop();
          } else if (this.moving != null) {
             if (this.standable(this.moving) && this.transition(this.feet(), this.moving)) {
-               double var2 = this.moving.getX() + 0.5 - this.player.getX();
-               double var4 = this.moving.getZ() + 0.5 - this.player.getZ();
-               this.player.setYRot((float)(Math.toDegrees(Math.atan2(var4, var2)) - 90.0));
-               boolean var6 = this.moving.getY() > this.player.getY() + 0.25;
+               double x = this.moving.getX() + 0.5 - this.player.getX();
+               double z = this.moving.getZ() + 0.5 - this.player.getZ();
+               this.player.setYRot((float)(Math.toDegrees(Math.atan2(z, x)) - 90.0));
+               boolean needsJump = this.moving.getY() > this.player.getY() + 0.25;
                this.previousInput = input2;
                this.previousVector = this.player.input.getMoveVector();
-               this.ownedInput = new Input(true, false, false, false, var6, false, false);
+               this.ownedInput = new Input(true, false, false, false, needsJump, false, false);
                this.player.input.keyPresses = this.ownedInput;
                ((IConstructionInput)this.player.input).evelyn$setConstructionMove(new Vec2(0.0F, 1.0F));
             } else {

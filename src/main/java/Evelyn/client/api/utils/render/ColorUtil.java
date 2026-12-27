@@ -28,15 +28,15 @@ public class ColorUtil {
          throw new IllegalArgumentException("Color parameter outside of expected range - Lightness");
       } else if (!(f4 < 0.0F) && !(f4 > 1.0F)) {
          f %= 360.0F;
-         float var8;
+         float saturation;
          float f5 = f3 < 0.5
             ? f3 * (1.0F + f2)
-            : (f3 /= 100.0F) + (var8 = f2 / 100.0F) - var8 * f3;
+            : (f3 /= 100.0F) + (saturation = f2 / 100.0F) - saturation * f3;
          f2 = 2.0F * f3 - f5;
-         float var7;
-         f3 = Math.max(0.0F, colorCalc(f2, f5, (var7 = f / 360.0F) + 0.33333334F));
-         float f6 = Math.max(0.0F, colorCalc(f2, f5, var7));
-         f2 = Math.max(0.0F, colorCalc(f2, f5, var7 - 0.33333334F));
+         float hue;
+         f3 = Math.max(0.0F, colorCalc(f2, f5, (hue = f / 360.0F) + 0.33333334F));
+         float f6 = Math.max(0.0F, colorCalc(f2, f5, hue));
+         f2 = Math.max(0.0F, colorCalc(f2, f5, hue - 0.33333334F));
          f3 = Math.min(f3, 1.0F);
          f6 = Math.min(f6, 1.0F);
          f2 = Math.min(f2, 1.0F);

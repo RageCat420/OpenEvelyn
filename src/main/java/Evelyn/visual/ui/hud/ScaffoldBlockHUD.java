@@ -77,71 +77,71 @@ public final class ScaffoldBlockHUD extends EpsilonHudModule {
       if (this.noPlayer()) {
          this.visibility = 0.0F;
       } else {
-         int var2 = Math.max(0, Scaffold.INSTANCE.getBlockCount());
-         boolean var3 = Scaffold.INSTANCE.isEnabled();
-         long var4 = Scaffold.INSTANCE.getBlockCountSession();
-         if (var3 && this.observedBlockCountSession != var4) {
-            this.observedBlockCountSession = var4;
+         int blockCount = Math.max(0, Scaffold.INSTANCE.getBlockCount());
+         boolean enabled = Scaffold.INSTANCE.isEnabled();
+         long blockCountSession = Scaffold.INSTANCE.getBlockCountSession();
+         if (enabled && this.observedBlockCountSession != blockCountSession) {
+            this.observedBlockCountSession = blockCountSession;
             this.initialCount = Math.max(0, Scaffold.INSTANCE.getInitialBlockCount());
-            this.displayedCount = var2;
+            this.displayedCount = blockCount;
             this.displayedOutline = 1.0F;
-         } else if (var3 && this.initialCount <= 0 && var2 > 0) {
-            this.initialCount = var2;
+         } else if (enabled && this.initialCount <= 0 && blockCount > 0) {
+            this.initialCount = blockCount;
             this.displayedOutline = 1.0F;
          }
 
-         boolean var6 = var3 && var2 > 0;
-         long var7 = System.currentTimeMillis();
-         float var9 = this.lastFrame == 0L
+         boolean active = enabled && blockCount > 0;
+         long now = System.currentTimeMillis();
+         float lastFrame2 = this.lastFrame == 0L
             ? 0.05F
-            : Math.min(0.1F, (float)(var7 - this.lastFrame) / 1000.0F);
-         this.lastFrame = var7;
+            : Math.min(0.1F, (float)(now - this.lastFrame) / 1000.0F);
+         this.lastFrame = now;
          this.visibility = this.visibility
-            + ((var6 ? 1.0F : 0.0F) - this.visibility)
-               * Math.min(1.0F, var9 * 12.0F);
+            + ((active ? 1.0F : 0.0F) - this.visibility)
+               * Math.min(1.0F, lastFrame2 * 12.0F);
          this.displayedCount = this.displayedCount
-            + (var2 - this.displayedCount) * Math.min(1.0F, var9 * 10.0F);
-         float var10 = this.initialCount <= 0
+            + (blockCount - this.displayedCount) * Math.min(1.0F, lastFrame2 * 10.0F);
+         float initialCount2 = this.initialCount <= 0
             ? 0.0F
-            : HudRenderUtil.clamp((float)var2 / this.initialCount, 0.0F, 1.0F);
+            : HudRenderUtil.clamp((float)blockCount / this.initialCount, 0.0F, 1.0F);
          this.displayedOutline = this.displayedOutline
-            + (var10 - this.displayedOutline) * Math.min(1.0F, var9 * 9.0F);
-         if (var6 || !(this.visibility < 0.01F)) {
+            + (initialCount2 - this.displayedOutline) * Math.min(1.0F, lastFrame2 * 9.0F);
+         if (active || !(this.visibility < 0.01F)) {
             float scaleValue = this.scale.get().floatValue();
             String text2 = Integer.toString(Math.max(0, Math.round(this.displayedCount)));
-            float var13 = 9.0F * scaleValue;
-            float var14 = 6.8F * scaleValue;
-            float var15 = 20.0F * scaleValue;
-            float var16 = 22.0F * scaleValue;
-            float var17 = 29.0F * scaleValue + SkijaUi.boldTextWidth(text2, var13) + SkijaUi.textWidth("BLOCKS", var14);
-            float var18 = this.renderX(event, var17);
-            float var19 = this.renderY(event, var16);
-            this.updateBounds(var17, var16);
-            float var20 = 1.0F
+            float countFontSize = 9.0F * scaleValue;
+            float labelFontSize = 6.8F * scaleValue;
+            float lineHeight = 20.0F * scaleValue;
+            float panelHeight = 22.0F * scaleValue;
+            float panelWidth = 29.0F * scaleValue + SkijaUi.boldTextWidth(text2, countFontSize) + SkijaUi.textWidth("BLOCKS", labelFontSize);
+            float panelX = this.renderX(event, panelWidth);
+            float panelY = this.renderY(event, panelHeight);
+            this.updateBounds(panelWidth, panelHeight);
+            float fade = 1.0F
                - (float)Math.pow(
                   1.0F - HudRenderUtil.clamp(this.visibility, 0.0F, 1.0F),
                   3.0
                );
-            float var21 = Math.max(2.0F, var17 * var20);
-            float var22 = var18 + (var17 - var21) * 0.5F;
-            float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, var16 * 0.5F);
-            float var24 = var18 + 1.0F * scaleValue;
-            float var25 = var19 + 1.0F * scaleValue;
+            float animatedWidth = Math.max(2.0F, panelWidth * fade);
+            float surfaceX = panelX + (panelWidth - animatedWidth) * 0.5F;
+            float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, panelHeight * 0.5F);
+            float contentX = panelX + 1.0F * scaleValue;
+            float contentY = panelY + 1.0F * scaleValue;
             if (this.background.get()) {
-               int var26 = this.backgroundColor.argb();
-               int var27 = Math.round((var26 >>> 24 & 0xFF) * var20);
-               HudRenderUtil.coloredSurface(event.canvas(), var22, var19, var21, var16, borderRadiusValue, var27 << 24 | var26 & 16777215, HudFusionManager.Edges.NONE);
+               int argb2 = this.backgroundColor.argb();
+               int backgroundAlpha = Math.round((argb2 >>> 24 & 0xFF) * fade);
+               HudRenderUtil.coloredSurface(event.canvas(), surfaceX, panelY, animatedWidth, panelHeight, borderRadiusValue, backgroundAlpha << 24 | argb2 & 16777215, HudFusionManager.Edges.NONE);
             }
 
-            if (!(var20 < 0.12F)) {
-               int var29 = Math.round(255.0F * var20);
+            if (!(fade < 0.12F)) {
+               int fadeAlpha = Math.round(255.0F * fade);
                if (this.border.get()) {
                   HudRenderUtil.border(
                      event.canvas(),
-                     var22,
-                     var19,
-                     var21,
-                     var16,
+                     surfaceX,
+                     panelY,
+                     animatedWidth,
+                     panelHeight,
                      borderRadiusValue,
                      1.35F * scaleValue,
                      this.displayedOutline,
@@ -149,28 +149,28 @@ public final class ScaffoldBlockHUD extends EpsilonHudModule {
                      this.borderColor.argb(),
                      this.borderStart.argb(),
                      this.borderEnd.argb(),
-                     var29
+                     fadeAlpha
                   );
                }
 
                this.drawBlockTexture(
                   event.canvas(),
                   Scaffold.INSTANCE.getPlacementStack(),
-                  var24 + 3.0F * scaleValue,
-                  var25 + 2.0F * scaleValue,
+                  contentX + 3.0F * scaleValue,
+                  contentY + 2.0F * scaleValue,
                   16.0F * scaleValue,
-                  var29
+                  fadeAlpha
                );
-               float var30 = var24 + 22.0F * scaleValue;
-               SkijaUi.boldText(event.canvas(), text2, var30, var25, var15, UiTheme.withAlpha(UiTheme.TEXT, var29), var13);
-               float var28 = var30 + 3.0F * scaleValue + SkijaUi.boldTextWidth(text2, var13);
-               SkijaUi.text(event.canvas(), "BLOCKS", var28, var25, var15, UiTheme.withAlpha(UiTheme.TEXT_FAINT, var29), var14);
+               float countTextX = contentX + 22.0F * scaleValue;
+               SkijaUi.boldText(event.canvas(), text2, countTextX, contentY, lineHeight, UiTheme.withAlpha(UiTheme.TEXT, fadeAlpha), countFontSize);
+               float labelX = countTextX + 3.0F * scaleValue + SkijaUi.boldTextWidth(text2, countFontSize);
+               SkijaUi.text(event.canvas(), "BLOCKS", labelX, contentY, lineHeight, UiTheme.withAlpha(UiTheme.TEXT_FAINT, fadeAlpha), labelFontSize);
             }
          }
       }
    }
 
-   private void drawBlockTexture(Canvas canvas, ItemStack stack, float var3, float var4, float var5, int var6) {
+   private void drawBlockTexture(Canvas canvas, ItemStack stack, float x, float y, float size, int alpha) {
       if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem) {
          BlockState state2 = blockItem.getBlock().defaultBlockState();
          TextureAtlasSprite textureAtlasSprite = this.mc.getModelManager().getBlockStateModelSet().getParticleMaterial(state2).sprite();
@@ -180,13 +180,13 @@ public final class ScaffoldBlockHUD extends EpsilonHudModule {
                return;
             }
 
-            float var11 = textureAtlasSprite.getU0() * borrowedImage.image().getWidth();
-            float var12 = textureAtlasSprite.getV0() * borrowedImage.image().getHeight();
-            float var13 = (textureAtlasSprite.getU1() - textureAtlasSprite.getU0()) * borrowedImage.image().getWidth();
-            float var14 = (textureAtlasSprite.getV1() - textureAtlasSprite.getV0()) * borrowedImage.image().getHeight();
-            BLOCK_PAINT.setAlpha(var6);
+            float width = textureAtlasSprite.getU0() * borrowedImage.image().getWidth();
+            float height = textureAtlasSprite.getV0() * borrowedImage.image().getHeight();
+            float width2 = (textureAtlasSprite.getU1() - textureAtlasSprite.getU0()) * borrowedImage.image().getWidth();
+            float height2 = (textureAtlasSprite.getV1() - textureAtlasSprite.getV0()) * borrowedImage.image().getHeight();
+            BLOCK_PAINT.setAlpha(alpha);
             canvas.drawImageRect(
-               borrowedImage.image(), Rect.makeXYWH(var11, var12, var13, var14), Rect.makeXYWH(var3, var4, var5, var5), SamplingMode.DEFAULT, BLOCK_PAINT, true
+               borrowedImage.image(), Rect.makeXYWH(width, height, width2, height2), Rect.makeXYWH(x, y, size, size), SamplingMode.DEFAULT, BLOCK_PAINT, true
             );
          } finally {
             BLOCK_PAINT.setAlpha(255);

@@ -43,11 +43,11 @@ public class AimPearl extends Module {
    private final EnumSetting<AimPearl.TargetMode> targetMode = this.add(new EnumSetting<>("TargetMode", AimPearl.TargetMode.Nearest));
    private final BooleanSetting doSwitch = this.add(new BooleanSetting("Switch", true).setParent());
    private final BooleanSetting silentSwitch = this.add(new BooleanSetting("SilentSwitch", true, this.doSwitch::isOpen));
-   private boolean f = false;
-   private static final double g = 1.5;
-   private static final double h = 0.03;
-   private static final double i = 0.99;
-   private static final double j = 0.8;
+   private boolean aimKeyPressed = false;
+   private static final double THROW_SPEED = 1.5;
+   private static final double GRAVITY = 0.03;
+   private static final double AIR_DRAG = 0.99;
+   private static final double WATER_DRAG = 0.8;
 
    public AimPearl() {
       super("AimPearl", Module.Category.Combat);
@@ -56,12 +56,12 @@ public class AimPearl extends Module {
 
    @Override
    public void onEnable() {
-      this.f = false;
+      this.aimKeyPressed = false;
    }
 
    @Override
    public void onDisable() {
-      this.f = false;
+      this.aimKeyPressed = false;
    }
 
    @EventListener
@@ -71,35 +71,35 @@ public class AimPearl extends Module {
          if (key != -1) {
             long handle = mc.getWindow().handle();
             boolean pressed = GLFW.glfwGetKey(handle, key) == 1;
-            if (pressed && !this.f) {
-               this.f = true;
-               this.a();
+            if (pressed && !this.aimKeyPressed) {
+               this.aimKeyPressed = true;
+               this.aimAndThrow();
             }
 
             if (!pressed) {
-               this.f = false;
+               this.aimKeyPressed = false;
             }
          }
       }
    }
 
-   private void a() {
-      Player target = this.b();
+   private void aimAndThrow() {
+      Player target = this.findTarget();
       if (target != null) {
          Vec3 targetPos = target.position()
             .add(0.0, target.getBbHeight() / 2.0, 0.0);
-         float[] rots = this.a(targetPos);
+         float[] rots = this.computeRotation(targetPos);
          if (rots != null) {
-            if (!this.a(rots[0], rots[1], targetPos)) {
-               if (this.c()) {
-                  this.b(rots[0], rots[1]);
+            if (!this.isAimMissed(rots[0], rots[1], targetPos)) {
+               if (this.hasPearl()) {
+                  this.throwPearl(rots[0], rots[1]);
                }
             }
          }
       }
    }
 
-   private Player b() {
+   private Player findTarget() {
       double maxDist = this.targetRange.getValue();
       Player best = null;
       double bestScore = 1.7976931348623157e+308;
@@ -158,12 +158,12 @@ public class AimPearl extends Module {
       return best;
    }
 
-   private boolean a(float yaw, float pitch, Vec3 target) {
-      Vec3 hit = this.a(yaw, pitch);
+   private boolean isAimMissed(float yaw, float pitch, Vec3 target) {
+      Vec3 hit = this.simulateLanding(yaw, pitch);
       return hit == null ? true : hit.distanceToSqr(target) > 4.0;
    }
 
-   private Vec3 a(float yaw, float pitch) {
+   private Vec3 simulateLanding(float yaw, float pitch) {
       double x = mc.player.getX();
       double y = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()) - 0.1000000014901161;
       double z = mc.player.getZ();
@@ -205,13 +205,13 @@ public class AimPearl extends Module {
       return null;
    }
 
-   private float[] a(Vec3 target) {
+   private float[] computeRotation(Vec3 target) {
       float yaw = (float)Math.toDegrees(Math.atan2(target.z - mc.player.getZ(), target.x - mc.player.getX())) - 90.0F;
       float bestPitch = -45.0F;
       double bestError = 1.7976931348623157e+308;
 
       for (float pitch = -45.0F; pitch <= 60.0F; pitch += 2.0F) {
-         double error = this.b(yaw, pitch, target);
+         double error = this.computeAimError(yaw, pitch, target);
          if (error < bestError) {
             bestError = error;
             bestPitch = pitch;
@@ -222,7 +222,7 @@ public class AimPearl extends Module {
          pitch <= bestPitch + 3.0F;
          pitch += 0.5F
       ) {
-         double error = this.b(yaw, pitch, target);
+         double error = this.computeAimError(yaw, pitch, target);
          if (error < bestError) {
             bestError = error;
             bestPitch = pitch;
@@ -232,12 +232,12 @@ public class AimPearl extends Module {
       return new float[]{yaw, bestPitch};
    }
 
-   private double b(float yaw, float pitch, Vec3 target) {
-      Vec3 landing = this.a(yaw, pitch);
+   private double computeAimError(float yaw, float pitch, Vec3 target) {
+      Vec3 landing = this.simulateLanding(yaw, pitch);
       return landing == null ? 1.7976931348623157e+308 : landing.distanceToSqr(target);
    }
 
-   private boolean c() {
+   private boolean hasPearl() {
       if (InventoryUtil.findItem(Items.ENDER_PEARL) != -1) {
          return true;
       } else {
@@ -245,7 +245,7 @@ public class AimPearl extends Module {
       }
    }
 
-   private void b(float yaw, float pitch) {
+   private void throwPearl(float yaw, float pitch) {
       if (mc.player.getMainHandItem().getItem() == Items.ENDER_PEARL) {
          FlowerClient.ROTATION.snapAt(yaw, pitch);
          sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, yaw, pitch));

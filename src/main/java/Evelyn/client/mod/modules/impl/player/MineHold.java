@@ -125,8 +125,8 @@ public final class MineHold {
             gone(clientboundBlockUpdatePacket.getPos(), false);
          }
       } else if (packet instanceof ClientboundSectionBlocksUpdatePacket clientboundSectionBlocksUpdatePacket) {
-         clientboundSectionBlocksUpdatePacket.runUpdates((pos2, var1x) -> {
-            if (var1x.isAir()) {
+         clientboundSectionBlocksUpdatePacket.runUpdates((pos2, blockState) -> {
+            if (blockState.isAir()) {
                gone(pos2, false);
             }
          });
@@ -141,17 +141,17 @@ public final class MineHold {
       }
    }
 
-   private static boolean at(double var0, int var2) {
-      return Math.abs(var0 - var2 - 0.5) <= Math.max(0.1, Math.ulp((float)var0));
+   private static boolean at(double soundCoord, int blockCoord) {
+      return Math.abs(soundCoord - blockCoord - 0.5) <= Math.max(0.1, Math.ulp((float)soundCoord));
    }
 
-   private static void gone(BlockPos pos, boolean var1) {
+   private static void gone(BlockPos pos, boolean placed) {
       if (mainRuns && pos.equals(main)) {
-         long var2 = System.currentTimeMillis();
-         mainSolid = var2;
-         lingerUntil = var2 + 700L;
-         if (var1) {
-            putBackAt = var2;
+         long now = System.currentTimeMillis();
+         mainSolid = now;
+         lingerUntil = now + 700L;
+         if (placed) {
+            putBackAt = now;
          }
 
          SpeedMine.complete = true;
@@ -165,30 +165,30 @@ public final class MineHold {
 
    static void tick(SpeedMine speedMine) {
       if (mc.player != null && mc.level != null) {
-         long var1 = System.currentTimeMillis();
-         follow(speedMine, var1);
+         long now = System.currentTimeMillis();
+         follow(speedMine, now);
          if (!mc.player.isCreative() && !mc.player.isDeadOrDying()) {
-            boolean var3 = takesOver(speedMine);
-            boolean var4 = free(speedMine);
+            boolean canTakeOver = takesOver(speedMine);
+            boolean handFree = free(speedMine);
             if (release.getValue()) {
-               checkSecond(speedMine, var1, var3, var4);
-               checkMain(speedMine, var1, var3, var4);
+               checkSecond(speedMine, now, canTakeOver, handFree);
+               checkMain(speedMine, now, canTakeOver, handFree);
             }
 
-            int var5 = -1;
-            if (var3 && var4) {
-               if (mainDue(speedMine, var1)) {
-                  var5 = pickaxe(speedMine.breakPos);
-               } else if (secondDue(speedMine, var1)) {
-                  var5 = pickaxe(SpeedMine.secondPos);
+            int slot = -1;
+            if (canTakeOver && handFree) {
+               if (mainDue(speedMine, now)) {
+                  slot = pickaxe(speedMine.breakPos);
+               } else if (secondDue(speedMine, now)) {
+                  slot = pickaxe(SpeedMine.secondPos);
                }
             }
 
-            if (var5 >= 0 || !var3 || !var4 || held < 0 || var1 >= lingerUntil || !mainRuns || mc.player.getInventory().getSelectedSlot() != held) {
-               if (var5 < 0) {
+            if (slot >= 0 || !canTakeOver || !handFree || held < 0 || now >= lingerUntil || !mainRuns || mc.player.getInventory().getSelectedSlot() != held) {
+               if (slot < 0) {
                   putBack();
                } else {
-                  take(var5, var1);
+                  take(slot, now);
                }
             }
          } else {
@@ -197,45 +197,45 @@ public final class MineHold {
       }
    }
 
-   private static void follow(SpeedMine speedMine, long var1) {
+   private static void follow(SpeedMine speedMine, long now) {
       BlockPos pos = speedMine.breakPos;
       if (pos == null || !pos.equals(main) || speedMine.startPacket != mainRuns) {
          main = pos;
          mainRuns = pos != null && speedMine.startPacket;
-         mainSolid = var1;
-         mainStart = var1;
+         mainSolid = now;
+         mainStart = now;
          airSince = 0L;
       } else if (speedMine.isAir(pos)) {
-         mainSolid = var1;
+         mainSolid = now;
          if (airSince == 0L) {
-            airSince = var1;
+            airSince = now;
          }
       } else if (airSince != 0L) {
          airSince = 0L;
-         putBackAt = var1;
-         lingerUntil = var1 + 700L;
+         putBackAt = now;
+         lingerUntil = now + 700L;
       }
 
       BlockPos pos2 = SpeedMine.secondPos;
       if (pos2 == null || !pos2.equals(second) || speedMine.secondStartSent != secondRuns) {
          second = pos2;
          secondRuns = pos2 != null && speedMine.secondStartSent;
-         secondStart = var1;
+         secondStart = now;
          secondGone = false;
       }
    }
 
-   private static boolean mainDue(SpeedMine speedMine, long var1) {
+   private static boolean mainDue(SpeedMine speedMine, long now) {
       return mainRuns
          && main != null
          && !speedMine.isAir(main)
          && !SpeedMine.unbreakable(main)
          && near(speedMine, main)
          && HoleKick.canFinishMining(main)
-         && var1 - mainStart >= speedMine.breakFinalTime - 50.0;
+         && now - mainStart >= speedMine.breakFinalTime - 50.0;
    }
 
-   private static boolean secondDue(SpeedMine speedMine, long var1) {
+   private static boolean secondDue(SpeedMine speedMine, long now) {
       return secondRuns
          && second != null
          && !second.equals(main)
@@ -243,10 +243,10 @@ public final class MineHold {
          && !SpeedMine.unbreakable(second)
          && near(speedMine, second)
          && HoleKick.canFinishMining(second)
-         && var1 - secondStart >= full(speedMine, second) * Math.min(1.0, start.getValue()) - 50.0;
+         && now - secondStart >= full(speedMine, second) * Math.min(1.0, start.getValue()) - 50.0;
    }
 
-   private static void checkSecond(SpeedMine speedMine, long var1, boolean var3, boolean var4) {
+   private static void checkSecond(SpeedMine speedMine, long now, boolean canTakeOver, boolean handFree) {
       if (second != null && !second.equals(main) && !speedMine.isAir(second)) {
          if (!near(speedMine, second)) {
             drop(speedMine);
@@ -254,9 +254,9 @@ public final class MineHold {
             if (secondGone) {
                drop(speedMine);
             } else {
-               double var5 = secondStart + full(speedMine, second) * slow();
-               if (over(var1, var5, var3, var4)) {
-                  fail(second, var1);
+               double deadline = secondStart + full(speedMine, second) * slow();
+               if (over(now, deadline, canTakeOver, handFree)) {
+                  fail(second, now);
                   drop(speedMine);
                }
             }
@@ -271,18 +271,18 @@ public final class MineHold {
       secondRuns = false;
    }
 
-   private static void checkMain(SpeedMine speedMine, long var1, boolean var3, boolean var4) {
+   private static void checkMain(SpeedMine speedMine, long now, boolean canTakeOver, boolean handFree) {
       if (mainRuns && main != null && !speedMine.isAir(main) && !SpeedMine.unbreakable(main) && near(speedMine, main) && HoleKick.canFinishMining(main)) {
-         double var5 = Math.max(mainSolid, mainStart + Math.max(speedMine.breakFinalTime, full(speedMine, main) * 0.7 * slow()));
-         if (over(var1, var5, var3, var4)) {
-            fail(main, var1);
-            boolean var7 = speedMine.shouldPauseForManualTarget();
+         double deadline = Math.max(mainSolid, mainStart + Math.max(speedMine.breakFinalTime, full(speedMine, main) * 0.7 * slow()));
+         if (over(now, deadline, canTakeOver, handFree)) {
+            fail(main, now);
+            boolean pauseForManual = speedMine.shouldPauseForManualTarget();
             speedMine.startPacket = false;
             speedMine.breakNumber = 0;
             SpeedMine.ghost = false;
             SpeedMine.complete = false;
             mainRuns = false;
-            if (!var7 && autoMine()) {
+            if (!pauseForManual && autoMine()) {
                if (main.equals(SpeedMine.secondPos)) {
                   drop(speedMine);
                }
@@ -295,12 +295,12 @@ public final class MineHold {
       }
    }
 
-   private static boolean over(long var0, double var2, boolean var4, boolean var5) {
-      double var6 = holdTime.getValue() + ping();
-      if (!var4) {
-         return var0 > var2 + var6;
+   private static boolean over(long now, double deadline, boolean canTakeOver, boolean handFree) {
+      double holdTime2 = holdTime.getValue() + ping();
+      if (!canTakeOver) {
+         return now > deadline + holdTime2;
       } else {
-         return var0 > var2 + var6 + 3000.0 ? true : var5 && held >= 0 && var0 > Math.max(var2, heldSince) + var6;
+         return now > deadline + holdTime2 + 3000.0 ? true : handFree && held >= 0 && now > Math.max(deadline, heldSince) + holdTime2;
       }
    }
 
@@ -308,14 +308,14 @@ public final class MineHold {
       return Evelyn.client.mod.modules.impl.combat.AutoMine.INSTANCE != null && Evelyn.client.mod.modules.impl.combat.AutoMine.INSTANCE.isOn();
    }
 
-   private static void fail(BlockPos pos, long var1) {
-      FAILS.values().removeIf(fails3 -> var1 - fails3.at > 6000L);
-      FAILS.merge(pos.immutable(), new MineHold.Fails(1, var1), (fails2, fails4) -> new MineHold.Fails(fails2.count + 1, var1));
+   private static void fail(BlockPos pos, long now) {
+      FAILS.values().removeIf(fails3 -> now - fails3.at > 6000L);
+      FAILS.merge(pos.immutable(), new MineHold.Fails(1, now), (fails2, fails4) -> new MineHold.Fails(fails2.count + 1, now));
    }
 
-   static int fails(BlockPos pos, long var1) {
+   static int fails(BlockPos pos, long now) {
       MineHold.Fails fails2 = FAILS.get(pos);
-      return fails2 != null && var1 - fails2.at <= 6000L ? fails2.count : 0;
+      return fails2 != null && now - fails2.at <= 6000L ? fails2.count : 0;
    }
 
    private static boolean takesOver(SpeedMine speedMine) {
@@ -345,20 +345,20 @@ public final class MineHold {
       return pos == null ? -1 : SpeedMine.getPendingMiningToolSlot(pos);
    }
 
-   private static void take(int var0, long var1) {
-      int var3 = mc.player.getInventory().getSelectedSlot();
-      if (var3 != var0) {
+   private static void take(int slot, long now) {
+      int selectedSlot = mc.player.getInventory().getSelectedSlot();
+      if (selectedSlot != slot) {
          if (before < 0) {
-            before = var3;
+            before = selectedSlot;
          }
 
-         InventoryUtil.switchToSlot(var0);
-         heldSince = var1;
-      } else if (held != var0) {
-         heldSince = var1;
+         InventoryUtil.switchToSlot(slot);
+         heldSince = now;
+      } else if (held != slot) {
+         heldSince = now;
       }
 
-      held = var0;
+      held = slot;
    }
 
    private static void putBack() {
@@ -378,15 +378,15 @@ public final class MineHold {
             speedMine.secondSwitchBack = null;
          }
 
-         long var1 = System.currentTimeMillis();
-         if (!speedMine.secondSent && held >= 0 && var1 - heldSince >= 45L && secondDue(speedMine, var1)) {
-            double var3 = full(speedMine, second);
-            long var5 = var1 - secondStart;
-            if (!(var5 < var3 * start.getValue()) && (!(var1 - speedMine.lastEndBreakTime < speedMine.doubleBreakDelay.getValue()) || !(var5 < var3 + 150.0))) {
+         long now = System.currentTimeMillis();
+         if (!speedMine.secondSent && held >= 0 && now - heldSince >= 45L && secondDue(speedMine, now)) {
+            double full2 = full(speedMine, second);
+            long elapsed = now - secondStart;
+            if (!(elapsed < full2 * start.getValue()) && (!(now - speedMine.lastEndBreakTime < speedMine.doubleBreakDelay.getValue()) || !(elapsed < full2 + 150.0))) {
                BlockPos pos = second;
                Direction direction = speedMine.secondSide != null ? speedMine.secondSide : BlockUtil.getClickSide(pos);
-               Module.sendSequencedPacket(var2 -> new ServerboundPlayerActionPacket(Action.STOP_DESTROY_BLOCK, pos, direction, var2));
-               speedMine.lastEndBreakTime = var1;
+               Module.sendSequencedPacket(sequenceId -> new ServerboundPlayerActionPacket(Action.STOP_DESTROY_BLOCK, pos, direction, sequenceId));
+               speedMine.lastEndBreakTime = now;
                speedMine.secondSent = true;
                return true;
             } else {
@@ -401,14 +401,14 @@ public final class MineHold {
    }
 
    public static boolean wait(Player targetPlayer) {
-      long var1 = System.currentTimeMillis();
+      long now = System.currentTimeMillis();
       return layers != null
          && layers.getValue()
          && mainRuns
          && main != null
          && SpeedMine.INSTANCE.isAir(main)
-         && (airSince == 0L || var1 - airSince < 500L)
-         && var1 - putBackAt < 2000L
+         && (airSince == 0L || now - airSince < 500L)
+         && now - putBackAt < 2000L
          && instant.getValue()
          && main.equals(SpeedMine.getBreakPos())
          && targetPlayer.getBoundingBox().intersects(new AABB(main));
@@ -416,8 +416,8 @@ public final class MineHold {
 
    public static List<Float> layers(List<Float> list, Player targetPlayer) {
       if (layers != null && layers.getValue() && burrow.getValue() && !(targetPlayer.getBbHeight() < 1.2F)) {
-         boolean var2 = hard(targetPlayer, 1.1);
-         if (var2 && !list.contains(1.1F)) {
+         boolean isHard = hard(targetPlayer, 1.1);
+         if (isHard && !list.contains(1.1F)) {
             list.add(1.1F);
          }
 
@@ -425,10 +425,10 @@ public final class MineHold {
             return list;
          }
 
-         long var3 = System.currentTimeMillis();
-         int var5 = fails(targetPlayer, 0.3, var3);
-         int var6 = fails(targetPlayer, 1.1, var3);
-         if (var5 >= 2 && var5 > var6) {
+         long now = System.currentTimeMillis();
+         int fails2 = fails(targetPlayer, 0.3, now);
+         int fails3 = fails(targetPlayer, 1.1, now);
+         if (fails2 >= 2 && fails2 > fails3) {
             list.remove(0.3F);
             list.add(0.3F);
          }
@@ -439,9 +439,9 @@ public final class MineHold {
       }
    }
 
-   private static boolean hard(Player targetPlayer, double var1) {
+   private static boolean hard(Player targetPlayer, double yOffset) {
       for (int index = 0; index < 4; index++) {
-         if (Evelyn.client.mod.modules.impl.combat.AutoMine.hard.contains(BlockUtil.getBlock(corner(targetPlayer, var1, index)))) {
+         if (Evelyn.client.mod.modules.impl.combat.AutoMine.hard.contains(BlockUtil.getBlock(corner(targetPlayer, yOffset, index)))) {
             return true;
          }
       }
@@ -449,24 +449,24 @@ public final class MineHold {
       return false;
    }
 
-   private static int fails(Player targetPlayer, double var1, long var3) {
-      int var5 = 0;
+   private static int fails(Player targetPlayer, double yOffset, long now) {
+      int maxFails = 0;
 
       for (int index = 0; index < 4; index++) {
-         var5 = Math.max(var5, fails(corner(targetPlayer, var1, index), var3));
+         maxFails = Math.max(maxFails, fails(corner(targetPlayer, yOffset, index), now));
       }
 
-      return var5;
+      return maxFails;
    }
 
-   private static BlockPos corner(Player targetPlayer, double var1, int var3) {
+   private static BlockPos corner(Player targetPlayer, double yOffset, int cornerIndex) {
       Vec3 vec = targetPlayer.position();
-      return BlockPos.containing(vec.x + (var3 < 2 ? 0.3 : -0.3), vec.y + var1, vec.z + (var3 % 2 == 0 ? 0.3 : -0.3));
+      return BlockPos.containing(vec.x + (cornerIndex < 2 ? 0.3 : -0.3), vec.y + yOffset, vec.z + (cornerIndex % 2 == 0 ? 0.3 : -0.3));
    }
 
    private static double full(SpeedMine speedMine, BlockPos pos) {
-      int var2 = pickaxe(pos);
-      return speedMine.getBreakTime(pos, var2 < 0 ? mc.player.getInventory().getSelectedSlot() : var2, 1.0);
+      int pickaxe2 = pickaxe(pos);
+      return speedMine.getBreakTime(pos, pickaxe2 < 0 ? mc.player.getInventory().getSelectedSlot() : pickaxe2, 1.0);
    }
 
    private static boolean near(SpeedMine speedMine, BlockPos pos) {
@@ -479,8 +479,8 @@ public final class MineHold {
    }
 
    private static double slow() {
-      double var0 = FlowerClient.SERVER == null ? 20.0 : FlowerClient.SERVER.getTPS();
-      return 20.0 / Math.max(10.0, Math.min(20.0, var0 <= 0.0 ? 20.0 : var0));
+      double tPS = FlowerClient.SERVER == null ? 20.0 : FlowerClient.SERVER.getTPS();
+      return 20.0 / Math.max(10.0, Math.min(20.0, tPS <= 0.0 ? 20.0 : tPS));
    }
 
    private record Fails(int count, long at) {

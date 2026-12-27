@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Screen.class)
 public abstract class VanillaScreenThemeMixin {
    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
-   private void setsuna$beginThemedFrame(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
+   private void setsuna$beginThemedFrame(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
       if (VanillaScreenTheme.applies((Screen)(Object)this)) {
          VanillaButtonOverlay.beginFrame();
          VanillaScreenTheme.beginFrame((Screen)(Object)this);
@@ -21,7 +21,7 @@ public abstract class VanillaScreenThemeMixin {
    }
 
    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("TAIL"))
-   private void setsuna$finishThemedFrame(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
+   private void setsuna$finishThemedFrame(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
       if (VanillaScreenTheme.applies((Screen)(Object)this)) {
          VanillaButtonOverlay.endFrame();
          VanillaScreenTheme.drawTransition(graphics);
@@ -29,7 +29,7 @@ public abstract class VanillaScreenThemeMixin {
    }
 
    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true)
-   private void setsuna$drawThemedBackground(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
+   private void setsuna$drawThemedBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
       if (VanillaScreenTheme.applies((Screen)(Object)this)) {
          if (SkijaRenderer.hasFailed()) {
             VanillaScreenTheme.drawFallback(graphics);

@@ -17,48 +17,48 @@ public final class PrismSurfaces {
       }
    }
 
-   public static void field(Canvas canvas, float var1, float var2, float var3, float var4, boolean var5, boolean var6) {
-      PrismStyle.glass(canvas, var1, var2, var3, var4, 3.0F, var6 ? var1 + var3 * 0.6F : -1.0F, var6 ? var2 : -1.0F, 1.0F, false);
-      if (var5) {
-         SkijaUi.rounded(canvas, var1 + 3.0F, var2 + var4 - 2.0F, var3 - 6.0F, 1.0F, 0.5F, -6426396);
+   public static void field(Canvas canvas, float x, float y, float width, float height, boolean focused, boolean hovered) {
+      PrismStyle.glass(canvas, x, y, width, height, 3.0F, hovered ? x + width * 0.6F : -1.0F, hovered ? y : -1.0F, 1.0F, false);
+      if (focused) {
+         SkijaUi.rounded(canvas, x + 3.0F, y + height - 2.0F, width - 6.0F, 1.0F, 0.5F, -6426396);
       }
    }
 
-   public static void hud(Canvas canvas, float var1, float var2, float var3, float var4, float var5, int var6) {
-      float var7 = (var6 >>> 24) / 255.0F;
-      if (!(var7 <= 0.0F) && !(var3 < 2.0F) && !(var4 < 2.0F)) {
-         PrismStyle.glass(canvas, var1, var2, var3, var4, var5, -1.0F, -1.0F, var7, false);
-         if (var3 > 3.0F && var4 > 3.0F) {
-            SkijaUi.rounded(canvas, var1 + 1.0F, var2 + 1.0F, var3 - 2.0F, var4 - 2.0F, Math.max(0.0F, var5 - 1.0F), PrismStyle.alpha(var6, 0.2F * var7));
+   public static void hud(Canvas canvas, float x, float y, float width, float height, float radius, int color) {
+      float alpha = (color >>> 24) / 255.0F;
+      if (!(alpha <= 0.0F) && !(width < 2.0F) && !(height < 2.0F)) {
+         PrismStyle.glass(canvas, x, y, width, height, radius, -1.0F, -1.0F, alpha, false);
+         if (width > 3.0F && height > 3.0F) {
+            SkijaUi.rounded(canvas, x + 1.0F, y + 1.0F, width - 2.0F, height - 2.0F, Math.max(0.0F, radius - 1.0F), PrismStyle.alpha(color, 0.2F * alpha));
          }
       }
    }
 
-   public static void loading(Canvas canvas, float var1, float var2, float var3) {
-      if (!(var1 <= 0.0F) && !(var2 <= 0.0F)) {
-         PrismStyle.backdrop(canvas, var1, var2, var1 * 0.52F, var2 * 0.44F, false, false);
-         float var4 = Math.min(1.75F, Math.min(var1 / 294.0F, var2 / 160.0F));
-         float var5 = 224.0F * var4;
-         float var6 = 82.0F * var4;
-         float var7 = (var1 - var5) * 0.5F;
-         float var8 = (var2 - var6) * 0.5F;
-         PrismStyle.glass(canvas, var7, var8, var5, var6, 9.0F * var4, -1.0F, -1.0F, 1.0F, false);
-         PrismStyle.emblem(canvas, var7 + 27.0F * var4, var8 + 28.0F * var4, 12.0F * var4);
-         SkijaUi.boldText(canvas, "Evelyn", var7 + 48.0F * var4, var8 + 10.0F * var4, 24.0F * var4, -593158, 17.0F * var4);
-         SkijaUi.text(canvas, "棱光  /  正在载入资源", var7 + 49.0F * var4, var8 + 33.0F * var4, 13.0F * var4, -3488804, 8.0F * var4);
-         float var9 = var7 + 16.0F * var4;
-         float var10 = var5 - 32.0F * var4;
-         float var11 = var8 + 58.0F * var4;
-         SkijaUi.rounded(canvas, var9, var11, var10, 3.0F * var4, 1.5F * var4, -12041378);
-         boolean var12 = Float.isFinite(var3) && var3 >= 0.0F;
-         float var13 = var12 ? PrismStyle.clip(var3) : 0.22F;
-         float var14 = var12 ? 0.0F : (0.5F + 0.5F * (float)Math.sin(PrismStyle.phase() * 9.0F)) * (1.0F - var13) * var10;
-         if (var13 > 0.0F) {
-            SkijaUi.gradient(canvas, var9 + var14, var11, var10 * var13, 3.0F * var4, -5469697, -6426396, false, 1.5F * var4);
+   public static void loading(Canvas canvas, float width, float height, float progress) {
+      if (!(width <= 0.0F) && !(height <= 0.0F)) {
+         PrismStyle.backdrop(canvas, width, height, width * 0.52F, height * 0.44F, false, false);
+         float scale = Math.min(1.75F, Math.min(width / 294.0F, height / 160.0F));
+         float boxWidth = 224.0F * scale;
+         float boxHeight = 82.0F * scale;
+         float boxX = (width - boxWidth) * 0.5F;
+         float boxY = (height - boxHeight) * 0.5F;
+         PrismStyle.glass(canvas, boxX, boxY, boxWidth, boxHeight, 9.0F * scale, -1.0F, -1.0F, 1.0F, false);
+         PrismStyle.emblem(canvas, boxX + 27.0F * scale, boxY + 28.0F * scale, 12.0F * scale);
+         SkijaUi.boldText(canvas, "Evelyn", boxX + 48.0F * scale, boxY + 10.0F * scale, 24.0F * scale, -593158, 17.0F * scale);
+         SkijaUi.text(canvas, "棱光  /  正在载入资源", boxX + 49.0F * scale, boxY + 33.0F * scale, 13.0F * scale, -3488804, 8.0F * scale);
+         float barX = boxX + 16.0F * scale;
+         float barWidth = boxWidth - 32.0F * scale;
+         float barY = boxY + 58.0F * scale;
+         SkijaUi.rounded(canvas, barX, barY, barWidth, 3.0F * scale, 1.5F * scale, -12041378);
+         boolean finite = Float.isFinite(progress) && progress >= 0.0F;
+         float fill = finite ? PrismStyle.clip(progress) : 0.22F;
+         float slideX = finite ? 0.0F : (0.5F + 0.5F * (float)Math.sin(PrismStyle.phase() * 9.0F)) * (1.0F - fill) * barWidth;
+         if (fill > 0.0F) {
+            SkijaUi.gradient(canvas, barX + slideX, barY, barWidth * fill, 3.0F * scale, -5469697, -6426396, false, 1.5F * scale);
          }
 
-         String text2 = var12 ? Math.round(var13 * 100.0F) + "%" : "准备中";
-         SkijaUi.text(canvas, text2, var7 + var5 - 16.0F * var4 - SkijaUi.textWidth(text2, 7.0F * var4), var11 + 4.0F * var4, 12.0F * var4, -6426396, 7.0F * var4);
+         String text2 = finite ? Math.round(fill * 100.0F) + "%" : "准备中";
+         SkijaUi.text(canvas, text2, boxX + boxWidth - 16.0F * scale - SkijaUi.textWidth(text2, 7.0F * scale), barY + 4.0F * scale, 12.0F * scale, -6426396, 7.0F * scale);
       }
    }
 }

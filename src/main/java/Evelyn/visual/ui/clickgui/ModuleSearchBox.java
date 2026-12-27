@@ -28,8 +28,8 @@ public final class ModuleSearchBox extends EditBox {
       this.skija = skija;
       this.setMaxLength(128);
       this.setHint(Component.literal(HINT).withStyle(EditBox.SEARCH_HINT_STYLE));
-      this.setResponder(value -> {
-         String normalized = ModuleSearch.normalize(value);
+      this.setResponder(text -> {
+         String normalized = ModuleSearch.normalize(text);
          if (!normalized.equals(this.query)) {
             this.query = normalized;
             onSearch.accept(normalized);

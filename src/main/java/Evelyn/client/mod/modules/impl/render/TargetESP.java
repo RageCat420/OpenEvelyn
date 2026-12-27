@@ -27,8 +27,8 @@ import org.joml.Matrix4f;
 
 public final class TargetESP extends Module {
    public static TargetESP INSTANCE;
-   private static final Identifier a = Identifier.fromNamespaceAndPath("flower", "textures/target/capture.png");
-   private static final long b = System.nanoTime();
+   private static final Identifier CAPTURE_TEXTURE = Identifier.fromNamespaceAndPath("flower", "textures/target/capture.png");
+   private static final long START_TIME_NANOS = System.nanoTime();
    private final BooleanSetting crystalAura = this.add(new BooleanSetting("CrystalAura", true));
    private final BooleanSetting follower = this.add(new BooleanSetting("Follower", true));
    private final BooleanSetting maceGodPlus = this.add(new BooleanSetting("MaceGodPlus", true));
@@ -79,17 +79,17 @@ public final class TargetESP extends Module {
          this.targets[2] = this.maceGodPlus.getValue() && MaceGodPlus.INSTANCE != null ? MaceGodPlus.INSTANCE.getRenderTarget() : null;
          BufferBuilder bufferBuilder = null;
          Camera camera = mc.gameRenderer.getMainCamera();
-         float var4 = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-         double var5 = (System.nanoTime() - b) / 1e+09;
+         float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+         double now = (System.nanoTime() - START_TIME_NANOS) / 1e+09;
          Color color2 = this.color.getValue();
          int rainbowValue = this.rainbow.getValue()
             ? Color.HSBtoRGB(
-               (float)(var5 / 6.0 % 1.0),
+               (float)(now / 6.0 % 1.0),
                0.55F,
                1.0F
             )
             : color2.getRGB();
-         int var9 = color2.getAlpha() << 24 | rainbowValue & 16777215;
+         int packedColor = color2.getAlpha() << 24 | rainbowValue & 16777215;
          if (color2.getAlpha() != 0) {
             float sizeValue = this.size.getValueFloat()
                * 0.5F
@@ -97,7 +97,7 @@ public final class TargetESP extends Module {
                   this.pulse.getValue()
                      ? (float)(
                         1.0
-                           + 0.05 * Math.sin(var5 * 2.0)
+                           + 0.05 * Math.sin(now * 2.0)
                      )
                      : 1.0F
                );
@@ -110,45 +110,45 @@ public final class TargetESP extends Module {
                   && !entity.isRemoved()
                   && entity.isAlive()
                   && !(entity instanceof LivingEntity target2 && target2.isDeadOrDying())) {
-                  boolean var14 = false;
+                  boolean duplicateTarget = false;
 
                   for (int index2 = 0; index2 < index; index2++) {
                      if (this.targets[index2] == entity) {
-                        var14 = true;
+                        duplicateTarget = true;
                         break;
                      }
                   }
 
-                  if (!var14) {
+                  if (!duplicateTarget) {
                      if (bufferBuilder == null) {
                         bufferBuilder = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
                      }
 
                      PoseStack poseStack2 = Render3DUtil.matrixFrom(
-                        Mth.lerp(var4, entity.xo, entity.getX()),
-                        Mth.lerp(var4, entity.yo, entity.getY()) + entity.getBbHeight() * this.height.getValue(),
-                        Mth.lerp(var4, entity.zo, entity.getZ())
+                        Mth.lerp(partialTick, entity.xo, entity.getX()),
+                        Mth.lerp(partialTick, entity.yo, entity.getY()) + entity.getBbHeight() * this.height.getValue(),
+                        Mth.lerp(partialTick, entity.zo, entity.getZ())
                      );
                      poseStack2.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
                      poseStack2.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
-                     poseStack2.mulPose(Axis.ZP.rotationDegrees((float)(var5 * this.rotationSpeed.getValue() % 360.0)));
+                     poseStack2.mulPose(Axis.ZP.rotationDegrees((float)(now * this.rotationSpeed.getValue() % 360.0)));
                      Matrix4f matrix4f = poseStack2.last().pose();
-                     bufferBuilder.addVertex(matrix4f, -sizeValue, sizeValue, 0.0F).setUv(0.0F, 0.0F).setColor(var9);
+                     bufferBuilder.addVertex(matrix4f, -sizeValue, sizeValue, 0.0F).setUv(0.0F, 0.0F).setColor(packedColor);
                      bufferBuilder.addVertex(matrix4f, -sizeValue, -sizeValue, 0.0F)
                         .setUv(0.0F, 1.0F)
-                        .setColor(var9);
+                        .setColor(packedColor);
                      bufferBuilder.addVertex(matrix4f, sizeValue, -sizeValue, 0.0F)
                         .setUv(1.0F, 1.0F)
-                        .setColor(var9);
+                        .setColor(packedColor);
                      bufferBuilder.addVertex(matrix4f, sizeValue, sizeValue, 0.0F)
                         .setUv(1.0F, 0.0F)
-                        .setColor(var9);
+                        .setColor(packedColor);
                   }
                }
             }
 
             if (bufferBuilder != null) {
-               WorldDrawing.drawTexture(bufferBuilder.buildOrThrow(), a, !this.throughWalls.getValue(), true);
+               WorldDrawing.drawTexture(bufferBuilder.buildOrThrow(), CAPTURE_TEXTURE, !this.throughWalls.getValue(), true);
             }
 
             Arrays.fill(this.targets, null);

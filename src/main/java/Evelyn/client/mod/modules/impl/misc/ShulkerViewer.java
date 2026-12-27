@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.ShulkerBoxBlock;
 import org.spongepowered.asm.mixin.Unique;
 
 public class ShulkerViewer extends Module {
-   private static final ItemStack[] a = new ItemStack[27];
+   private static final ItemStack[] TOOLTIP_ITEMS = new ItemStack[27];
    public static ShulkerViewer INSTANCE;
    private static int offset;
    public final BooleanSetting toolTips = this.add(new BooleanSetting("ToolTips", true));
@@ -65,7 +65,7 @@ public class ShulkerViewer extends Module {
    }
 
    public static void renderShulkerToolTip(GuiGraphicsExtractor context, int mouseX, int mouseY, ItemStack stack) {
-      getItemsInContainerItem(stack, a);
+      getItemsInContainerItem(stack, TOOLTIP_ITEMS);
       draw(context, mouseX, mouseY);
    }
 
@@ -77,7 +77,7 @@ public class ShulkerViewer extends Module {
       int row = 0;
       int i = 0;
 
-      for (ItemStack itemStack : a) {
+      for (ItemStack itemStack : TOOLTIP_ITEMS) {
          context.item(itemStack, mouseX + 8 + i * 18, mouseY + 7 + row * 18);
          context.itemDecorations(mc.font, itemStack, mouseX + 8 + i * 18, mouseY + 7 + row * 18);
          if (++i >= 9) {

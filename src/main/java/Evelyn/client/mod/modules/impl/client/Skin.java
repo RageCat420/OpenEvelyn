@@ -36,7 +36,7 @@ public class Skin extends Module {
 
    @Override
    public void onEnable() {
-      this.a();
+      this.loadSkin();
    }
 
    @Override
@@ -53,7 +53,7 @@ public class Skin extends Module {
    @Override
    public void onLogin() {
       if (this.isOn()) {
-         this.a();
+         this.loadSkin();
       }
    }
 
@@ -88,7 +88,7 @@ public class Skin extends Module {
       if (!name.isEmpty()) {
          SkinFetcher.clearCache(name);
          this.skinCacheEntry = null;
-         this.a();
+         this.loadSkin();
       }
    }
 
@@ -102,7 +102,7 @@ public class Skin extends Module {
       };
    }
 
-   private void a() {
+   private void loadSkin() {
       String name = this.stringSetting.getValue().trim();
       if (name.isEmpty()) {
          this.loadState = Skin.LoadState.FAILED;

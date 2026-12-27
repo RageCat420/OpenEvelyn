@@ -40,31 +40,29 @@ public class LoadCommand extends Command {
                     this.sendChatMessage("§c本地参数不存在：" + text);
                 } else {
                     File file = ConfigManager.options;
+                    boolean loaded = true;
 
-                    label119:
-                    {
-                        try {
-                            ConfigManager.options = path2.toFile();
-                            ConfigManager configManager = new ConfigManager();
-                            switch (text3) {
-                                case "binds":
-                                    configManager.loadBinds();
-                                    break label119;
-                                case "module":
-                                    configManager.loadModules();
-                                    break label119;
-                                case "all":
-                                    configManager.load();
-                                    FlowerClient.CONFIG = configManager;
-                                default:
-                                    break label119;
+                    try {
+                        ConfigManager.options = path2.toFile();
+                        ConfigManager configManager = new ConfigManager();
+                        switch (text3) {
+                            case "binds" -> configManager.loadBinds();
+                            case "module" -> configManager.loadModules();
+                            case "all" -> {
+                                configManager.load();
+                                FlowerClient.CONFIG = configManager;
                             }
-                        } catch (RuntimeException error) {
-                            this.sendChatMessage("§c本地参数加载失败：" + error.getClass().getSimpleName());
-                        } finally {
-                            ConfigManager.options = file;
+                            default -> {
+                            }
                         }
+                    } catch (RuntimeException error) {
+                        this.sendChatMessage("§c本地参数加载失败：" + error.getClass().getSimpleName());
+                        loaded = false;
+                    } finally {
+                        ConfigManager.options = file;
+                    }
 
+                    if (!loaded) {
                         return;
                     }
 
@@ -82,12 +80,12 @@ public class LoadCommand extends Command {
     }
 
     @Override
-    public String[] getAutocorrect(int var1, List<String> list2) {
-        if (var1 == 1) {
+    public String[] getAutocorrect(int count, List<String> list2) {
+        if (count == 1) {
             return new String[]{"binds", "module", "all", "cloud", "list", "clone"};
         }
 
-        if (var1 == 2 && list2.size() >= 2) {
+        if (count == 2 && list2.size() >= 2) {
             return switch (((String) list2.get(1)).toLowerCase(Locale.ROOT)) {
                 case "binds" -> this.listConfigs("Binds");
                 case "module" -> this.listConfigs("Modules");
@@ -101,7 +99,7 @@ public class LoadCommand extends Command {
 
    private String[] listConfigs(String text) {
       File file = Manager.getFile("cfg" + File.separator + text);
-      String[] array = file.list((file2, var1x) -> var1x.endsWith(".cfg"));
+      String[] array = file.list((file2, fileName) -> fileName.endsWith(".cfg"));
       return array == null ? new String[0] : Arrays.stream(array).map(text2 -> text2.substring(0, text2.length() - 4)).sorted().toArray(String[]::new);
    }
 }

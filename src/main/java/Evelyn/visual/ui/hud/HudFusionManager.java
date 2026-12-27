@@ -53,14 +53,14 @@ public final class HudFusionManager {
       return INSTANCE.preparedEvent == event && INSTANCE.fusedThisFrame.contains(epsilonHudModule);
    }
 
-   static HudFusionManager.FusionSelection selection(EpsilonHudModule epsilonHudModule, float var1, float var2) {
-      for (HudFusionManager.Group group : INSTANCE.groups(var1, var2)) {
+   static HudFusionManager.FusionSelection selection(EpsilonHudModule epsilonHudModule, float screenWidth, float screenHeight) {
+      for (HudFusionManager.Group group : INSTANCE.groups(screenWidth, screenHeight)) {
          if (group.members().contains(epsilonHudModule)) {
-            return layout(group, var1, var2);
+            return layout(group, screenWidth, screenHeight);
          }
       }
 
-      Rect rect = Rect.makeXYWH(epsilonHudModule.hudX(var1), epsilonHudModule.hudY(var2), epsilonHudModule.hudWidth(var1), epsilonHudModule.hudHeight(var2));
+      Rect rect = Rect.makeXYWH(epsilonHudModule.hudX(screenWidth), epsilonHudModule.hudY(screenHeight), epsilonHudModule.hudWidth(screenWidth), epsilonHudModule.hudHeight(screenHeight));
       return new HudFusionManager.FusionSelection(epsilonHudModule, List.of(epsilonHudModule), List.of(new HudFusionManager.FusionCell(epsilonHudModule, rect)), rect, false);
    }
 
@@ -73,10 +73,10 @@ public final class HudFusionManager {
       return fusionSelection.cellBounds(epsilonHudModule);
    }
 
-   static HudFusionManager.Edges edges(EpsilonHudModule epsilonHudModule, float var1, float var2) {
-      for (HudFusionManager.Group group : INSTANCE.groups(var1, var2)) {
+   static HudFusionManager.Edges edges(EpsilonHudModule epsilonHudModule, float screenWidth, float screenHeight) {
+      for (HudFusionManager.Group group : INSTANCE.groups(screenWidth, screenHeight)) {
          if (group.members().contains(epsilonHudModule)) {
-            return attachedEdges(epsilonHudModule, group.members(), var1, var2);
+            return attachedEdges(epsilonHudModule, group.members(), screenWidth, screenHeight);
          }
       }
 
@@ -86,82 +86,60 @@ public final class HudFusionManager {
    private static void drawGroup(Canvas canvas, HudFusionManager.Group group, HudFusionManager.FusionSelection fusionSelection) {
       EpsilonHudModule epsilonHudModule = group.owner();
       HudFusionManager.FusionStyle fusionStyle = epsilonHudModule.hudFusionStyle();
-      if (fusionStyle != null) {
-         Rect rect = fusionSelection.bounds();
-         Path path = groupPath(rect, fusionStyle.radius());
+      if (fusionStyle == null) {
+         return;
+      }
 
-         label118: {
-            try {
-               if (path == null) {
-                  break label118;
-               }
-
-               int var7 = epsilonHudModule.opacityAlpha() >= 255 ? canvas.save() : canvas.saveLayerAlpha(rect, epsilonHudModule.opacityAlpha());
-
-               try {
-                  if (fusionStyle.blur()) {
-                     SkijaRenderer.drawBlurredBackdrop(canvas, path, rect.getLeft(), rect.getTop(), rect.getWidth(), rect.getHeight(), fusionStyle.blurStrength());
-                  }
-
-                  if (fusionStyle.shadow()) {
-                     SkijaUi.dropShadowPath(canvas, path, fusionStyle.shadowStrength(), -1677721600);
-                  }
-
-                  if (fusionStyle.background()) {
-                     HudRenderUtil.coloredPath(canvas, path, fusionStyle.backgroundColor());
-                  }
-
-                  if (fusionSelection.compactStrip()) {
-                     drawSeparators(canvas, fusionSelection);
-                  }
-
-                  if (fusionStyle.border()) {
-                     HudRenderUtil.borderPath(
-                        canvas, path, rect, fusionStyle.borderWidth(), fusionStyle.borderMode(), fusionStyle.borderColor(), fusionStyle.borderStart(), fusionStyle.borderEnd(), 255
-                     );
-                  }
-               } finally {
-                  canvas.restoreToCount(var7);
-               }
-            } catch (Throwable error2) {
-               if (path != null) {
-                  try {
-                     path.close();
-                  } catch (Throwable error) {
-                     error2.addSuppressed(error);
-                  }
-               }
-
-               throw error2;
-            }
-
-            if (path != null) {
-               path.close();
-            }
-
+      Rect rect = fusionSelection.bounds();
+      try (Path path = groupPath(rect, fusionStyle.radius())) {
+         if (path == null) {
             return;
          }
 
-         if (path != null) {
-            path.close();
+         int saveCount = epsilonHudModule.opacityAlpha() >= 255 ? canvas.save() : canvas.saveLayerAlpha(rect, epsilonHudModule.opacityAlpha());
+
+         try {
+            if (fusionStyle.blur()) {
+               SkijaRenderer.drawBlurredBackdrop(canvas, path, rect.getLeft(), rect.getTop(), rect.getWidth(), rect.getHeight(), fusionStyle.blurStrength());
+            }
+
+            if (fusionStyle.shadow()) {
+               SkijaUi.dropShadowPath(canvas, path, fusionStyle.shadowStrength(), -1677721600);
+            }
+
+            if (fusionStyle.background()) {
+               HudRenderUtil.coloredPath(canvas, path, fusionStyle.backgroundColor());
+            }
+
+            if (fusionSelection.compactStrip()) {
+               drawSeparators(canvas, fusionSelection);
+            }
+
+            if (fusionStyle.border()) {
+               HudRenderUtil.borderPath(
+                  canvas, path, rect, fusionStyle.borderWidth(), fusionStyle.borderMode(), fusionStyle.borderColor(), fusionStyle.borderStart(), fusionStyle.borderEnd(), 255
+               );
+            }
+         } finally {
+            canvas.restoreToCount(saveCount);
          }
       }
    }
 
    private static void drawSeparators(Canvas canvas, HudFusionManager.FusionSelection fusionSelection) {
-      float var2 = fusionSelection.bounds().getTop();
-      float var3 = fusionSelection.bounds().getHeight();
-      float var4 = Math.max(3.0F, Math.min(7.0F, var3 * 0.24F));
-      float var5 = Math.max(1.0F, var3 - var4 * 2.0F);
-      int var6 = UiTheme.withAlpha(UiTheme.TEXT_FAINT, 104);
+      float top = fusionSelection.bounds().getTop();
+      float height = fusionSelection.bounds().getHeight();
+      float verticalInset = Math.max(3.0F, Math.min(7.0F, height * 0.24F));
+      float separatorHeight = Math.max(1.0F, height - verticalInset * 2.0F);
+      int separatorColor = UiTheme.withAlpha(UiTheme.TEXT_FAINT, 104);
 
       for (int index = 1; index < fusionSelection.cells().size(); index++) {
-         float var8 = fusionSelection.cells().get(index).bounds().getLeft();
-         HudRenderUtil.hairline(canvas, var8 - 0.5F, var2 + var4, 1.0F, var5, var6);
+         float left = fusionSelection.cells().get(index).bounds().getLeft();
+         HudRenderUtil.hairline(canvas, left - 0.5F, top + verticalInset, 1.0F, separatorHeight, separatorColor);
       }
    }
 
-   private List<HudFusionManager.Group> groups(float var1, float var2) {
+   private List<HudFusionManager.Group> groups(float screenWidth, float screenHeight) {
       List<EpsilonHudModule> list3 = candidates();
       Set<EpsilonHudModule> set = Collections.newSetFromMap(new IdentityHashMap<>());
       ArrayList list2 = new ArrayList();
@@ -177,7 +155,7 @@ public final class HudFusionManager {
                list.add(epsilonHudModule3);
 
                for (EpsilonHudModule epsilonHudModule2 : list3) {
-                  if (!set.contains(epsilonHudModule2) && touches(epsilonHudModule3, epsilonHudModule2, var1, var2)) {
+                  if (!set.contains(epsilonHudModule2) && touches(epsilonHudModule3, epsilonHudModule2, screenWidth, screenHeight)) {
                      set.add(epsilonHudModule2);
                      arrayDeque.addLast(epsilonHudModule2);
                   }
@@ -185,7 +163,7 @@ public final class HudFusionManager {
             }
 
             if (list.size() > 1) {
-               list2.add(new HudFusionManager.Group(List.copyOf(list), largest(list, var1, var2)));
+               list2.add(new HudFusionManager.Group(List.copyOf(list), largest(list, screenWidth, screenHeight)));
             }
          }
       }
@@ -205,33 +183,33 @@ public final class HudFusionManager {
       return list;
    }
 
-   private static EpsilonHudModule largest(List<EpsilonHudModule> list, float var1, float var2) {
+   private static EpsilonHudModule largest(List<EpsilonHudModule> list, float screenWidth, float screenHeight) {
       EpsilonHudModule epsilonHudModule2 = (EpsilonHudModule)list.getFirst();
-      float var4 = area(epsilonHudModule2, var1, var2);
+      float area2 = area(epsilonHudModule2, screenWidth, screenHeight);
 
       for (int index = 1; index < list.size(); index++) {
          EpsilonHudModule epsilonHudModule = (EpsilonHudModule)list.get(index);
-         float var7 = area(epsilonHudModule, var1, var2);
-         if (var7 > var4) {
+         float area3 = area(epsilonHudModule, screenWidth, screenHeight);
+         if (area3 > area2) {
             epsilonHudModule2 = epsilonHudModule;
-            var4 = var7;
+            area2 = area3;
          }
       }
 
       return epsilonHudModule2;
    }
 
-   private static float area(EpsilonHudModule epsilonHudModule, float var1, float var2) {
-      return epsilonHudModule.hudWidth(var1) * epsilonHudModule.hudHeight(var2);
+   private static float area(EpsilonHudModule epsilonHudModule, float screenWidth, float screenHeight) {
+      return epsilonHudModule.hudWidth(screenWidth) * epsilonHudModule.hudHeight(screenHeight);
    }
 
-   private static Path groupPath(Rect rect, float var1) {
-      float var2 = Math.max(0.0F, Math.min(var1, Math.min(rect.getWidth(), rect.getHeight()) * 0.5F));
+   private static Path groupPath(Rect rect, float radius) {
+      float clampedRadius = Math.max(0.0F, Math.min(radius, Math.min(rect.getWidth(), rect.getHeight()) * 0.5F));
       PathBuilder pathBuilder = new PathBuilder();
 
       Path path;
       try {
-         pathBuilder.addRRect(RRect.makeXYWH(rect.getLeft(), rect.getTop(), rect.getWidth(), rect.getHeight(), var2), PathDirection.CLOCKWISE, 0);
+         pathBuilder.addRRect(RRect.makeXYWH(rect.getLeft(), rect.getTop(), rect.getWidth(), rect.getHeight(), clampedRadius), PathDirection.CLOCKWISE, 0);
          path = pathBuilder.detach();
       } catch (Throwable error2) {
          try {
@@ -247,167 +225,167 @@ public final class HudFusionManager {
       return path;
    }
 
-   private static HudFusionManager.FusionSelection layout(HudFusionManager.Group group, float var1, float var2) {
-      boolean var3 = group.members().stream().allMatch(HudFusionManager::compactReadout);
-      if (!var3) {
+   private static HudFusionManager.FusionSelection layout(HudFusionManager.Group group, float screenWidth, float screenHeight) {
+      boolean allCompact = group.members().stream().allMatch(HudFusionManager::compactReadout);
+      if (!allCompact) {
          ArrayList list2 = new ArrayList();
 
          for (EpsilonHudModule epsilonHudModule2 : group.members()) {
-            list2.add(new HudFusionManager.FusionCell(epsilonHudModule2, joinedBounds(epsilonHudModule2, group.members(), var1, var2)));
+            list2.add(new HudFusionManager.FusionCell(epsilonHudModule2, joinedBounds(epsilonHudModule2, group.members(), screenWidth, screenHeight)));
          }
 
-         return new HudFusionManager.FusionSelection(group.owner(), group.members(), List.copyOf(list2), groupBounds(group.members(), var1, var2), false);
+         return new HudFusionManager.FusionSelection(group.owner(), group.members(), List.copyOf(list2), groupBounds(group.members(), screenWidth, screenHeight), false);
       } else {
          ArrayList<EpsilonHudModule> list3 = new ArrayList<>(group.members());
-         float var5 = Float.POSITIVE_INFINITY;
-         float var6 = Float.NEGATIVE_INFINITY;
-         float var7 = Float.POSITIVE_INFINITY;
-         float var8 = Float.NEGATIVE_INFINITY;
+         float minX = Float.POSITIVE_INFINITY;
+         float maxX = Float.NEGATIVE_INFINITY;
+         float minY = Float.POSITIVE_INFINITY;
+         float maxY = Float.NEGATIVE_INFINITY;
 
          for (EpsilonHudModule epsilonHudModule : list3) {
-            float var11 = epsilonHudModule.hudX(var1);
-            float var12 = epsilonHudModule.hudY(var2);
-            var5 = Math.min(var5, var11);
-            var6 = Math.max(var6, var11);
-            var7 = Math.min(var7, var12);
-            var8 = Math.max(var8, var12);
+            float moduleX = epsilonHudModule.hudX(screenWidth);
+            float moduleY = epsilonHudModule.hudY(screenHeight);
+            minX = Math.min(minX, moduleX);
+            maxX = Math.max(maxX, moduleX);
+            minY = Math.min(minY, moduleY);
+            maxY = Math.max(maxY, moduleY);
          }
 
-         Comparator<EpsilonHudModule> comparator = var6 - var5 >= var8 - var7
-            ? Comparator.comparingDouble(var1x -> var1x.hudX(var1))
-            : Comparator.comparingDouble(var1x -> var1x.hudY(var2));
+         Comparator<EpsilonHudModule> comparator = maxX - minX >= maxY - minY
+            ? Comparator.comparingDouble(xModule -> xModule.hudX(screenWidth))
+            : Comparator.comparingDouble(yModule -> yModule.hudY(screenHeight));
          list3.sort(comparator.thenComparing(Module::name));
-         float var21 = 0.0F;
+         float rowHeight = 0.0F;
 
          for (EpsilonHudModule epsilonHudModule3 : list3) {
-            var21 = Math.max(var21, epsilonHudModule3.hudFusionContentHeight(var2));
+            rowHeight = Math.max(rowHeight, epsilonHudModule3.hudFusionContentHeight(screenHeight));
          }
 
          ArrayList list = new ArrayList();
-         float var25 = var5;
+         float cursorX = minX;
 
          for (EpsilonHudModule epsilonHudModule4 : list3) {
-            float var15 = epsilonHudModule4.hudFusionContentWidth(var1);
-            Rect rect = Rect.makeXYWH(var25, var7, var15, var21);
+            float cellWidth = epsilonHudModule4.hudFusionContentWidth(screenWidth);
+            Rect rect = Rect.makeXYWH(cursorX, minY, cellWidth, rowHeight);
             list.add(new HudFusionManager.FusionCell(epsilonHudModule4, rect));
-            var25 += var15;
+            cursorX += cellWidth;
          }
 
-         Rect rect2 = Rect.makeXYWH(var5, var7, Math.max(1.0F, var25 - var5), var21);
+         Rect rect2 = Rect.makeXYWH(minX, minY, Math.max(1.0F, cursorX - minX), rowHeight);
          return new HudFusionManager.FusionSelection(group.owner(), List.copyOf(list3), List.copyOf(list), rect2, true);
       }
    }
 
-   private static Rect joinedBounds(EpsilonHudModule epsilonHudModule, List<EpsilonHudModule> list, float var2, float var3) {
-      float var4 = epsilonHudModule.hudX(var2);
-      float var5 = epsilonHudModule.hudY(var3);
-      float var6 = var4 + epsilonHudModule.hudWidth(var2);
-      float var7 = var5 + epsilonHudModule.hudHeight(var3);
+   private static Rect joinedBounds(EpsilonHudModule epsilonHudModule, List<EpsilonHudModule> list, float screenWidth, float screenHeight) {
+      float left = epsilonHudModule.hudX(screenWidth);
+      float top = epsilonHudModule.hudY(screenHeight);
+      float right = left + epsilonHudModule.hudWidth(screenWidth);
+      float bottom = top + epsilonHudModule.hudHeight(screenHeight);
 
       for (EpsilonHudModule epsilonHudModule2 : list) {
          if (epsilonHudModule2 != epsilonHudModule) {
-            float var10 = epsilonHudModule2.hudX(var2);
-            float var11 = epsilonHudModule2.hudY(var3);
-            float var12 = var10 + epsilonHudModule2.hudWidth(var2);
-            float var13 = var11 + epsilonHudModule2.hudHeight(var3);
-            if (sameSpan(var5, var7, var11, var13)) {
-               if (close(var6, var10)) {
-                  var6 = Math.max(var6, var10);
+            float otherLeft = epsilonHudModule2.hudX(screenWidth);
+            float otherTop = epsilonHudModule2.hudY(screenHeight);
+            float otherRight = otherLeft + epsilonHudModule2.hudWidth(screenWidth);
+            float otherBottom = otherTop + epsilonHudModule2.hudHeight(screenHeight);
+            if (sameSpan(top, bottom, otherTop, otherBottom)) {
+               if (close(right, otherLeft)) {
+                  right = Math.max(right, otherLeft);
                }
 
-               if (close(var4, var12)) {
-                  var4 = Math.min(var4, var12);
+               if (close(left, otherRight)) {
+                  left = Math.min(left, otherRight);
                }
             }
 
-            if (sameSpan(var4, var6, var10, var12)) {
-               if (close(var7, var11)) {
-                  var7 = Math.max(var7, var11);
+            if (sameSpan(left, right, otherLeft, otherRight)) {
+               if (close(bottom, otherTop)) {
+                  bottom = Math.max(bottom, otherTop);
                }
 
-               if (close(var5, var13)) {
-                  var5 = Math.min(var5, var13);
+               if (close(top, otherBottom)) {
+                  top = Math.min(top, otherBottom);
                }
             }
          }
       }
 
-      return Rect.makeLTRB(var4, var5, var6, var7);
+      return Rect.makeLTRB(left, top, right, bottom);
    }
 
-   private static Rect groupBounds(List<EpsilonHudModule> list, float var1, float var2) {
-      float var3 = Float.POSITIVE_INFINITY;
-      float var4 = Float.POSITIVE_INFINITY;
-      float var5 = Float.NEGATIVE_INFINITY;
-      float var6 = Float.NEGATIVE_INFINITY;
+   private static Rect groupBounds(List<EpsilonHudModule> list, float screenWidth, float screenHeight) {
+      float minLeft = Float.POSITIVE_INFINITY;
+      float minTop = Float.POSITIVE_INFINITY;
+      float maxRight = Float.NEGATIVE_INFINITY;
+      float maxBottom = Float.NEGATIVE_INFINITY;
 
       for (EpsilonHudModule epsilonHudModule : list) {
-         Rect rect = joinedBounds(epsilonHudModule, list, var1, var2);
-         var3 = Math.min(var3, rect.getLeft());
-         var4 = Math.min(var4, rect.getTop());
-         var5 = Math.max(var5, rect.getRight());
-         var6 = Math.max(var6, rect.getBottom());
+         Rect rect = joinedBounds(epsilonHudModule, list, screenWidth, screenHeight);
+         minLeft = Math.min(minLeft, rect.getLeft());
+         minTop = Math.min(minTop, rect.getTop());
+         maxRight = Math.max(maxRight, rect.getRight());
+         maxBottom = Math.max(maxBottom, rect.getBottom());
       }
 
-      return Rect.makeLTRB(var3, var4, var5, var6);
+      return Rect.makeLTRB(minLeft, minTop, maxRight, maxBottom);
    }
 
-   private static HudFusionManager.Edges attachedEdges(EpsilonHudModule epsilonHudModule, List<EpsilonHudModule> list, float var2, float var3) {
-      float var4 = epsilonHudModule.hudX(var2);
-      float var5 = epsilonHudModule.hudY(var3);
-      float var6 = epsilonHudModule.hudWidth(var2);
-      float var7 = epsilonHudModule.hudHeight(var3);
-      boolean var8 = false;
-      boolean var9 = false;
-      boolean var10 = false;
-      boolean var11 = false;
+   private static HudFusionManager.Edges attachedEdges(EpsilonHudModule epsilonHudModule, List<EpsilonHudModule> list, float screenWidth, float screenHeight) {
+      float left = epsilonHudModule.hudX(screenWidth);
+      float top = epsilonHudModule.hudY(screenHeight);
+      float width = epsilonHudModule.hudWidth(screenWidth);
+      float height = epsilonHudModule.hudHeight(screenHeight);
+      boolean attachedLeft = false;
+      boolean attachedRight = false;
+      boolean attachedTop = false;
+      boolean attachedBottom = false;
 
       for (EpsilonHudModule epsilonHudModule2 : list) {
          if (epsilonHudModule2 != epsilonHudModule) {
-            float var14 = epsilonHudModule2.hudX(var2);
-            float var15 = epsilonHudModule2.hudY(var3);
-            float var16 = epsilonHudModule2.hudWidth(var2);
-            float var17 = epsilonHudModule2.hudHeight(var3);
-            if (close(var5, var15) && close(var7, var17)) {
-               var8 |= close(var4, var14 + var16);
-               var9 |= close(var4 + var6, var14);
+            float otherLeft = epsilonHudModule2.hudX(screenWidth);
+            float otherTop = epsilonHudModule2.hudY(screenHeight);
+            float otherWidth = epsilonHudModule2.hudWidth(screenWidth);
+            float otherHeight = epsilonHudModule2.hudHeight(screenHeight);
+            if (close(top, otherTop) && close(height, otherHeight)) {
+               attachedLeft |= close(left, otherLeft + otherWidth);
+               attachedRight |= close(left + width, otherLeft);
             }
 
-            if (close(var4, var14) && close(var6, var16)) {
-               var10 |= close(var5, var15 + var17);
-               var11 |= close(var5 + var7, var15);
+            if (close(left, otherLeft) && close(width, otherWidth)) {
+               attachedTop |= close(top, otherTop + otherHeight);
+               attachedBottom |= close(top + height, otherTop);
             }
          }
       }
 
-      return new HudFusionManager.Edges(var8, var9, var10, var11);
+      return new HudFusionManager.Edges(attachedLeft, attachedRight, attachedTop, attachedBottom);
    }
 
-   private static boolean touches(EpsilonHudModule epsilonHudModule, EpsilonHudModule epsilonHudModule2, float var2, float var3) {
-      float var4 = epsilonHudModule.hudX(var2);
-      float var5 = epsilonHudModule.hudY(var3);
-      float var6 = epsilonHudModule.hudWidth(var2);
-      float var7 = epsilonHudModule.hudHeight(var3);
-      float var8 = epsilonHudModule2.hudX(var2);
-      float var9 = epsilonHudModule2.hudY(var3);
-      float var10 = epsilonHudModule2.hudWidth(var2);
-      float var11 = epsilonHudModule2.hudHeight(var3);
-      boolean var12 = compactReadout(epsilonHudModule) && compactReadout(epsilonHudModule2);
-      boolean var13 = close(var5, var9) && (close(var7, var11) || var12) && (close(var4, var8 + var10) || close(var4 + var6, var8));
-      boolean var14 = close(var4, var8) && (close(var6, var10) || var12) && (close(var5, var9 + var11) || close(var5 + var7, var9));
-      return var13 || var14;
+   private static boolean touches(EpsilonHudModule epsilonHudModule, EpsilonHudModule epsilonHudModule2, float screenWidth, float screenHeight) {
+      float firstLeft = epsilonHudModule.hudX(screenWidth);
+      float firstTop = epsilonHudModule.hudY(screenHeight);
+      float firstWidth = epsilonHudModule.hudWidth(screenWidth);
+      float firstHeight = epsilonHudModule.hudHeight(screenHeight);
+      float secondLeft = epsilonHudModule2.hudX(screenWidth);
+      float secondTop = epsilonHudModule2.hudY(screenHeight);
+      float secondWidth = epsilonHudModule2.hudWidth(screenWidth);
+      float secondHeight = epsilonHudModule2.hudHeight(screenHeight);
+      boolean bothCompact = compactReadout(epsilonHudModule) && compactReadout(epsilonHudModule2);
+      boolean sideBySide = close(firstTop, secondTop) && (close(firstHeight, secondHeight) || bothCompact) && (close(firstLeft, secondLeft + secondWidth) || close(firstLeft + firstWidth, secondLeft));
+      boolean stacked = close(firstLeft, secondLeft) && (close(firstWidth, secondWidth) || bothCompact) && (close(firstTop, secondTop + secondHeight) || close(firstTop + firstHeight, secondTop));
+      return sideBySide || stacked;
    }
 
    static boolean compactReadout(EpsilonHudModule epsilonHudModule) {
       return epsilonHudModule instanceof FPSHUD || epsilonHudModule instanceof BPSHUD || epsilonHudModule instanceof CoordinatesHUD;
    }
 
-   private static boolean sameSpan(float var0, float var1, float var2, float var3) {
-      return close(var0, var2) && close(var1 - var0, var3 - var2);
+   private static boolean sameSpan(float startA, float endA, float startB, float endB) {
+      return close(startA, startB) && close(endA - startA, endB - startB);
    }
 
-   private static boolean close(float var0, float var1) {
-      return Math.abs(var0 - var1) <= 4.0F;
+   private static boolean close(float a, float b) {
+      return Math.abs(a - b) <= 4.0F;
    }
 
    record Edges(boolean left, boolean right, boolean top, boolean bottom) {

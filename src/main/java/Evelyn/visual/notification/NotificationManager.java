@@ -35,15 +35,15 @@ public final class NotificationManager {
       if (this.ready && Notifications.INSTANCE.isEnabled()) {
          String text3 = sanitize(text, "Setsuna");
          String text2 = sanitize(text4, "Updated");
-         long var6 = System.currentTimeMillis();
+         long now = System.currentTimeMillis();
          if (!this.entries.isEmpty()) {
             NotificationManager.Entry entry = this.entries.getFirst();
-            if (entry.title.equals(text3) && entry.message.equals(text2) && var6 - entry.createdAt < 350L) {
+            if (entry.title.equals(text3) && entry.message.equals(text2) && now - entry.createdAt < 350L) {
                return;
             }
          }
 
-         this.entries.addFirst(new NotificationManager.Entry(notificationType == null ? NotificationType.INFO : notificationType, text3, text2, var6));
+         this.entries.addFirst(new NotificationManager.Entry(notificationType == null ? NotificationType.INFO : notificationType, text3, text2, now));
 
          while (this.entries.size() > 24) {
             this.entries.removeLast();
@@ -51,27 +51,27 @@ public final class NotificationManager {
       }
    }
 
-   public synchronized void moduleState(String text, boolean var2) {
+   public synchronized void moduleState(String text, boolean enabled) {
       if (this.moduleFeedbackSuppression.get() <= 0 && this.ready && Notifications.INSTANCE.isEnabled() && Notifications.INSTANCE.moduleState.get()) {
          String text3 = sanitize(text, "Setsuna");
-         String text2 = var2 ? "Enabled" : "Disabled";
-         NotificationType notificationType = var2 ? NotificationType.SUCCESS : NotificationType.WARNING;
-         long var6 = System.currentTimeMillis();
+         String text2 = enabled ? "Enabled" : "Disabled";
+         NotificationType notificationType = enabled ? NotificationType.SUCCESS : NotificationType.WARNING;
+         long now = System.currentTimeMillis();
 
          for (NotificationManager.Entry entry : this.entries) {
             if (entry.moduleState && entry.title.equals(text3)) {
                entry.type = notificationType;
                entry.message = text2;
-               entry.createdAt = var6;
+               entry.createdAt = now;
                if (entry.visibleAt > 0L) {
-                  entry.visibleAt = Math.max(1L, var6 - 190L);
+                  entry.visibleAt = Math.max(1L, now - 190L);
                }
 
                return;
             }
          }
 
-         NotificationManager.Entry entry2 = new NotificationManager.Entry(notificationType, text3, text2, var6);
+         NotificationManager.Entry entry2 = new NotificationManager.Entry(notificationType, text3, text2, now);
          entry2.moduleState = true;
          this.entries.addFirst(entry2);
 
@@ -88,31 +88,31 @@ public final class NotificationManager {
    }
 
    public void withoutModuleFeedback(Runnable action) {
-      int var2 = this.moduleFeedbackSuppression.get();
-      this.moduleFeedbackSuppression.set(var2 + 1);
+      int moduleFeedbackSuppression2 = this.moduleFeedbackSuppression.get();
+      this.moduleFeedbackSuppression.set(moduleFeedbackSuppression2 + 1);
 
       try {
          action.run();
       } finally {
-         if (var2 == 0) {
+         if (moduleFeedbackSuppression2 == 0) {
             this.moduleFeedbackSuppression.remove();
          } else {
-            this.moduleFeedbackSuppression.set(var2);
+            this.moduleFeedbackSuppression.set(moduleFeedbackSuppression2);
          }
       }
    }
 
-   public synchronized List<NotificationManager.Entry> visible(long var1, int var3) {
-      long var4 = System.currentTimeMillis();
-      long var6 = Math.max(250L, var1);
-      this.entries.removeIf(var4x -> var4x.visibleAt > 0L && var4 - var4x.visibleAt >= var6);
-      int count = Math.min(Math.max(0, var3), this.entries.size());
+   public synchronized List<NotificationManager.Entry> visible(long lifetime, int pixelPadding) {
+      long now = System.currentTimeMillis();
+      long effectiveLifetime = Math.max(250L, lifetime);
+      this.entries.removeIf(notificationEntry -> notificationEntry.visibleAt > 0L && now - notificationEntry.visibleAt >= effectiveLifetime);
+      int count = Math.min(Math.max(0, pixelPadding), this.entries.size());
       ArrayList list = new ArrayList(count);
 
       for (int index = 0; index < count; index++) {
          NotificationManager.Entry entry = this.entries.get(index);
          if (entry.visibleAt == 0L) {
-            entry.visibleAt = var4;
+            entry.visibleAt = now;
          }
 
          list.add(entry);
@@ -125,34 +125,34 @@ public final class NotificationManager {
       return text2 != null && !text2.isBlank() ? text2.replace('\n', ' ').replace('\r', ' ').trim() : text;
    }
 
-   public synchronized void beginMenuFrame(Object value) {
+   public synchronized void beginMenuFrame(Object owner) {
       this.menuCount = 0;
-      this.menuOwner = value;
+      this.menuOwner = owner;
       this.menuFrame = System.nanoTime();
-      if (value != null && this.menuEntries == null) {
+      if (owner != null && this.menuEntries == null) {
          this.menuEntries = new NotificationManager.Entry[6];
          this.menuX = new float[6];
          this.menuY = new float[6];
       }
    }
 
-   public synchronized void menuBounds(NotificationManager.Entry entry, float var2, float var3, float var4, float var5) {
+   public synchronized void menuBounds(NotificationManager.Entry entry, float x, float y, float width, float height) {
       if (this.menuOwner != null && this.menuCount < this.menuEntries.length) {
          this.menuEntries[this.menuCount] = entry;
-         this.menuX[this.menuCount] = var2;
-         this.menuY[this.menuCount++] = var3;
-         this.menuWidth = var4;
-         this.menuHeight = var5;
+         this.menuX[this.menuCount] = x;
+         this.menuY[this.menuCount++] = y;
+         this.menuWidth = width;
+         this.menuHeight = height;
       }
    }
 
-   public synchronized NotificationManager.Entry menuHit(float var1, float var2, Object value) {
-      if (value != null && value == this.menuOwner && System.nanoTime() - this.menuFrame <= 300000000L) {
+   public synchronized NotificationManager.Entry menuHit(float mouseX, float mouseY, Object owner) {
+      if (owner != null && owner == this.menuOwner && System.nanoTime() - this.menuFrame <= 300000000L) {
          for (int index = 0; index < this.menuCount; index++) {
-            if (var1 >= this.menuX[index]
-               && var1 <= this.menuX[index] + this.menuWidth
-               && var2 >= this.menuY[index]
-               && var2 <= this.menuY[index] + this.menuHeight
+            if (mouseX >= this.menuX[index]
+               && mouseX <= this.menuX[index] + this.menuWidth
+               && mouseY >= this.menuY[index]
+               && mouseY <= this.menuY[index] + this.menuHeight
                && this.entries.contains(this.menuEntries[index])) {
                return this.menuEntries[index];
             }
@@ -178,11 +178,11 @@ public final class NotificationManager {
       private volatile long visibleAt;
       private boolean moduleState;
 
-      private Entry(NotificationType notificationType, String text2, String text, long var4) {
+      private Entry(NotificationType notificationType, String text2, String text, long createdTime) {
          this.type = notificationType;
          this.title = text2;
          this.message = text;
-         this.createdAt = var4;
+         this.createdAt = createdTime;
       }
 
       public NotificationType type() {

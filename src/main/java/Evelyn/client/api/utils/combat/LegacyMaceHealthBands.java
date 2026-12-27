@@ -16,13 +16,13 @@ public final class LegacyMaceHealthBands {
    private LegacyMaceHealthBands() {
    }
 
-   public static int index(double var0) {
-      if (!Double.isFinite(var0)) {
+   public static int index(double health) {
+      if (!Double.isFinite(health)) {
          return 0;
       }
 
       for (int index2 = 0; index2 < LOWER_BOUNDS.length; index2++) {
-         if (var0 > LOWER_BOUNDS[index2]) {
+         if (health > LOWER_BOUNDS[index2]) {
             return index2;
          }
       }
@@ -30,11 +30,11 @@ public final class LegacyMaceHealthBands {
       return 6;
    }
 
-   public static String key(int var0) {
-      return KEYS[var0];
+   public static String key(int bandIndex) {
+      return KEYS[bandIndex];
    }
 
-   public static String label(int var0) {
-      return LABELS[var0];
+   public static String label(int bandIndex) {
+      return LABELS[bandIndex];
    }
 }

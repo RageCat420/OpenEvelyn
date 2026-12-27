@@ -40,25 +40,25 @@ public final class LaughShow {
 
    public void open(Path path) {
       this.close();
-      int var2 = this.round;
+      int round2 = this.round;
       Minecraft client = Minecraft.getInstance();
-      CompletableFuture.<LaughShow.Found>supplyAsync(() -> find(path)).whenComplete((var3x, error) -> client.execute(() -> {
-         if (var2 != this.round) {
-            if (var3x != null && var3x.first != null) {
-               var3x.first.close();
+      CompletableFuture.<LaughShow.Found>supplyAsync(() -> find(path)).whenComplete((result, error) -> client.execute(() -> {
+         if (round2 != this.round) {
+            if (result != null && result.first != null) {
+               result.first.close();
             }
-         } else if (var3x == null) {
+         } else if (result == null) {
             this.problem = "读取素材出错：" + error;
          } else {
-            this.pictures = var3x.pictures;
-            this.sounds = var3x.sounds;
-            this.problem = var3x.problem;
-            this.ready(var3x.first);
-            LaughShow.Wish var4x = this.wish;
+            this.pictures = result.pictures;
+            this.sounds = result.sounds;
+            this.problem = result.problem;
+            this.ready(result.first);
+            LaughShow.Wish pendingWish = this.wish;
             this.wish = null;
-            double var5 = System.nanoTime() / 1.0E9;
-            if (var4x != null && var5 - var4x.at < 3.0) {
-               this.play(var4x.picture, var4x.volume, var5);
+            double now = System.nanoTime() / 1.0E9;
+            if (pendingWish != null && now - pendingWish.at < 3.0) {
+               this.play(pendingWish.picture, pendingWish.volume, now);
             }
          }
       }));
@@ -83,12 +83,12 @@ public final class LaughShow {
       });
    }
 
-   public void play(boolean var1, float var2, double var3) {
+   public void play(boolean picture, float volume, double now) {
       if (this.sounds == null) {
-         this.wish = new LaughShow.Wish(var1, var2, var3);
+         this.wish = new LaughShow.Wish(picture, volume, now);
       } else {
-         if (var1) {
-            this.since = var3;
+         if (picture) {
+            this.since = now;
             if (this.next != null) {
                this.shown = this.next;
                this.next = null;
@@ -97,9 +97,9 @@ public final class LaughShow {
          }
 
          this.stopLaugh();
-         LaughSound laughSound = var2 > 0.0F && FabricLoader.getInstance().isModLoaded("fabric-sound-api-v1") ? this.sounds.next() : null;
+         LaughSound laughSound = volume > 0.0F && FabricLoader.getInstance().isModLoaded("fabric-sound-api-v1") ? this.sounds.next() : null;
          if (laughSound != null) {
-            this.running = laughSound.at(var2);
+            this.running = laughSound.at(volume);
             Minecraft.getInstance().getSoundManager().play(this.running);
          }
       }
@@ -112,12 +112,12 @@ public final class LaughShow {
       }
    }
 
-   public void draw(GuiGraphicsExtractor graphics, LaughPlace laughPlace, float var3, double var4, float var6, double var7) {
-      double var9 = 1.0 - (var7 - this.since) / var4;
-      if (this.shown != null && !(var9 <= 0.0)) {
-         int var11 = (int)(255.0 * var6 * Math.min(1.0, var9));
-         int[] array = laughPlace.box(graphics.guiWidth(), graphics.guiHeight(), this.shown.width, this.shown.height, var3);
-         if (var11 > 0) {
+   public void draw(GuiGraphicsExtractor graphics, LaughPlace laughPlace, float size, double duration, float unit, double now) {
+      double remaining = 1.0 - (now - this.since) / duration;
+      if (this.shown != null && !(remaining <= 0.0)) {
+         int alpha = (int)(255.0 * unit * Math.min(1.0, remaining));
+         int[] array = laughPlace.box(graphics.guiWidth(), graphics.guiHeight(), this.shown.width, this.shown.height, size);
+         if (alpha > 0) {
             graphics.nextStratum();
             graphics.blit(
                RenderPipelines.GUI_TEXTURED,
@@ -132,21 +132,21 @@ public final class LaughShow {
                this.shown.height,
                this.shown.width,
                this.shown.height,
-               var11 << 24 | 16777215
+               alpha << 24 | 16777215
             );
          }
       }
    }
 
    private void readAhead() {
-      int var1 = this.round;
+      int round2 = this.round;
       LaughBag laughBag = this.pictures;
       Minecraft client = Minecraft.getInstance();
-      CompletableFuture.<NativeImage>supplyAsync(() -> read(laughBag, new ArrayList<>())).whenComplete((var3x, error) -> client.execute(() -> {
-         if (var1 == this.round) {
-            this.ready(var3x);
-         } else if (var3x != null) {
-            var3x.close();
+      CompletableFuture.<NativeImage>supplyAsync(() -> read(laughBag, new ArrayList<>())).whenComplete((image, error) -> client.execute(() -> {
+         if (round2 == this.round) {
+            this.ready(image);
+         } else if (image != null) {
+            image.close();
          }
       }));
    }
@@ -165,9 +165,9 @@ public final class LaughShow {
       for (Path path = (Path)laughBag.next(); path != null; path = (Path)laughBag.next()) {
          try {
             return LaughPicture.read(path);
-         } catch (IOException | RuntimeException var4) {
-            list.add(path.getFileName() + "：" + var4.getMessage());
-            System.out.println("[KillLaugh] " + path.getFileName() + ": " + var4);
+         } catch (IOException | RuntimeException error) {
+            list.add(path.getFileName() + "：" + error.getMessage());
+            System.out.println("[KillLaugh] " + path.getFileName() + ": " + error);
             laughBag.drop(path);
          }
       }
@@ -185,7 +185,7 @@ public final class LaughShow {
 
          List<Path> list4;
          try (Stream<Path> stream = Files.list(path2)) {
-            list4 = stream.filter(var0x -> Files.isRegularFile(var0x)).sorted().toList();
+            list4 = stream.filter(listedPath -> Files.isRegularFile(listedPath)).sorted().toList();
          }
 
          for (Path path : list4) {
@@ -195,8 +195,8 @@ public final class LaughShow {
             } else if (text.endsWith(".wav") || text.endsWith(".ogg")) {
                try {
                   list5.add(LaughSound.read(path));
-               } catch (IOException | RuntimeException var10) {
-                  list3.add(path.getFileName() + "：" + var10.getMessage());
+               } catch (IOException | RuntimeException error2) {
+                  list3.add(path.getFileName() + "：" + error2.getMessage());
                }
             }
          }

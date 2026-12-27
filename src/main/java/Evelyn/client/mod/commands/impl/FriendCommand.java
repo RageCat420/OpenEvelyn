@@ -115,13 +115,13 @@ public class FriendCommand extends Command {
    }
 
    @Override
-   public String[] getAutocorrect(int var1, List<String> list) {
+   public String[] getAutocorrect(int count, List<String> list) {
       if (list.isEmpty()) {
          return null;
       }
 
       String typed = list.get(list.size() - 1).toLowerCase();
-      if (var1 == 1) {
+      if (count == 1) {
          boolean all = typed.equalsIgnoreCase(FlowerClient.getPrefix() + "friend");
          List<String> matches = new ArrayList<>();
          for (String option : List.of("add", "del", "list")) {
@@ -132,7 +132,7 @@ public class FriendCommand extends Command {
          return matches.toArray(new String[0]);
       }
 
-      if (var1 == 2) {
+      if (count == 2) {
          String action = list.get(0).toLowerCase();
          if (action.equals("add") && mc.level != null) {
             return mc.level.players()

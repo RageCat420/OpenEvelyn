@@ -62,19 +62,19 @@ public final class EvelynConfigDirectory {
 
          checkedDirectory(importState.root, path2);
          Files.walkFileTree(path3, Set.of(), 16, new SimpleFileVisitor<Path>() {
-            public FileVisitResult preVisitDirectory(Path var1x, BasicFileAttributes var2x) {
+            public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
                if (!importState.visit()) {
                   return FileVisitResult.TERMINATE;
                }
 
                try {
-                  if (!EvelynConfigDirectory.plainDirectory(importState.root, var1x)) {
+                  if (!EvelynConfigDirectory.plainDirectory(importState.root, directory)) {
                      importState.skippedLinks++;
                      return FileVisitResult.SKIP_SUBTREE;
                   }
 
-                  EvelynConfigDirectory.checkedDirectory(importState.root, this.target(var1x));
-               } catch (IOException | SecurityException var4) {
+                  EvelynConfigDirectory.checkedDirectory(importState.root, this.target(directory));
+               } catch (IOException | SecurityException error) {
                   importState.failures++;
                   return FileVisitResult.SKIP_SUBTREE;
                }
@@ -82,49 +82,49 @@ public final class EvelynConfigDirectory {
                return FileVisitResult.CONTINUE;
             }
 
-            public FileVisitResult visitFile(Path var1x, BasicFileAttributes var2x) {
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
                if (!importState.visit()) {
                   return FileVisitResult.TERMINATE;
                }
 
                try {
-                  if (var2x.isSymbolicLink() || !var1x.toRealPath().equals(var1x.toAbsolutePath().normalize())) {
+                  if (attributes.isSymbolicLink() || !file.toRealPath().equals(file.toAbsolutePath().normalize())) {
                      importState.skippedLinks++;
-                  } else if (var2x.isDirectory()) {
+                  } else if (attributes.isDirectory()) {
                      importState.failures++;
-                  } else if (var2x.isRegularFile()) {
-                     EvelynConfigDirectory.copyMissing(var1x, this.target(var1x), var2x.size(), importState);
+                  } else if (attributes.isRegularFile()) {
+                     EvelynConfigDirectory.copyMissing(file, this.target(file), attributes.size(), importState);
                   }
-               } catch (IOException | SecurityException var4) {
+               } catch (IOException | SecurityException error) {
                   importState.failures++;
                }
 
                return FileVisitResult.CONTINUE;
             }
 
-            public FileVisitResult visitFileFailed(Path var1x, IOException var2x) {
+            public FileVisitResult visitFileFailed(Path file, IOException error) {
                importState.failures++;
                return importState.visit() ? FileVisitResult.CONTINUE : FileVisitResult.TERMINATE;
             }
 
-            public FileVisitResult postVisitDirectory(Path var1x, IOException var2x) {
-               if (var2x != null) {
+            public FileVisitResult postVisitDirectory(Path directory, IOException error) {
+               if (error != null) {
                   importState.failures++;
                }
 
                return FileVisitResult.CONTINUE;
             }
 
-            private Path target(Path var1x) throws IOException {
-               Path var2x = path2.resolve(path3.relativize(var1x)).normalize();
-               if (!var2x.startsWith(path2)) {
+            private Path target(Path sourcePath) throws IOException {
+               Path resolvedPath = path2.resolve(path3.relativize(sourcePath)).normalize();
+               if (!resolvedPath.startsWith(path2)) {
                   throw new IOException("Invalid legacy configuration path");
                } else {
-                  return var2x;
+                  return resolvedPath;
                }
             }
          });
-      } catch (IOException | SecurityException var5) {
+      } catch (IOException | SecurityException error2) {
          importState.failures++;
       }
    }

@@ -31,10 +31,10 @@ import org.w3c.dom.NodeList;
 
 public class GifHud extends Module implements HudElement {
    public static GifHud INSTANCE;
-   private int a = 20;
-   private int b = 20;
+   private int elementX = 20;
+   private int elementY = 20;
    private HudElement.AlignMode alignMode = HudElement.AlignMode.LEFT;
-   public final EnumSetting<GifHud.GifMode> mode = this.add(new EnumSetting<>("Mode", GifHud.GifMode.cat).injectTask(this::b));
+   public final EnumSetting<GifHud.GifMode> mode = this.add(new EnumSetting<>("Mode", GifHud.GifMode.cat).injectTask(this::loadGif));
    public final SliderSetting size = this.add(
       new SliderSetting(
          "WidthSize",
@@ -45,10 +45,10 @@ public class GifHud extends Module implements HudElement {
       )
    );
    private final List<GifHud.FrameData> list = new ArrayList<>();
-   private boolean e = false;
-   private int f = 100;
-   private int g = 100;
-   private int h = 0;
+   private boolean loaded = false;
+   private int gifWidth = 100;
+   private int gifHeight = 100;
+   private int totalDurationMs = 0;
 
    public GifHud() {
       super("AnimatedGif", Module.Category.HUD);
@@ -58,18 +58,18 @@ public class GifHud extends Module implements HudElement {
 
    @Override
    public void onEnable() {
-      if (!this.e) {
-         this.b();
+      if (!this.loaded) {
+         this.loadGif();
       }
    }
 
    @Override
    public void onDisable() {
-      this.a();
-      this.e = false;
+      this.releaseFrames();
+      this.loaded = false;
    }
 
-   private void a() {
+   private void releaseFrames() {
       if (mc != null && mc.getTextureManager() != null) {
          for (GifHud.FrameData frame : this.list) {
             mc.getTextureManager().release(frame.textureId);
@@ -77,16 +77,16 @@ public class GifHud extends Module implements HudElement {
       }
 
       this.list.clear();
-      this.h = 0;
+      this.totalDurationMs = 0;
    }
 
-   private void b() {
+   private void loadGif() {
       if (mc != null && mc.getResourceManager() != null && mc.getTextureManager() != null) {
          if (!RenderSystem.isOnRenderThread()) {
-            mc.execute(this::b);
+            mc.execute(this::loadGif);
          } else {
-            this.e = true;
-            this.a();
+            this.loaded = true;
+            this.releaseFrames();
 
             try {
                String currentFileName = this.mode.getValue().getFileName();
@@ -125,8 +125,8 @@ public class GifHud extends Module implements HudElement {
                                  offsetX = Integer.parseInt(attrs.getNamedItem("imageLeftPosition").getNodeValue());
                                  offsetY = Integer.parseInt(attrs.getNamedItem("imageTopPosition").getNodeValue());
                                  if (masterCanvas == null) {
-                                    this.f = Integer.parseInt(attrs.getNamedItem("imageWidth").getNodeValue()) + offsetX;
-                                    this.g = Integer.parseInt(attrs.getNamedItem("imageHeight").getNodeValue()) + offsetY;
+                                    this.gifWidth = Integer.parseInt(attrs.getNamedItem("imageWidth").getNodeValue()) + offsetX;
+                                    this.gifHeight = Integer.parseInt(attrs.getNamedItem("imageHeight").getNodeValue()) + offsetY;
                                  }
                               } else if (node.getNodeName().equalsIgnoreCase("GraphicControlExtension")) {
                                  NamedNodeMap attrs = node.getAttributes();
@@ -137,25 +137,25 @@ public class GifHud extends Module implements HudElement {
 
                            int frameDelayMs = delayTime == 0 ? 100 : delayTime * 10;
                            if (masterCanvas == null) {
-                              this.f = Math.max(this.f, rawFrame.getWidth());
-                              this.g = Math.max(this.g, rawFrame.getHeight());
-                              masterCanvas = new BufferedImage(this.f, this.g, 2);
+                              this.gifWidth = Math.max(this.gifWidth, rawFrame.getWidth());
+                              this.gifHeight = Math.max(this.gifHeight, rawFrame.getHeight());
+                              masterCanvas = new BufferedImage(this.gifWidth, this.gifHeight, 2);
                               g2d = masterCanvas.createGraphics();
                               g2d.setBackground(new Color(0, 0, 0, 0));
                            }
 
                            if (disposalMethod.equals("restoreToPrevious")) {
-                              backupCanvas = new BufferedImage(this.f, this.g, 2);
+                              backupCanvas = new BufferedImage(this.gifWidth, this.gifHeight, 2);
                               Graphics2D bg = backupCanvas.createGraphics();
                               bg.drawImage(masterCanvas, 0, 0, null);
                               bg.dispose();
                            }
 
                            g2d.drawImage(rawFrame, offsetX, offsetY, null);
-                           NativeImage nativeImage = new NativeImage(Format.RGBA, this.f, this.g, false);
+                           NativeImage nativeImage = new NativeImage(Format.RGBA, this.gifWidth, this.gifHeight, false);
 
-                           for (int x = 0; x < this.f; x++) {
-                              for (int y = 0; y < this.g; y++) {
+                           for (int x = 0; x < this.gifWidth; x++) {
+                              for (int y = 0; y < this.gifHeight; y++) {
                                  int argb = masterCanvas.getRGB(x, y);
                                  int a = argb >> 24 & 0xFF;
                                  int r = argb >> 16 & 0xFF;
@@ -171,14 +171,14 @@ public class GifHud extends Module implements HudElement {
                            );
                            mc.getTextureManager().register(frameId, new DynamicTexture(() -> "FlowerClient dynamic image", nativeImage));
                            this.list.add(new GifHud.FrameData(frameId, frameDelayMs));
-                           this.h += frameDelayMs;
+                           this.totalDurationMs += frameDelayMs;
                            if (disposalMethod.equals("restoreToBackgroundColor")) {
                               g2d.setComposite(AlphaComposite.Clear);
                               g2d.fillRect(offsetX, offsetY, rawFrame.getWidth(), rawFrame.getHeight());
                               g2d.setComposite(AlphaComposite.SrcOver);
                            } else if (disposalMethod.equals("restoreToPrevious") && backupCanvas != null) {
                               g2d.setComposite(AlphaComposite.Clear);
-                              g2d.fillRect(0, 0, this.f, this.g);
+                              g2d.fillRect(0, 0, this.gifWidth, this.gifHeight);
                               g2d.setComposite(AlphaComposite.SrcOver);
                               g2d.drawImage(backupCanvas, 0, 0, null);
                            }
@@ -196,7 +196,7 @@ public class GifHud extends Module implements HudElement {
             } catch (Exception e) {
                e.printStackTrace();
                System.out.println("[GifHud] GIF解析严重失败！");
-               this.e = false;
+               this.loaded = false;
             }
          }
       }
@@ -209,16 +209,16 @@ public class GifHud extends Module implements HudElement {
 
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
-      if (!this.e) {
-         this.b();
+      if (!this.loaded) {
+         this.loadGif();
       }
 
-      if (mc.player != null && mc.level != null && !this.list.isEmpty() && this.h != 0) {
+      if (mc.player != null && mc.level != null && !this.list.isEmpty() && this.totalDurationMs != 0) {
          int drawW = this.size.getValueInt();
-         int drawH = (int)(drawW * ((float)this.g / this.f));
+         int drawH = (int)(drawW * ((float)this.gifHeight / this.gifWidth));
          int x = this.getElementX();
          int y = this.getElementY();
-         long currentTimeInLoop = System.currentTimeMillis() % this.h;
+         long currentTimeInLoop = System.currentTimeMillis() % this.totalDurationMs;
          long timeAccumulator = 0L;
          Identifier currentTexture = this.list.get(0).textureId;
 
@@ -241,22 +241,22 @@ public class GifHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a - this.getElementWidth() : this.a;
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX - this.getElementWidth() : this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.a = this.alignMode == HudElement.AlignMode.RIGHT ? x + this.getElementWidth() : x;
+      this.elementX = this.alignMode == HudElement.AlignMode.RIGHT ? x + this.getElementWidth() : x;
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
@@ -266,7 +266,7 @@ public class GifHud extends Module implements HudElement {
 
    @Override
    public int getElementHeight() {
-      return (int)(this.size.getValueInt() * ((float)this.g / this.f));
+      return (int)(this.size.getValueInt() * ((float)this.gifHeight / this.gifWidth));
    }
 
    @Override
@@ -283,9 +283,9 @@ public class GifHud extends Module implements HudElement {
    public void setAlignMode(HudElement.AlignMode mode) {
       if (mode != this.alignMode) {
          if (mode == HudElement.AlignMode.RIGHT && this.alignMode == HudElement.AlignMode.LEFT) {
-            this.a = this.a + this.getElementWidth();
+            this.elementX = this.elementX + this.getElementWidth();
          } else if (mode == HudElement.AlignMode.LEFT && this.alignMode == HudElement.AlignMode.RIGHT) {
-            this.a = this.a - this.getElementWidth();
+            this.elementX = this.elementX - this.getElementWidth();
          }
 
          this.alignMode = mode;
@@ -294,12 +294,12 @@ public class GifHud extends Module implements HudElement {
 
    @Override
    public int getRightAnchorX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a : this.a + this.getElementWidth();
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX : this.elementX + this.getElementWidth();
    }
 
    @Override
    public void setRightAnchorX(int rightX) {
-      this.a = this.alignMode == HudElement.AlignMode.RIGHT ? rightX : rightX - this.getElementWidth();
+      this.elementX = this.alignMode == HudElement.AlignMode.RIGHT ? rightX : rightX - this.getElementWidth();
    }
 
    @Override

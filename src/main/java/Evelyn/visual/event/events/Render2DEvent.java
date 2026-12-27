@@ -9,11 +9,11 @@ public final class Render2DEvent extends Event {
    private final float height;
    private final double guiScale;
 
-   public Render2DEvent(Canvas canvas2, float var2, float var3, double var4) {
+   public Render2DEvent(Canvas canvas2, float y, float width2, double z) {
       this.canvas = canvas2;
-      this.width = var2;
-      this.height = var3;
-      this.guiScale = var4;
+      this.width = y;
+      this.height = width2;
+      this.guiScale = z;
    }
 
    public Canvas canvas() {

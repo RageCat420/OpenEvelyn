@@ -44,9 +44,9 @@ public abstract class GuiRendererMixin {
       if (MenuThemes.useSetsunaHud()) {
          if (((GuiRenderer)(Object)this).getClass() == GuiRenderer.class) {
             Minecraft client = Minecraft.getInstance();
-            boolean var4 = client.screen instanceof HudEditorScreen;
-            boolean var5 = client.screen instanceof PopClickGuiScreen;
-            if (client.level != null && client.player != null && (client.screen == null || var4 || var5)) {
+            boolean instance = client.screen instanceof HudEditorScreen;
+            boolean instance2 = client.screen instanceof PopClickGuiScreen;
+            if (client.level != null && client.player != null && (client.screen == null || instance || instance2)) {
                if (this.setsuna$overlayRenderState == null || this.setsuna$overlayRenderer == null) {
                   this.setsuna$overlayRenderState = new GuiRenderState();
                   this.setsuna$overlayRenderer = new OverlayGuiRenderer(
@@ -54,16 +54,16 @@ public abstract class GuiRendererMixin {
                   );
                }
 
-               int var6 = (int)client.mouseHandler.getScaledXPos(client.getWindow());
-               int var7 = (int)client.mouseHandler.getScaledYPos(client.getWindow());
-               GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, this.setsuna$overlayRenderState, var6, var7);
+               int mouseX = (int)client.mouseHandler.getScaledXPos(client.getWindow());
+               int mouseY = (int)client.mouseHandler.getScaledYPos(client.getWindow());
+               GuiGraphicsExtractor graphics = new GuiGraphicsExtractor(client, this.setsuna$overlayRenderState, mouseX, mouseY);
 
                try {
                   VanillaHudRenderEvent vanillaHudRenderEvent = new VanillaHudRenderEvent(
                      graphics, client.getDeltaTracker(), client.getWindow().getGuiScaledWidth(), client.getWindow().getGuiScaledHeight()
                   );
-                  if (var4) {
-                     EventBus.INSTANCE.postTo(vanillaHudRenderEvent, value -> value instanceof EpsilonHudModule);
+                  if (instance) {
+                     EventBus.INSTANCE.postTo(vanillaHudRenderEvent, target -> target instanceof EpsilonHudModule);
                   } else {
                      EventBus.INSTANCE.post(vanillaHudRenderEvent);
                   }

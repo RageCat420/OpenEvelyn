@@ -26,18 +26,18 @@ public final class VanillaButtonOverlay implements SkijaScreen {
       PENDING_BUTTONS.clear();
    }
 
-   public static synchronized void add(int var0, int var1, int var2, int var3, String text, boolean var5, boolean var6, float var7) {
-      if (var2 > 0 && var3 > 0) {
+   public static synchronized void add(int x, int y, int width, int height, String text, boolean hovered, boolean active, float alpha) {
+      if (width > 0 && height > 0) {
          PENDING_BUTTONS.add(
             new VanillaButtonOverlay.ButtonState(
-               var0,
-               var1,
-               var2,
-               var3,
+               x,
+               y,
+               width,
+               height,
                text == null ? "" : text,
-               var5,
-               var6,
-               Math.max(0.0F, Math.min(1.0F, var7))
+               hovered,
+               active,
+               Math.max(0.0F, Math.min(1.0F, alpha))
             )
          );
       }
@@ -55,56 +55,56 @@ public final class VanillaButtonOverlay implements SkijaScreen {
    }
 
    private static void drawButton(Canvas canvas, VanillaButtonOverlay.ButtonState buttonState) {
-      float var2 = buttonState.x;
-      float var3 = buttonState.y;
-      float var4 = buttonState.width;
-      float var5 = buttonState.height;
-      float var6 = Math.max(3.5F, Math.min(6.0F, var5 * 0.28F));
-      int var7 = Math.round(buttonState.alpha * 255.0F);
-      int var8 = buttonState.active ? (buttonState.hovered ? 235 : 118) : 42;
+      float buttonX = buttonState.x;
+      float buttonY = buttonState.y;
+      float width2 = buttonState.width;
+      float height2 = buttonState.height;
+      float radius = Math.max(3.5F, Math.min(6.0F, height2 * 0.28F));
+      int alpha255 = Math.round(buttonState.alpha * 255.0F);
+      int outlineAlpha = buttonState.active ? (buttonState.hovered ? 235 : 118) : 42;
       if (MenuThemes.prismForScreen()) {
-         float var13 = buttonState.alpha * (buttonState.active ? 1.0F : 0.52F);
+         float effectiveAlpha = buttonState.alpha * (buttonState.active ? 1.0F : 0.52F);
          PrismStyle.glass(
-            canvas, var2, var3, var4, var5, var6, buttonState.hovered ? var2 + var4 * 0.76F : -1.0F, buttonState.hovered ? var3 + var5 * 0.3F : -1.0F, var13, false
+            canvas, buttonX, buttonY, width2, height2, radius, buttonState.hovered ? buttonX + width2 * 0.76F : -1.0F, buttonState.hovered ? buttonY + height2 * 0.3F : -1.0F, effectiveAlpha, false
          );
-         float var14 = Math.max(7.0F, Math.min(9.0F, var5 * 0.43F));
-         String text = fit(buttonState.label, Math.max(1.0F, var4 - 13.0F), var14);
+         float prismFontSize = Math.max(7.0F, Math.min(9.0F, height2 * 0.43F));
+         String text = fit(buttonState.label, Math.max(1.0F, width2 - 13.0F), prismFontSize);
          SkijaUi.boldText(
             canvas,
             text,
-            var2 + (var4 - SkijaUi.boldTextWidth(text, var14)) * 0.5F,
-            var3,
-            var5,
-            PrismStyle.alpha(buttonState.hovered ? -6426396 : -593158, var13),
-            var14
+            buttonX + (width2 - SkijaUi.boldTextWidth(text, prismFontSize)) * 0.5F,
+            buttonY,
+            height2,
+            PrismStyle.alpha(buttonState.hovered ? -6426396 : -593158, effectiveAlpha),
+            prismFontSize
          );
       } else {
          if (buttonState.active && buttonState.hovered) {
-            SkijaUi.rounded(canvas, var2, var3, var4, var5, var6, UiTheme.withAlpha(-9257484, 38 * var7 / 255));
-            SkijaUi.rounded(canvas, var2 + 3.0F, var3 + 5.0F, 3.0F, Math.max(1.0F, var5 - 10.0F), 1.5F, UiTheme.withAlpha(-9257484, 225 * var7 / 255));
-            OUTLINE.setColor(UiTheme.withAlpha(-9257484, 115 * var7 / 255));
-            canvas.drawLine(var2 + var6, var3 + var5 - 1.5F, var2 + var4 - var6, var3 + var5 - 1.5F, OUTLINE);
+            SkijaUi.rounded(canvas, buttonX, buttonY, width2, height2, radius, UiTheme.withAlpha(-9257484, 38 * alpha255 / 255));
+            SkijaUi.rounded(canvas, buttonX + 3.0F, buttonY + 5.0F, 3.0F, Math.max(1.0F, height2 - 10.0F), 1.5F, UiTheme.withAlpha(-9257484, 225 * alpha255 / 255));
+            OUTLINE.setColor(UiTheme.withAlpha(-9257484, 115 * alpha255 / 255));
+            canvas.drawLine(buttonX + radius, buttonY + height2 - 1.5F, buttonX + width2 - radius, buttonY + height2 - 1.5F, OUTLINE);
          }
 
-         OUTLINE.setColor(UiTheme.withAlpha(-9257484, var8 * var7 / 255));
-         canvas.drawRRect(RRect.makeXYWH(var2 + 0.5F, var3 + 0.5F, Math.max(0.0F, var4 - 1.0F), Math.max(0.0F, var5 - 1.0F), var6), OUTLINE);
-         float var9 = Math.max(7.0F, Math.min(9.0F, var5 * 0.43F));
-         String text2 = fit(buttonState.label, Math.max(0.0F, var4 - 16.0F), var9);
-         float var11 = SkijaUi.boldTextWidth(text2, var9);
-         int var12 = buttonState.active ? (buttonState.hovered ? -854792 : -6643024) : -10722190;
-         SkijaUi.boldText(canvas, text2, var2 + (var4 - var11) * 0.5F, var3, var5, UiTheme.withAlpha(var12, var7), var9);
+         OUTLINE.setColor(UiTheme.withAlpha(-9257484, outlineAlpha * alpha255 / 255));
+         canvas.drawRRect(RRect.makeXYWH(buttonX + 0.5F, buttonY + 0.5F, Math.max(0.0F, width2 - 1.0F), Math.max(0.0F, height2 - 1.0F), radius), OUTLINE);
+         float fontSize = Math.max(7.0F, Math.min(9.0F, height2 * 0.43F));
+         String text2 = fit(buttonState.label, Math.max(0.0F, width2 - 16.0F), fontSize);
+         float textWidth = SkijaUi.boldTextWidth(text2, fontSize);
+         int textColor = buttonState.active ? (buttonState.hovered ? -854792 : -6643024) : -10722190;
+         SkijaUi.boldText(canvas, text2, buttonX + (width2 - textWidth) * 0.5F, buttonY, height2, UiTheme.withAlpha(textColor, alpha255), fontSize);
       }
    }
 
-   private static String fit(String text, float var1, float var2) {
-      if (SkijaUi.boldTextWidth(text, var2) <= var1) {
+   private static String fit(String text, float maxWidth, float fontSize) {
+      if (SkijaUi.boldTextWidth(text, fontSize) <= maxWidth) {
          return text;
       }
 
       String text2 = "...";
       int count = text.length();
 
-      while (count > 0 && SkijaUi.boldTextWidth(text.substring(0, count) + text2, var2) > var1) {
+      while (count > 0 && SkijaUi.boldTextWidth(text.substring(0, count) + text2, fontSize) > maxWidth) {
          count = text.offsetByCodePoints(count, -1);
       }
 

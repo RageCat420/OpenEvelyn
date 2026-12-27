@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientLevel.class)
 public abstract class MixinClientWorld {
    @Shadow
-   public abstract Entity getEntity(int var1);
+   public abstract Entity getEntity(int entityId);
 
    @Inject(method = "tickNonPassenger", at = @At("HEAD"), cancellable = true)
    public void onTickEntity(Entity entity, CallbackInfo ci) {

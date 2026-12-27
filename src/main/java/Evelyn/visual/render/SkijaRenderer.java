@@ -72,18 +72,18 @@ public final class SkijaRenderer {
    public static void renderOverlay() {
       if (MenuThemes.useSetsunaHud()) {
          Window window = Minecraft.getInstance().getWindow();
-         float var1 = window.getGuiScaledWidth();
-         float var2 = window.getGuiScaledHeight();
-         double var3 = window.getGuiScale();
-         boolean var5 = backdropRequested;
+         float guiScaledWidth = window.getGuiScaledWidth();
+         float guiScaledHeight = window.getGuiScaledHeight();
+         double guiScale = window.getGuiScale();
+         boolean hadBackdropRequest = backdropRequested;
          backdropRequested = false;
          paint(canvas -> {
-            EventBus.INSTANCE.post(new Render2DEvent(canvas, var1, var2, var3));
-            Minecraft var5x = Minecraft.getInstance();
-            if (var5x.level != null && var5x.screen == null && PopWarmup.scheduled()) {
-               PopWarmup.idle(canvas, Math.round(var1), Math.round(var2));
+            EventBus.INSTANCE.post(new Render2DEvent(canvas, guiScaledWidth, guiScaledHeight, guiScale));
+            Minecraft client = Minecraft.getInstance();
+            if (client.level != null && client.screen == null && PopWarmup.scheduled()) {
+               PopWarmup.idle(canvas, Math.round(guiScaledWidth), Math.round(guiScaledHeight));
             }
-         }, var5);
+         }, hadBackdropRequest);
       }
    }
 
@@ -92,21 +92,21 @@ public final class SkijaRenderer {
          Minecraft client = Minecraft.getInstance();
          RenderTarget renderTarget2 = client.getMainRenderTarget();
          if (renderTarget2.getColorTexture() instanceof GlTexture glTexture) {
-            int var6 = ensureThemedFramebuffer(glTexture);
-            if (var6 > 0) {
+            int ensureThemedFramebuffer2 = ensureThemedFramebuffer(glTexture);
+            if (ensureThemedFramebuffer2 > 0) {
                Window window = client.getWindow();
-               paint(renderTarget2.width, renderTarget2.height, var6, window.getGuiScaledWidth(), window.getGuiScaledHeight(), consumer);
+               paint(renderTarget2.width, renderTarget2.height, ensureThemedFramebuffer2, window.getGuiScaledWidth(), window.getGuiScaledHeight(), consumer);
             }
          }
       }
    }
 
-   public static void renderLoading(float var0) {
+   public static void renderLoading(float progress) {
       if (!EscPages.reload()) {
          Window window = Minecraft.getInstance().getWindow();
-         float var2 = window.getGuiScaledWidth();
-         float var3 = window.getGuiScaledHeight();
-         paint(var3x -> LoadingScreenDrawer.draw(var3x, var2, var3, var0));
+         float guiScaledWidth = window.getGuiScaledWidth();
+         float guiScaledHeight = window.getGuiScaledHeight();
+         paint(canvas -> LoadingScreenDrawer.draw(canvas, guiScaledWidth, guiScaledHeight, progress));
       }
    }
 
@@ -115,18 +115,18 @@ public final class SkijaRenderer {
          Minecraft client = Minecraft.getInstance();
          RenderTarget renderTarget2 = client.getMainRenderTarget();
          if (renderTarget2.getColorTexture() instanceof GlTexture glTexture) {
-            int var7 = ensureThemedFramebuffer(glTexture);
-            if (var7 > 0) {
+            int ensureThemedFramebuffer2 = ensureThemedFramebuffer(glTexture);
+            if (ensureThemedFramebuffer2 > 0) {
                Window window = client.getWindow();
-               float var5 = (float)client.mouseHandler.getScaledXPos(window);
-               float var6 = (float)client.mouseHandler.getScaledYPos(window);
+               float mouseX = (float)client.mouseHandler.getScaledXPos(window);
+               float mouseY = (float)client.mouseHandler.getScaledYPos(window);
                paint(
                   renderTarget2.width,
                   renderTarget2.height,
-                  var7,
+                  ensureThemedFramebuffer2,
                   window.getGuiScaledWidth(),
                   window.getGuiScaledHeight(),
-                  canvas -> VanillaScreenTheme.drawSkijaBackdrop(canvas, window.getGuiScaledWidth(), window.getGuiScaledHeight(), var5, var6)
+                  canvas -> VanillaScreenTheme.drawSkijaBackdrop(canvas, window.getGuiScaledWidth(), window.getGuiScaledHeight(), mouseX, mouseY)
                );
             }
          }
@@ -137,17 +137,17 @@ public final class SkijaRenderer {
       paint(consumer, false);
    }
 
-   private static void paint(Consumer<Canvas> consumer, boolean var1) {
+   private static void paint(Consumer<Canvas> consumer, boolean captureBackdrop) {
       if (!failed) {
          SkijaRenderer.GlState glState = SkijaRenderer.GlState.capture();
 
          try {
             Minecraft client = Minecraft.getInstance();
             Window window = client.getWindow();
-            int var5 = window.getWidth();
-            int var6 = window.getHeight();
-            if (var5 > 0 && var6 > 0) {
-               paint(var5, var6, 0, window.getGuiScaledWidth(), window.getGuiScaledHeight(), consumer, var1);
+            int width = window.getWidth();
+            int height = window.getHeight();
+            if (width > 0 && height > 0) {
+               paint(width, height, 0, window.getGuiScaledWidth(), window.getGuiScaledHeight(), consumer, captureBackdrop);
                return;
             }
          } catch (Throwable error2) {
@@ -160,32 +160,32 @@ public final class SkijaRenderer {
       }
    }
 
-   private static void paint(int var0, int var1, int var2, float var3, float var4, Consumer<Canvas> consumer) {
-      paint(var0, var1, var2, var3, var4, consumer, false);
+   private static void paint(int width, int height, int framebuffer, float guiScaledWidth, float guiScaledHeight, Consumer<Canvas> consumer) {
+      paint(width, height, framebuffer, guiScaledWidth, guiScaledHeight, consumer, false);
    }
 
-   private static void paint(int var0, int var1, int var2, float var3, float var4, Consumer<Canvas> consumer, boolean var6) {
+   private static void paint(int width, int height, int framebuffer, float guiScaledWidth, float guiScaledHeight, Consumer<Canvas> consumer, boolean captureBackdrop) {
       SkijaRenderer.GlState glState = SkijaRenderer.GlState.capture();
       Image image = null;
 
       try {
-         GL30.glBindFramebuffer(36160, var2);
+         GL30.glBindFramebuffer(36160, framebuffer);
          canonicalizePixelStore();
-         ensureSurface(var0, var1, var2, 0, 0);
+         ensureSurface(width, height, framebuffer, 0, 0);
          context.resetGLAll();
-         if (var6) {
+         if (captureBackdrop) {
             image = surface.makeImageSnapshot();
             frameBackdropSnapshot = image;
          }
 
          Canvas canvas = surface.getCanvas();
-         int var10 = canvas.save();
+         int save2 = canvas.save();
 
          try {
-            canvas.scale(var0 / var3, var1 / var4);
+            canvas.scale(width / guiScaledWidth, height / guiScaledHeight);
             consumer.accept(canvas);
          } finally {
-            canvas.restoreToCount(var10);
+            canvas.restoreToCount(save2);
          }
 
          context.flushAndSubmit(surface);
@@ -219,12 +219,12 @@ public final class SkijaRenderer {
       themedFramebuffer = GL30.glGenFramebuffers();
       themedColorTexture = glTexture.glId();
       themedColorTextureObject = glTexture;
-      int var1 = GL11.glGetInteger(36006);
+      int previousFramebuffer = GL11.glGetInteger(36006);
       GL30.glBindFramebuffer(36160, themedFramebuffer);
       GL30.glFramebufferTexture2D(36160, 36064, 3553, glTexture.glId(), 0);
-      int var2 = GL30.glCheckFramebufferStatus(36160);
-      GL30.glBindFramebuffer(36160, var1);
-      if (var2 != 36053) {
+      int status = GL30.glCheckFramebufferStatus(36160);
+      GL30.glBindFramebuffer(36160, previousFramebuffer);
+      if (status != 36053) {
          GL30.glDeleteFramebuffers(themedFramebuffer);
          themedFramebuffer = -1;
          themedColorTexture = -1;
@@ -238,53 +238,53 @@ public final class SkijaRenderer {
       return failed;
    }
 
-   public static void drawBlurredBackdrop(Canvas canvas, RRect rRect, float var2, float var3, float var4, float var5, float var6) {
-      drawBlurredBackdrop(canvas, rRect == null ? null : var1x -> var1x.clipRRect(rRect, true), var2, var3, var4, var5, var6);
+   public static void drawBlurredBackdrop(Canvas canvas, RRect rRect, float x, float y, float width, float height, float blurRadius) {
+      drawBlurredBackdrop(canvas, rRect == null ? null : clipCanvas -> clipCanvas.clipRRect(rRect, true), x, y, width, height, blurRadius);
    }
 
-   public static void drawBlurredBackdrop(Canvas canvas, Path path, float var2, float var3, float var4, float var5, float var6) {
-      drawBlurredBackdrop(canvas, path == null ? null : var1x -> var1x.clipPath(path, true), var2, var3, var4, var5, var6);
+   public static void drawBlurredBackdrop(Canvas canvas, Path path, float x, float y, float width, float height, float blurRadius) {
+      drawBlurredBackdrop(canvas, path == null ? null : clipCanvas -> clipCanvas.clipPath(path, true), x, y, width, height, blurRadius);
    }
 
-   private static void drawBlurredBackdrop(Canvas canvas, Consumer<Canvas> consumer, float var2, float var3, float var4, float var5, float var6) {
+   private static void drawBlurredBackdrop(Canvas canvas, Consumer<Canvas> consumer, float x, float y, float width, float height, float blurRadius) {
       if (!backdropBlurFailed
          && canvas != null
          && consumer != null
-         && !(var6 <= 0.01F)
-         && !(var4 <= 1.0F)
-         && !(var5 <= 1.0F)
+         && !(blurRadius <= 0.01F)
+         && !(width <= 1.0F)
+         && !(height <= 1.0F)
          && targetWidth > 0
          && targetHeight > 0) {
          backdropRequested = true;
          if (frameBackdropSnapshot != null) {
             Window window = Minecraft.getInstance().getWindow();
-            float var8 = window.getGuiScaledWidth();
-            float var9 = window.getGuiScaledHeight();
-            if (!(var8 <= 0.0F) && !(var9 <= 0.0F)) {
-               float var10 = targetWidth / var8;
-               float var11 = targetHeight / var9;
-               float var12 = Math.max(2.0F, var6 * 2.5F);
-               int var13 = Math.max(0, (int)Math.floor((var2 - var12) * var10));
-               int var14 = Math.max(0, (int)Math.floor((var3 - var12) * var11));
-               int var15 = Math.min(targetWidth, (int)Math.ceil((var2 + var4 + var12) * var10));
-               int var16 = Math.min(targetHeight, (int)Math.ceil((var3 + var5 + var12) * var11));
-               if (var15 > var13 && var16 > var14) {
+            float guiScaledWidth = window.getGuiScaledWidth();
+            float guiScaledHeight = window.getGuiScaledHeight();
+            if (!(guiScaledWidth <= 0.0F) && !(guiScaledHeight <= 0.0F)) {
+               float scaleX = targetWidth / guiScaledWidth;
+               float scaleY = targetHeight / guiScaledHeight;
+               float margin = Math.max(2.0F, blurRadius * 2.5F);
+               int left = Math.max(0, (int)Math.floor((x - margin) * scaleX));
+               int top = Math.max(0, (int)Math.floor((y - margin) * scaleY));
+               int right = Math.min(targetWidth, (int)Math.ceil((x + width + margin) * scaleX));
+               int bottom = Math.min(targetHeight, (int)Math.ceil((y + height + margin) * scaleY));
+               if (right > left && bottom > top) {
                   try {
-                     ImageFilter imageFilter = ImageFilter.makeBlur(var6, var6, FilterTileMode.CLAMP);
+                     ImageFilter imageFilter = ImageFilter.makeBlur(blurRadius, blurRadius, FilterTileMode.CLAMP);
 
                      try {
                         Paint paint2 = new Paint().setAntiAlias(true).setImageFilter(imageFilter);
 
                         try {
-                           Rect rect2 = Rect.makeLTRB(var13, var14, var15, var16);
-                           Rect rect = Rect.makeLTRB(var13 / var10, var14 / var11, var15 / var10, var16 / var11);
-                           int var21 = canvas.save();
+                           Rect rect2 = Rect.makeLTRB(left, top, right, bottom);
+                           Rect rect = Rect.makeLTRB(left / scaleX, top / scaleY, right / scaleX, bottom / scaleY);
+                           int save2 = canvas.save();
 
                            try {
                               consumer.accept(canvas);
                               canvas.drawImageRect(frameBackdropSnapshot, rect2, rect, SamplingMode.LINEAR, paint2, true);
                            } finally {
-                              canvas.restoreToCount(var21);
+                              canvas.restoreToCount(save2);
                            }
                         } catch (Throwable error2) {
                            if (paint2 != null) {
@@ -333,10 +333,10 @@ public final class SkijaRenderer {
          try {
             AbstractTexture abstractTexture = Minecraft.getInstance().getTextureManager().getTexture(id);
             if (abstractTexture.getTexture() instanceof GlTexture glTexture && !glTexture.isClosed()) {
-               int var9 = glTexture.getWidth(0);
-               int var5 = glTexture.getHeight(0);
-               if (var9 > 0 && var5 > 0) {
-                  backendTexture = BackendTexture.makeGL(var9, var5, false, new GLTextureInfo(3553, glTexture.glId(), 32856));
+               int width = glTexture.getWidth(0);
+               int height = glTexture.getHeight(0);
+               if (width > 0 && height > 0) {
+                  backendTexture = BackendTexture.makeGL(width, height, false, new GLTextureInfo(3553, glTexture.glId(), 32856));
                   Image image = Image.borrowTextureFrom(
                      context, backendTexture, SurfaceOrigin.TOP_LEFT, ColorType.RGBA_8888, ColorAlphaType.UNPREMUL, ColorSpace.getSRGB(), () -> {}
                   );
@@ -386,20 +386,20 @@ public final class SkijaRenderer {
       }
    }
 
-   private static void ensureSurface(int var0, int var1, int var2, int var3, int var4) {
+   private static void ensureSurface(int width, int height, int framebuffer, int samples, int stencilBits) {
       if (context == null) {
          context = DirectContext.makeGL();
       }
 
-      if (surface == null || targetWidth != var0 || targetHeight != var1 || targetFramebuffer != var2 || targetSamples != var3 || targetStencilBits != var4) {
+      if (surface == null || targetWidth != width || targetHeight != height || targetFramebuffer != framebuffer || targetSamples != samples || targetStencilBits != stencilBits) {
          closeSurface();
-         renderTarget = BackendRenderTarget.makeGL(var0, var1, var3, var4, var2, 32856);
+         renderTarget = BackendRenderTarget.makeGL(width, height, samples, stencilBits, framebuffer, 32856);
          surface = Surface.wrapBackendRenderTarget(context, renderTarget, SurfaceOrigin.BOTTOM_LEFT, ColorType.RGBA_8888, ColorSpace.getSRGB());
-         targetWidth = var0;
-         targetHeight = var1;
-         targetFramebuffer = var2;
-         targetSamples = var3;
-         targetStencilBits = var4;
+         targetWidth = width;
+         targetHeight = height;
+         targetFramebuffer = framebuffer;
+         targetSamples = samples;
+         targetStencilBits = stencilBits;
       }
    }
 
@@ -421,11 +421,11 @@ public final class SkijaRenderer {
       targetStencilBits = -1;
    }
 
-   private static void setEnabled(int var0, boolean var1) {
-      if (var1) {
-         GL11.glEnable(var0);
+   private static void setEnabled(int capability, boolean enabled) {
+      if (enabled) {
+         GL11.glEnable(capability);
       } else {
-         GL11.glDisable(var0);
+         GL11.glDisable(capability);
       }
    }
 
@@ -521,7 +521,7 @@ public final class SkijaRenderer {
             GL11.glGetIntegerv(2978, intBuffer2);
             GL11.glGetIntegerv(3088, intBuffer);
             GL11.glGetBooleanv(3107, byteBuffer);
-            int var4 = GL11.glGetInteger(34016);
+            int activeTexture = GL11.glGetInteger(34016);
             int[] array = new int[12];
             int[] array2 = new int[12];
 
@@ -531,7 +531,7 @@ public final class SkijaRenderer {
                array2[index] = GL11.glGetInteger(35097);
             }
 
-            GL13.glActiveTexture(var4);
+            GL13.glActiveTexture(activeTexture);
             glState = new SkijaRenderer.GlState(
                GL11.glGetInteger(35725),
                GL11.glGetInteger(34229),
@@ -541,7 +541,7 @@ public final class SkijaRenderer {
                GL11.glGetInteger(35055),
                GL11.glGetInteger(36006),
                GL11.glGetInteger(36010),
-               var4,
+               activeTexture,
                array,
                array2,
                new int[]{intBuffer2.get(0), intBuffer2.get(1), intBuffer2.get(2), intBuffer2.get(3)},
@@ -614,15 +614,15 @@ public final class SkijaRenderer {
          };
       }
 
-      private static SkijaRenderer.StencilFaceState captureStencilFace(boolean var0) {
+      private static SkijaRenderer.StencilFaceState captureStencilFace(boolean backFace) {
          return new SkijaRenderer.StencilFaceState(
-            GL11.glGetInteger(var0 ? 34816 : 2962),
-            GL11.glGetInteger(var0 ? 36003 : 2967),
-            GL11.glGetInteger(var0 ? 36004 : 2963),
-            GL11.glGetInteger(var0 ? 36005 : 2968),
-            GL11.glGetInteger(var0 ? 34817 : 2964),
-            GL11.glGetInteger(var0 ? 34818 : 2965),
-            GL11.glGetInteger(var0 ? 34819 : 2966)
+            GL11.glGetInteger(backFace ? 34816 : 2962),
+            GL11.glGetInteger(backFace ? 36003 : 2967),
+            GL11.glGetInteger(backFace ? 36004 : 2963),
+            GL11.glGetInteger(backFace ? 36005 : 2968),
+            GL11.glGetInteger(backFace ? 34817 : 2964),
+            GL11.glGetInteger(backFace ? 34818 : 2965),
+            GL11.glGetInteger(backFace ? 34819 : 2966)
          );
       }
 
@@ -664,10 +664,10 @@ public final class SkijaRenderer {
          SkijaRenderer.setEnabled(36281, this.framebufferSrgb);
       }
 
-      private static void restoreStencilFace(int var0, SkijaRenderer.StencilFaceState stencilFaceState) {
-         GL20.glStencilFuncSeparate(var0, stencilFaceState.function(), stencilFaceState.reference(), stencilFaceState.valueMask());
-         GL20.glStencilMaskSeparate(var0, stencilFaceState.writeMask());
-         GL20.glStencilOpSeparate(var0, stencilFaceState.stencilFail(), stencilFaceState.depthFail(), stencilFaceState.depthPass());
+      private static void restoreStencilFace(int face, SkijaRenderer.StencilFaceState stencilFaceState) {
+         GL20.glStencilFuncSeparate(face, stencilFaceState.function(), stencilFaceState.reference(), stencilFaceState.valueMask());
+         GL20.glStencilMaskSeparate(face, stencilFaceState.writeMask());
+         GL20.glStencilOpSeparate(face, stencilFaceState.stencilFail(), stencilFaceState.depthFail(), stencilFaceState.depthPass());
       }
 
       private void restorePixelStore() {

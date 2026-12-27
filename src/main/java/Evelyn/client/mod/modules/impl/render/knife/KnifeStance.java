@@ -32,18 +32,18 @@ public final class KnifeStance {
       this.limb(humanoidModel.leftLeg, 3);
    }
 
-   private void limb(ModelPart modelPart, int var2) {
-      Quaternionf quaternionf = new Quaternionf(this.upper[var2]);
-      Quaternionf quaternionf2 = new Quaternionf(this.lower[var2]);
-      float var5 = var2 < 2 ? this.own[var2] : 0.0F;
-      if (var5 > 0.0F) {
-         quaternionf.slerp(new Quaternionf().rotationZYX(modelPart.zRot, modelPart.yRot, modelPart.xRot), var5);
-         quaternionf2.slerp(new Quaternionf(), var5);
+   private void limb(ModelPart modelPart, int limbIndex) {
+      Quaternionf quaternionf = new Quaternionf(this.upper[limbIndex]);
+      Quaternionf quaternionf2 = new Quaternionf(this.lower[limbIndex]);
+      float blendWeight = limbIndex < 2 ? this.own[limbIndex] : 0.0F;
+      if (blendWeight > 0.0F) {
+         quaternionf.slerp(new Quaternionf().rotationZYX(modelPart.zRot, modelPart.yRot, modelPart.xRot), blendWeight);
+         quaternionf2.slerp(new Quaternionf(), blendWeight);
       }
 
-      modelPart.setPos(this.joint[var2].x, this.joint[var2].y, this.joint[var2].z);
+      modelPart.setPos(this.joint[limbIndex].x, this.joint[limbIndex].y, this.joint[limbIndex].z);
       turn(modelPart, quaternionf);
-      KnifeLimb.bend(modelPart, var2 < 2 ? 4.0F : 6.0F, quaternionf2);
+      KnifeLimb.bend(modelPart, limbIndex < 2 ? 4.0F : 6.0F, quaternionf2);
    }
 
    private static void turn(ModelPart modelPart, Quaternionf quaternionf) {

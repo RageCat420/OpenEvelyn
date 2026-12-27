@@ -113,24 +113,24 @@ public class AutoPush extends Module {
    );
    private final Timer timer = new Timer();
    public Player currentTarget = null;
-   private boolean i = false;
-   private boolean j = false;
-   private float k = 0.0F;
-   private float l = 0.0F;
-   private int m = 0;
-   private float n = 0.0F;
-   private float o = 0.0F;
-   private boolean p = false;
+   private boolean active = false;
+   private boolean rotating = false;
+   private float targetYaw = 0.0F;
+   private float targetPitch = 0.0F;
+   private int holdTicksLeft = 0;
+   private float restoreYaw = 0.0F;
+   private float restorePitch = 0.0F;
+   private boolean restoreRotation = false;
    private BlockPos pos2 = null;
    private BlockPos pos3 = null;
    private final Map<UUID, Integer> map = new HashMap<>();
    private final Map<UUID, Long> map2 = new HashMap<>();
    private Direction direction = null;
-   private boolean v = false;
-   private boolean w = false;
+   private boolean wasSprinting = false;
+   private boolean wasSneaking = false;
 
    public boolean isActive() {
-      return this.isOn() && this.i && this.currentTarget != null;
+      return this.isOn() && this.active && this.currentTarget != null;
    }
 
    public AutoPush() {
@@ -142,10 +142,10 @@ public class AutoPush extends Module {
    @Override
    public void onEnable() {
       this.currentTarget = null;
-      this.i = false;
-      this.j = false;
-      this.m = 0;
-      this.p = false;
+      this.active = false;
+      this.rotating = false;
+      this.holdTicksLeft = 0;
+      this.restoreRotation = false;
       this.pos2 = null;
       this.pos3 = null;
       this.map.clear();
@@ -155,17 +155,17 @@ public class AutoPush extends Module {
    @Override
    public void onDisable() {
       this.currentTarget = null;
-      this.i = false;
-      this.j = false;
-      this.m = 0;
-      this.p = false;
+      this.active = false;
+      this.rotating = false;
+      this.holdTicksLeft = 0;
+      this.restoreRotation = false;
       this.pos2 = null;
       this.pos3 = null;
       this.map.clear();
       this.map2.clear();
    }
 
-   private boolean a(Player target) {
+   private boolean isOnCooldown(Player target) {
       if (!this.savePiston.getValue()) {
          return false;
       }
@@ -184,7 +184,7 @@ public class AutoPush extends Module {
       return false;
    }
 
-   private void b(Player target) {
+   private void recordPistonUse(Player target) {
       if (this.savePiston.getValue()) {
          UUID uuid = target.getUUID();
          int count = this.map.getOrDefault(uuid, 0) + 1;
@@ -197,13 +197,13 @@ public class AutoPush extends Module {
       }
    }
 
-   private void c(Player target) {
+   private void clearCooldown(Player target) {
       UUID uuid = target.getUUID();
       this.map.remove(uuid);
       this.map2.remove(uuid);
    }
 
-   private void a(List<Player> currentEnemies) {
+   private void pruneTrackedPlayers(List<Player> currentEnemies) {
       Set<UUID> activeUUIDs = new HashSet<>();
 
       for (Player p : currentEnemies) {
@@ -215,20 +215,20 @@ public class AutoPush extends Module {
       this.map.keySet().removeIf(uuid -> !activeUUIDs.contains(uuid));
    }
 
-   private boolean a(ItemStack stack) {
+   private boolean isConsumable(ItemStack stack) {
       return stack.has(DataComponents.FOOD) || stack.getItem() instanceof PotionItem || stack.getItem() == Items.MILK_BUCKET;
    }
 
-   private boolean a() {
+   private boolean isEating() {
       if (this.eatPause.getValue() && mc.player != null) {
          if (mc.player.isUsingItem()) {
             ItemStack usingStack = mc.player.getUseItem();
-            if (this.a(usingStack)) {
+            if (this.isConsumable(usingStack)) {
                return true;
             }
          }
 
-         return mc.options.keyUse.isDown() && (this.a(mc.player.getMainHandItem()) || this.a(mc.player.getOffhandItem()));
+         return mc.options.keyUse.isDown() && (this.isConsumable(mc.player.getMainHandItem()) || this.isConsumable(mc.player.getOffhandItem()));
       } else {
          return false;
       }
@@ -251,7 +251,7 @@ public class AutoPush extends Module {
       }
    }
 
-   private float a(BlockPos pistonPos) {
+   private float computePistonPitch(BlockPos pistonPos) {
       if (mc.player == null) {
          return 0.0F;
       }
@@ -264,33 +264,33 @@ public class AutoPush extends Module {
       return Mth.clamp(naturalPitch, -30.0F, 30.0F);
    }
 
-   private void a(Direction dir, float pitch) {
+   private void queueRotation(Direction dir, float pitch) {
       if (this.rotateMode.getValue() != AutoPush.RotateMode.C06) {
          switch (dir) {
             case EAST:
-               this.k = -90.0F;
+               this.targetYaw = -90.0F;
                break;
             case WEST:
-               this.k = 90.0F;
+               this.targetYaw = 90.0F;
                break;
             case NORTH:
-               this.k = 180.0F;
+               this.targetYaw = 180.0F;
                break;
             case SOUTH:
-               this.k = 0.0F;
+               this.targetYaw = 0.0F;
                break;
             default:
                return;
          }
 
-         this.l = pitch;
-         this.j = true;
-         this.m = (int)this.holdTicks.getValue();
+         this.targetPitch = pitch;
+         this.rotating = true;
+         this.holdTicksLeft = (int)this.holdTicks.getValue();
       }
    }
 
-   private void a(Direction dir) {
-      this.a(dir, 0.0F);
+   private void queueDirectionRotation(Direction dir) {
+      this.queueRotation(dir, 0.0F);
    }
 
    public void pistonFacing(Direction facing) {
@@ -301,59 +301,59 @@ public class AutoPush extends Module {
    public void onRotation(UpdateRotateEvent event) {
       if (mc.player != null) {
          if (this.rotateMode.getValue() != AutoPush.RotateMode.C06) {
-            if (this.h()) {
-               if (this.j && this.m > 0) {
-                  float targetYaw = this.k;
-                  float targetPitch = this.l;
-                  if (this.p) {
-                     targetPitch = this.o;
-                     this.p = false;
+            if (this.canRotate()) {
+               if (this.rotating && this.holdTicksLeft > 0) {
+                  float targetYaw = this.targetYaw;
+                  float targetPitch = this.targetPitch;
+                  if (this.restoreRotation) {
+                     targetPitch = this.restorePitch;
+                     this.restoreRotation = false;
                   }
 
                   event.setYaw(targetYaw);
                   event.setPitch(targetPitch);
-                  this.m--;
-                  if (this.m <= 0) {
-                     this.j = false;
+                  this.holdTicksLeft--;
+                  if (this.holdTicksLeft <= 0) {
+                     this.rotating = false;
                   }
-               } else if (this.p) {
-                  event.setYaw(this.n);
-                  event.setPitch(this.o);
-                  this.p = false;
+               } else if (this.restoreRotation) {
+                  event.setYaw(this.restoreYaw);
+                  event.setPitch(this.restorePitch);
+                  this.restoreRotation = false;
                }
             }
          }
       }
    }
 
-   private void b() {
+   private void beginMoveFix() {
       if (mc.player != null && this.moveFix.getValue() != AutoPush.MoveFixMode.Off) {
          switch ((AutoPush.MoveFixMode)this.moveFix.getValue()) {
             case SprintPacket:
-               this.v = mc.player.isSprinting();
-               if (this.v) {
+               this.wasSprinting = mc.player.isSprinting();
+               if (this.wasSprinting) {
                   mc.player.connection.send(new ServerboundPlayerCommandPacket(mc.player, Action.STOP_SPRINTING));
                }
                break;
             case SneakPacket:
-               this.w = mc.player.isShiftKeyDown();
-               if (!this.w) {
+               this.wasSneaking = mc.player.isShiftKeyDown();
+               if (!this.wasSneaking) {
                   mc.player.connection.send(new ServerboundPlayerInputPacket(PacketInput.withSneak(mc.player.input.keyPresses, true)));
                }
          }
       }
    }
 
-   private void c() {
+   private void endMoveFix() {
       if (mc.player != null && this.moveFix.getValue() != AutoPush.MoveFixMode.Off) {
          switch ((AutoPush.MoveFixMode)this.moveFix.getValue()) {
             case SprintPacket:
-               if (this.v) {
+               if (this.wasSprinting) {
                   mc.player.connection.send(new ServerboundPlayerCommandPacket(mc.player, Action.START_SPRINTING));
                }
                break;
             case SneakPacket:
-               if (!this.w) {
+               if (!this.wasSneaking) {
                   mc.player.connection.send(new ServerboundPlayerInputPacket(PacketInput.withSneak(mc.player.input.keyPresses, false)));
                }
          }
@@ -367,40 +367,40 @@ public class AutoPush extends Module {
             if (!this.pauseOnMove.getValue() || !MovementUtil.isMoving()) {
                if (!this.pauseOnUse.getValue() || !mc.player.isUsingItem()) {
                   if (this.containerPause.getValue() && mc.screen instanceof AbstractContainerScreen) {
-                     this.i = false;
-                  } else if (this.a()) {
-                     this.i = false;
+                     this.active = false;
+                  } else if (this.isEating()) {
+                     this.active = false;
                   } else if (AutoPot.INSTANCE == null || !AutoPot.INSTANCE.isOn() || !AutoPot.INSTANCE.isActivelyThrowing()) {
-                     if (this.syncCrystal.getValue() && this.d()) {
-                        this.i = false;
-                     } else if (this.f() != -1 && this.g() != -1) {
+                     if (this.syncCrystal.getValue() && this.isSyncCrystalReady()) {
+                        this.active = false;
+                     } else if (this.findRedstoneSlot() != -1 && this.findPistonSlot() != -1) {
                         this.timer.reset();
                         this.currentTarget = null;
-                        this.i = false;
+                        this.active = false;
                         List<Player> enemies = CombatUtil.getEnemies(this.targetRange.getValue());
                         if (enemies != null && !enemies.isEmpty()) {
                            if (this.savePiston.getValue()) {
-                              this.a(enemies);
+                              this.pruneTrackedPlayers(enemies);
                            }
 
                            for (Player target : enemies) {
                               if (target != null && target.isAlive() && target != mc.player) {
-                                 if (!this.d(target)) {
+                                 if (!this.isPushable(target)) {
                                     if (this.savePiston.getValue()) {
-                                       this.c(target);
+                                       this.clearCooldown(target);
                                     }
-                                 } else if (!this.a(target)) {
+                                 } else if (!this.isOnCooldown(target)) {
                                     BlockPos targetPos = EntityUtil.getEntityPos(target);
-                                    if (this.a(targetPos, target)) {
+                                    if (this.tryPushTarget(targetPos, target)) {
                                        this.currentTarget = target;
-                                       this.i = true;
+                                       this.active = true;
                                        return;
                                     }
                                  }
                               }
                            }
 
-                           if (!this.i) {
+                           if (!this.active) {
                               this.pos2 = null;
                               this.pos3 = null;
                            }
@@ -409,7 +409,7 @@ public class AutoPush extends Module {
                            this.pos3 = null;
                         }
                      } else {
-                        this.i = false;
+                        this.active = false;
                         this.pos2 = null;
                         this.pos3 = null;
                      }
@@ -420,7 +420,7 @@ public class AutoPush extends Module {
       }
    }
 
-   private boolean d() {
+   private boolean isSyncCrystalReady() {
       try {
          Class<?> bridgeClass = Class.forName("net.Estradiol.client.util.HoPRCBridge");
          Method method = bridgeClass.getMethod("isEstraCrystalReady");
@@ -430,57 +430,57 @@ public class AutoPush extends Module {
       }
    }
 
-   private boolean a(BlockPos targetPos, Player target) {
+   private boolean tryPushTarget(BlockPos targetPos, Player target) {
       boolean ceilingBlocked = mc.level.getBlockState(targetPos.above(2)).blocksMotion();
-      return !ceilingBlocked ? this.b(targetPos, target) : this.c(targetPos, target);
+      return !ceilingBlocked ? this.tryPushOpenAir(targetPos, target) : this.tryPushEnclosed(targetPos, target);
    }
 
-   private boolean b(BlockPos targetPos, Player target) {
-      for (Direction i : this.d(targetPos, target)) {
+   private boolean tryPushOpenAir(BlockPos targetPos, Player target) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
-         if (this.d(pos) instanceof PistonBaseBlock && this.d(pos, i) && this.a(targetPos, i)) {
+         if (this.getBlock(pos) instanceof PistonBaseBlock && this.isPistonFacing(pos, i) && this.canPushDirection(targetPos, i)) {
             for (Direction d2 : Direction.values()) {
-               if (this.d(pos.relative(d2)) == Blocks.REDSTONE_BLOCK) {
+               if (this.getBlock(pos.relative(d2)) == Blocks.REDSTONE_BLOCK) {
                   if (this.autoMine.getValue()) {
                      SpeedMine.INSTANCE.mine(pos.relative(d2));
                   }
 
                   if (this.rotate.getValue()) {
-                     this.a(i);
+                     this.queueDirectionRotation(i);
                   }
 
                   this.pos2 = pos;
                   this.pos3 = pos.relative(d2);
-                  this.b(target);
+                  this.recordPistonUse(target);
                   return true;
                }
             }
          }
       }
 
-      for (Direction i : this.d(targetPos, target)) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
-         if (this.d(pos) instanceof PistonBaseBlock && this.d(pos, i) && this.a(targetPos, i)) {
+         if (this.getBlock(pos) instanceof PistonBaseBlock && this.isPistonFacing(pos, i) && this.canPushDirection(targetPos, i)) {
             this.pos2 = pos;
-            if (this.f(pos, i)) {
-               this.b(target);
+            if (this.placeRedstonePower(pos, i)) {
+               this.recordPistonUse(target);
                return true;
             }
          }
       }
 
-      for (Direction i : this.d(targetPos, target)) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
-         if (!this.e(pos, target)) {
-            this.e(pos);
-            if (this.a(targetPos, i) && BlockUtil.clientCanPlace(pos, false)) {
-               if (BlockUtil.getPlaceSide(pos) != null || !this.c(pos)) {
-                  if (this.forcePush.getValue() && !this.e(targetPos, i)) {
-                     this.b(targetPos, i);
+         if (!this.isTargetOffsetVertically(pos, target)) {
+            this.breakCrystalNear(pos);
+            if (this.canPushDirection(targetPos, i) && BlockUtil.clientCanPlace(pos, false)) {
+               if (BlockUtil.getPlaceSide(pos) != null || !this.tryPlaceRedstoneBelow(pos)) {
+                  if (this.forcePush.getValue() && !this.isPushSpaceOpen(targetPos, i)) {
+                     this.mineUpperObstructions(targetPos, i);
                   }
 
-                  this.a(i, pos, this.autoMine.getValue());
-                  this.b(target);
+                  this.placePiston(i, pos, this.autoMine.getValue());
+                  this.recordPistonUse(target);
                   return true;
                }
                break;
@@ -488,44 +488,44 @@ public class AutoPush extends Module {
          }
       }
 
-      if (this.d(targetPos) == Blocks.AIR && !this.forcePush.getValue()) {
+      if (this.getBlock(targetPos) == Blocks.AIR && !this.forcePush.getValue()) {
          return false;
       }
 
-      for (Direction i : this.d(targetPos, target)) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
 
          for (Direction d2 : Direction.values()) {
-            if (this.d(pos) instanceof PistonBaseBlock && this.d(pos.relative(d2)) == Blocks.REDSTONE_BLOCK && this.d(pos, i)) {
+            if (this.getBlock(pos) instanceof PistonBaseBlock && this.getBlock(pos.relative(d2)) == Blocks.REDSTONE_BLOCK && this.isPistonFacing(pos, i)) {
                if (this.autoMine.getValue()) {
                   SpeedMine.INSTANCE.mine(pos.relative(d2));
                }
 
                if (this.rotate.getValue()) {
-                  this.a(i);
+                  this.queueDirectionRotation(i);
                }
 
                this.pos2 = pos;
                this.pos3 = pos.relative(d2);
-               this.b(target);
+               this.recordPistonUse(target);
                return true;
             }
          }
       }
 
-      for (Direction i : this.d(targetPos, target)) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
-         if (this.d(pos) instanceof PistonBaseBlock && this.d(pos, i)) {
+         if (this.getBlock(pos) instanceof PistonBaseBlock && this.isPistonFacing(pos, i)) {
             for (Direction d2 : Direction.values()) {
                if (mc.level.isEmptyBlock(pos.relative(d2))) {
-                  this.e(pos.relative(d2));
+                  this.breakCrystalNear(pos.relative(d2));
                   this.pos2 = pos;
-                  if (!this.a(pos, d2, i)) {
+                  if (!this.tryPlaceRedstone(pos, d2, i)) {
                      if (this.autoMine.getValue()) {
                         SpeedMine.INSTANCE.mine(pos.relative(d2));
                      }
 
-                     this.b(target);
+                     this.recordPistonUse(target);
                      return true;
                   }
                }
@@ -533,17 +533,17 @@ public class AutoPush extends Module {
          }
       }
 
-      for (Direction i : this.d(targetPos, target)) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
-         if (!this.e(pos, target)) {
-            this.e(pos);
-            if (BlockUtil.clientCanPlace(pos, false) && (BlockUtil.getPlaceSide(pos) != null || !this.c(pos))) {
+         if (!this.isTargetOffsetVertically(pos, target)) {
+            this.breakCrystalNear(pos);
+            if (BlockUtil.clientCanPlace(pos, false) && (BlockUtil.getPlaceSide(pos) != null || !this.tryPlaceRedstoneBelow(pos))) {
                if (this.forcePush.getValue()) {
-                  this.b(targetPos, i);
+                  this.mineUpperObstructions(targetPos, i);
                }
 
-               this.a(i, pos, true);
-               this.b(target);
+               this.placePiston(i, pos, true);
+               this.recordPistonUse(target);
                return true;
             }
          }
@@ -552,54 +552,54 @@ public class AutoPush extends Module {
       return false;
    }
 
-   private boolean c(BlockPos targetPos, Player target) {
-      for (Direction i : this.d(targetPos, target)) {
+   private boolean tryPushEnclosed(BlockPos targetPos, Player target) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
-         if (this.d(pos) instanceof PistonBaseBlock && this.d(pos, i) && this.a(targetPos, i, target)) {
+         if (this.getBlock(pos) instanceof PistonBaseBlock && this.isPistonFacing(pos, i) && this.canPushDirectionForTarget(targetPos, i, target)) {
             for (Direction d2 : Direction.values()) {
-               if (this.d(pos.relative(d2)) == Blocks.REDSTONE_BLOCK) {
+               if (this.getBlock(pos.relative(d2)) == Blocks.REDSTONE_BLOCK) {
                   if (this.autoMine.getValue()) {
                      SpeedMine.INSTANCE.mine(pos.relative(d2));
                   }
 
                   if (this.rotate.getValue()) {
-                     this.a(i);
+                     this.queueDirectionRotation(i);
                   }
 
                   this.pos2 = pos;
                   this.pos3 = pos.relative(d2);
-                  this.b(target);
+                  this.recordPistonUse(target);
                   return true;
                }
             }
          }
       }
 
-      for (Direction i : this.d(targetPos, target)) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
-         if (this.d(pos) instanceof PistonBaseBlock && this.d(pos, i) && this.a(targetPos, i, target)) {
+         if (this.getBlock(pos) instanceof PistonBaseBlock && this.isPistonFacing(pos, i) && this.canPushDirectionForTarget(targetPos, i, target)) {
             this.pos2 = pos;
-            if (this.f(pos, i)) {
-               this.b(target);
+            if (this.placeRedstonePower(pos, i)) {
+               this.recordPistonUse(target);
                return true;
             }
          }
       }
 
-      for (Direction i : this.d(targetPos, target)) {
+      for (Direction i : this.getSortedDirections(targetPos, target)) {
          BlockPos pos = targetPos.relative(i).above();
-         if (!this.e(pos, target)) {
-            this.e(pos);
-            if (this.a(targetPos, i, target)
+         if (!this.isTargetOffsetVertically(pos, target)) {
+            this.breakCrystalNear(pos);
+            if (this.canPushDirectionForTarget(targetPos, i, target)
                && BlockUtil.clientCanPlace(pos, false)
                && !mc.level.getBlockState(targetPos.relative(i, -1).above()).blocksMotion()) {
-               if (BlockUtil.getPlaceSide(pos) != null || !this.c(pos)) {
-                  if (this.forcePush.getValue() && !this.b(targetPos, i, target)) {
-                     this.c(targetPos, i);
+               if (BlockUtil.getPlaceSide(pos) != null || !this.tryPlaceRedstoneBelow(pos)) {
+                  if (this.forcePush.getValue() && !this.isPushSpaceOpenForTarget(targetPos, i, target)) {
+                     this.mineLowerObstructions(targetPos, i);
                   }
 
-                  this.a(i, pos, this.autoMine.getValue());
-                  this.b(target);
+                  this.placePiston(i, pos, this.autoMine.getValue());
+                  this.recordPistonUse(target);
                   return true;
                }
                break;
@@ -608,14 +608,14 @@ public class AutoPush extends Module {
       }
 
       if (this.forcePush.getValue()) {
-         for (Direction i : this.d(targetPos, target)) {
+         for (Direction i : this.getSortedDirections(targetPos, target)) {
             BlockPos pos = targetPos.relative(i).above();
-            if (!this.e(pos, target)) {
-               this.e(pos);
-               if (BlockUtil.clientCanPlace(pos, false) && (BlockUtil.getPlaceSide(pos) != null || !this.c(pos))) {
-                  this.c(targetPos, i);
-                  this.a(i, pos, this.autoMine.getValue());
-                  this.b(target);
+            if (!this.isTargetOffsetVertically(pos, target)) {
+               this.breakCrystalNear(pos);
+               if (BlockUtil.clientCanPlace(pos, false) && (BlockUtil.getPlaceSide(pos) != null || !this.tryPlaceRedstoneBelow(pos))) {
+                  this.mineLowerObstructions(targetPos, i);
+                  this.placePiston(i, pos, this.autoMine.getValue());
+                  this.recordPistonUse(target);
                   return true;
                }
             }
@@ -625,15 +625,15 @@ public class AutoPush extends Module {
       return false;
    }
 
-   private boolean a(BlockPos targetPos, Direction i) {
-      return this.e(targetPos, i) ? true : this.forcePush.getValue();
+   private boolean canPushDirection(BlockPos targetPos, Direction i) {
+      return this.isPushSpaceOpen(targetPos, i) ? true : this.forcePush.getValue();
    }
 
-   private boolean a(BlockPos targetPos, Direction i, Player target) {
-      return this.b(targetPos, i, target) ? true : this.forcePush.getValue();
+   private boolean canPushDirectionForTarget(BlockPos targetPos, Direction i, Player target) {
+      return this.isPushSpaceOpenForTarget(targetPos, i, target) ? true : this.forcePush.getValue();
    }
 
-   private void b(BlockPos targetPos, Direction i) {
+   private void mineUpperObstructions(BlockPos targetPos, Direction i) {
       Direction pushDir = i.getOpposite();
       BlockPos dest = targetPos.relative(pushDir);
       BlockPos destUp = dest.above();
@@ -646,7 +646,7 @@ public class AutoPush extends Module {
       }
    }
 
-   private void c(BlockPos targetPos, Direction i) {
+   private void mineLowerObstructions(BlockPos targetPos, Direction i) {
       Direction pushDir = i.getOpposite();
       BlockPos dest = targetPos.relative(pushDir);
       BlockPos destDown = dest.below();
@@ -659,27 +659,27 @@ public class AutoPush extends Module {
       }
    }
 
-   private boolean d(BlockPos pistonPos, Direction i) {
+   private boolean isPistonFacing(BlockPos pistonPos, Direction i) {
       Direction facing = (Direction)mc.level.getBlockState(pistonPos).getValue(DirectionalBlock.FACING);
       return facing.getOpposite() == i;
    }
 
-   private boolean e(BlockPos targetPos, Direction i) {
+   private boolean isPushSpaceOpen(BlockPos targetPos, Direction i) {
       BlockPos dest = targetPos.relative(i, -1);
       return !mc.level.getBlockState(dest).blocksMotion() && !mc.level.getBlockState(dest.above()).blocksMotion();
    }
 
-   private boolean b(BlockPos targetPos, Direction i, Player target) {
+   private boolean isPushSpaceOpenForTarget(BlockPos targetPos, Direction i, Player target) {
       BlockPos dest = targetPos.relative(i, -1);
-      return mc.level.isEmptyBlock(dest) && mc.level.isEmptyBlock(dest.below()) || this.a(targetPos.relative(i, 2), (Entity)target);
+      return mc.level.isEmptyBlock(dest) && mc.level.isEmptyBlock(dest.below()) || this.intersectsEntity(targetPos.relative(i, 2), (Entity)target);
    }
 
-   private void a(float yaw, float pitch) {
+   private void sendRotationPacket(float yaw, float pitch) {
       mc.getConnection()
          .send(new PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), yaw, pitch, mc.player.onGround(), MovementPackets.horizontalCollision()));
    }
 
-   private void e() {
+   private void sendCurrentRotation() {
       mc.getConnection()
          .send(
             new PosRot(
@@ -696,17 +696,17 @@ public class AutoPush extends Module {
 
    public static Vec2 getRotationTo(Vec3 posFrom, Vec3 posTo) {
       Vec3 vec3d = posTo.subtract(posFrom);
-      return a(vec3d);
+      return rotationFromVec(vec3d);
    }
 
-   private static Vec2 a(Vec3 vec) {
+   private static Vec2 rotationFromVec(Vec3 vec) {
       double xz = Math.hypot(vec.x, vec.z);
-      double yaw = a(Math.toDegrees(Math.atan2(vec.z, vec.x)) - 90.0);
-      double pitch = a(Math.toDegrees(-Math.atan2(vec.y, xz)));
+      double yaw = wrapAngle(Math.toDegrees(Math.atan2(vec.z, vec.x)) - 90.0);
+      double pitch = wrapAngle(Math.toDegrees(-Math.atan2(vec.y, xz)));
       return new Vec2((float)yaw, (float)pitch);
    }
 
-   private static double a(double angleIn) {
+   private static double wrapAngle(double angleIn) {
       double angle = angleIn % 360.0;
       if (angle >= 180.0) {
          angle -= 360.0;
@@ -719,43 +719,43 @@ public class AutoPush extends Module {
       return angle;
    }
 
-   private void a(Direction lookDir, BlockPos pos, boolean mine) {
+   private void placePiston(Direction lookDir, BlockPos pos, boolean mine) {
       if (BlockUtil.canPlace(pos, this.placeRange.getValue())) {
-         int piston = this.g();
+         int piston = this.findPistonSlot();
          if (piston != -1) {
             Direction side = BlockUtil.getPlaceSide(pos);
             if (side != null) {
                this.pistonFacing(lookDir);
                this.pos2 = pos;
-               float pistonYaw = this.b(lookDir);
-               float pistonPitch = this.a(pos);
+               float pistonYaw = this.getDirectionYaw(lookDir);
+               float pistonPitch = this.computePistonPitch(pos);
                if (this.rotate.getValue()) {
                   if (this.rotateMode.getValue() == AutoPush.RotateMode.C06) {
-                     this.a(pistonYaw, pistonPitch);
+                     this.sendRotationPacket(pistonYaw, pistonPitch);
                   } else {
-                     this.a(pistonYaw, pistonPitch);
-                     this.a(lookDir, pistonPitch);
+                     this.sendRotationPacket(pistonYaw, pistonPitch);
+                     this.queueRotation(lookDir, pistonPitch);
                   }
                }
 
-               this.b();
+               this.beginMoveFix();
                int oldSlot = mc.player.getInventory().getSelectedSlot();
-               this.a(piston);
+               this.switchToSlot(piston);
                BlockUtil.placeBlock(pos, false, true);
                if (this.invSwap.getValue()) {
-                  this.a(piston);
+                  this.switchToSlot(piston);
                   EntityUtil.syncInventory();
                } else {
-                  this.a(oldSlot);
+                  this.switchToSlot(oldSlot);
                }
 
-               this.c();
+               this.endMoveFix();
                if (this.rotate.getValue() && this.rotateMode.getValue() == AutoPush.RotateMode.C06) {
-                  this.e();
+                  this.sendCurrentRotation();
                }
 
                for (Direction d : Direction.values()) {
-                  if (this.d(pos.relative(d)) == Blocks.REDSTONE_BLOCK) {
+                  if (this.getBlock(pos.relative(d)) == Blocks.REDSTONE_BLOCK) {
                      if (mine) {
                         SpeedMine.INSTANCE.mine(pos.relative(d));
                      }
@@ -765,14 +765,14 @@ public class AutoPush extends Module {
                   }
                }
 
-               this.f(pos, lookDir);
+               this.placeRedstonePower(pos, lookDir);
             }
          }
       }
    }
 
-   private Direction b(BlockPos pistonPos) {
-      if (this.d(pistonPos) instanceof PistonBaseBlock) {
+   private Direction getPistonFacing(BlockPos pistonPos) {
+      if (this.getBlock(pistonPos) instanceof PistonBaseBlock) {
          try {
             return (Direction)mc.level.getBlockState(pistonPos).getValue(DirectionalBlock.FACING);
          } catch (Exception error) {
@@ -782,20 +782,20 @@ public class AutoPush extends Module {
       return null;
    }
 
-   private boolean f(BlockPos pistonPos, Direction pistonDir) {
-      Direction pistonFacing = this.b(pistonPos);
+   private boolean placeRedstonePower(BlockPos pistonPos, Direction pistonDir) {
+      Direction pistonFacing = this.getPistonFacing(pistonPos);
       Direction best = BlockUtil.getBestNeighboring(pistonPos, null);
       if (best != null && best != pistonFacing) {
-         this.e(pistonPos.relative(best));
-         if (!this.a(pistonPos, best, pistonDir)) {
+         this.breakCrystalNear(pistonPos.relative(best));
+         if (!this.tryPlaceRedstone(pistonPos, best, pistonDir)) {
             return true;
          }
       }
 
       for (Direction d : Direction.values()) {
          if (d != pistonFacing) {
-            this.e(pistonPos.relative(d));
-            if (!this.a(pistonPos, d, pistonDir)) {
+            this.breakCrystalNear(pistonPos.relative(d));
+            if (!this.tryPlaceRedstone(pistonPos, d, pistonDir)) {
                return true;
             }
          }
@@ -804,13 +804,13 @@ public class AutoPush extends Module {
       return false;
    }
 
-   private boolean a(BlockPos pistonPos, Direction dir, Direction pistonDir) {
+   private boolean tryPlaceRedstone(BlockPos pistonPos, Direction dir, Direction pistonDir) {
       BlockPos powerPos = pistonPos.relative(dir);
       if (!BlockUtil.canPlace(powerPos, this.placeRange.getValue())) {
          return true;
       }
 
-      int red = this.f();
+      int red = this.findRedstoneSlot();
       if (red == -1) {
          return true;
       }
@@ -830,33 +830,33 @@ public class AutoPush extends Module {
       if (this.rotate.getValue()) {
          float[] angles = RotationManager.getRotation(hitVec);
          if (this.rotateMode.getValue() == AutoPush.RotateMode.C06) {
-            this.a(angles[0], angles[1]);
+            this.sendRotationPacket(angles[0], angles[1]);
          } else {
-            this.a(angles[0], angles[1]);
+            this.sendRotationPacket(angles[0], angles[1]);
          }
       }
 
       this.pos3 = powerPos;
-      this.b();
+      this.beginMoveFix();
       int oldSlot = mc.player.getInventory().getSelectedSlot();
-      this.a(red);
+      this.switchToSlot(red);
       BlockUtil.placeBlock(powerPos, false, true);
       if (this.invSwap.getValue()) {
-         this.a(red);
+         this.switchToSlot(red);
          EntityUtil.syncInventory();
       } else {
-         this.a(oldSlot);
+         this.switchToSlot(oldSlot);
       }
 
-      this.c();
+      this.endMoveFix();
       if (this.rotate.getValue() && this.rotateMode.getValue() == AutoPush.RotateMode.C06) {
-         this.e();
+         this.sendCurrentRotation();
       }
 
       return false;
    }
 
-   private boolean c(BlockPos pistonPos) {
+   private boolean tryPlaceRedstoneBelow(BlockPos pistonPos) {
       if (BlockUtil.getPlaceSide(pistonPos) != null) {
          return false;
       }
@@ -864,7 +864,7 @@ public class AutoPush extends Module {
       boolean noPower = true;
 
       for (Direction d : Direction.values()) {
-         if (this.d(pistonPos.relative(d)) == Blocks.REDSTONE_BLOCK) {
+         if (this.getBlock(pistonPos.relative(d)) == Blocks.REDSTONE_BLOCK) {
             noPower = false;
             break;
          }
@@ -876,7 +876,7 @@ public class AutoPush extends Module {
             return true;
          }
 
-         int red = this.f();
+         int red = this.findRedstoneSlot();
          if (red == -1) {
             return true;
          }
@@ -896,34 +896,34 @@ public class AutoPush extends Module {
          if (this.rotate.getValue()) {
             float[] angles = RotationManager.getRotation(hitVec);
             if (this.rotateMode.getValue() == AutoPush.RotateMode.C06) {
-               this.a(angles[0], angles[1]);
+               this.sendRotationPacket(angles[0], angles[1]);
             } else {
-               this.a(angles[0], angles[1]);
+               this.sendRotationPacket(angles[0], angles[1]);
             }
          }
 
          this.pos3 = below;
-         this.b();
+         this.beginMoveFix();
          int oldSlot = mc.player.getInventory().getSelectedSlot();
-         this.a(red);
+         this.switchToSlot(red);
          BlockUtil.placeBlock(below, false, true);
          if (this.invSwap.getValue()) {
-            this.a(red);
+            this.switchToSlot(red);
             EntityUtil.syncInventory();
          } else {
-            this.a(oldSlot);
+            this.switchToSlot(oldSlot);
          }
 
-         this.c();
+         this.endMoveFix();
          if (this.rotate.getValue() && this.rotateMode.getValue() == AutoPush.RotateMode.C06) {
-            this.e();
+            this.sendCurrentRotation();
          }
       }
 
       return false;
    }
 
-   private float b(Direction dir) {
+   private float getDirectionYaw(Direction dir) {
       switch (dir) {
          case EAST:
             return -90.0F;
@@ -938,11 +938,11 @@ public class AutoPush extends Module {
       }
    }
 
-   private List<Direction> d(BlockPos targetPos, Player target) {
+   private List<Direction> getSortedDirections(BlockPos targetPos, Player target) {
       List<AutoPush.DirectionScore> scored = new ArrayList<>();
 
       for (Direction dir : Plane.HORIZONTAL) {
-         scored.add(new AutoPush.DirectionScore(dir, this.a(targetPos, target, dir)));
+         scored.add(new AutoPush.DirectionScore(dir, this.scoreDirection(targetPos, target, dir)));
       }
 
       scored.sort(Comparator.comparingDouble(d -> -d.score));
@@ -955,7 +955,7 @@ public class AutoPush extends Module {
       return result;
    }
 
-   private double a(BlockPos targetPos, Player target, Direction i) {
+   private double scoreDirection(BlockPos targetPos, Player target, Direction i) {
       Direction pushOut = i.getOpposite();
       BlockPos destPos = targetPos.relative(pushOut);
       double score = 0.0;
@@ -1005,14 +1005,14 @@ public class AutoPush extends Module {
          score += 20.0;
       }
 
-      if (this.d(pistonPos) instanceof PistonBaseBlock && this.d(pistonPos, i)) {
+      if (this.getBlock(pistonPos) instanceof PistonBaseBlock && this.isPistonFacing(pistonPos, i)) {
          score += 100.0;
       }
 
       return score;
    }
 
-   private boolean d(Player player) {
+   private boolean isPushable(Player player) {
       if (player != null && mc.level != null) {
          double px = player.getX();
          double py = player.getY();
@@ -1039,7 +1039,7 @@ public class AutoPush extends Module {
 
             for (Direction dir : Plane.HORIZONTAL) {
                BlockPos sidePos = feetPos.relative(dir);
-               if (mc.level.isEmptyBlock(sidePos) && mc.level.isEmptyBlock(sidePos.above()) || this.a(sidePos, (Entity)player)) {
+               if (mc.level.isEmptyBlock(sidePos) && mc.level.isEmptyBlock(sidePos.above()) || this.intersectsEntity(sidePos, (Entity)player)) {
                   return !mc.level.isEmptyBlock(new BlockPosX(px, py + 0.5, pz)) ? true : progress >= 2;
                }
             }
@@ -1052,12 +1052,12 @@ public class AutoPush extends Module {
                for (Direction dir : Plane.HORIZONTAL) {
                   BlockPos pos = feetPos.relative(dir);
                   AABB box = player.getBoundingBox().move(dir.getStepX(), dir.getStepY(), dir.getStepZ());
-                  if (this.d(pos.above()) != Blocks.PISTON_HEAD
+                  if (this.getBlock(pos.above()) != Blocks.PISTON_HEAD
                      && !mc.level
                         .collidesWithSuffocatingBlock(
                            player, box.move(0.0, 1.0, 0.0)
                         )
-                     && !this.a(pos, (Entity)player)
+                     && !this.intersectsEntity(pos, (Entity)player)
                      && mc.level.collidesWithSuffocatingBlock(player, new AABB(new BlockPosX(px, py + 0.5, pz)))) {
                      return true;
                   }
@@ -1071,11 +1071,11 @@ public class AutoPush extends Module {
       }
    }
 
-   private boolean a(BlockPos pos, Entity target) {
+   private boolean intersectsEntity(BlockPos pos, Entity target) {
       return new AABB(pos).intersects(target.getBoundingBox());
    }
 
-   private boolean e(BlockPos pos, Player target) {
+   private boolean isTargetOffsetVertically(BlockPos pos, Player target) {
       if (mc.player == null) {
          return false;
       }
@@ -1086,11 +1086,11 @@ public class AutoPush extends Module {
             < 2.6;
    }
 
-   private Block d(BlockPos pos) {
+   private Block getBlock(BlockPos pos) {
       return mc.level.getBlockState(pos).getBlock();
    }
 
-   private void e(BlockPos pos) {
+   private void breakCrystalNear(BlockPos pos) {
       if (this.breakCrystal.getValue() && mc.level != null && pos != null) {
          for (Entity entity : mc.level.entitiesForRendering()) {
             if (entity instanceof EndCrystal
@@ -1105,15 +1105,15 @@ public class AutoPush extends Module {
       }
    }
 
-   private int f() {
+   private int findRedstoneSlot() {
       return this.invSwap.getValue() ? InventoryUtil.findBlockInventorySlot(Blocks.REDSTONE_BLOCK) : InventoryUtil.findBlock(Blocks.REDSTONE_BLOCK);
    }
 
-   private int g() {
+   private int findPistonSlot() {
       return this.invSwap.getValue() ? InventoryUtil.findClassInventorySlot(PistonBaseBlock.class) : InventoryUtil.findClass(PistonBaseBlock.class);
    }
 
-   private boolean h() {
+   private boolean canRotate() {
       if (mc.player == null) {
          return false;
       }
@@ -1123,7 +1123,7 @@ public class AutoPush extends Module {
       return (!mc.player.isFallFlying() || allowWhileFlying) && !rotationBlocked;
    }
 
-   private void a(int slot) {
+   private void switchToSlot(int slot) {
       if (this.invSwap.getValue()) {
          if (mc.player != null) {
             InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());

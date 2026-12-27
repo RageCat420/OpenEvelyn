@@ -29,7 +29,7 @@ public final class ConstructionCommand extends Command {
          ConstructionModule constructionModule = (ConstructionModule)FlowerClient.MODULE
             .getModules()
             .stream()
-            .filter(var1x -> var1x.getName().equals(text2))
+            .filter(candidate -> candidate.getName().equals(text2))
             .findFirst()
             .orElseThrow();
          switch (array[1].toLowerCase(Locale.ROOT)) {
@@ -82,9 +82,9 @@ public final class ConstructionCommand extends Command {
    }
 
    @Override
-   public String[] getAutocorrect(int var1, List<String> list) {
-      return var1 == 1
+   public String[] getAutocorrect(int count, List<String> list) {
+      return count == 1
          ? new String[]{"clear", "auto"}
-         : (var1 == 2 ? new String[]{"panel", "pos1", "pos2", "preview", "start", "pause", "resume", "cancel", "status"} : null);
+         : (count == 2 ? new String[]{"panel", "pos1", "pos2", "preview", "start", "pause", "resume", "cancel", "status"} : null);
    }
 }

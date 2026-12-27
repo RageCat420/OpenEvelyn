@@ -102,18 +102,18 @@ public final class PostUniformLayout {
       ByteBuffer bytes = ByteBuffer.allocate(this.size).order(ByteOrder.nativeOrder());
 
       for (PostUniformLayout.Field field : this.fields) {
-         float[] value = values.get(field.name);
-         if (value != null) {
-            if (value.length != field.components) {
+         float[] uniformValues = values.get(field.name);
+         if (uniformValues != null) {
+            if (uniformValues.length != field.components) {
                throw new IllegalArgumentException("Uniform " + field.name + " requires " + field.components + " components");
             }
 
-            for (int i = 0; i < value.length; i++) {
+            for (int i = 0; i < uniformValues.length; i++) {
                int position = field.offset + i * 4;
                if (field.integer()) {
-                  bytes.putInt(position, (int)value[i]);
+                  bytes.putInt(position, (int)uniformValues[i]);
                } else {
-                  bytes.putFloat(position, value[i]);
+                  bytes.putFloat(position, uniformValues[i]);
                }
             }
          }

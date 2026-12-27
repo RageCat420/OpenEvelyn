@@ -57,7 +57,7 @@ public final class WorldDrawing {
    }
 
    public static GpuBufferSlice float4Uniform(String text, WorldDrawing.Float4 float4) {
-      return UNIFORMS.computeIfAbsent(text, var0x -> new DynamicUniformStorage("FlowerClient " + var0x, 16, 16)).writeUniform(float4);
+      return UNIFORMS.computeIfAbsent(text, uniformName -> new DynamicUniformStorage("FlowerClient " + uniformName, 16, 16)).writeUniform(float4);
    }
 
    public static void endFrame() {
@@ -70,18 +70,18 @@ public final class WorldDrawing {
       UNIFORMS.clear();
    }
 
-   public static RenderPipeline pipeline(VertexFormat vertexFormat, Mode mode, boolean var2) {
-      return pipeline(vertexFormat, mode, var2, false);
+   public static RenderPipeline pipeline(VertexFormat vertexFormat, Mode mode, boolean depth) {
+      return pipeline(vertexFormat, mode, depth, false);
    }
 
-   private static RenderPipeline pipeline(VertexFormat vertexFormat, Mode mode, boolean var2, boolean var3) {
+   private static RenderPipeline pipeline(VertexFormat vertexFormat, Mode mode, boolean depth, boolean additive) {
       if (vertexFormat != DefaultVertexFormat.POSITION_COLOR
          && vertexFormat != DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH
          && vertexFormat != DefaultVertexFormat.POSITION_TEX_COLOR) {
          throw new IllegalArgumentException("Unsupported world overlay format: " + vertexFormat);
       } else {
          return PIPELINES.computeIfAbsent(
-            new WorldDrawing.Key(vertexFormat, mode, var2, var3),
+            new WorldDrawing.Key(vertexFormat, mode, depth, additive),
             key -> {
                RenderPipeline renderPipeline = vertexFormat == DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH
                   ? RenderPipelines.LINES
@@ -97,16 +97,16 @@ public final class WorldDrawing {
                                  : (vertexFormat == DefaultVertexFormat.POSITION_TEX_COLOR ? "texture_" : "color_")
                            )
                            + mode.name().toLowerCase(Locale.ROOT)
-                           + (var2 ? "_depth" : "_visible")
-                           + (var3 ? "_additive" : "")
+                           + (depth ? "_depth" : "_visible")
+                           + (additive ? "_additive" : "")
                      )
                   )
                   .withVertexShader(SmoothLines.vertex(renderPipeline))
                   .withFragmentShader(SmoothLines.fragment(renderPipeline))
                   .withVertexFormat(vertexFormat, mode)
                   .withCull(false)
-                  .withColorTargetState(new ColorTargetState(var3 ? new BlendFunction(SourceFactor.SRC_ALPHA, DestFactor.ONE) : BlendFunction.TRANSLUCENT))
-                  .withDepthStencilState(var2 ? Optional.of(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false)) : Optional.empty());
+                  .withColorTargetState(new ColorTargetState(additive ? new BlendFunction(SourceFactor.SRC_ALPHA, DestFactor.ONE) : BlendFunction.TRANSLUCENT))
+                  .withDepthStencilState(depth ? Optional.of(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false)) : Optional.empty());
 
                for (UniformDescription uniformDescription : renderPipeline.getUniforms()) {
                   if (uniformDescription.textureFormat() == null) {
@@ -138,33 +138,33 @@ public final class WorldDrawing {
       }
    }
 
-   public static void draw(MeshData meshData, boolean var1) {
+   public static void draw(MeshData meshData, boolean depth) {
       if (meshData != null) {
-         draw(meshData, pipeline(meshData.drawState().format(), meshData.drawState().mode(), var1), var0x -> {});
+         draw(meshData, pipeline(meshData.drawState().format(), meshData.drawState().mode(), depth), renderPass -> {});
       }
    }
 
-   public static void drawTexture(MeshData meshData, Identifier id, boolean var2) {
-      drawTexture(meshData, id, var2, false);
+   public static void drawTexture(MeshData meshData, Identifier id, boolean depth) {
+      drawTexture(meshData, id, depth, false);
    }
 
-   public static void drawTexture(MeshData meshData, Identifier id, boolean var2, boolean var3) {
+   public static void drawTexture(MeshData meshData, Identifier id, boolean depth, boolean additive) {
       if (meshData != null) {
          AbstractTexture abstractTexture = Minecraft.getInstance().getTextureManager().getTexture(id);
          draw(
             meshData,
-            pipeline(meshData.drawState().format(), meshData.drawState().mode(), var2, var3),
-            var1x -> var1x.bindTexture("Sampler0", abstractTexture.getTextureView(), abstractTexture.getSampler())
+            pipeline(meshData.drawState().format(), meshData.drawState().mode(), depth, additive),
+            renderPass -> renderPass.bindTexture("Sampler0", abstractTexture.getTextureView(), abstractTexture.getSampler())
          );
       }
    }
 
-   public static void drawTexture(MeshData meshData, GpuTextureView gpuTextureView, boolean var2) {
+   public static void drawTexture(MeshData meshData, GpuTextureView gpuTextureView, boolean depth) {
       if (meshData != null) {
          draw(
             meshData,
-            pipeline(meshData.drawState().format(), meshData.drawState().mode(), var2),
-            var1x -> var1x.bindTexture("Sampler0", gpuTextureView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
+            pipeline(meshData.drawState().format(), meshData.drawState().mode(), depth),
+            renderPass -> renderPass.bindTexture("Sampler0", gpuTextureView, RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST))
          );
       }
    }
@@ -173,7 +173,7 @@ public final class WorldDrawing {
       if (meshData2 != null) {
          MeshData meshData = meshData2;
 
-         label88: {
+         drawMesh: {
             try {
                DrawState drawState2 = meshData2.drawState();
                if (drawState2.indexCount() != 0) {
@@ -236,7 +236,7 @@ public final class WorldDrawing {
                      if (renderPass != null) {
                         renderPass.close();
                      }
-                     break label88;
+                     break drawMesh;
                   }
 
                   throw new IllegalArgumentException("Mesh/pipeline vertex format mismatch");
@@ -266,9 +266,9 @@ public final class WorldDrawing {
       }
    }
 
-   public record Float4(float x, float y, float z, float w) implements DynamicUniform {
+   public record Float4(float x, float y, float z, float wComponent) implements DynamicUniform {
       public void write(ByteBuffer byteBuffer) {
-         byteBuffer.order(ByteOrder.nativeOrder()).putFloat(this.x).putFloat(this.y).putFloat(this.z).putFloat(this.w);
+         byteBuffer.order(ByteOrder.nativeOrder()).putFloat(this.x).putFloat(this.y).putFloat(this.z).putFloat(this.wComponent);
       }
    }
 

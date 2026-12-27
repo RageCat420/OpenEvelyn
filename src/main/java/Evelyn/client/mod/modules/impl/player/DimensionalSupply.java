@@ -327,9 +327,9 @@ public final class DimensionalSupply extends Module {
                            }
                            break;
                         case HOME:
-                           boolean var4 = !this.originDimension.equals(mc.level.dimension());
-                           if ((var4 || this.tick - this.lastTeleportTick <= 2)
-                              && (var4 || mc.player.position().distanceToSqr(this.origin) >= this.homeDistance.getValue() * this.homeDistance.getValue())) {
+                           boolean matches2 = !this.originDimension.equals(mc.level.dimension());
+                           if ((matches2 || this.tick - this.lastTeleportTick <= 2)
+                              && (matches2 || mc.player.position().distanceToSqr(this.origin) >= this.homeDistance.getValue() * this.homeDistance.getValue())) {
                               this.homeReached = true;
                               this.home = mc.player.position();
                               this.homeDimension = mc.level.dimension();
@@ -354,8 +354,8 @@ public final class DimensionalSupply extends Module {
                               return;
                            }
 
-                           int var5 = this.storageCount(this.ownedMenu);
-                           this.planned = Math.min(var5, this.boxLimit.getValueInt());
+                           int availableBoxes = this.storageCount(this.ownedMenu);
+                           this.planned = Math.min(availableBoxes, this.boxLimit.getValueInt());
                            if (this.planned == 0) {
                               this.stop("最近箱子中没有指定名字的潜影盒。");
                               return;
@@ -364,7 +364,7 @@ public final class DimensionalSupply extends Module {
                            if (this.ownedMenu
                               .slots
                               .stream()
-                              .anyMatch(var1x -> this.storage(var1x) && this.matches(var1x.getItem()) && var1x.getItem().getCount() != 1)) {
+                              .anyMatch(storageSlot -> this.storage(storageSlot) && this.matches(storageSlot.getItem()) && storageSlot.getItem().getCount() != 1)) {
                               this.stop("暂不支持叠放的潜影盒，请将补给盒分为每格一个。");
                               return;
                            }
@@ -377,15 +377,15 @@ public final class DimensionalSupply extends Module {
                               return;
                            }
 
-                           int var6 = 0;
+                           int emptySlots = 0;
 
                            for (Slot slot : this.ownedMenu.slots) {
                               if (this.storage(slot) && slot.getItem().isEmpty()) {
-                                 var6++;
+                                 emptySlots++;
                               }
                            }
 
-                           if (var6 < this.planned) {
+                           if (emptySlots < this.planned) {
                               this.stop("末影箱空位不足，需要 " + this.planned + " 格；未丢弃背包物品。");
                               return;
                            }
@@ -422,7 +422,7 @@ public final class DimensionalSupply extends Module {
                               return;
                            }
 
-                           if (this.ownedMenu.slots.stream().anyMatch(var1x -> this.playerSlot(var1x) && !var1x.getItem().isEmpty() && !keep(var1x.getItem()))) {
+                           if (this.ownedMenu.slots.stream().anyMatch(inventorySlot -> this.playerSlot(inventorySlot) && !inventorySlot.getItem().isEmpty() && !keep(inventorySlot.getItem()))) {
                               this.stop("检测到重新拾取的物品，补给盒已存入；请检查清理区。");
                               return;
                            }
@@ -448,9 +448,9 @@ public final class DimensionalSupply extends Module {
 
    private void launch() {
       if (mc.screen == null && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()) {
-         int var1 = this.find(stack3 -> stack3.is(Items.ENDER_PEARL));
-         if (var1 >= 0 && this.find(DimensionalSupply::turtlePotion) >= 0) {
-            if (mc.player.getCooldowns().isOnCooldown(this.stack(var1))) {
+         int pearlSlot = this.find(stack3 -> stack3.is(Items.ENDER_PEARL));
+         if (pearlSlot >= 0 && this.find(DimensionalSupply::turtlePotion) >= 0) {
+            if (mc.player.getCooldowns().isOnCooldown(this.stack(pearlSlot))) {
                this.stop("末影珍珠冷却中，请稍后重试。");
             } else if (mc.player.getDeltaMovement().horizontalDistanceSqr() > 0.01) {
                this.stop("请先停止水平移动，避免上抛珍珠偏离出发点。");
@@ -505,33 +505,33 @@ public final class DimensionalSupply extends Module {
       } else if (mc.player.containerMenu != mc.player.inventoryMenu || mc.screen != null || !mc.player.inventoryMenu.getCarried().isEmpty()) {
          this.stop("清理背包时界面或鼠标物品发生变化。");
       } else if (this.tick >= this.nextAction) {
-         int var1 = 0;
-         boolean var2 = false;
+         int droppedCount = 0;
+         boolean lookDownSent = false;
          this.ownPacket = true;
 
          try {
-            for (int index = 0; index < 36 && var1 < this.actions.getValueInt(); index++) {
+            for (int index = 0; index < 36 && droppedCount < this.actions.getValueInt(); index++) {
                ItemStack stack2 = mc.player.getInventory().getItem(index);
                if (!stack2.isEmpty() && !keep(stack2)) {
-                  if (!var2) {
-                     var2 = true;
+                  if (!lookDownSent) {
+                     lookDownSent = true;
                      mc.getConnection()
                         .send(new Rot(mc.player.getYRot(), 90.0F, mc.player.onGround(), MovementPackets.horizontalCollision()));
                   }
 
                   mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, index < 9 ? index + 36 : index, 1, ContainerInput.THROW, mc.player);
-                  var1++;
+                  droppedCount++;
                }
             }
          } finally {
-            if (var2 && mc.getConnection() == this.connection) {
+            if (lookDownSent && mc.getConnection() == this.connection) {
                mc.getConnection().send(new Rot(mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), MovementPackets.horizontalCollision()));
             }
 
             this.ownPacket = false;
          }
 
-         if (var1 > 0) {
+         if (droppedCount > 0) {
             this.dropStable = -1;
          } else if (this.dropStable < 0) {
             this.dropStable = this.tick;
@@ -549,7 +549,7 @@ public final class DimensionalSupply extends Module {
          this.stop("神龟保护不足，已停止补给。");
       } else if (this.readyMenu(this.sourcePos)) {
          if (!this.fetchStarted) {
-            if (this.ownedMenu.slots.stream().anyMatch(var1x -> this.playerSlot(var1x) && !var1x.getItem().isEmpty() && !keep(var1x.getItem()))) {
+            if (this.ownedMenu.slots.stream().anyMatch(inventorySlot -> this.playerSlot(inventorySlot) && !inventorySlot.getItem().isEmpty() && !keep(inventorySlot.getItem()))) {
                this.stop("服务器未确认背包清理，或重新拾取了物品；已停止拿取。");
                return;
             }
@@ -557,12 +557,12 @@ public final class DimensionalSupply extends Module {
             this.fetchStarted = true;
          }
 
-         int var1 = this.inventoryBoxCount();
-         if (var1 >= this.planned) {
+         int inventoryBoxCount2 = this.inventoryBoxCount();
+         if (inventoryBoxCount2 >= this.planned) {
             this.closeOwned();
             this.move(DimensionalSupply.Phase.STORE);
          } else if (this.tick >= this.nextAction) {
-            int var2 = 0;
+            int fetchedCount = 0;
 
             for (Slot slot : this.ownedMenu.slots) {
                if (this.storage(slot) && this.matches(slot.getItem()) && slot.mayPickup(mc.player)) {
@@ -571,16 +571,16 @@ public final class DimensionalSupply extends Module {
                      return;
                   }
 
-                  int var5 = this.inventoryBoxCount();
+                  int inventoryBoxCount3 = this.inventoryBoxCount();
                   this.click(this.ownedMenu, slot.index, 0, ContainerInput.QUICK_MOVE);
-                  int var6 = this.inventoryBoxCount();
-                  if (var6 <= var5) {
+                  int inventoryBoxCount4 = this.inventoryBoxCount();
+                  if (inventoryBoxCount4 <= inventoryBoxCount3) {
                      this.stop("背包空间不足，或服务器拒绝拿取补给盒。");
                      return;
                   }
 
-                  if (var6 < this.planned) {
-                     if (++var2 < this.actions.getValueInt()) {
+                  if (inventoryBoxCount4 < this.planned) {
+                     if (++fetchedCount < this.actions.getValueInt()) {
                         continue;
                      }
                   }
@@ -588,7 +588,7 @@ public final class DimensionalSupply extends Module {
                }
             }
 
-            if (this.inventoryBoxCount() < this.planned && var2 == 0) {
+            if (this.inventoryBoxCount() < this.planned && fetchedCount == 0) {
                this.stop("补给盒数量发生变化，未取满；已停止。");
                return;
             }
@@ -603,25 +603,25 @@ public final class DimensionalSupply extends Module {
       if (!this.protectedNow()) {
          this.stop("神龟保护不足，已停止存入补给。");
       } else if (this.readyMenu(this.enderPos) && this.tick >= this.nextAction) {
-         int var1 = this.inventoryBoxCount();
-         if (this.nextAction == 0 && var1 != this.planned) {
+         int inventoryBoxCount2 = this.inventoryBoxCount();
+         if (this.nextAction == 0 && inventoryBoxCount2 != this.planned) {
             this.stop("服务器未确认拿取数量，已停止存入。");
          } else {
-            int var2 = 0;
+            int storedCount = 0;
 
             for (Slot slot : this.ownedMenu.slots) {
                if (this.playerSlot(slot) && this.matches(slot.getItem())) {
                   this.click(this.ownedMenu, slot.index, 0, ContainerInput.QUICK_MOVE);
-                  if (++var2 >= this.actions.getValueInt()) {
+                  if (++storedCount >= this.actions.getValueInt()) {
                      break;
                   }
                }
             }
 
-            if (var2 == 0) {
+            if (storedCount == 0) {
                this.closeOwned();
                this.move(DimensionalSupply.Phase.VERIFY);
-            } else if (this.inventoryBoxCount() >= var1) {
+            } else if (this.inventoryBoxCount() >= inventoryBoxCount2) {
                this.stop("末影箱已满或拒绝存入，补给盒保留在背包。");
             } else {
                this.throttle();
@@ -660,7 +660,7 @@ public final class DimensionalSupply extends Module {
 
          try {
             FlowerClient.ROTATION.snapAt(blockHitResult.getLocation());
-            sendSequencedPacket(var1x -> new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, blockHitResult, var1x));
+            sendSequencedPacket(sequenceId -> new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, blockHitResult, sequenceId));
             FlowerClient.ROTATION.snapBack();
          } finally {
             this.ownPacket = false;
@@ -693,31 +693,31 @@ public final class DimensionalSupply extends Module {
       }
    }
 
-   private boolean throwItem(Predicate<ItemStack> predicate, float var2) {
-      int var3 = this.find(predicate);
-      if (var3 >= 0 && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()) {
+   private boolean throwItem(Predicate<ItemStack> predicate, float pitch) {
+      int itemSlot = this.find(predicate);
+      if (itemSlot >= 0 && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()) {
          MainHandPacketGuard.run(() -> {
             if (!this.isOff() && !nullCheck() && mc.getConnection() == this.connection) {
-               int var3x = mc.player.getInventory().getSelectedSlot();
-               boolean var4 = var3 >= 9 && var3 < 36;
+               int selectedSlot = mc.player.getInventory().getSelectedSlot();
+               boolean inInventory = itemSlot >= 9 && itemSlot < 36;
                this.ownPacket = true;
 
                try {
-                  if (var4) {
-                     mc.gameMode.handleContainerInput(0, var3, var3x, ContainerInput.SWAP, mc.player);
-                  } else if (var3 < 9 && var3 != var3x) {
-                     InventoryUtil.switchToSlot(var3);
+                  if (inInventory) {
+                     mc.gameMode.handleContainerInput(0, itemSlot, selectedSlot, ContainerInput.SWAP, mc.player);
+                  } else if (itemSlot < 9 && itemSlot != selectedSlot) {
+                     InventoryUtil.switchToSlot(itemSlot);
                   }
 
-                  InteractionHand interactionHand = var3 == 40 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-                  mc.getConnection().send(new Rot(mc.player.getYRot(), var2, mc.player.onGround(), MovementPackets.horizontalCollision()));
-                  sendSequencedPacket(var2xx -> new ServerboundUseItemPacket(interactionHand, var2xx, mc.player.getYRot(), var2));
+                  InteractionHand interactionHand = itemSlot == 40 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+                  mc.getConnection().send(new Rot(mc.player.getYRot(), pitch, mc.player.onGround(), MovementPackets.horizontalCollision()));
+                  sendSequencedPacket(sequenceId -> new ServerboundUseItemPacket(interactionHand, sequenceId, mc.player.getYRot(), pitch));
                } finally {
                   if (mc.getConnection() == this.connection && mc.player != null) {
-                     if (var4) {
-                        mc.gameMode.handleContainerInput(0, var3, var3x, ContainerInput.SWAP, mc.player);
-                     } else if (mc.player.getInventory().getSelectedSlot() != var3x) {
-                        InventoryUtil.switchToSlot(var3x);
+                     if (inInventory) {
+                        mc.gameMode.handleContainerInput(0, itemSlot, selectedSlot, ContainerInput.SWAP, mc.player);
+                     } else if (mc.player.getInventory().getSelectedSlot() != selectedSlot) {
+                        InventoryUtil.switchToSlot(selectedSlot);
                      }
 
                      mc.getConnection().send(new Rot(mc.player.getYRot(), mc.player.getXRot(), mc.player.onGround(), MovementPackets.horizontalCollision()));
@@ -770,11 +770,11 @@ public final class DimensionalSupply extends Module {
       }
    }
 
-   private void click(AbstractContainerMenu abstractContainerMenu, int var2, int var3, ContainerInput containerInput) {
+   private void click(AbstractContainerMenu abstractContainerMenu, int slotIndex, int button, ContainerInput containerInput) {
       this.ownPacket = true;
 
       try {
-         mc.gameMode.handleContainerInput(abstractContainerMenu.containerId, var2, var3, containerInput, mc.player);
+         mc.gameMode.handleContainerInput(abstractContainerMenu.containerId, slotIndex, button, containerInput, mc.player);
       } finally {
          this.ownPacket = false;
       }
@@ -823,27 +823,27 @@ public final class DimensionalSupply extends Module {
    }
 
    private int storageCount(AbstractContainerMenu abstractContainerMenu) {
-      int var2 = 0;
+      int count = 0;
 
       for (Slot slot : abstractContainerMenu.slots) {
          if (this.storage(slot) && this.matches(slot.getItem()) && slot.mayPickup(mc.player)) {
-            var2 += slot.getItem().getCount();
+            count += slot.getItem().getCount();
          }
       }
 
-      return var2;
+      return count;
    }
 
    private int inventoryBoxCount() {
-      int var1 = 0;
+      int count = 0;
 
       for (int index = 0; index < 36; index++) {
          if (this.matches(this.stack(index))) {
-            var1 += this.stack(index).getCount();
+            count += this.stack(index).getCount();
          }
       }
 
-      return var1;
+      return count;
    }
 
    private boolean matches(ItemStack stack2) {
@@ -863,8 +863,8 @@ public final class DimensionalSupply extends Module {
       return effect.isInfiniteDuration() || effect.getDuration() >= this.minTurtleTime.getValue() * 20.0;
    }
 
-   private ItemStack stack(int var1) {
-      return var1 == 40 ? mc.player.getOffhandItem() : mc.player.getInventory().getItem(var1);
+   private ItemStack stack(int slot) {
+      return slot == 40 ? mc.player.getOffhandItem() : mc.player.getInventory().getItem(slot);
    }
 
    private int find(Predicate<ItemStack> predicate) {
@@ -877,22 +877,22 @@ public final class DimensionalSupply extends Module {
       return predicate.test(this.stack(40)) ? 40 : -1;
    }
 
-   private BlockPos nearest(boolean var1) {
+   private BlockPos nearest(boolean wantEnderChest) {
       Vec3 vec = mc.player.getEyePosition();
       BlockPos pos = BlockPos.containing(vec);
       BlockPos pos2 = null;
-      double var5 = 1.7976931348623157e+308;
+      double bestDistanceSqr = 1.7976931348623157e+308;
       int rangeValue = (int)Math.ceil(Math.min(this.range.getValue(), mc.player.blockInteractionRange()));
 
       for (BlockPos pos3 : BlockPos.betweenClosed(pos.offset(-rangeValue, -rangeValue, -rangeValue), pos.offset(rangeValue, rangeValue, rangeValue))) {
          if (this.inRange(pos3) && mc.level.hasChunkAt(pos3)) {
             BlockState state2 = mc.level.getBlockState(pos3);
-            if (var1 ? state2.is(Blocks.ENDER_CHEST) : state2.getBlock() instanceof ChestBlock) {
+            if (wantEnderChest ? state2.is(Blocks.ENDER_CHEST) : state2.getBlock() instanceof ChestBlock) {
                BlockHitResult blockHitResult = this.hit(pos3);
                if (blockHitResult != null) {
-                  double var12 = vec.distanceToSqr(blockHitResult.getLocation());
-                  if (var12 < var5) {
-                     var5 = var12;
+                  double distanceSqr = vec.distanceToSqr(blockHitResult.getLocation());
+                  if (distanceSqr < bestDistanceSqr) {
+                     bestDistanceSqr = distanceSqr;
                      pos2 = pos3.immutable();
                   }
                }
@@ -943,23 +943,23 @@ public final class DimensionalSupply extends Module {
             return blockHitResult2;
          }
 
-         for (double var13 : new double[]{
+         for (double xFraction : new double[]{
             0.15, 0.5, 0.85
          }) {
-            for (double var18 : new double[]{
+            for (double zFraction : new double[]{
                0.15, 0.5, 0.85
             }) {
-               double var20 = box3.minX + (box3.maxX - box3.minX) * var13;
-               double var22 = box3.minY + (box3.maxY - box3.minY) * var13;
-               double var24 = box3.minZ + (box3.maxZ - box3.minZ) * var18;
+               double width = box3.minX + (box3.maxX - box3.minX) * xFraction;
+               double height = box3.minY + (box3.maxY - box3.minY) * xFraction;
+               double depth = box3.minZ + (box3.maxZ - box3.minZ) * zFraction;
 
                for (Vec3 vec : new Vec3[]{
-                  new Vec3(box3.minX, var22, var24),
-                  new Vec3(box3.maxX, var22, var24),
-                  new Vec3(var20, box3.minY, var24),
-                  new Vec3(var20, box3.maxY, var24),
-                  new Vec3(var20, box3.minY + (box3.maxY - box3.minY) * var18, box3.minZ),
-                  new Vec3(var20, box3.minY + (box3.maxY - box3.minY) * var18, box3.maxZ)
+                  new Vec3(box3.minX, height, depth),
+                  new Vec3(box3.maxX, height, depth),
+                  new Vec3(width, box3.minY, depth),
+                  new Vec3(width, box3.maxY, depth),
+                  new Vec3(width, box3.minY + (box3.maxY - box3.minY) * zFraction, box3.minZ),
+                  new Vec3(width, box3.minY + (box3.maxY - box3.minY) * zFraction, box3.maxZ)
                }) {
                   BlockHitResult blockHitResult = this.clipContainer(pos, vec, vec2, rangeValue);
                   if (blockHitResult != null) {
@@ -973,9 +973,9 @@ public final class DimensionalSupply extends Module {
       return null;
    }
 
-   private BlockHitResult clipContainer(BlockPos pos, Vec3 vec, Vec3 vec2, double var4) {
+   private BlockHitResult clipContainer(BlockPos pos, Vec3 vec, Vec3 vec2, double range) {
       BlockHitResult blockHitResult = mc.level.clip(new ClipContext(vec2, vec, Block.OUTLINE, Fluid.NONE, mc.player));
-      return blockHitResult.getType() == Type.BLOCK && blockHitResult.getBlockPos().equals(pos) && vec2.distanceToSqr(blockHitResult.getLocation()) <= var4 * var4 ? blockHitResult : null;
+      return blockHitResult.getType() == Type.BLOCK && blockHitResult.getBlockPos().equals(pos) && vec2.distanceToSqr(blockHitResult.getLocation()) <= range * range ? blockHitResult : null;
    }
 
    private static Vec3 closestPoint(AABB box, Vec3 vec) {
@@ -1008,20 +1008,20 @@ public final class DimensionalSupply extends Module {
          return false;
       }
 
-      boolean var1 = false;
-      boolean var2 = false;
+      boolean hasResistance = false;
+      boolean hasSlowness = false;
 
       for (MobEffectInstance effect : ((PotionContents)stack2.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY)).getAllEffects()) {
          if (effect.getEffect().equals(MobEffects.RESISTANCE) && effect.getAmplifier() >= 2) {
-            var1 = true;
+            hasResistance = true;
          }
 
          if (effect.getEffect().equals(MobEffects.SLOWNESS) && effect.getAmplifier() >= 3) {
-            var2 = true;
+            hasSlowness = true;
          }
       }
 
-      return var1 && var2;
+      return hasResistance && hasSlowness;
    }
 
    public static String cleanName(String text) {
@@ -1043,7 +1043,7 @@ public final class DimensionalSupply extends Module {
    private static boolean validBot(String text) {
       return !text.isBlank()
          && text.length() <= 32
-         && text.codePoints().noneMatch(var0x -> Character.isWhitespace(var0x) || Character.isISOControl(var0x) || var0x == 47);
+         && text.codePoints().noneMatch(codePoint -> Character.isWhitespace(codePoint) || Character.isISOControl(codePoint) || codePoint == 47);
    }
 
    @Override

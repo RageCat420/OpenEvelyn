@@ -15,12 +15,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(AbstractButton.class)
 public abstract class ThemedButtonMixin extends AbstractWidget {
-   protected ThemedButtonMixin(int var1, int var2, int var3, int var4, Component component) {
-      super(var1, var2, var3, var4, component);
+   protected ThemedButtonMixin(int positionX, int positionY, int x, int y, Component component) {
+      super(positionX, positionY, x, y, component);
    }
 
    @Inject(method = "extractWidgetRenderState", at = @At("HEAD"), cancellable = true)
-   private void setsuna$drawThemedButton(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
+   private void setsuna$drawThemedButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
       if (!MenuThemes.prismForScreen()) {
          if (VanillaScreenTheme.canReplaceVanillaButtons(Minecraft.getInstance().screen)) {
             VanillaButtonOverlay.add(

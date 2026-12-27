@@ -46,12 +46,12 @@ public abstract class MixinPlayerListHud {
       if (!EnemyLabels.decorateTab(info, callbackInfoReturnable)) {
          if (info != null && info.getProfile() != null) {
             String text2 = info.getProfile().name();
-            boolean var4 = ChatClient.isIrcUser(text2);
-            String text = PlayerNameLabels.prefix(text2, var4);
+            boolean isIrc = ChatClient.isIrcUser(text2);
+            String text = PlayerNameLabels.prefix(text2, isIrc);
             if (!text.isEmpty()) {
                Component component = (Component)callbackInfoReturnable.getReturnValue();
                MutableComponent mutableComponent = Component.empty().append(Component.literal(text)).append((Component)(component != null ? component : Component.literal(text2)));
-               if (!var4) {
+               if (!isIrc) {
                   mutableComponent.withStyle(ChatFormatting.GREEN);
                }
 
@@ -62,8 +62,8 @@ public abstract class MixinPlayerListHud {
    }
 
    @ModifyConstant(method = "extractRenderState", constant = @Constant(intValue = 20))
-   private int flower$tabRows(int var1) {
+   private int flower$tabRows(int defaultRows) {
       ExtraTab extraTab = ExtraTab.INSTANCE;
-      return extraTab != null && extraTab.isOn() ? extraTab.columns.getValueInt() : var1;
+      return extraTab != null && extraTab.isOn() ? extraTab.columns.getValueInt() : defaultRows;
    }
 }

@@ -24,14 +24,14 @@ public abstract class TitleScreenMixin extends Screen {
       if (MenuThemes.isMainMenuSetsuna()) {
          Minecraft client = Minecraft.getInstance();
          if (TitleScreenMode.isVanilla()) {
-            int var3 = Math.max(104, Math.min(138, Math.round(this.width * 0.16F)));
-            byte var4 = 27;
-            int var5 = Math.max(8, this.width - 28 - var3);
-            int var6 = Math.max(8, this.height - var4 - 14);
-            this.addRenderableWidget(Button.builder(Component.literal("EVELYN UI"), var1x -> {
+            int buttonWidth = Math.max(104, Math.min(138, Math.round(this.width * 0.16F)));
+            byte buttonHeight = 27;
+            int buttonX = Math.max(8, this.width - 28 - buttonWidth);
+            int buttonY = Math.max(8, this.height - buttonHeight - 14);
+            this.addRenderableWidget(Button.builder(Component.literal("EVELYN UI"), buttonWidget -> {
                TitleScreenMode.useSetsuna();
                client.setScreen(new MainMenuScreen());
-            }).bounds(var5, var6, var3, var4).build());
+            }).bounds(buttonX, buttonY, buttonWidth, buttonHeight).build());
          } else {
             client.setScreen(new MainMenuScreen());
          }

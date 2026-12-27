@@ -14,8 +14,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class SpeedHud extends Module implements HudElement {
    public static SpeedHud INSTANCE;
-   private int a = 2;
-   private int b = 86;
+   private int elementX = 2;
+   private int elementY = 86;
    private HudElement.AlignMode alignMode = HudElement.AlignMode.LEFT;
    private final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    private final ColorSetting color = this.add(new ColorSetting("Color", new Color(208, 0, 0)));
@@ -27,7 +27,7 @@ public class SpeedHud extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private String a() {
+   private String buildSpeedText() {
       if (mc.player == null) {
          return "Speed §f0.0km/h";
       }
@@ -52,31 +52,31 @@ public class SpeedHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a - this.getElementWidth() : this.a;
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX - this.getElementWidth() : this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.a = x + this.getElementWidth();
+         this.elementX = x + this.getElementWidth();
       } else {
-         this.a = x;
+         this.elementX = x;
       }
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      return (int)FontManager.getWidth(this.a()) + 4;
+      return (int)FontManager.getWidth(this.buildSpeedText()) + 4;
    }
 
    @Override
@@ -98,9 +98,9 @@ public class SpeedHud extends Module implements HudElement {
    public void setAlignMode(HudElement.AlignMode mode) {
       if (mode != this.alignMode) {
          if (mode == HudElement.AlignMode.RIGHT && this.alignMode == HudElement.AlignMode.LEFT) {
-            this.a = this.a + this.getElementWidth();
+            this.elementX = this.elementX + this.getElementWidth();
          } else if (mode == HudElement.AlignMode.LEFT && this.alignMode == HudElement.AlignMode.RIGHT) {
-            this.a = this.a - this.getElementWidth();
+            this.elementX = this.elementX - this.getElementWidth();
          }
 
          this.alignMode = mode;
@@ -109,22 +109,22 @@ public class SpeedHud extends Module implements HudElement {
 
    @Override
    public int getRightAnchorX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a : this.a + this.getElementWidth();
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX : this.elementX + this.getElementWidth();
    }
 
    @Override
    public void setRightAnchorX(int rightX) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.a = rightX;
+         this.elementX = rightX;
       } else {
-         this.a = rightX - this.getElementWidth();
+         this.elementX = rightX - this.getElementWidth();
       }
    }
 
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
       int renderX = this.getElementX();
-      TextUtil.drawString(context, this.a(), renderX, this.b, this.color.getValue().getRGB(), this.shadow.getValue());
+      TextUtil.drawString(context, this.buildSpeedText(), renderX, this.elementY, this.color.getValue().getRGB(), this.shadow.getValue());
    }
 
    @Override

@@ -22,9 +22,9 @@ import java.util.Random;
 public class AutoKouZi extends Module {
    private final List<String> messages = new ArrayList<>();
    private final Random random = new Random();
-   private int a = 0;
+   private int messageIndex = 0;
    private String text2 = "";
-   private boolean c = false;
+   private boolean debugLogged = false;
    private final SliderSetting shortDelay = this.add(
       new SliderSetting(
             "ShortDelay",
@@ -50,7 +50,7 @@ public class AutoKouZi extends Module {
    private final BooleanSetting autoReply = this.add(new BooleanSetting("AutoReply", false));
    private final List<String> list = new ArrayList<>();
    private final Timer timer = new Timer();
-   private double k = 0.0;
+   private double sendDelay = 0.0;
 
    public AutoKouZi() {
       super("AutoEsu", Module.Category.Player);
@@ -2186,11 +2186,11 @@ public class AutoKouZi extends Module {
       this.messages.add("哈巴狗小伙子你自己光明正大大张旗鼓出来行不行啊,");
       this.messages.add("操你妈小伙子只要功夫深铁杵磨成针行不行呢啊.");
       this.messages.add("操你妈小伙子你自己大大咧咧一窍不通是不是呢");
-      this.b();
-      this.a();
+      this.loadDictionaryAndIndex();
+      this.loadTargets();
    }
 
-   private void a() {
+   private void loadTargets() {
       try {
          File targetsFile = Manager.getFile("autokouzi_targets.txt");
          if (!targetsFile.exists()) {
@@ -2212,7 +2212,7 @@ public class AutoKouZi extends Module {
       }
    }
 
-   private void b() {
+   private void loadDictionaryAndIndex() {
       try {
          File dictFile = Manager.getFile("autokouzi.txt");
          if (!dictFile.exists()) {
@@ -2230,7 +2230,7 @@ public class AutoKouZi extends Module {
          if (indexFile.exists()) {
             List<String> indexLines = Files.readAllLines(indexFile.toPath(), StandardCharsets.UTF_8);
             if (!indexLines.isEmpty()) {
-               this.a = Integer.parseInt(indexLines.get(0).trim());
+               this.messageIndex = Integer.parseInt(indexLines.get(0).trim());
             }
          }
       } catch (Exception error) {
@@ -2238,10 +2238,10 @@ public class AutoKouZi extends Module {
       }
    }
 
-   private void c() {
+   private void saveMessageIndex() {
       try {
          File indexFile = Manager.getFile("autokouzi_index.txt");
-         Files.write(indexFile.toPath(), String.valueOf(this.a).getBytes(StandardCharsets.UTF_8));
+         Files.write(indexFile.toPath(), String.valueOf(this.messageIndex).getBytes(StandardCharsets.UTF_8));
       } catch (Exception error) {
          error.printStackTrace();
       }
@@ -2253,14 +2253,14 @@ public class AutoKouZi extends Module {
          if (!this.messages.isEmpty() && !this.list.isEmpty() && this.timer.passedS(this.shortDelay.getValue())) {
             try {
                Object chatHud = mc.gui.getChat();
-               if (!this.c) {
+               if (!this.debugLogged) {
                   CommandManager.sendMessageId("[DBG] chatHud=" + chatHud.getClass().getName(), 0);
 
                   for (Field f : chatHud.getClass().getDeclaredFields()) {
                      CommandManager.sendMessageId("[DBG] field: " + f.getName() + " " + f.getType().getSimpleName(), 0);
                   }
 
-                  this.c = true;
+                  this.debugLogged = true;
                }
 
                List<?> chatMessages = null;
@@ -2292,13 +2292,13 @@ public class AutoKouZi extends Module {
                         this.timer.reset();
                         String sm;
                         if (this.sendMode.getValue() == AutoKouZi.Mode.Sequential) {
-                           if (this.a >= this.messages.size()) {
-                              this.a = 0;
+                           if (this.messageIndex >= this.messages.size()) {
+                              this.messageIndex = 0;
                            }
 
-                           sm = this.messages.get(this.a);
-                           this.a++;
-                           this.c();
+                           sm = this.messages.get(this.messageIndex);
+                           this.messageIndex++;
+                           this.saveMessageIndex();
                         } else {
                            sm = this.messages.get(this.random.nextInt(this.messages.size()));
                         }
@@ -2309,28 +2309,28 @@ public class AutoKouZi extends Module {
                   }
                }
             } catch (Exception error) {
-               if (!this.c) {
+               if (!this.debugLogged) {
                   CommandManager.sendMessageId("[DBG] err: " + error.toString(), 0);
-                  this.c = true;
+                  this.debugLogged = true;
                }
             }
          }
-      } else if (this.timer.passedS(this.k)) {
+      } else if (this.timer.passedS(this.sendDelay)) {
          this.timer.reset();
          String selectedMessage;
          if (this.sendMode.getValue() == AutoKouZi.Mode.Sequential) {
-            if (this.a >= this.messages.size()) {
-               this.a = 0;
+            if (this.messageIndex >= this.messages.size()) {
+               this.messageIndex = 0;
             }
 
-            selectedMessage = this.messages.get(this.a);
-            this.a++;
-            this.c();
+            selectedMessage = this.messages.get(this.messageIndex);
+            this.messageIndex++;
+            this.saveMessageIndex();
          } else {
             selectedMessage = this.messages.get(this.random.nextInt(this.messages.size()));
          }
 
-         this.k = selectedMessage.length() > 20 ? this.longDelay.getValue() : this.shortDelay.getValue();
+         this.sendDelay = selectedMessage.length() > 20 ? this.longDelay.getValue() : this.shortDelay.getValue();
          String target = this.targetPlayer.getValue();
          if (target != null && !target.isEmpty()) {
             mc.getConnection().sendCommand("w " + target + " " + selectedMessage);

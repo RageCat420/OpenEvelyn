@@ -17,14 +17,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class Packets extends Module implements HudElement {
    public static Packets INSTANCE;
-   private int a = 2;
-   private int b = 122;
+   private int elementX = 2;
+   private int elementY = 122;
    private final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    private final ColorSetting color = this.add(new ColorSetting("Color", new Color(208, 0, 0)));
    private final AtomicInteger received = new AtomicInteger();
    private final AtomicInteger sent = new AtomicInteger();
-   private int f = 0;
-   private int g = 0;
+   private int receivedCount = 0;
+   private int sentCount = 0;
    private final Timer timer = new Timer();
 
    public Packets() {
@@ -33,8 +33,8 @@ public class Packets extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private String a() {
-      return "Packets §f" + this.f + "<-" + this.g;
+   private String buildPacketsText() {
+      return "Packets §f" + this.receivedCount + "<-" + this.sentCount;
    }
 
    @EventListener
@@ -68,8 +68,8 @@ public class Packets extends Module implements HudElement {
    @Override
    public void onRender2D(GuiGraphicsExtractor drawContext, float tickDelta) {
       if (this.timer.passedMs(150.0)) {
-         this.f = this.received.getAndSet(0);
-         this.g = this.sent.getAndSet(0);
+         this.receivedCount = this.received.getAndSet(0);
+         this.sentCount = this.sent.getAndSet(0);
          this.timer.reset();
       }
 
@@ -83,27 +83,27 @@ public class Packets extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.a;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.a = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      return (int)FontManager.getWidth(this.a()) + 4;
+      return (int)FontManager.getWidth(this.buildPacketsText()) + 4;
    }
 
    @Override
@@ -118,7 +118,7 @@ public class Packets extends Module implements HudElement {
 
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
-      TextUtil.drawString(context, this.a(), this.a, this.b, this.color.getValue().getRGB(), this.shadow.getValue());
+      TextUtil.drawString(context, this.buildPacketsText(), this.elementX, this.elementY, this.color.getValue().getRGB(), this.shadow.getValue());
    }
 
    @Override

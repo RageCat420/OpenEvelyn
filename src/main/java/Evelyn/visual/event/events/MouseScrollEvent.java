@@ -10,13 +10,13 @@ public final class MouseScrollEvent extends CancellableEvent {
    private final double rawX;
    private final double rawY;
 
-   public MouseScrollEvent(double var1, double var3, double var5, double var7, double var9, double var11) {
-      this.horizontal = var1;
-      this.vertical = var3;
-      this.x = var5;
-      this.y = var7;
-      this.rawX = var9;
-      this.rawY = var11;
+   public MouseScrollEvent(double x0, double verticalScroll, double min, double max, double rawXPos, double rawYPos) {
+      this.horizontal = x0;
+      this.vertical = verticalScroll;
+      this.x = min;
+      this.y = max;
+      this.rawX = rawXPos;
+      this.rawY = rawYPos;
    }
 
    public double horizontal() {
@@ -27,11 +27,11 @@ public final class MouseScrollEvent extends CancellableEvent {
       return this.vertical;
    }
 
-   public double x() {
+   public double scaledX() {
       return this.x;
    }
 
-   public double y() {
+   public double scaledY() {
       return this.y;
    }
 

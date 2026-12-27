@@ -15,15 +15,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MouseHandler.class)
 public class MouseHandlerMixin {
    @Inject(method = "onButton", at = @At("HEAD"), cancellable = true)
-   private void setsuna$onButton(long var1, MouseButtonInfo mouseButtonInfo, int var4, CallbackInfo callbackInfo) {
+   private void setsuna$onButton(long windowHandle, MouseButtonInfo mouseButtonInfo, int action, CallbackInfo callbackInfo) {
       MouseHandler mouseHandler = (MouseHandler)(Object)this;
       Window window = Setsuna.mc().getWindow();
-      double var8 = mouseHandler.xpos();
-      double var10 = mouseHandler.ypos();
+      double xpos2 = mouseHandler.xpos();
+      double ypos2 = mouseHandler.ypos();
       MouseButtonEvent event = EventBus.INSTANCE
          .post(
             new MouseButtonEvent(
-               mouseButtonInfo.button(), var4, mouseButtonInfo.modifiers(), MouseHandler.getScaledXPos(window, var8), MouseHandler.getScaledYPos(window, var10), var8, var10
+               mouseButtonInfo.button(), action, mouseButtonInfo.modifiers(), MouseHandler.getScaledXPos(window, xpos2), MouseHandler.getScaledYPos(window, ypos2), xpos2, ypos2
             )
          );
       if (event.isCancelled()) {
@@ -32,13 +32,13 @@ public class MouseHandlerMixin {
    }
 
    @Inject(method = "onScroll", at = @At("HEAD"), cancellable = true)
-   private void setsuna$onScroll(long var1, double var3, double var5, CallbackInfo callbackInfo) {
+   private void setsuna$onScroll(long windowHandle, double xOffset, double yOffset, CallbackInfo callbackInfo) {
       MouseHandler mouseHandler = (MouseHandler)(Object)this;
       Window window = Setsuna.mc().getWindow();
-      double var10 = mouseHandler.xpos();
-      double var12 = mouseHandler.ypos();
+      double xpos2 = mouseHandler.xpos();
+      double ypos2 = mouseHandler.ypos();
       MouseScrollEvent mouseScrollEvent = EventBus.INSTANCE
-         .post(new MouseScrollEvent(var3, var5, MouseHandler.getScaledXPos(window, var10), MouseHandler.getScaledYPos(window, var12), var10, var12));
+         .post(new MouseScrollEvent(xOffset, yOffset, MouseHandler.getScaledXPos(window, xpos2), MouseHandler.getScaledYPos(window, ypos2), xpos2, ypos2));
       if (mouseScrollEvent.isCancelled()) {
          callbackInfo.cancel();
       }

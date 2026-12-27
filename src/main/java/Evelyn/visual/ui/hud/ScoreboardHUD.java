@@ -36,29 +36,29 @@ public final class ScoreboardHUD extends EpsilonHudModule {
             .sorted(Comparator.comparingInt(PlayerScoreEntry::value).reversed().thenComparing(PlayerScoreEntry::owner, String.CASE_INSENSITIVE_ORDER))
             .limit(15L)
             .toList();
-         int var6 = this.mc.font.width(objective.getDisplayName());
-         int var7 = this.mc.font.width(":");
+         int maxWidth = this.mc.font.width(objective.getDisplayName());
+         int colonWidth = this.mc.font.width(":");
 
          for (PlayerScoreEntry playerScoreEntry2 : list) {
             MutableComponent mutableComponent = PlayerTeam.formatNameForTeam(scoreboard.getPlayersTeam(playerScoreEntry2.owner()), playerScoreEntry2.ownerName());
-            int var11 = this.mc.font.width(playerScoreEntry2.formatValue(numberFormat));
-            var6 = Math.max(var6, this.mc.font.width(mutableComponent) + (var11 > 0 ? var7 + var11 : 0));
+            int scoreWidth = this.mc.font.width(playerScoreEntry2.formatValue(numberFormat));
+            maxWidth = Math.max(maxWidth, this.mc.font.width(mutableComponent) + (scoreWidth > 0 ? colonWidth + scoreWidth : 0));
          }
 
-         float var15 = var6 + 4.0F;
+         float panelWidth = maxWidth + 4.0F;
          float count2 = list.size() * 9.0F + 10.0F;
-         float var17 = this.renderX(graphics.guiWidth(), var15);
-         float var18 = this.renderY(graphics.guiHeight(), count2);
-         this.updateBounds(var15, count2);
+         float panelX = this.renderX(graphics.guiWidth(), panelWidth);
+         float panelY = this.renderY(graphics.guiHeight(), count2);
+         this.updateBounds(panelWidth, count2);
          int count = graphics.guiHeight() / 2 + list.size() * 9 / 3;
-         float var13 = graphics.guiWidth() - var6 - 5.0F;
+         float rightX = graphics.guiWidth() - maxWidth - 5.0F;
          float count3 = count - list.size() * 9.0F - 10.0F;
          if (MenuThemes.isPrism() && !this.removeBackground.get()) {
-            PrismNative.panel(graphics, (int)var17 - 1, (int)var18 - 1, (int)var15 + 2, (int)count2 + 2, this.applyOpacity(-520093697) >>> 24, false);
+            PrismNative.panel(graphics, (int)panelX - 1, (int)panelY - 1, (int)panelWidth + 2, (int)count2 + 2, this.applyOpacity(-520093697) >>> 24, false);
          }
 
          graphics.pose().pushMatrix();
-         graphics.pose().translate(var17 - var13, var18 - count3);
+         graphics.pose().translate(panelX - rightX, panelY - count3);
          return true;
       } else {
          return false;

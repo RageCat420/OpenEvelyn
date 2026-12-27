@@ -52,69 +52,69 @@ final class LaughSound {
    private static LaughSound wav(byte[] array2) throws IOException {
       ByteBuffer byteBuffer = ByteBuffer.wrap(array2).order(ByteOrder.LITTLE_ENDIAN);
       if (array2.length >= 12 && byteBuffer.getInt(0) == 1179011410 && byteBuffer.getInt(8) == 1163280727) {
-         int var2 = 0;
-         int var3 = 0;
-         int var4 = 0;
-         int var5 = 0;
-         long var6 = 12L;
+         int audioFormat = 0;
+         int channels = 0;
+         int sampleRate = 0;
+         int blockAlign = 0;
+         long chunkOffset = 12L;
 
          while (true) {
-            long var10;
-            int var12;
-            label112: {
-               if (var6 + 8L <= array2.length) {
-                  int var8 = (int)var6;
-                  int var9 = byteBuffer.getInt(var8);
-                  var10 = byteBuffer.getInt(var8 + 4) & 4294967295L;
-                  var12 = var8 + 8;
-                  int count = (int)Math.min(var10, array2.length - var12);
-                  if (var9 == 544501094 && count >= 16) {
-                     var2 = byteBuffer.getShort(var12) & '￿';
-                     var3 = byteBuffer.getShort(var12 + 2) & '￿';
-                     var4 = byteBuffer.getInt(var12 + 4);
-                     var5 = byteBuffer.getShort(var12 + 14) & '￿';
-                     if (var2 == 65534 && count >= 26) {
-                        var2 = byteBuffer.getShort(var12 + 24) & '￿';
+            long chunkSize;
+            int dataOffset;
+            chunkBlock: {
+               if (chunkOffset + 8L <= array2.length) {
+                  int headerOffset = (int)chunkOffset;
+                  int chunkId = byteBuffer.getInt(headerOffset);
+                  chunkSize = byteBuffer.getInt(headerOffset + 4) & 4294967295L;
+                  dataOffset = headerOffset + 8;
+                  int count = (int)Math.min(chunkSize, array2.length - dataOffset);
+                  if (chunkId == 544501094 && count >= 16) {
+                     audioFormat = byteBuffer.getShort(dataOffset) & '￿';
+                     channels = byteBuffer.getShort(dataOffset + 2) & '￿';
+                     sampleRate = byteBuffer.getInt(dataOffset + 4);
+                     blockAlign = byteBuffer.getShort(dataOffset + 14) & '￿';
+                     if (audioFormat == 65534 && count >= 26) {
+                        audioFormat = byteBuffer.getShort(dataOffset + 24) & '￿';
                      }
-                     break label112;
+                     break chunkBlock;
                   }
 
-                  if (var9 != 1635017060) {
-                     break label112;
+                  if (chunkId != 1635017060) {
+                     break chunkBlock;
                   }
 
-                  boolean var14 = var2 == 3 && var5 == 32;
-                  if (var3 < 1 || var3 > 8 || var4 < 4000 || var4 > 192000 || !var14 && (var2 != 1 || var5 != 8 && var5 != 16 && var5 != 24 && var5 != 32)) {
+                  boolean isFloat32 = audioFormat == 3 && blockAlign == 32;
+                  if (channels < 1 || channels > 8 || sampleRate < 4000 || sampleRate > 192000 || !isFloat32 && (audioFormat != 1 || blockAlign != 8 && blockAlign != 16 && blockAlign != 24 && blockAlign != 32)) {
                      throw new IOException("不支持这种 wav 编码");
                   }
 
-                  int var15 = var5 / 8;
-                  int var16 = count / (var15 * var3);
-                  int var17 = Math.min(2, var3);
-                  ByteBuffer byteBuffer2 = ByteBuffer.allocate(var16 * var17 * 2).order(ByteOrder.LITTLE_ENDIAN);
+                  int bytesPerSample = blockAlign / 8;
+                  int frameCount = count / (bytesPerSample * channels);
+                  int outputChannels = Math.min(2, channels);
+                  ByteBuffer byteBuffer2 = ByteBuffer.allocate(frameCount * outputChannels * 2).order(ByteOrder.LITTLE_ENDIAN);
 
-                  for (int index = 0; index < var16; index++) {
-                     for (int index2 = 0; index2 < var17; index2++) {
-                        int var21 = var12 + (index * var3 + index2) * var15;
+                  for (int index = 0; index < frameCount; index++) {
+                     for (int index2 = 0; index2 < outputChannels; index2++) {
+                        int sampleOffset = dataOffset + (index * channels + index2) * bytesPerSample;
                         byteBuffer2.putShort(
                            (short)(
-                              var14
-                                 ? Math.round(Math.clamp(byteBuffer.getFloat(var21), -1.0F, 1.0F) * 32767.0F)
-                                 : (var5 == 8 ? (byteBuffer.get(var21) & 255) - 128 << 8 : byteBuffer.getShort(var21 + var15 - 2))
+                              isFloat32
+                                 ? Math.round(Math.clamp(byteBuffer.getFloat(sampleOffset), -1.0F, 1.0F) * 32767.0F)
+                                 : (blockAlign == 8 ? (byteBuffer.get(sampleOffset) & 255) - 128 << 8 : byteBuffer.getShort(sampleOffset + bytesPerSample - 2))
                            )
                         );
                      }
                   }
 
-                  if (var16 != 0) {
-                     return new LaughSound(new AudioFormat(var4, 16, var17, true, false), byteBuffer2.array());
+                  if (frameCount != 0) {
+                     return new LaughSound(new AudioFormat(sampleRate, 16, outputChannels, true, false), byteBuffer2.array());
                   }
                }
 
                throw new IOException("wav 里没有声音");
             }
 
-            var6 = var12 + var10 + (var10 & 1L);
+            chunkOffset = dataOffset + chunkSize + (chunkSize & 1L);
          }
       } else {
          throw new IOException("不是 wav 或 ogg 声音");
@@ -125,17 +125,17 @@ final class LaughSound {
       return (AudioStream)(this.format == null ? new JOrbisAudioStream(new ByteArrayInputStream(this.data)) : new LaughSound.Samples(this.format, this.data));
    }
 
-   SoundInstance at(float var1) {
-      return new LaughSound.Instance(this, var1);
+   SoundInstance at(float volume) {
+      return new LaughSound.Instance(this, volume);
    }
 
    private static final class Instance extends AbstractSoundInstance {
       private final LaughSound source;
 
-      Instance(LaughSound laughSound, float var2) {
+      Instance(LaughSound laughSound, float y) {
          super(LaughSound.ID, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
          this.source = laughSound;
-         this.volume = var2;
+         this.volume = y;
          this.relative = true;
          this.attenuation = Attenuation.NONE;
       }
@@ -145,7 +145,7 @@ final class LaughSound {
          return new WeighedSoundEvents(LaughSound.ID, null);
       }
 
-      public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary soundBufferLibrary, Identifier id, boolean var3) {
+      public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary soundBufferLibrary, Identifier id, boolean looping) {
          try {
             return CompletableFuture.completedFuture(this.source.open());
          } catch (IOException error) {
@@ -168,8 +168,8 @@ final class LaughSound {
          return this.format;
       }
 
-      public ByteBuffer read(int var1) {
-         int count = Math.min(var1, this.data.length - this.at);
+      public ByteBuffer read(int size) {
+         int count = Math.min(size, this.data.length - this.at);
          count -= count % this.format.getFrameSize();
          if (count <= 0) {
             return null;

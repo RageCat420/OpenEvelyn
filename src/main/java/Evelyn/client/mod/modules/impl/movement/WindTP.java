@@ -52,8 +52,8 @@ public class WindTP extends Module {
          () -> this.maceMode.getValue()
       )
    );
-   private long d = 0L;
-   private boolean e = false;
+   private long startTime = 0L;
+   private boolean active = false;
    private Player targetPlayer = null;
 
    public WindTP() {
@@ -70,39 +70,39 @@ public class WindTP extends Module {
    @Override
    public void onEnable() {
       if (!nullCheck()) {
-         this.e = false;
-         this.d = 0L;
+         this.active = false;
+         this.startTime = 0L;
          this.targetPlayer = null;
          if (this.maceMode.getValue() && mc.player.getMainHandItem().is(Items.MACE)) {
             this.targetPlayer = CombatUtil.getClosestEnemy(this.targetRange.getValue());
          }
 
-         if (!this.b()) {
+         if (!this.throwWindCharge()) {
             this.disable();
          } else {
-            this.e = true;
-            this.d = System.currentTimeMillis();
+            this.active = true;
+            this.startTime = System.currentTimeMillis();
          }
       }
    }
 
    @Override
    public void onDisable() {
-      this.e = false;
-      this.d = 0L;
+      this.active = false;
+      this.startTime = 0L;
       this.targetPlayer = null;
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      if (mc.player != null && mc.level != null && this.e && this.d != 0L) {
-         if (System.currentTimeMillis() - this.d >= (long)this.throwDelay.getValue()) {
+      if (mc.player != null && mc.level != null && this.active && this.startTime != 0L) {
+         if (System.currentTimeMillis() - this.startTime >= (long)this.throwDelay.getValue()) {
             if (this.targetPlayer != null) {
-               if (!this.a(this.targetPlayer)) {
+               if (!this.teleportNearTarget(this.targetPlayer)) {
                   this.sendMessage("§c[风弹传送] 目标附近没有可站立的完整方块");
                }
             } else {
-               this.a();
+               this.teleportForward();
             }
 
             this.disable();
@@ -110,21 +110,21 @@ public class WindTP extends Module {
       }
    }
 
-   private void a() {
+   private void teleportForward() {
       if (mc.player != null && mc.level != null) {
          double dist = this.distance.getValue();
          float yaw = mc.player.getYRot();
          double rad = Math.toRadians(yaw);
          int tx = Mth.floor(mc.player.getX() - Math.sin(rad) * dist);
          int tz = Mth.floor(mc.player.getZ() + Math.cos(rad) * dist);
-         BlockPos stand = this.a(tx, tz, mc.player.getBlockY() + 3);
+         BlockPos stand = this.findStandPosition(tx, tz, mc.player.getBlockY() + 3);
          if (stand != null) {
-            this.a(stand);
+            this.teleportToBlock(stand);
          }
       }
    }
 
-   private boolean a(Player target) {
+   private boolean teleportNearTarget(Player target) {
       if (mc.player != null && mc.level != null && target != null) {
          int radius = this.distance.getValueInt();
          BlockPos tPos = target.blockPosition();
@@ -134,9 +134,9 @@ public class WindTP extends Module {
             for (int dx = -r; dx <= r; dx++) {
                for (int dz = -r; dz <= r; dz++) {
                   if (Math.max(Math.abs(dx), Math.abs(dz)) == r) {
-                     BlockPos stand = this.a(tPos.getX() + dx, tPos.getZ() + dz, fromY);
+                     BlockPos stand = this.findStandPosition(tPos.getX() + dx, tPos.getZ() + dz, fromY);
                      if (stand != null) {
-                        this.a(stand);
+                        this.teleportToBlock(stand);
                         return true;
                      }
                   }
@@ -150,7 +150,7 @@ public class WindTP extends Module {
       }
    }
 
-   private BlockPos a(int x, int z, int fromY) {
+   private BlockPos findStandPosition(int x, int z, int fromY) {
       for (int y = fromY; y >= mc.level.getMinY(); y--) {
          BlockPos block = new BlockPos(x, y, z);
          if (mc.level.getBlockState(block).isCollisionShapeFullBlock(mc.level, block) && mc.level.getBlockState(block.above()).canBeReplaced()) {
@@ -161,7 +161,7 @@ public class WindTP extends Module {
       return null;
    }
 
-   private void a(BlockPos block) {
+   private void teleportToBlock(BlockPos block) {
       Vec3 dest = new Vec3(
          block.getX() + 0.5, block.getY() + 1, block.getZ() + 0.5
       );
@@ -172,7 +172,7 @@ public class WindTP extends Module {
       MovementUtil.setMotionZ(0.0);
    }
 
-   private boolean b() {
+   private boolean throwWindCharge() {
       int windChargeSlot = -1;
       boolean fromInventory = false;
       if (mc.player.getMainHandItem().getItem() == Items.WIND_CHARGE) {

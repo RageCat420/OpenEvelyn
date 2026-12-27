@@ -13,8 +13,8 @@ import org.joml.Matrix3x2fStack;
 
 public class DFTitle extends Module implements HudElement {
    public static DFTitle INSTANCE;
-   private int a = 10;
-   private int b = 8;
+   private int elementX = 10;
+   private int elementY = 8;
    public final EnumSetting<DFTitle.Mode> mode = this.add(new EnumSetting<>("Mode", DFTitle.Mode.Normal));
    public final SliderSetting paddingY = this.add(
       new SliderSetting(
@@ -34,8 +34,8 @@ public class DFTitle extends Module implements HudElement {
          0.5
       )
    );
-   private static final int c = 29;
-   private static final float d = 8.0F;
+   private static final int BACKGROUND_ALPHA = 29;
+   private static final float HORIZONTAL_PADDING = 8.0F;
    private static final boolean SHADOW = false;
 
    public DFTitle() {
@@ -51,25 +51,25 @@ public class DFTitle extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.a;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.a = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
-   private String a() {
+   private String getModeText() {
       return switch ((DFTitle.Mode)this.mode.getValue()) {
          case Normal -> "常规";
          case Medium -> "机密";
@@ -77,7 +77,7 @@ public class DFTitle extends Module implements HudElement {
       };
    }
 
-   private Color b() {
+   private Color getModeColor() {
       return switch ((DFTitle.Mode)this.mode.getValue()) {
          case Hard -> new Color(255, 0, 0, 255);
          default -> Color.WHITE;
@@ -86,7 +86,7 @@ public class DFTitle extends Module implements HudElement {
 
    @Override
    public int getElementWidth() {
-      float textWidth = FontManager.getWidth(this.a());
+      float textWidth = FontManager.getWidth(this.getModeText());
       return (int)(textWidth + 16.0F);
    }
 
@@ -109,21 +109,21 @@ public class DFTitle extends Module implements HudElement {
    @Override
    public void renderElement(GuiGraphicsExtractor drawContext, float tickDelta) {
       if (mc.player != null && mc.level != null) {
-         String displayString = this.a();
-         Color textColor = this.b();
+         String displayString = this.getModeText();
+         Color textColor = this.getModeColor();
          float rectWidth = this.getElementWidth();
          float rectHeight = this.getElementHeight();
-         float x = this.a;
-         float y = this.b;
+         float x = this.elementX;
+         float y = this.elementY;
          Matrix3x2fStack matrices = drawContext.pose();
          Render2DUtil.drawRect(matrices, x, y, rectWidth, rectHeight, new Color(0, 0, 0, 29));
          float textX = x + 8.0F;
          float textY = y + this.paddingY.getValueFloat() + this.textYOffset.getValueFloat();
-         this.a(drawContext, displayString, textX, textY, textColor, false);
+         this.drawText(drawContext, displayString, textX, textY, textColor, false);
       }
    }
 
-   private void a(GuiGraphicsExtractor drawContext, String text, float x, float y, Color color, boolean shadow) {
+   private void drawText(GuiGraphicsExtractor drawContext, String text, float x, float y, Color color, boolean shadow) {
       Matrix3x2fStack matrices = drawContext.pose();
       if (FontManager.isCustom()) {
          FontManager.get()

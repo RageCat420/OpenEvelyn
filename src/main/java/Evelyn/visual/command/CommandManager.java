@@ -24,7 +24,7 @@ public final class CommandManager {
       return this.hintCount;
    }
 
-   public void setHintCount(int var1) {
-      this.hintCount = Math.max(0, Math.min(30, var1));
+   public void setHintCount(int count) {
+      this.hintCount = Math.max(0, Math.min(30, count));
    }
 }

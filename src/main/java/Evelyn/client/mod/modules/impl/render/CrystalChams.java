@@ -177,9 +177,9 @@ public final class CrystalChams extends Module {
       }
    }
 
-   public boolean applies(Object value) {
-      return value instanceof EndCrystalRenderState
-         && value instanceof EntityRenderMetadata entityRenderMetadata
+   public boolean applies(Object state) {
+      return state instanceof EndCrystalRenderState
+         && state instanceof EntityRenderMetadata entityRenderMetadata
          && entityRenderMetadata.flowerEntity() instanceof EndCrystal crystal
          && this.shouldRender(crystal)
          && (ShaderModule.INSTANCE == null || !ShaderModule.INSTANCE.isCapturing());
@@ -193,13 +193,13 @@ public final class CrystalChams extends Module {
       return this.outlineDepth.getValue() && !this.throughWall.getValue();
    }
 
-   public float bobY(float var1) {
-      float var2 = EndCrystalRenderer.getY(var1);
-      return this.bob.getValue() ? (var2 + 1.0F) * this.bobHeight.getValueFloat() - 1.0F : var2;
+   public float bobY(float time) {
+      float vanillaY = EndCrystalRenderer.getY(time);
+      return this.bob.getValue() ? (vanillaY + 1.0F) * this.bobHeight.getValueFloat() - 1.0F : vanillaY;
    }
 
-   public float layerScale(int var1) {
-      double outerScaleValue = switch (var1) {
+   public float layerScale(int layer) {
+      double outerScaleValue = switch (layer) {
          case 0 -> this.outerScale.getValue();
          case 1 -> this.innerScale.getValue();
          case 2 -> this.coreScale.getValue();
@@ -210,14 +210,14 @@ public final class CrystalChams extends Module {
          : 1.0F;
    }
 
-   public float transformScale(int var1) {
-      float var2 = this.layerScale(var1);
-      return var2 > 0.0F ? var2 : 1.0F;
+   public float transformScale(int layer) {
+      float resolvedScale = this.layerScale(layer);
+      return resolvedScale > 0.0F ? resolvedScale : 1.0F;
    }
 
-   public boolean vanilla(int var1) {
-      if (this.layerScale(var1) > 0.0F) {
-         switch (var1) {
+   public boolean vanilla(int layer) {
+      if (this.layerScale(layer) > 0.0F) {
+         switch (layer) {
             case 0:
                if (this.renderOuter.getValue()) {
                   return true;
@@ -243,9 +243,9 @@ public final class CrystalChams extends Module {
       return false;
    }
 
-   public boolean fill(int var1) {
-      if (this.filled.getValue() && this.layerScale(var1) > 0.0F) {
-         switch (var1) {
+   public boolean fill(int layer) {
+      if (this.filled.getValue() && this.layerScale(layer) > 0.0F) {
+         switch (layer) {
             case 0:
                if (this.fillOuter.getValue()) {
                   return true;
@@ -271,9 +271,9 @@ public final class CrystalChams extends Module {
       return false;
    }
 
-   public boolean line(int var1) {
-      if (this.outline.getValue() && this.layerScale(var1) > 0.0F) {
-         switch (var1) {
+   public boolean line(int layer) {
+      if (this.outline.getValue() && this.layerScale(layer) > 0.0F) {
+         switch (layer) {
             case 0:
                if (this.outlineOuter.getValue()) {
                   return true;

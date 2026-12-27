@@ -121,7 +121,7 @@ public class DamageNumbers extends Module {
    private final Map<UUID, Long> map3 = new HashMap<>();
    private final List<DamageNumbers.DamagePopup> list = new ArrayList<>();
    private final Random random = new Random();
-   private boolean r;
+   private boolean absorptionWasEnabled;
 
    public DamageNumbers() {
       super("DamageNumbers", "Shows floating damage numbers above nearby enemies", Module.Category.Render);
@@ -131,25 +131,25 @@ public class DamageNumbers extends Module {
 
    @Override
    public void onEnable() {
-      this.b();
-      this.r = this.absorption.getValue();
-      this.a();
+      this.clearState();
+      this.absorptionWasEnabled = this.absorption.getValue();
+      this.snapshotHealth();
    }
 
    @Override
    public void onDisable() {
-      this.b();
+      this.clearState();
    }
 
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!event.isPost()) {
          if (nullCheck()) {
-            this.b();
-         } else if (this.r != this.absorption.getValue()) {
-            this.b();
-            this.r = this.absorption.getValue();
-            this.a();
+            this.clearState();
+         } else if (this.absorptionWasEnabled != this.absorption.getValue()) {
+            this.clearState();
+            this.absorptionWasEnabled = this.absorption.getValue();
+            this.snapshotHealth();
          } else {
             Set<UUID> present = new HashSet<>();
             long now = System.currentTimeMillis();
@@ -158,7 +158,7 @@ public class DamageNumbers extends Module {
             for (Player player : mc.level.players()) {
                UUID uuid = player.getUUID();
                present.add(uuid);
-               float current = this.a(player);
+               float current = this.getEffectiveHealth(player);
                Float previous = this.map.put(uuid, current);
                if (previous != null && player != mc.player) {
                   Long suppressedUntil = this.map2.get(uuid);
@@ -173,7 +173,7 @@ public class DamageNumbers extends Module {
                   float damage = previous - current;
                   if (!(damage <= 0.049F) && !(mc.player.distanceToSqr(player) > rangeSq) && !FlowerClient.FRIEND.isFriend(player)) {
                      boolean critical = damage > this.criticalDamage.getValueFloat();
-                     this.a(player, this.a(damage), now, critical ? DamageNumbers.PopupType.CRITICAL : DamageNumbers.PopupType.DAMAGE);
+                     this.spawnPopup(player, this.formatDamage(damage), now, critical ? DamageNumbers.PopupType.CRITICAL : DamageNumbers.PopupType.DAMAGE);
                   }
                }
             }
@@ -181,7 +181,7 @@ public class DamageNumbers extends Module {
             this.map.keySet().removeIf(uuidx -> !present.contains(uuidx));
             this.map2.keySet().removeIf(uuidx -> !present.contains(uuidx));
             this.map3.entrySet().removeIf(entry -> now > entry.getValue());
-            this.list.removeIf(popup -> (float)(now - popup.createdAt) > this.a(popup));
+            this.list.removeIf(popup -> (float)(now - popup.createdAt) > this.getPopupDuration(popup));
          }
       }
    }
@@ -198,8 +198,8 @@ public class DamageNumbers extends Module {
                   UUID uuid = player.getUUID();
                   if (this.map3.getOrDefault(uuid, 0L) < now) {
                      this.map2.put(uuid, now + 160L);
-                     this.map.put(uuid, this.a(player));
-                     this.a(player, "POP ×" + popCount, now, DamageNumbers.PopupType.POP);
+                     this.map.put(uuid, this.getEffectiveHealth(player));
+                     this.spawnPopup(player, "POP ×" + popCount, now, DamageNumbers.PopupType.POP);
                   }
                }
             });
@@ -216,9 +216,9 @@ public class DamageNumbers extends Module {
             UUID uuid = player.getUUID();
             this.map3.put(uuid, now + 1000L);
             this.map2.put(uuid, now + 500L);
-            this.map.put(uuid, this.a(player));
+            this.map.put(uuid, this.getEffectiveHealth(player));
             this.list.removeIf(popup -> popup.playerId.equals(uuid) && now - popup.createdAt <= 600L);
-            this.a(player, "KILL!", now, DamageNumbers.PopupType.KILL);
+            this.spawnPopup(player, "KILL!", now, DamageNumbers.PopupType.KILL);
          }
       }
    }
@@ -233,12 +233,12 @@ public class DamageNumbers extends Module {
 
             while (iterator.hasNext()) {
                DamageNumbers.DamagePopup popup = iterator.next();
-               float duration = Math.max(1.0F, this.a(popup));
+               float duration = Math.max(1.0F, this.getPopupDuration(popup));
                float progress = Mth.clamp((float)(now - popup.createdAt) / duration, 0.0F, 1.0F);
                if (progress >= 1.0F) {
                   iterator.remove();
                } else {
-                  double rise = e(progress) * 1.25 * this.riseSpeed.getValue();
+                  double rise = easeOutCubic(progress) * 1.25 * this.riseSpeed.getValue();
                   Vec3 anchor = popup.origin.add(0.0, rise, 0.0);
                   float alpha = 1.0F
                      - Mth.clamp(
@@ -248,7 +248,7 @@ public class DamageNumbers extends Module {
                      );
                   boolean emphasized = popup.type != DamageNumbers.PopupType.DAMAGE;
                   float scale = emphasized
-                     ? this.b(progress) * this.criticalScale.getValueFloat()
+                     ? this.computeEmphasisScale(progress) * this.criticalScale.getValueFloat()
                      : (0.9F + 0.1F * (1.0F - progress))
                         * this.normalScale.getValueFloat();
                   if (popup.type == DamageNumbers.PopupType.KILL) {
@@ -279,14 +279,14 @@ public class DamageNumbers extends Module {
                   }
                   Color base = switch (popup.type) {
                      case DAMAGE -> this.normalColor.getValue();
-                     case CRITICAL, POP -> this.c(progress);
-                     case KILL -> this.d(progress);
+                     case CRITICAL, POP -> this.getCriticalColor(progress);
+                     case KILL -> this.getKillColor(progress);
                   };
-                  int color = a(base, alpha);
-                  PoseStack matrices = a(camera, anchor, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), scale, driftX, bounceY);
+                  int color = applyAlpha(base, alpha);
+                  PoseStack matrices = createPopupMatrix(camera, anchor, mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight(), scale, driftX, bounceY);
                   if (matrices != null) {
                      if (popup.type == DamageNumbers.PopupType.CRITICAL) {
-                        this.a(matrices, text, alpha);
+                        this.drawCriticalLabel(matrices, text, alpha);
                      } else {
                         int width = mc.font.width(text);
                         WorldTextRenderer.draw(matrices, text, -width / 2.0F, -9 / 2.0F, color);
@@ -298,7 +298,7 @@ public class DamageNumbers extends Module {
       }
    }
 
-   private static PoseStack a(CameraRenderState camera, Vec3 anchor, int guiWidth, int guiHeight, float scale, float driftX, float bounceY) {
+   private static PoseStack createPopupMatrix(CameraRenderState camera, Vec3 anchor, int guiWidth, int guiHeight, float scale, float driftX, float bounceY) {
       Vec3 relative = anchor.subtract(camera.pos);
       Vector3f view = camera.viewRotationMatrix.transformPosition((float)relative.x, (float)relative.y, (float)relative.z, new Vector3f());
       float depth = -view.z;
@@ -329,7 +329,7 @@ public class DamageNumbers extends Module {
       }
    }
 
-   private void a(PoseStack matrices, String text, float alpha) {
+   private void drawCriticalLabel(PoseStack matrices, String text, float alpha) {
       Color glowColor = this.criticalGlowColor.getValue();
       if (this.criticalLabel.getValue() && SkijaGlowRenderer.isAvailable()) {
          Identifier texture = SkijaGlowRenderer.createCriticalDamageTexture(text, this.criticalTextColor.getValue(), glowColor);
@@ -364,7 +364,7 @@ public class DamageNumbers extends Module {
       float fontScale = 2.5F;
       float x = -mc.font.width(fallbackText) / 2.0F;
       float y = -9 / 2.0F;
-      int glow = a(glowColor, alpha * 0.82F);
+      int glow = applyAlpha(glowColor, alpha * 0.82F);
       float[][] offsets = new float[][]{
          {-1.2F, 0.0F},
          {1.2F, 0.0F},
@@ -384,21 +384,21 @@ public class DamageNumbers extends Module {
             WorldTextRenderer.draw(matrices, fallbackText, x + offset[0] / fontScale, y + offset[1] / fontScale, glow);
          }
 
-         WorldTextRenderer.draw(matrices, fallbackText, x, y, a(this.criticalTextColor.getValue(), alpha));
+         WorldTextRenderer.draw(matrices, fallbackText, x, y, applyAlpha(this.criticalTextColor.getValue(), alpha));
       } finally {
          matrices.popPose();
       }
    }
 
-   private void a() {
+   private void snapshotHealth() {
       if (mc.level != null) {
          for (Player player : mc.level.players()) {
-            this.map.put(player.getUUID(), this.a(player));
+            this.map.put(player.getUUID(), this.getEffectiveHealth(player));
          }
       }
    }
 
-   private void a(Player player, String label, long now, DamageNumbers.PopupType type) {
+   private void spawnPopup(Player player, String label, long now, DamageNumbers.PopupType type) {
       boolean emphasized = type != DamageNumbers.PopupType.DAMAGE;
       double spread = emphasized ? 0.36 : 0.22;
       Vec3 origin = player.position()
@@ -414,23 +414,23 @@ public class DamageNumbers extends Module {
       this.list.add(new DamageNumbers.DamagePopup(player.getUUID(), label, origin, now, type, drift));
    }
 
-   private float a(DamageNumbers.DamagePopup popup) {
+   private float getPopupDuration(DamageNumbers.DamagePopup popup) {
       double seconds = popup.type == DamageNumbers.PopupType.KILL ? this.killLifeTime.getValue() : this.lifeTime.getValue();
       return (float)(seconds * 1000.0);
    }
 
-   private float a(Player player) {
+   private float getEffectiveHealth(Player player) {
       return player.getHealth() + (this.absorption.getValue() ? player.getAbsorptionAmount() : 0.0F);
    }
 
-   private String a(float damage) {
+   private String formatDamage(float damage) {
       float rounded = Math.round(damage * 10.0F) / 10.0F;
       return Math.abs(rounded - Math.round(rounded)) < 0.001F
          ? Integer.toString(Math.round(rounded))
          : String.format(Locale.ROOT, "%.1f", rounded);
    }
 
-   private float b(float progress) {
+   private float computeEmphasisScale(float progress) {
       if (progress < 0.12F) {
          return 0.55F + 0.65F * (progress / 0.12F);
       } else {
@@ -442,7 +442,7 @@ public class DamageNumbers extends Module {
       }
    }
 
-   private Color c(float progress) {
+   private Color getCriticalColor(float progress) {
       Color configured = this.criticalColor.getValue();
       Color hot = new Color(255, 72, 24, configured.getAlpha());
       float pulse = (float)Math.sin(
@@ -451,7 +451,7 @@ public class DamageNumbers extends Module {
       return blend(configured, hot, pulse * 0.72F);
    }
 
-   private Color d(float progress) {
+   private Color getKillColor(float progress) {
       Color configured = this.killColor.getValue();
       Color white = new Color(255, 255, 255, configured.getAlpha());
       float flash = (float)Math.sin(
@@ -469,17 +469,17 @@ public class DamageNumbers extends Module {
       return new Color(red, green, blue, alpha);
    }
 
-   private static int a(Color color, float alphaMultiplier) {
+   private static int applyAlpha(Color color, float alphaMultiplier) {
       int alpha = Mth.clamp(Math.round(color.getAlpha() * alphaMultiplier), 0, 255);
       return new Color(color.getRed(), color.getGreen(), color.getBlue(), alpha).getRGB();
    }
 
-   private static double e(float progress) {
+   private static double easeOutCubic(float progress) {
       double inverse = 1.0 - progress;
       return 1.0 - inverse * inverse * inverse;
    }
 
-   private void b() {
+   private void clearState() {
       this.map.clear();
       this.map2.clear();
       this.map3.clear();

@@ -100,9 +100,9 @@ public final class ConfigManager {
          if (FlowerClient.CONFIG != null) {
             FlowerClient.CONFIG.save();
          }
-      } catch (IOException | RuntimeException var3) {
+      } catch (IOException | RuntimeException error) {
          this.profiles = json;
-         throw var3;
+         throw error;
       }
    }
 
@@ -184,11 +184,11 @@ public final class ConfigManager {
             this.writeProfile(this.activeProfile);
             this.writeState();
             return true;
-         } catch (IOException | RuntimeException var8) {
+         } catch (IOException | RuntimeException error) {
             this.profiles = json;
             this.activeProfile = text2;
             this.restoreRuntime(json3);
-            throw var8;
+            throw error;
          }
       } else {
          return false;
@@ -217,11 +217,11 @@ public final class ConfigManager {
             this.writeState();
             this.deleteProfileFile(text2);
             return true;
-         } catch (IOException | RuntimeException var7) {
+         } catch (IOException | RuntimeException error) {
             this.profiles = json2;
             this.activeProfile = text;
             this.restoreRuntime(json);
-            throw var7;
+            throw error;
          }
       } else {
          return false;
@@ -284,9 +284,9 @@ public final class ConfigManager {
    }
 
    private void importState(JsonObject json) throws IOException {
-      int var2 = readInt(json, "schemaVersion", 4);
-      if (var2 > 4) {
-         throw new IOException("Unsupported config schema " + var2 + " (maximum 4)");
+      int readInt2 = readInt(json, "schemaVersion", 4);
+      if (readInt2 > 4) {
+         throw new IOException("Unsupported config schema " + readInt2 + " (maximum 4)");
       }
 
       this.activeProfile = safeSanitize(readString(json, "activeProfile", "default"));
@@ -360,9 +360,9 @@ public final class ConfigManager {
       this.applyProfile(text, true);
    }
 
-   private void applyProfile(String text, boolean var2) {
+   private void applyProfile(String text, boolean restoreFlowerConfig) {
       // Offline delegates have no second configuration manager to restore their state.
-      boolean restoreFlowerSettings = var2 || FlowerClient.CONFIG == null;
+      boolean restoreFlowerSettings = restoreFlowerConfig || FlowerClient.CONFIG == null;
       ModuleManager.INSTANCE.clearInputOwnership();
       JsonElement json3 = this.profiles.get(text);
       if (json3 != null && json3.isJsonObject()) {
@@ -423,9 +423,9 @@ public final class ConfigManager {
    private boolean refreshActiveProfile() {
       JsonObject json2 = this.snapshotProfile();
       JsonElement json = this.profiles.get(this.activeProfile);
-      boolean var3 = json == null || !json2.equals(json);
+      boolean matches = json == null || !json2.equals(json);
       this.profiles.add(this.activeProfile, json2);
-      return var3;
+      return matches;
    }
 
    private void restoreRuntime(JsonObject json) {
@@ -505,14 +505,14 @@ public final class ConfigManager {
       json2.addProperty("schemaVersion", 4);
       json2.addProperty("activeProfile", this.activeProfile);
       JsonArray array = new JsonArray();
-      FriendManager.INSTANCE.entries().stream().sorted(Comparator.comparing(FriendManager.Friend::name, String.CASE_INSENSITIVE_ORDER)).forEach(var1x -> {
-         JsonObject var2x = new JsonObject();
-         var2x.addProperty("name", var1x.name());
-         if (var1x.alias() != null && !var1x.alias().isBlank()) {
-            var2x.addProperty("alias", var1x.alias());
+      FriendManager.INSTANCE.entries().stream().sorted(Comparator.comparing(FriendManager.Friend::name, String.CASE_INSENSITIVE_ORDER)).forEach(friend -> {
+         JsonObject friendJson = new JsonObject();
+         friendJson.addProperty("name", friend.name());
+         if (friend.alias() != null && !friend.alias().isBlank()) {
+            friendJson.addProperty("alias", friend.alias());
          }
 
-         array.add(var2x);
+         array.add(friendJson);
       });
       json2.add("friends", array);
       JsonObject json = new JsonObject();
@@ -617,8 +617,8 @@ public final class ConfigManager {
       throw error2;
    }
 
-   private static void pauseBeforeRetry(int var0) throws IOException {
-      if (var0 + 1 < 6) {
+   private static void pauseBeforeRetry(int attempt) throws IOException {
+      if (attempt + 1 < 6) {
          try {
             Thread.sleep(25L);
          } catch (InterruptedException error) {
@@ -630,15 +630,15 @@ public final class ConfigManager {
 
    private static void cleanupStaleTemporaryFiles(Path path2) {
       if (Files.isDirectory(path2)) {
-         long var1 = System.currentTimeMillis() - 600000L;
+         long now = System.currentTimeMillis() - 600000L;
 
          try (Stream<Path> stream = Files.list(path2)) {
-            stream.filter(var0x -> Files.isRegularFile(var0x)).filter(var0x -> {
-               String var1x = var0x.getFileName().toString();
-               return var1x.startsWith(".config-") && var1x.endsWith(".tmp");
+            stream.filter(candidatePath -> Files.isRegularFile(candidatePath)).filter(tempPath -> {
+               String fileName = tempPath.getFileName().toString();
+               return fileName.startsWith(".config-") && fileName.endsWith(".tmp");
             }).forEach(path -> {
                try {
-                  if (Files.getLastModifiedTime(path).toMillis() < var1) {
+                  if (Files.getLastModifiedTime(path).toMillis() < now) {
                      Files.deleteIfExists(path);
                   }
                } catch (IOException error) {
@@ -692,15 +692,15 @@ public final class ConfigManager {
          return text;
       }
 
-      int var2 = 2;
+      int suffix = 2;
 
       while (true) {
-         String text2 = text + " " + var2;
+         String text2 = text + " " + suffix;
          if (this.findProfileName(text2) == null) {
             return text2;
          }
 
-         var2++;
+         suffix++;
       }
    }
 
@@ -768,8 +768,8 @@ public final class ConfigManager {
 
    private static boolean isReservedDeviceName(String text2) {
       String text3 = text2.toUpperCase(Locale.ROOT);
-      int var2 = text3.indexOf(46);
-      String text = var2 >= 0 ? text3.substring(0, var2) : text3;
+      int dotIndex = text3.indexOf(46);
+      String text = dotIndex >= 0 ? text3.substring(0, dotIndex) : text3;
       return !text.equals("CON") && !text.equals("PRN") && !text.equals("AUX") && !text.equals("NUL")
          ? (text.startsWith("COM") || text.startsWith("LPT")) && text.length() == 4 && text.charAt(3) >= '1' && text.charAt(3) <= '9'
          : true;
@@ -785,16 +785,16 @@ public final class ConfigManager {
       }
    }
 
-   private static int readInt(JsonObject json, String text, int var2) {
+   private static int readInt(JsonObject json, String text, int defaultValue) {
       JsonElement json2 = json.get(text);
       if (json2 != null && json2.isJsonPrimitive() && json2.getAsJsonPrimitive().isNumber()) {
          try {
             return json2.getAsInt();
          } catch (RuntimeException error) {
-            return var2;
+            return defaultValue;
          }
       } else {
-         return var2;
+         return defaultValue;
       }
    }
 
@@ -849,17 +849,17 @@ public final class ConfigManager {
       if (json4 != null && json4.isJsonObject()) {
          JsonObject json = json4.getAsJsonObject();
          JsonObject json2 = json.has("settings") && json.get("settings").isJsonObject() ? json.getAsJsonObject("settings") : new JsonObject();
-         boolean var4 = readBoolean(json, "enabled", true);
+         boolean hudEnabled = readBoolean(json, "enabled", true);
          if (!json3.has(WatermarkHUD.INSTANCE.id())) {
             applyLegacy(json2, "Watermark X", WatermarkHUD.INSTANCE.xPosition);
             applyLegacy(json2, "Watermark Y", WatermarkHUD.INSTANCE.yPosition);
-            WatermarkHUD.INSTANCE.setEnabled(var4 && legacyBoolean(json2, "Watermark", true));
+            WatermarkHUD.INSTANCE.setEnabled(hudEnabled && legacyBoolean(json2, "Watermark", true));
          }
 
          if (!json3.has(ModuleListHUD.INSTANCE.id())) {
             applyLegacy(json2, "Array List X", ModuleListHUD.INSTANCE.xPosition);
             applyLegacy(json2, "Array List Y", ModuleListHUD.INSTANCE.yPosition);
-            ModuleListHUD.INSTANCE.setEnabled(var4 && legacyBoolean(json2, "Array List", true));
+            ModuleListHUD.INSTANCE.setEnabled(hudEnabled && legacyBoolean(json2, "Array List", true));
          }
 
          if (!json3.has(MusicLyricsHUD.INSTANCE.id())) {
@@ -880,8 +880,8 @@ public final class ConfigManager {
       }
 
       String key = TargetHud.INSTANCE.healthDetection.name();
-      JsonElement value = legacyModule.getAsJsonObject("settings").remove(key);
-      if (value == null) {
+      JsonElement legacySetting = legacyModule.getAsJsonObject("settings").remove(key);
+      if (legacySetting == null) {
          return;
       }
 
@@ -903,7 +903,7 @@ public final class ConfigManager {
       }
 
       if (!settings.has(key)) {
-         settings.add(key, value.deepCopy());
+         settings.add(key, legacySetting.deepCopy());
       }
    }
 
@@ -933,8 +933,8 @@ public final class ConfigManager {
    }
 
    private static void migrateHudLayout(JsonObject json2, JsonObject json) {
-      int var2 = readInt(json2, "hudLayoutVersion", readInt(json, "_hud_layout_version", 0));
-      if (var2 < 1) {
+      int readInt2 = readInt(json2, "hudLayoutVersion", readInt(json, "_hud_layout_version", 0));
+      if (readInt2 < 1) {
          for (Module module : ModuleManager.INSTANCE.modules()) {
             if (module instanceof EpsilonHudModule epsilonHudModule && !(epsilonHudModule instanceof LegacyHudModule)) {
                epsilonHudModule.resetPosition();
@@ -956,20 +956,20 @@ public final class ConfigManager {
       }
    }
 
-   private static boolean legacyBoolean(JsonObject json, String text, boolean var2) {
-      return readBoolean(json, text, var2);
+   private static boolean legacyBoolean(JsonObject json, String text, boolean fallback) {
+      return readBoolean(json, text, fallback);
    }
 
-   private static boolean readBoolean(JsonObject json, String text, boolean var2) {
+   private static boolean readBoolean(JsonObject json, String text, boolean defaultValue) {
       JsonElement json2 = json.get(text);
       if (json2 != null && json2.isJsonPrimitive() && json2.getAsJsonPrimitive().isBoolean()) {
          try {
             return json2.getAsBoolean();
          } catch (RuntimeException error) {
-            return var2;
+            return defaultValue;
          }
       } else {
-         return var2;
+         return defaultValue;
       }
    }
 

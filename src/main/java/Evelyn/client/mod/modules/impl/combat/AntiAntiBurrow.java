@@ -75,10 +75,10 @@ public class AntiAntiBurrow extends Module {
          )
          .setSuffix("ms")
    );
-   private boolean a;
+   private boolean pushPreventActive;
    private final InteractionPauseWindow interactionPauseWindow = new InteractionPauseWindow();
    private final Timer timer = new Timer();
-   private boolean d = false;
+   private boolean selfPauseActive = false;
 
    public AntiAntiBurrow() {
       super("AntiAntiBurrow", "Prevents enemy piston pushes by spoofing movement packets.", Module.Category.Combat);
@@ -88,15 +88,15 @@ public class AntiAntiBurrow extends Module {
 
    @Override
    public void onEnable() {
-      this.a = false;
-      this.d = false;
+      this.pushPreventActive = false;
+      this.selfPauseActive = false;
       this.interactionPauseWindow.reset();
    }
 
    @Override
    public void onDisable() {
       if (this.interactPause.getValue() && this.interactionPauseWindow.needsRestore()) {
-         this.a();
+         this.restoreMovement();
       }
 
       this.onEnable();
@@ -116,22 +116,22 @@ public class AntiAntiBurrow extends Module {
    public void onPacketSend(PacketEvent.Send event) {
       if (this.isOn() && this.interactPause.getValue() && !event.isCancelled() && !nullCheck()) {
          if (event.getPacket() instanceof ServerboundUseItemOnPacket || event.getPacket() instanceof ServerboundUseItemPacket) {
-            this.a = false;
+            this.pushPreventActive = false;
             if (this.interactionPauseWindow.onInteraction()) {
-               this.a();
+               this.restoreMovement();
             }
          }
       }
    }
 
-   private void a() {
+   private void restoreMovement() {
       if (mc.player != null && mc.getConnection() != null) {
          mc.getConnection().send(new Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.onGround(), MovementPackets.horizontalCollision()));
          this.interactionPauseWindow.markRestored();
       }
    }
 
-   private boolean b() {
+   private boolean isInteractionPaused() {
       return this.interactPause.getValue() && this.interactionPauseWindow.isPaused(this.interactQuiet.getValue());
    }
 
@@ -139,42 +139,42 @@ public class AntiAntiBurrow extends Module {
    public void onTick(ClientTickEvent event) {
       if (!event.isPost()) {
          if (nullCheck()) {
-            this.a = false;
+            this.pushPreventActive = false;
             this.interactionPauseWindow.reset();
-         } else if (this.b()) {
-            this.a = false;
-         } else if (this.pushPause.getValue() && this.d()) {
-            this.a = false;
-         } else if (this.e()) {
-            this.a = false;
-         } else if (this.movePause.getValue() && this.f()) {
-            this.a = false;
+         } else if (this.isInteractionPaused()) {
+            this.pushPreventActive = false;
+         } else if (this.pushPause.getValue() && this.isPushModuleActive()) {
+            this.pushPreventActive = false;
+         } else if (this.shouldSelfPause()) {
+            this.pushPreventActive = false;
+         } else if (this.movePause.getValue() && this.isPlayerMoving()) {
+            this.pushPreventActive = false;
          } else if (this.onlyBurrow.getValue() && !EntityUtil.isInsideBlock()) {
-            this.a = false;
+            this.pushPreventActive = false;
          } else {
             boolean piston = this.checkPiston.getValue();
             boolean redstone = this.checkRedstone.getValue();
             if (piston && redstone) {
-               this.a = this.g() || this.h();
+               this.pushPreventActive = this.hasNearbyPiston() || this.hasNearbyRedstone();
             } else if (piston) {
-               this.a = this.g();
+               this.pushPreventActive = this.hasNearbyPiston();
             } else if (redstone) {
-               this.a = this.h();
+               this.pushPreventActive = this.hasNearbyRedstone();
             } else {
-               this.a = true;
+               this.pushPreventActive = true;
             }
 
-            if (this.a) {
-               this.c();
+            if (this.pushPreventActive) {
+               this.sendSpoofedPosition();
             }
          }
       }
    }
 
-   private void c() {
+   private void sendSpoofedPosition() {
       if (mc.player != null && mc.getConnection() != null) {
-         if (this.b()) {
-            this.a = false;
+         if (this.isInteractionPaused()) {
+            this.pushPreventActive = false;
          } else {
             double spoofX = mc.player.getX();
             double spoofY = mc.player.getY();
@@ -192,11 +192,11 @@ public class AntiAntiBurrow extends Module {
       }
    }
 
-   private boolean d() {
+   private boolean isPushModuleActive() {
       return HoleKick.INSTANCE != null && HoleKick.INSTANCE.isActive() ? true : AutoPush.INSTANCE != null && AutoPush.INSTANCE.isActive();
    }
 
-   private boolean e() {
+   private boolean shouldSelfPause() {
       if (!this.selfPause.getValue()) {
          return false;
       }
@@ -207,22 +207,22 @@ public class AntiAntiBurrow extends Module {
          || Surround.INSTANCE != null && Surround.INSTANCE.isOn();
       if (now) {
          this.timer.reset();
-         this.d = true;
+         this.selfPauseActive = true;
          return true;
       }
 
-      if (this.d) {
+      if (this.selfPauseActive) {
          if (!this.timer.passedMs(this.selfQuiet.getValueInt())) {
             return true;
          }
 
-         this.d = false;
+         this.selfPauseActive = false;
       }
 
       return false;
    }
 
-   private boolean f() {
+   private boolean isPlayerMoving() {
       if (mc.player == null) {
          return false;
       }
@@ -232,15 +232,15 @@ public class AntiAntiBurrow extends Module {
       return keyMoving || MovementUtil.isMoving();
    }
 
-   private boolean g() {
-      return this.a(block -> block instanceof PistonBaseBlock || block instanceof MovingPistonBlock);
+   private boolean hasNearbyPiston() {
+      return this.hasNearbyBlock(block -> block instanceof PistonBaseBlock || block instanceof MovingPistonBlock);
    }
 
-   private boolean h() {
-      return this.a(block -> block == Blocks.REDSTONE_BLOCK || block == Blocks.REDSTONE_TORCH || block == Blocks.REDSTONE_WALL_TORCH);
+   private boolean hasNearbyRedstone() {
+      return this.hasNearbyBlock(block -> block == Blocks.REDSTONE_BLOCK || block == Blocks.REDSTONE_TORCH || block == Blocks.REDSTONE_WALL_TORCH);
    }
 
-   private boolean a(Predicate<Block> condition) {
+   private boolean hasNearbyBlock(Predicate<Block> condition) {
       if (mc.level != null && mc.player != null) {
          Vec3 eye = mc.player.getEyePosition();
          double range = this.checkRange.getValue();
@@ -267,11 +267,11 @@ public class AntiAntiBurrow extends Module {
 
    @Override
    public String getInfo() {
-      return this.a ? this.lagMode.getValue().name() : null;
+      return this.pushPreventActive ? this.lagMode.getValue().name() : null;
    }
 
    public boolean isPushPreventActive() {
-      return this.isOn() && this.a;
+      return this.isOn() && this.pushPreventActive;
    }
 
    @Override

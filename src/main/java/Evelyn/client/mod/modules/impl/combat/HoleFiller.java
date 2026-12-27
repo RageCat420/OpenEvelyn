@@ -60,7 +60,7 @@ public class HoleFiller extends Module {
    public void onUpdate(UpdateEvent event) {
       if (this.timer.passed((long)this.placeDelay.getValue()) && (!this.inventory.getValue() || EntityUtil.inInventory())) {
          this.progress = 0;
-         if (this.a() != -1
+         if (this.findFillBlockSlot() != -1
             && (!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue())
             && (!this.usingPause.getValue() || !mc.player.isUsingItem())
             && (!this.inAirPause.getValue() || mc.player.onGround())) {
@@ -72,14 +72,14 @@ public class HoleFiller extends Module {
                      && (FlowerClient.HOLE.isHole(pos, true, true, false) || FlowerClient.HOLE.isDoubleHole(pos))
                )
                .distinct()
-               .forEach(this::a);
+               .forEach(this::fillHole);
          }
       }
    }
 
-   private void a(BlockPos pos) {
+   private void fillHole(BlockPos pos) {
       if (pos != null && (!this.detectMining.getValue() || !FlowerClient.BREAK.isMining(pos)) && this.progress < this.blocksPer.getValue()) {
-         int block = this.a();
+         int block = this.findFillBlockSlot();
          if (block != -1 && BlockUtil.canPlace(pos, this.placeRange.getValue(), true)) {
             if (this.breakCrystal.getValue()) {
                CombatUtil.attackCrystal(pos, this.rotate.getValue(), this.eatPause.getValue());
@@ -88,13 +88,13 @@ public class HoleFiller extends Module {
             }
 
             int old = mc.player.getInventory().getSelectedSlot();
-            this.a(block);
+            this.selectSlot(block);
             BlockUtil.placeBlock(pos, this.rotate.getValue(), this.packetPlace.getValue());
             if (this.inventory.getValue()) {
-               this.a(block);
+               this.selectSlot(block);
                EntityUtil.syncInventory();
             } else {
-               this.a(old);
+               this.selectSlot(old);
             }
 
             this.progress++;
@@ -103,7 +103,7 @@ public class HoleFiller extends Module {
       }
    }
 
-   private void a(int slot) {
+   private void selectSlot(int slot) {
       if (this.inventory.getValue()) {
          InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
@@ -111,7 +111,7 @@ public class HoleFiller extends Module {
       }
    }
 
-   private int a() {
+   private int findFillBlockSlot() {
       if (this.inventory.getValue()) {
          return this.web.getValue() && InventoryUtil.findBlockInventorySlot(Blocks.COBWEB) != -1
             ? InventoryUtil.findBlockInventorySlot(Blocks.COBWEB)

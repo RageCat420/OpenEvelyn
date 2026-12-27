@@ -128,8 +128,8 @@ public class DFHungerBar extends Module {
          this.smoothAnimationUtil.setTarget(foodLevel);
          this.smoothAnimationUtil2.setTarget(displaySaturation);
          double sf = this.smoothFactor.getValue();
-         double smoothFoodVal = this.a(this.smoothAnimationUtil, sf);
-         double smoothSatVal = this.a(this.smoothAnimationUtil2, sf);
+         double smoothFoodVal = this.computeSmoothedValue(this.smoothAnimationUtil, sf);
+         double smoothSatVal = this.computeSmoothedValue(this.smoothAnimationUtil2, sf);
          float foodRatio = (float)Math.max(
             0.0, Math.min(smoothFoodVal / 20.0, 1.0)
          );
@@ -173,7 +173,7 @@ public class DFHungerBar extends Module {
       }
    }
 
-   private double a(SmoothAnimationUtil anim, double factor) {
+   private double computeSmoothedValue(SmoothAnimationUtil anim, double factor) {
       double current = anim.get();
       double target = anim.getTarget();
       double diff = target - current;
@@ -182,12 +182,12 @@ public class DFHungerBar extends Module {
          return target;
       } else {
          double newVal = current + diff * factor;
-         this.b(anim, newVal);
+         this.setCurrentValue(anim, newVal);
          return newVal;
       }
    }
 
-   private void b(SmoothAnimationUtil anim, double newCurrent) {
+   private void setCurrentValue(SmoothAnimationUtil anim, double newCurrent) {
       double savedTarget = anim.getTarget();
       anim.set(newCurrent);
       anim.setTarget(savedTarget);

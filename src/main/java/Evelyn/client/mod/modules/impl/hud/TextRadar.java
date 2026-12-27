@@ -63,7 +63,7 @@ public class TextRadar extends Module {
       players.sort(Comparator.comparingDouble(playerx -> mc.player.distanceTo(playerx)));
 
       for (Player player : players) {
-         if (player != mc.player && (!this.armorOnly.getValue() || a(player))) {
+         if (player != mc.player && (!this.armorOnly.getValue() || hasArmor(player))) {
             StringBuilder stringBuilder = new StringBuilder();
             String blank = this.doubleBlank.getValue() ? "  " : " ";
             if (this.booleanSetting.getValue()) {
@@ -149,7 +149,7 @@ public class TextRadar extends Module {
 
       if (this.ircCoords.getValue() && ChatClient.isAdmin()) {
          currentY += this.font.getValue() ? (int)FontManager.ui.getFontHeight() : 9;
-         String header = "§d--- IRC Users §7[§b" + this.a() + "§7]§d ---";
+         String header = "§d--- IRC Users §7[§b" + this.getDimensionName() + "§7]§d ---";
          if (this.font.getValue()) {
             FontManager.ui.drawString(drawContext.pose(), header, this.sliderSetting.getValueInt(), currentY, -43521, this.shadow.getValue());
          } else {
@@ -181,7 +181,7 @@ public class TextRadar extends Module {
                      + " "
                      + (int)player.getZ()
                      + " §7[§b"
-                     + this.a()
+                     + this.getDimensionName()
                      + "§7] §7(§f"
                      + this.format2.format(mc.player.distanceTo(player))
                      + "m§7)";
@@ -202,7 +202,7 @@ public class TextRadar extends Module {
                String label = info.ircName().isEmpty() ? entry.getKey() : info.ircName();
                String clientLabel = info.client().isEmpty() ? "" : "§d[" + info.client() + "] ";
                String hiddenTag = info.isHidden() ? "§8[隐]§r" : "";
-               String dimTag = info.dim().isEmpty() ? "" : " §7[§b" + a(info.dim()) + "§7]";
+               String dimTag = info.dim().isEmpty() ? "" : " §7[§b" + localizeDimensionName(info.dim()) + "§7]";
                String ircColor = ChatClient.isIrcAdmin(entry.getKey()) ? "§c" : "§d";
                String line = hiddenTag + clientLabel + ircColor + label + " §7XYZ §f" + info.x() + " " + info.y() + " " + info.z() + dimTag + " §7(§c远程§7)";
                if (this.font.getValue()) {
@@ -217,11 +217,11 @@ public class TextRadar extends Module {
       }
    }
 
-   private String a() {
-      return mc.level == null ? "未知" : a(mc.level.dimension().identifier().getPath());
+   private String getDimensionName() {
+      return mc.level == null ? "未知" : localizeDimensionName(mc.level.dimension().identifier().getPath());
    }
 
-   private static String a(String path) {
+   private static String localizeDimensionName(String path) {
       if (path != null && !path.isEmpty()) {
          return switch (path) {
             case "overworld" -> "主世界";
@@ -234,7 +234,7 @@ public class TextRadar extends Module {
       }
    }
 
-   private static boolean a(Player p) {
+   private static boolean hasArmor(Player p) {
       for (ItemStack stack : InventoryView.armor(p.getInventory())) {
          if (!stack.isEmpty()) {
             return true;

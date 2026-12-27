@@ -78,37 +78,37 @@ public final class FPSHUD extends EpsilonHudModule {
       if (!this.noPlayer()) {
          float scaleValue = this.scale.get().floatValue();
          String text2 = Integer.toString(this.mc.getFps());
-         float var4 = 6.8F * scaleValue;
-         float var5 = 8.2F * scaleValue;
-         float var6 = 20.0F * scaleValue;
+         float labelFontSize = 6.8F * scaleValue;
+         float valueFontSize = 8.2F * scaleValue;
+         float panelHeight = 20.0F * scaleValue;
          this.fusionContentWidth = 12.0F * scaleValue
-            + SkijaUi.textWidth("FPS", var4)
-            + SkijaUi.boldTextWidth(HudRenderUtil.stableDigits(text2), var5);
-         float var7 = Math.max(64.0F * scaleValue, this.fusionContentWidth);
-         float var8 = this.renderX(event, var7);
-         float var9 = this.renderY(event, var6);
-         this.updateBounds(var7, var6);
-         float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, var6 * 0.5F);
+            + SkijaUi.textWidth("FPS", labelFontSize)
+            + SkijaUi.boldTextWidth(HudRenderUtil.stableDigits(text2), valueFontSize);
+         float panelWidth = Math.max(64.0F * scaleValue, this.fusionContentWidth);
+         float panelX = this.renderX(event, panelWidth);
+         float panelY = this.renderY(event, panelHeight);
+         this.updateBounds(panelWidth, panelHeight);
+         float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, panelHeight * 0.5F);
          if (!HudFusionManager.isFused(this, event)) {
             if (this.blur.get()) {
-               HudRenderUtil.blur(event.canvas(), var8, var9, var7, var6, borderRadiusValue, this.blurStrength.get().intValue() * 0.55F);
+               HudRenderUtil.blur(event.canvas(), panelX, panelY, panelWidth, panelHeight, borderRadiusValue, this.blurStrength.get().intValue() * 0.55F);
             }
 
             if (this.background.get()) {
-               HudRenderUtil.coloredSurface(event.canvas(), var8, var9, var7, var6, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
+               HudRenderUtil.coloredSurface(event.canvas(), panelX, panelY, panelWidth, panelHeight, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
             }
 
             if (this.border.get()) {
-               this.drawBorder(event, var8, var9, var7, var6, scaleValue, HudFusionManager.Edges.NONE);
+               this.drawBorder(event, panelX, panelY, panelWidth, panelHeight, scaleValue, HudFusionManager.Edges.NONE);
             }
          }
 
          Rect rect = HudFusionManager.contentBounds(this, event);
-         float var12 = rect.getLeft() + 5.0F * scaleValue;
-         float var13 = var12 + SkijaUi.textWidth("FPS", var4) + 3.0F * scaleValue;
+         float labelX = rect.getLeft() + 5.0F * scaleValue;
+         float valueX = labelX + SkijaUi.textWidth("FPS", labelFontSize) + 3.0F * scaleValue;
          Runnable action = () -> {
-            SkijaUi.text(event.canvas(), "FPS", var12, rect.getTop(), rect.getHeight(), UiTheme.TEXT_FAINT, var4);
-            SkijaUi.boldText(event.canvas(), text2, var13, rect.getTop(), rect.getHeight(), UiTheme.TEXT, var5);
+            SkijaUi.text(event.canvas(), "FPS", labelX, rect.getTop(), rect.getHeight(), UiTheme.TEXT_FAINT, labelFontSize);
+            SkijaUi.boldText(event.canvas(), text2, valueX, rect.getTop(), rect.getHeight(), UiTheme.TEXT, valueFontSize);
          };
          if (this.glow.get()) {
             SkijaUi.glowLayer(
@@ -127,15 +127,15 @@ public final class FPSHUD extends EpsilonHudModule {
       }
    }
 
-   private void drawBorder(Render2DEvent event, float var2, float var3, float var4, float var5, float var6, HudFusionManager.Edges edges) {
+   private void drawBorder(Render2DEvent event, float x, float y, float width, float height, float scale, HudFusionManager.Edges edges) {
       HudRenderUtil.border(
          event.canvas(),
-         var2,
-         var3,
-         var4,
-         var5,
-         Math.min(this.borderRadius.get().floatValue() * var6, var5 * 0.5F),
-         this.borderWidth.get().floatValue() * var6,
+         x,
+         y,
+         width,
+         height,
+         Math.min(this.borderRadius.get().floatValue() * scale, height * 0.5F),
+         this.borderWidth.get().floatValue() * scale,
          1.0F,
          this.borderMode.get(),
          this.borderColor.argb(),
@@ -182,8 +182,8 @@ public final class FPSHUD extends EpsilonHudModule {
    }
 
    @Override
-   public float hudFusionContentWidth(float var1) {
-      return Math.min(this.hudWidth(var1), Math.max(4.0F, this.fusionContentWidth));
+   public float hudFusionContentWidth(float screenWidth) {
+      return Math.min(this.hudWidth(screenWidth), Math.max(4.0F, this.fusionContentWidth));
    }
 
    @Override

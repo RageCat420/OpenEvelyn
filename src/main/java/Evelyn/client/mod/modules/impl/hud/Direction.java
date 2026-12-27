@@ -12,8 +12,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class Direction extends Module implements HudElement {
    public static Direction INSTANCE;
-   private int a = 2;
-   private int b = -1;
+   private int elementX = 2;
+   private int elementY = -1;
    private final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    private final ColorSetting color = this.add(new ColorSetting("Color", new Color(208, 0, 0)));
 
@@ -23,7 +23,7 @@ public class Direction extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private String a() {
+   private String buildDirectionText() {
       if (mc.player == null) {
          return "North §7[§f-Z§7]";
       }
@@ -73,27 +73,27 @@ public class Direction extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.a;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.a = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.b < 0 ? mc.getWindow().getGuiScaledHeight() - (int)FontManager.getFontHeight() * 2 - 4 : this.b;
+      return this.elementY < 0 ? mc.getWindow().getGuiScaledHeight() - (int)FontManager.getFontHeight() * 2 - 4 : this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      return (int)FontManager.getWidth(this.a()) + 4;
+      return (int)FontManager.getWidth(this.buildDirectionText()) + 4;
    }
 
    @Override
@@ -108,7 +108,7 @@ public class Direction extends Module implements HudElement {
 
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
-      TextUtil.drawString(context, this.a(), this.getElementX(), this.getElementY(), this.color.getValue().getRGB(), this.shadow.getValue());
+      TextUtil.drawString(context, this.buildDirectionText(), this.getElementX(), this.getElementY(), this.color.getValue().getRGB(), this.shadow.getValue());
    }
 
    @Override

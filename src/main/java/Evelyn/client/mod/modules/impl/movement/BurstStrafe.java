@@ -46,9 +46,9 @@ public class BurstStrafe extends Module {
          .setSuffix("b/t")
    );
    private final Timer timer = new Timer();
-   private boolean g = false;
-   private boolean h = false;
-   private boolean i = false;
+   private boolean wasKeyPressed = false;
+   private boolean firstTapPending = false;
+   private boolean burstActive = false;
 
    public BurstStrafe() {
       super("BurstStrafe", "Double-tap key to activate air burst strafe", Module.Category.Movement);
@@ -58,39 +58,39 @@ public class BurstStrafe extends Module {
 
    @Override
    public void onEnable() {
-      this.i = false;
-      this.h = false;
-      this.g = false;
+      this.burstActive = false;
+      this.firstTapPending = false;
+      this.wasKeyPressed = false;
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
-         boolean var2 = this.burstKey.isPressed();
-         if (var2 && !this.g) {
-            if (this.h && !this.timer.passedMs((long)(this.doubleTapWindow.getValue() * 1000.0))) {
-               this.i = true;
-               this.h = false;
+         boolean pressed = this.burstKey.isPressed();
+         if (pressed && !this.wasKeyPressed) {
+            if (this.firstTapPending && !this.timer.passedMs((long)(this.doubleTapWindow.getValue() * 1000.0))) {
+               this.burstActive = true;
+               this.firstTapPending = false;
             } else {
-               this.h = true;
+               this.firstTapPending = true;
                this.timer.reset();
             }
          }
 
-         this.g = var2;
-         if (this.i && mc.player.onGround()) {
-            this.i = false;
+         this.wasKeyPressed = pressed;
+         if (this.burstActive && mc.player.onGround()) {
+            this.burstActive = false;
          }
       }
    }
 
    @EventListener
    public void onMove(MoveEvent event) {
-      if (!nullCheck() && this.i && !mc.player.onGround() && MovementUtil.isMoving()) {
+      if (!nullCheck() && this.burstActive && !mc.player.onGround() && MovementUtil.isMoving()) {
          if (this.slowFall.getValue()) {
-            double var2 = MovementUtil.getMotionY();
-            if (var2 < 0.0) {
-               MovementUtil.setMotionY(Math.max(var2, -this.fallSpeed.getValue()));
+            double motionY = MovementUtil.getMotionY();
+            if (motionY < 0.0) {
+               MovementUtil.setMotionY(Math.max(motionY, -this.fallSpeed.getValue()));
             }
          }
 
@@ -102,7 +102,7 @@ public class BurstStrafe extends Module {
 
    @Override
    public String getInfo() {
-      return this.i ? "Bursting" : null;
+      return this.burstActive ? "Bursting" : null;
    }
 
    @Override

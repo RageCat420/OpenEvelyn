@@ -136,8 +136,8 @@ public class FontRenderer implements Closeable {
       this.drawString(pose, text, x, y, color, shadow);
    }
 
-   private static int guiChannel(float value) {
-      return Math.clamp(Math.round(value * 255.0F), 0, 255);
+   private static int guiChannel(float channel) {
+      return Math.clamp(Math.round(channel * 255.0F), 0, 255);
    }
 
    public void drawStringWithShadow(Matrix3x2fc pose, String text, double x, double y, int color) {
@@ -390,7 +390,7 @@ public class FontRenderer implements Closeable {
       if (this.prebakeGlyphsFuture != null && !this.prebakeGlyphsFuture.isDone()) {
          try {
             this.prebakeGlyphsFuture.get();
-         } catch (ExecutionException | InterruptedException var40) {
+         } catch (ExecutionException | InterruptedException error) {
          }
       }
 

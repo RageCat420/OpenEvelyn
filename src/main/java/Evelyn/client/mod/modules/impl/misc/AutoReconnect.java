@@ -114,12 +114,12 @@ public class AutoReconnect extends Module {
       } else {
          inQueueServer = InventoryUtil.findItem(Items.COMPASS) != -1;
          if (this.autoQueue.getValue() && inQueueServer) {
-            this.a();
+            this.processQueue();
          }
       }
    }
 
-   private void a() {
+   private void processQueue() {
       switch (this.queueState) {
          case IDLE:
             if (this.timer.passedS(this.joinQueueDelay.getValue())) {
@@ -168,16 +168,16 @@ public class AutoReconnect extends Module {
                return;
             }
 
-            int var7 = -1;
+            int compassSlot = -1;
 
             for (int changedSlots = 0; changedSlots < ((ChestMenu)screen.getMenu()).slots.size(); changedSlots++) {
                if (((Slot)((ChestMenu)screen.getMenu()).slots.get(changedSlots)).getItem().getItem() == Items.COMPASS) {
-                  var7 = changedSlots;
+                  compassSlot = changedSlots;
                   break;
                }
             }
 
-            if (var7 == -1) {
+            if (compassSlot == -1) {
                if (this.timer3.passedS(2.0)) {
                   this.queueState = AutoReconnect.QueueState.IDLE;
                   this.timer.reset();
@@ -193,10 +193,10 @@ public class AutoReconnect extends Module {
                   ContainerPackets.click(
                      syncId,
                      ((ChestMenu)screen.getMenu()).getStateId(),
-                     var7,
+                     compassSlot,
                      0,
                      ContainerInput.PICKUP,
-                     ((Slot)((ChestMenu)screen.getMenu()).slots.get(var7)).getItem().copy(),
+                     ((Slot)((ChestMenu)screen.getMenu()).slots.get(compassSlot)).getItem().copy(),
                      changedSlots,
                      mc.getConnection().decoratedHashOpsGenenerator()
                   )

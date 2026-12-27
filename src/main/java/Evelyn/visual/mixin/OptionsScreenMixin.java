@@ -24,22 +24,22 @@ public abstract class OptionsScreenMixin extends Screen {
    @Inject(method = "init", at = @At("TAIL"))
    private void setsuna$addBackgroundControls(CallbackInfo callbackInfo) {
       if (MenuThemes.isScreenThemeSetsuna()) {
-         byte var2 = 68;
-         byte var3 = 112;
-         byte var4 = 4;
-         int var5 = var3 + var4 + var2;
-         int var6 = Math.max(8, this.width - var5 - 8);
-         int var7 = this.width < 500 ? 32 : 8;
-         this.addRenderableWidget(Button.builder(Component.literal("IMPORT IMAGE"), var1x -> {
+         byte resetWidth = 68;
+         byte importWidth = 112;
+         byte buttonGap = 4;
+         int totalWidth = importWidth + buttonGap + resetWidth;
+         int importX = Math.max(8, this.width - totalWidth - 8);
+         int width2 = this.width < 500 ? 32 : 8;
+         this.addRenderableWidget(Button.builder(Component.literal("IMPORT IMAGE"), importButton -> {
             if (MenuBackgroundSettings.importImage()) {
                this.setsuna$resetBackground.active = true;
             }
-         }).bounds(var6, var7, var3, 20).build());
+         }).bounds(importX, width2, importWidth, 20).build());
          this.setsuna$resetBackground = (Button)this.addRenderableWidget(Button.builder(Component.literal("RESET"), button -> {
             if (MenuBackgroundSettings.reset()) {
                button.active = false;
             }
-         }).bounds(var6 + var3 + var4, var7, var2, 20).build());
+         }).bounds(importX + importWidth + buttonGap, width2, resetWidth, 20).build());
          this.setsuna$resetBackground.active = MenuBackgroundSettings.canReset();
       }
    }

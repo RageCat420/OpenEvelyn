@@ -31,56 +31,56 @@ public final class CombatConfigMigration {
          }
 
          String name = key.substring(LEGACY_PREFIX.length());
-         String value = line.substring(separator + 1);
+         String aliasValue = line.substring(separator + 1);
          if (name.equals("InventorySwap__baseInventorySwap")) {
-            aliases.put(CURRENT_PREFIX + "BaseInventorySwap", value);
+            aliases.put(CURRENT_PREFIX + "BaseInventorySwap", aliasValue);
             continue;
          }
          if (name.equals("IDPredictBurst")) {
-            aliases.put(CURRENT_PREFIX + "IDPredict", value);
+            aliases.put(CURRENT_PREFIX + "IDPredict", aliasValue);
             continue;
          }
          if (name.equals("PlaceColor") || name.equals("PlaceColorSync") || name.equals("PlaceColorBoolean")) {
             String suffix = name.substring("PlaceColor".length());
             for (String target : List.of("Fill", "Box", "TextColor")) {
-               aliases.put(CURRENT_PREFIX + target + suffix, value);
+               aliases.put(CURRENT_PREFIX + target + suffix, aliasValue);
             }
             continue;
          }
          if (name.equals("Extrapolate")) {
-            migratePrediction(value, aliases);
+            migratePrediction(aliasValue, aliases);
             continue;
          }
-         if (name.equals("PacketBreak") && isExplicitBoolean(value)) {
-            aliases.put(CURRENT_PREFIX + "ExplodeMode", Boolean.parseBoolean(value.strip()) ? "PACKET" : "NORMAL");
+         if (name.equals("PacketBreak") && isExplicitBoolean(aliasValue)) {
+            aliases.put(CURRENT_PREFIX + "ExplodeMode", Boolean.parseBoolean(aliasValue.strip()) ? "PACKET" : "NORMAL");
             continue;
          }
 
-         aliases.put(CURRENT_PREFIX + name, value);
+         aliases.put(CURRENT_PREFIX + name, aliasValue);
       }
 
       List<String> result = new ArrayList<>(lines);
-      aliases.forEach((key, value) -> {
+      aliases.forEach((key, aliasValue) -> {
          if (!seen.contains(key)) {
-            result.add(key + ":" + value);
+            result.add(key + ":" + aliasValue);
          }
       });
       return result;
    }
 
    private static boolean isExplicitBoolean(String text) {
-      String value = text.strip();
-      return value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false");
+      String trimmed = text.strip();
+      return trimmed.equalsIgnoreCase("true") || trimmed.equalsIgnoreCase("false");
    }
 
    private static void migratePrediction(String text, Map<String, String> map) {
       try {
-         double value = Double.parseDouble(text.strip());
-         if (!Double.isFinite(value)) {
+         double prediction = Double.parseDouble(text.strip());
+         if (!Double.isFinite(prediction)) {
             return;
          }
 
-         int levels = (int)Math.max(0.0, Math.min(6.0, value));
+         int levels = (int)Math.max(0.0, Math.min(6.0, prediction));
          map.put("CrystalAura_Prediction", Boolean.toString(levels > 0));
          map.put("CrystalAura_PredictionPlace", Integer.toString(levels));
          map.put("CrystalAura_PredictionBreak", Integer.toString(levels));

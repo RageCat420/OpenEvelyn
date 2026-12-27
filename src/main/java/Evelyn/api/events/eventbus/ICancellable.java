@@ -7,5 +7,5 @@ public interface ICancellable {
 
    boolean isCancelled();
 
-   void setCancelled(boolean var1);
+   void setCancelled(boolean cancel2);
 }

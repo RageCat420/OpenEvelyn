@@ -28,22 +28,22 @@ final class KnifeSounds {
    private String clip = "";
    private double heard = -1.0;
 
-   void follow(KnifeWeapon knifeWeapon, KnifeAnimator knifeAnimator, double var3, double var5, float var7) {
-      double var8 = knifeAnimator.elapsed(var3, var5);
-      if (!knifeAnimator.clip().equals(this.clip) || var8 < this.heard) {
+   void follow(KnifeWeapon knifeWeapon, KnifeAnimator knifeAnimator, double time, double speed, float volume) {
+      double clipTime = knifeAnimator.elapsed(time, speed);
+      if (!knifeAnimator.clip().equals(this.clip) || clipTime < this.heard) {
          this.stop();
          this.clip = knifeAnimator.clip();
-         this.heard = var8 > 0.0 ? var8 : -1.0;
+         this.heard = clipTime > 0.0 ? clipTime : -1.0;
       }
 
       for (KnifeWeapon.Cue cue : knifeWeapon.cues.getOrDefault(this.clip, List.of())) {
-         if (cue.at() > this.heard && cue.at() <= var8 && var7 > 0.0F) {
+         if (cue.at() > this.heard && cue.at() <= clipTime && volume > 0.0F) {
             List list = knifeWeapon.sounds.get(cue.event());
-            this.play((byte[])list.get(ThreadLocalRandom.current().nextInt(list.size())), var7, cue.stops());
+            this.play((byte[])list.get(ThreadLocalRandom.current().nextInt(list.size())), volume, cue.stops());
          }
       }
 
-      this.heard = var8;
+      this.heard = clipTime;
    }
 
    void stop() {
@@ -52,11 +52,11 @@ final class KnifeSounds {
       this.running.clear();
    }
 
-   private void play(byte[] array, float var2, boolean var3) {
+   private void play(byte[] array, float volume, boolean tracked) {
       if (FabricLoader.getInstance().isModLoaded("fabric-sound-api-v1")) {
-         KnifeSounds.Sample sample = new KnifeSounds.Sample(array, var2);
+         KnifeSounds.Sample sample = new KnifeSounds.Sample(array, volume);
          Minecraft.getInstance().getSoundManager().play(sample);
-         if (var3) {
+         if (tracked) {
             this.running.add(sample);
          }
       }
@@ -65,10 +65,10 @@ final class KnifeSounds {
    static final class Sample extends AbstractSoundInstance {
       private final byte[] ogg;
 
-      Sample(byte[] array, float var2) {
+      Sample(byte[] array, float y) {
          super(KnifeSounds.ID, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
          this.ogg = array;
-         this.volume = var2;
+         this.volume = y;
          this.relative = true;
          this.attenuation = Attenuation.NONE;
       }
@@ -78,7 +78,7 @@ final class KnifeSounds {
          return new WeighedSoundEvents(KnifeSounds.ID, null);
       }
 
-      public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary soundBufferLibrary, Identifier id, boolean var3) {
+      public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary soundBufferLibrary, Identifier id, boolean looping) {
          try {
             return CompletableFuture.completedFuture(new JOrbisAudioStream(new ByteArrayInputStream(this.ogg)));
          } catch (IOException error) {

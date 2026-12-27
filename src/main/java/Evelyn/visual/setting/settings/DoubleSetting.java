@@ -9,11 +9,11 @@ public class DoubleSetting extends Setting<Double> {
    private final double max;
    private final double step;
 
-   public DoubleSetting(String text, double var2, double var4, double var6, double var8) {
-      super(text, var2);
-      this.min = var4;
-      this.max = var6;
-      this.step = var8 <= 0.0 ? 0.01 : var8;
+   public DoubleSetting(String text, double defaultValue, double min2, double max2, double stepSize) {
+      super(text, defaultValue);
+      this.min = min2;
+      this.max = max2;
+      this.step = stepSize <= 0.0 ? 0.01 : stepSize;
    }
 
    public void set(Double double2) {
@@ -38,8 +38,8 @@ public class DoubleSetting extends Setting<Double> {
       return this.max == this.min ? 0.0F : (float)((this.get() - this.min) / (this.max - this.min));
    }
 
-   private double clamp(double var1) {
-      return Math.max(this.min, Math.min(this.max, var1));
+   private double clamp(double rawValue) {
+      return Math.max(this.min, Math.min(this.max, rawValue));
    }
 
    @Override
@@ -50,9 +50,9 @@ public class DoubleSetting extends Setting<Double> {
    @Override
    public void fromJson(JsonElement json) {
       if (json != null && json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) {
-         double var2 = json.getAsDouble();
-         if (Double.isFinite(var2)) {
-            this.set(var2);
+         double asDouble = json.getAsDouble();
+         if (Double.isFinite(asDouble)) {
+            this.set(asDouble);
          }
       }
    }

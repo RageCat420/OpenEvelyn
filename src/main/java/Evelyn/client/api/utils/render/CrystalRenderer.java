@@ -38,8 +38,8 @@ public class CrystalRenderer {
    private static final Quaternionf CRYSTAL_TILT = new Quaternionf().setAngleAxis(1.0471976F, SINE_45, 0.0F, SINE_45);
    private static final IdentityHashMap<EndCrystal, Matrix4f[]> LAYERS = new IdentityHashMap<>();
    private static long layersFrame = Long.MIN_VALUE;
-   private static final float N = -0.25F;
-   private static final float P = 0.25F;
+   private static final float CUBE_MIN_EXTENT = -0.25F;
+   private static final float CUBE_MAX_EXTENT = 0.25F;
    private static final float[][] CUBE_VERTICES = new float[][]{
       {-0.25F, -0.25F, -0.25F},
       {0.25F, -0.25F, -0.25F},
@@ -360,6 +360,6 @@ public class CrystalRenderer {
 
    @FunctionalInterface
    private interface CrystalLayerEmitter {
-      void emit(Matrix4f matrix4f, int var2);
+      void emit(Matrix4f matrix4f, int layer);
    }
 }

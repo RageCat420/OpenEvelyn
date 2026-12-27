@@ -14,10 +14,10 @@ public class EnumSetting<E extends Enum<E>> extends Setting<E> {
    private final E[] values;
    private final Map<E, TranslationKey> valueTitles;
 
-   public EnumSetting(String text, E var2) {
-      super(text, (E)var2);
-      this.values = (E[])var2.getDeclaringClass().getEnumConstants();
-      this.valueTitles = new EnumMap<>(var2.getDeclaringClass());
+   public EnumSetting(String text, E defaultValue) {
+      super(text, (E)defaultValue);
+      this.values = (E[])defaultValue.getDeclaringClass().getEnumConstants();
+      this.valueTitles = new EnumMap<>(defaultValue.getDeclaringClass());
    }
 
    @Override
@@ -30,8 +30,8 @@ public class EnumSetting<E extends Enum<E>> extends Setting<E> {
       }
    }
 
-   public void cycle(int var1) {
-      int count = Math.floorMod(this.get().ordinal() + var1, this.values.length);
+   public void cycle(int delta) {
+      int count = Math.floorMod(this.get().ordinal() + delta, this.values.length);
       this.set(this.values[count]);
    }
 
@@ -39,8 +39,8 @@ public class EnumSetting<E extends Enum<E>> extends Setting<E> {
       return this.values;
    }
 
-   public boolean is(E var1) {
-      return this.get() == var1;
+   public boolean is(E mode) {
+      return this.get() == mode;
    }
 
    public String displayValue() {

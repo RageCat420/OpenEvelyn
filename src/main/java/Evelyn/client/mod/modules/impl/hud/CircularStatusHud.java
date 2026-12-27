@@ -20,8 +20,8 @@ import net.minecraft.world.entity.player.Player;
 
 public class CircularStatusHud extends Module implements HudElement {
    public static CircularStatusHud INSTANCE;
-   private float a = 1.0F;
-   private long b = 0L;
+   private float fadeAlpha = 1.0F;
+   private long lastRenderTime = 0L;
    public final BooleanSetting hideVanillaCrosshair = this.add(new BooleanSetting("HideVanillaCrosshair", true));
    private final EnumSetting<CircularStatusHud.CrosshairMode> crosshairMode = this.add(
       new EnumSetting<>("CrosshairMode", CircularStatusHud.CrosshairMode.SolidCircle, () -> this.hideVanillaCrosshair.getValue())
@@ -156,7 +156,7 @@ public class CircularStatusHud extends Module implements HudElement {
             } else if (this.crosshairMode.getValue() == CircularStatusHud.CrosshairMode.SolidCircle) {
                float r = size / 4.0F;
                float thick = size / 2.0F;
-               this.a(
+               this.drawGlowArc(
                   context,
                   centerX,
                   centerY,
@@ -180,7 +180,7 @@ public class CircularStatusHud extends Module implements HudElement {
 
                   for (float cAngle : centers) {
                      float start = cAngle - sweep / 2.0F;
-                     this.a(
+                     this.drawGlowArc(
                         context, centerX, centerY, size, thick, start, sweep, this.crosshairColor.getValue(), 0.0F, 0, 1.0F
                      );
                   }
@@ -189,20 +189,20 @@ public class CircularStatusHud extends Module implements HudElement {
          }
 
          long currentTime = System.currentTimeMillis();
-         if (this.b == 0L) {
-            this.b = currentTime;
+         if (this.lastRenderTime == 0L) {
+            this.lastRenderTime = currentTime;
          }
 
-         long delta = currentTime - this.b;
-         this.b = currentTime;
+         long delta = currentTime - this.lastRenderTime;
+         this.lastRenderTime = currentTime;
          float fadeSpeed = (float)delta / 300.0F;
-         if (this.a()) {
-            this.a = Math.min(1.0F, this.a + fadeSpeed);
+         if (this.hasNearbyPlayer()) {
+            this.fadeAlpha = Math.min(1.0F, this.fadeAlpha + fadeSpeed);
          } else {
-            this.a = Math.max(0.0F, this.a - fadeSpeed);
+            this.fadeAlpha = Math.max(0.0F, this.fadeAlpha - fadeSpeed);
          }
 
-         if (!(this.a <= 0.0F)) {
+         if (!(this.fadeAlpha <= 0.0F)) {
             float gR = this.glow.getValueFloat();
             int gInt = this.sliderSetting2.getValueInt();
             float r = this.radius.getValueFloat();
@@ -230,29 +230,29 @@ public class CircularStatusHud extends Module implements HudElement {
             }
 
             float bottomSweep = maxSweep * turtleRatio;
-            float currentGlobalAlpha = this.a * this.globalAlpha.getValueFloat();
+            float currentGlobalAlpha = this.fadeAlpha * this.globalAlpha.getValueFloat();
             if (this.bgColor.getValue().getAlpha() > 0) {
-               this.a(context, centerX, centerY, r, t, leftBgStart, leftBgSweep, this.bgColor.getValue(), gR, gInt, currentGlobalAlpha);
-               this.a(context, centerX, centerY, r, t, rightBgStart, rightBgSweep, this.bgColor.getValue(), gR, gInt, currentGlobalAlpha);
-               this.a(context, centerX, centerY, r, t, bottomBgStart, bottomBgSweep, this.bgColor.getValue(), gR, gInt, currentGlobalAlpha);
+               this.drawGlowArc(context, centerX, centerY, r, t, leftBgStart, leftBgSweep, this.bgColor.getValue(), gR, gInt, currentGlobalAlpha);
+               this.drawGlowArc(context, centerX, centerY, r, t, rightBgStart, rightBgSweep, this.bgColor.getValue(), gR, gInt, currentGlobalAlpha);
+               this.drawGlowArc(context, centerX, centerY, r, t, bottomBgStart, bottomBgSweep, this.bgColor.getValue(), gR, gInt, currentGlobalAlpha);
             }
 
             if (hpRatio > 0.0F) {
-               this.a(context, centerX, centerY, r, t, leftBgStart, leftSweep, this.healthColor.getValue(), gR, gInt, currentGlobalAlpha);
+               this.drawGlowArc(context, centerX, centerY, r, t, leftBgStart, leftSweep, this.healthColor.getValue(), gR, gInt, currentGlobalAlpha);
             }
 
             if (absorbRatio > 0.0F) {
-               this.a(context, centerX, centerY, r, t, rightBgStart, rightSweep, this.absorbColor.getValue(), gR, gInt, currentGlobalAlpha);
+               this.drawGlowArc(context, centerX, centerY, r, t, rightBgStart, rightSweep, this.absorbColor.getValue(), gR, gInt, currentGlobalAlpha);
             }
 
             if (turtleRatio > 0.0F) {
-               this.a(context, centerX, centerY, r, t, bottomBgStart, bottomSweep, this.turtleColor.getValue(), gR, gInt, currentGlobalAlpha);
+               this.drawGlowArc(context, centerX, centerY, r, t, bottomBgStart, bottomSweep, this.turtleColor.getValue(), gR, gInt, currentGlobalAlpha);
             }
          }
       }
    }
 
-   private void a(
+   private void drawGlowArc(
       GuiGraphicsExtractor context,
       float centerX,
       float centerY,
@@ -267,16 +267,16 @@ public class CircularStatusHud extends Module implements HudElement {
    ) {
       if (!(Math.abs(sweepAngle) < 0.1F)) {
          if (!SkijaGlowRenderer.isAvailable()) {
-            this.a(context, centerX, centerY, radius, thickness, startAngle, sweepAngle, color, alphaMultiplier);
+            this.drawArc(context, centerX, centerY, radius, thickness, startAngle, sweepAngle, color, alphaMultiplier);
          } else {
             Color pureColor = new Color(color.getRed(), color.getGreen(), color.getBlue(), 255);
             Identifier tex = SkijaGlowRenderer.createArcTexture(radius, thickness, startAngle, sweepAngle, pureColor, glowRad, glowIntensity);
             if (!SkijaGlowRenderer.isTextureReady(tex)) {
-               this.a(context, centerX, centerY, radius, thickness, startAngle, sweepAngle, color, alphaMultiplier);
+               this.drawArc(context, centerX, centerY, radius, thickness, startAngle, sweepAngle, color, alphaMultiplier);
             } else {
                int[] size = SkijaGlowRenderer.getTextureSize(tex);
                if (size == null) {
-                  this.a(context, centerX, centerY, radius, thickness, startAngle, sweepAngle, color, alphaMultiplier);
+                  this.drawArc(context, centerX, centerY, radius, thickness, startAngle, sweepAngle, color, alphaMultiplier);
                } else {
                   int texWidth = size[0];
                   int texHeight = size[1];
@@ -301,7 +301,7 @@ public class CircularStatusHud extends Module implements HudElement {
       }
    }
 
-   private void a(
+   private void drawArc(
       GuiGraphicsExtractor context,
       float centerX,
       float centerY,
@@ -333,7 +333,7 @@ public class CircularStatusHud extends Module implements HudElement {
       }
    }
 
-   private boolean a() {
+   private boolean hasNearbyPlayer() {
       if (mc.level != null && mc.player != null) {
          float range = this.fadeRange.getValueFloat();
          if (range <= 0.0F) {

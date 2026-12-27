@@ -170,8 +170,8 @@ public class Ambience extends Module {
    public final BooleanSetting weatherPenetrate = this.add(
       new BooleanSetting("Penetrate", false, () -> this.customWeather.isOpen() && this.weatherType.getValue() != Ambience.WeatherType.CLEAR)
    );
-   private float a;
-   private float b;
+   private float savedRainLevel;
+   private float savedThunderLevel;
 
    public Ambience() {
       super("Ambience", "Custom ambience", Module.Category.Render);
@@ -190,17 +190,17 @@ public class Ambience extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (this.customWeather.getValue() && !nullCheck()) {
-         this.a();
+         this.applyWeather();
       }
    }
 
    @Override
    public void onEnable() {
       if (!nullCheck()) {
-         this.a = mc.level.getRainLevel(1.0F);
-         this.b = mc.level.getThunderLevel(1.0F);
+         this.savedRainLevel = mc.level.getRainLevel(1.0F);
+         this.savedThunderLevel = mc.level.getThunderLevel(1.0F);
          if (this.customWeather.getValue()) {
-            this.a();
+            this.applyWeather();
          }
 
          if (this.customLuminance.getValue()) {
@@ -212,14 +212,14 @@ public class Ambience extends Module {
    @Override
    public void onDisable() {
       if (!nullCheck()) {
-         this.b();
+         this.restoreWeather();
          if (this.customLuminance.getValue()) {
             mc.levelRenderer.allChanged();
          }
       }
    }
 
-   private void a() {
+   private void applyWeather() {
       float intensity = (float)this.weatherIntensity.getValue();
       switch ((Ambience.WeatherType)this.weatherType.getValue()) {
          case CLEAR:
@@ -240,9 +240,9 @@ public class Ambience extends Module {
       }
    }
 
-   private void b() {
-      mc.level.setRainLevel(this.a);
-      mc.level.setThunderLevel(this.b);
+   private void restoreWeather() {
+      mc.level.setRainLevel(this.savedRainLevel);
+      mc.level.setThunderLevel(this.savedThunderLevel);
    }
 
    public boolean shouldPenetrate() {

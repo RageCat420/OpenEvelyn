@@ -43,8 +43,6 @@ public class CleanerManager extends Manager {
    }
 
    public void read() {
-      boolean var1 = XrayManager.a;
-
       try {
          File file = getFile("cleaner.txt");
          if (!file.exists()) {
@@ -76,14 +74,7 @@ public class CleanerManager extends Manager {
          }
 
          for (String text : IOUtils.readLines(new FileInputStream(file), StandardCharsets.UTF_8)) {
-            if (var1) {
-               break;
-            }
-
             this.add(text);
-            if (var1) {
-               break;
-            }
          }
       } catch (Exception error) {
          error.printStackTrace();
@@ -91,21 +82,12 @@ public class CleanerManager extends Manager {
    }
 
    public void save() {
-      boolean var1 = XrayManager.a;
-
       try {
          File file = getFile("cleaner.txt");
          PrintWriter printWriter = new PrintWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8));
 
          for (String text : this.list) {
             printWriter.println(text);
-            if (var1) {
-               return;
-            }
-
-            if (var1) {
-               break;
-            }
          }
 
          printWriter.close();

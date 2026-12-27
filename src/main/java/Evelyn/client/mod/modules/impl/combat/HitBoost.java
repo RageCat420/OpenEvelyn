@@ -24,8 +24,8 @@ import net.minecraft.world.phys.Vec3;
 
 public final class HitBoost extends Module {
    public static HitBoost INSTANCE;
-   private static final double a = 6.0;
-   private static final long b = 500L;
+   private static final double ZERO_KB_MAX_DISTANCE = 6.0;
+   private static final long ZERO_KB_CONFIRM_WINDOW_MS = 500L;
    private final BooleanSetting velocityBoost = this.add(new BooleanSetting("VelocityBoost", true));
    private final BooleanSetting explosionsBoost = this.add(new BooleanSetting("ExplosionsBoost", true));
    private final SliderSetting multiplier = this.add(
@@ -101,64 +101,64 @@ public final class HitBoost extends Module {
    );
    private final BooleanSetting debug = this.add(new BooleanSetting("Debug", false));
    private final LagPauseCounter lagPauseCounter = new LagPauseCounter();
-   private volatile long o = -1L;
-   private volatile long p = -1L;
-   private volatile long q = -1L;
-   private volatile double r;
-   private volatile double s;
-   private volatile double t;
-   private volatile boolean u;
-   private boolean v;
-   private long w = -1L;
-   private double x;
-   private long y = -1L;
+   private volatile long boostStartTime = -1L;
+   private volatile long boostEndTime = -1L;
+   private volatile long lastKnockbackTime = -1L;
+   private volatile double lastKnockbackHorizontal;
+   private volatile double accumulatedImpulse;
+   private volatile double baseSpeed;
+   private volatile boolean boostApplied;
+   private boolean debugReadyLogged;
+   private long explosionPacketTime = -1L;
+   private double pendingExplosionDistance;
+   private long explosionDamageTime = -1L;
 
    public HitBoost() {
       super("HitBoost", "Gradually accelerates movement from server knockback packets.", Module.Category.Combat);
       this.setChinese("受击加速");
       INSTANCE = this;
-      this.noLag.injectTask(this::d);
+      this.noLag.injectTask(this::resetLagTracking);
    }
 
    @Override
    public String getInfo() {
-      if (this.a()) {
+      if (this.isLagPaused()) {
          return "LagPause";
       } else {
-         return this.b(System.currentTimeMillis()) ? "Boost" : Math.round(this.multiplier.getValue() * 100.0) + "% KB";
+         return this.isBoosting(System.currentTimeMillis()) ? "Boost" : Math.round(this.multiplier.getValue() * 100.0) + "% KB";
       }
    }
 
    @Override
    public void onEnable() {
-      this.c();
+      this.resetBoostState();
    }
 
    @Override
    public void onDisable() {
-      this.c();
+      this.resetBoostState();
    }
 
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!event.isPost() && !nullCheck()) {
          if (this.debug.getValue()) {
-            if (!this.v) {
-               this.v = true;
-               this.a("Ready: velocity=" + this.velocityBoost.getValue() + ", explosion=" + this.explosionsBoost.getValue() + ", NoLag=" + this.noLag.getValue());
+            if (!this.debugReadyLogged) {
+               this.debugReadyLogged = true;
+               this.debugLog("Ready: velocity=" + this.velocityBoost.getValue() + ", explosion=" + this.explosionsBoost.getValue() + ", NoLag=" + this.noLag.getValue());
             }
          } else {
-            this.v = false;
+            this.debugReadyLogged = false;
          }
 
          long now = System.currentTimeMillis();
          this.lagPauseCounter.useWorld(mc.level);
-         if (this.p >= 0L && now >= this.p) {
-            if (!this.u) {
-               this.a("Boost expired without increasing movement speed");
+         if (this.boostEndTime >= 0L && now >= this.boostEndTime) {
+            if (!this.boostApplied) {
+               this.debugLog("Boost expired without increasing movement speed");
             }
 
-            this.e();
+            this.clearActiveBoost();
          }
       }
    }
@@ -166,26 +166,26 @@ public final class HitBoost extends Module {
    @EventListener(priority = 1000)
    public void onPacket(PacketEvent.Receive event) {
       if (event.getPacket() instanceof ClientboundPlayerPositionPacket correction) {
-         this.a(() -> this.a(correction));
+         this.runOnClientThread(() -> this.handlePositionCorrection(correction));
       } else if (event.getPacket() instanceof ClientboundDamageEventPacket damage) {
          int entityId = damage.entityId();
          boolean explosionDamage = damage.sourceType().is(DamageTypeTags.IS_EXPLOSION);
-         this.a(() -> {
+         this.runOnClientThread(() -> {
             if (mc.player != null && entityId == mc.player.getId() && explosionDamage) {
-               this.y = System.currentTimeMillis();
-               this.a("Self explosion damage received");
-               this.a(this.y);
+               this.explosionDamageTime = System.currentTimeMillis();
+               this.debugLog("Self explosion damage received");
+               this.tryConfirmZeroKbExplosion(this.explosionDamageTime);
             }
          });
       } else {
          if (event.getPacket() instanceof ClientboundSetEntityMotionPacket velocity) {
             int entityId = velocity.id();
             double horizontal = Math.hypot(velocity.movement().x, velocity.movement().z);
-            this.a(() -> {
+            this.runOnClientThread(() -> {
                if (mc.player != null && entityId == mc.player.getId()) {
-                  this.a(String.format(Locale.ROOT, "Velocity packet: horizontal=%.3f, enabled=%s", horizontal, this.velocityBoost.getValue()));
+                  this.debugLog(String.format(Locale.ROOT, "Velocity packet: horizontal=%.3f, enabled=%s", horizontal, this.velocityBoost.getValue()));
                   if (this.velocityBoost.getValue()) {
-                     this.a(entityId, horizontal, "Velocity");
+                     this.handleKnockback(entityId, horizontal, "Velocity");
                   }
                }
             });
@@ -194,22 +194,22 @@ public final class HitBoost extends Module {
             double x = explosion.center().x;
             double y = explosion.center().y;
             double z = explosion.center().z;
-            this.a(
+            this.runOnClientThread(
                () -> {
                   if (mc.player != null) {
                      double distance = mc.player.position().distanceTo(new Vec3(x, y, z));
                      if (!(distance > 16.0)) {
-                        this.a(
+                        this.debugLog(
                            String.format(Locale.ROOT, "Explosion packet: distance=%.1f, horizontal=%.3f, enabled=%s", distance, horizontal, this.explosionsBoost.getValue())
                         );
                         if (this.explosionsBoost.getValue()) {
                            if (horizontal > 1e-06) {
-                              this.w = -1L;
-                              this.a(-1, horizontal, "Explosion");
+                              this.explosionPacketTime = -1L;
+                              this.handleKnockback(-1, horizontal, "Explosion");
                            } else if (distance < 6.0) {
-                              this.x = distance;
-                              this.w = System.currentTimeMillis();
-                              this.a(this.w);
+                              this.pendingExplosionDistance = distance;
+                              this.explosionPacketTime = System.currentTimeMillis();
+                              this.tryConfirmZeroKbExplosion(this.explosionPacketTime);
                            }
                         }
                      }
@@ -220,19 +220,19 @@ public final class HitBoost extends Module {
       }
    }
 
-   private void a(long now) {
-      if (this.w >= 0L && this.y >= 0L && Math.abs(this.w - this.y) <= 500L) {
-         double distance = this.x;
-         this.w = -1L;
-         this.y = -1L;
+   private void tryConfirmZeroKbExplosion(long now) {
+      if (this.explosionPacketTime >= 0L && this.explosionDamageTime >= 0L && Math.abs(this.explosionPacketTime - this.explosionDamageTime) <= 500L) {
+         double distance = this.pendingExplosionDistance;
+         this.explosionPacketTime = -1L;
+         this.explosionDamageTime = -1L;
          double syntheticImpulse = 0.45
             * (1.0 - distance / 6.0);
-         this.a(String.format(Locale.ROOT, "Zero-KB explosion confirmed at %.1fm; synthetic impulse %.3f", distance, syntheticImpulse));
-         this.a(-1, syntheticImpulse, "Explosion fallback");
+         this.debugLog(String.format(Locale.ROOT, "Zero-KB explosion confirmed at %.1fm; synthetic impulse %.3f", distance, syntheticImpulse));
+         this.handleKnockback(-1, syntheticImpulse, "Explosion fallback");
       }
    }
 
-   private void a(Runnable task) {
+   private void runOnClientThread(Runnable task) {
       if (mc.isSameThread()) {
          task.run();
       } else {
@@ -240,70 +240,70 @@ public final class HitBoost extends Module {
       }
    }
 
-   private void a(int entityId, double horizontal, String source) {
+   private void handleKnockback(int entityId, double horizontal, String source) {
       if (this.isOn() && !nullCheck() && (entityId < 0 || entityId == mc.player.getId())) {
-         if (this.a()) {
-            this.a(source + " ignored: NoLag pause");
+         if (this.isLagPaused()) {
+            this.debugLog(source + " ignored: NoLag pause");
          } else if (Double.isFinite(horizontal) && !(horizontal <= 1e-06)) {
             long now = System.currentTimeMillis();
             int interval = this.boostInterval.getValueInt();
-            boolean sameHitWindow = this.q >= 0L && now - this.q < interval;
-            double newImpulse = sameHitWindow ? Math.max(0.0, horizontal - this.r) : horizontal;
-            this.r = sameHitWindow ? Math.max(this.r, horizontal) : horizontal;
-            this.q = now;
+            boolean sameHitWindow = this.lastKnockbackTime >= 0L && now - this.lastKnockbackTime < interval;
+            double newImpulse = sameHitWindow ? Math.max(0.0, horizontal - this.lastKnockbackHorizontal) : horizontal;
+            this.lastKnockbackHorizontal = sameHitWindow ? Math.max(this.lastKnockbackHorizontal, horizontal) : horizontal;
+            this.lastKnockbackTime = now;
             if (newImpulse <= 1e-06) {
-               this.a(source + " ignored: duplicate within BoostInterval");
+               this.debugLog(source + " ignored: duplicate within BoostInterval");
             } else {
-               if (!this.b(now)) {
-                  this.o = now;
-                  this.s = 0.0;
-                  this.t = MovementUtil.getSpeed(false);
-                  this.u = false;
+               if (!this.isBoosting(now)) {
+                  this.boostStartTime = now;
+                  this.accumulatedImpulse = 0.0;
+                  this.baseSpeed = MovementUtil.getSpeed(false);
+                  this.boostApplied = false;
                }
 
-               this.s = this.s + newImpulse * this.multiplier.getValue();
-               this.p = Math.max(this.p, now + this.duration.getValueInt());
-               this.a(String.format(Locale.ROOT, "%s knockback %.3f, added %.3f, total %.3f", source, horizontal, newImpulse * this.multiplier.getValue(), this.s));
+               this.accumulatedImpulse = this.accumulatedImpulse + newImpulse * this.multiplier.getValue();
+               this.boostEndTime = Math.max(this.boostEndTime, now + this.duration.getValueInt());
+               this.debugLog(String.format(Locale.ROOT, "%s knockback %.3f, added %.3f, total %.3f", source, horizontal, newImpulse * this.multiplier.getValue(), this.accumulatedImpulse));
             }
          } else {
-            this.a(source + " ignored: no horizontal knockback in packet");
+            this.debugLog(source + " ignored: no horizontal knockback in packet");
          }
       }
    }
 
    @EventListener(priority = -1000)
    public void onMove(MoveEvent event) {
-      if (!nullCheck() && !this.a() && MovementUtil.isMoving()) {
+      if (!nullCheck() && !this.isLagPaused() && MovementUtil.isMoving()) {
          long now = System.currentTimeMillis();
-         if (this.b(now)) {
-            double ramp = TimedMovementBoost.factor(now, this.o, this.p, this.rampUp.getValueInt(), 2.0, this.fade.getValue())
+         if (this.isBoosting(now)) {
+            double ramp = TimedMovementBoost.factor(now, this.boostStartTime, this.boostEndTime, this.rampUp.getValueInt(), 2.0, this.fade.getValue())
                - 1.0;
             double x = event.getX();
             double z = event.getZ();
             double speed = Math.hypot(x, z);
-            double desiredSpeed = Math.min(this.t + this.s * ramp, this.maxSpeed.getValue());
+            double desiredSpeed = Math.min(this.baseSpeed + this.accumulatedImpulse * ramp, this.maxSpeed.getValue());
             if (speed <= 1e-06) {
-               double boostedSpeed = Math.max(this.t, desiredSpeed);
+               double boostedSpeed = Math.max(this.baseSpeed, desiredSpeed);
                double[] direction = MovementUtil.directionSpeed(boostedSpeed);
                event.setX(direction[0]);
                event.setZ(direction[1]);
-               this.a(0.0, boostedSpeed);
+               this.markBoostApplied(0.0, boostedSpeed);
             } else {
                double targetSpeed = Math.max(speed, desiredSpeed);
                double scale = targetSpeed / speed;
                event.setX(x * scale);
                event.setZ(z * scale);
-               this.a(speed, targetSpeed);
+               this.markBoostApplied(speed, targetSpeed);
             }
          }
       }
    }
 
-   private boolean b(long now) {
-      return this.o >= 0L && now < this.p;
+   private boolean isBoosting(long now) {
+      return this.boostStartTime >= 0L && now < this.boostEndTime;
    }
 
-   private boolean a() {
+   private boolean isLagPaused() {
       if (!this.noLag.getValue()) {
          return false;
       }
@@ -312,38 +312,38 @@ public final class HitBoost extends Module {
          this.lagPauseCounter.useWorld(mc.level);
       }
 
-      return this.lagPauseCounter.isPaused(b());
+      return this.lagPauseCounter.isPaused(monotonicMillis());
    }
 
-   private void a(ClientboundPlayerPositionPacket packet) {
-      if (this.noLag.getValue() && !nullCheck() && this.b(System.currentTimeMillis())) {
+   private void handlePositionCorrection(ClientboundPlayerPositionPacket packet) {
+      if (this.noLag.getValue() && !nullCheck() && this.isBoosting(System.currentTimeMillis())) {
          Vec3 correctionDelta = PacketMotion.correctionOffset(mc.player.position(), packet);
          double dx = correctionDelta.x;
          double dy = correctionDelta.y;
          double dz = correctionDelta.z;
          if (!(dx * dx + dy * dy + dz * dz <= 0.25)) {
             this.lagPauseCounter.useWorld(mc.level);
-            boolean paused = this.lagPauseCounter.record(this.lagCount.getValueInt(), Math.round(this.lagDisable.getValue() * 1000.0), b());
+            boolean paused = this.lagPauseCounter.record(this.lagCount.getValueInt(), Math.round(this.lagDisable.getValue() * 1000.0), monotonicMillis());
             if (paused) {
-               this.e();
-               this.a("LagPause " + this.lagDisable.getValue() + "s");
+               this.clearActiveBoost();
+               this.debugLog("LagPause " + this.lagDisable.getValue() + "s");
             }
          }
       }
    }
 
-   private static long b() {
+   private static long monotonicMillis() {
       return System.nanoTime() / 1000000L;
    }
 
-   private void a(double before, double after) {
-      if (!this.u && after - before > 0.005) {
-         this.u = true;
-         this.a(String.format(Locale.ROOT, "Applied %.3f -> %.3f", before, after));
+   private void markBoostApplied(double before, double after) {
+      if (!this.boostApplied && after - before > 0.005) {
+         this.boostApplied = true;
+         this.debugLog(String.format(Locale.ROOT, "Applied %.3f -> %.3f", before, after));
       }
    }
 
-   private void a(String message) {
+   private void debugLog(String message) {
       if (this.debug.getValue() && mc != null) {
          mc.execute(() -> {
             if (mc.player != null) {
@@ -354,26 +354,26 @@ public final class HitBoost extends Module {
       }
    }
 
-   private void c() {
-      this.v = false;
-      this.w = -1L;
-      this.y = -1L;
-      this.d();
+   private void resetBoostState() {
+      this.debugReadyLogged = false;
+      this.explosionPacketTime = -1L;
+      this.explosionDamageTime = -1L;
+      this.resetLagTracking();
    }
 
-   private void d() {
+   private void resetLagTracking() {
       this.lagPauseCounter.reset();
-      this.e();
-      this.q = -1L;
-      this.r = 0.0;
+      this.clearActiveBoost();
+      this.lastKnockbackTime = -1L;
+      this.lastKnockbackHorizontal = 0.0;
    }
 
-   private void e() {
-      this.o = -1L;
-      this.p = -1L;
-      this.s = 0.0;
-      this.t = 0.0;
-      this.u = false;
+   private void clearActiveBoost() {
+      this.boostStartTime = -1L;
+      this.boostEndTime = -1L;
+      this.accumulatedImpulse = 0.0;
+      this.baseSpeed = 0.0;
+      this.boostApplied = false;
    }
 
    @Override

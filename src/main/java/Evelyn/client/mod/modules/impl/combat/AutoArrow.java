@@ -109,9 +109,9 @@ public class AutoArrow extends Module {
    private final BooleanSetting crossbow = this.add(new BooleanSetting("Crossbow", false, () -> this.page.is(AutoArrow.Page.Release)));
    private Player currentTarget = null;
    private Vec3 vec = null;
-   private int s = -1;
-   private boolean t = false;
-   private boolean u = false;
+   private int previousSlot = -1;
+   private boolean bowSwitched = false;
+   private boolean autoUsingBow = false;
 
    public AutoArrow() {
       super("AutoArrow", Module.Category.Combat);
@@ -128,9 +128,9 @@ public class AutoArrow extends Module {
    public void onEnable() {
       this.currentTarget = null;
       this.vec = null;
-      this.s = -1;
-      this.t = false;
-      this.u = false;
+      this.previousSlot = -1;
+      this.bowSwitched = false;
+      this.autoUsingBow = false;
    }
 
    @Override
@@ -138,15 +138,15 @@ public class AutoArrow extends Module {
       this.currentTarget = null;
       this.vec = null;
       if (mc.player != null) {
-         if (this.u) {
+         if (this.autoUsingBow) {
             mc.options.keyUse.setDown(false);
-            this.u = false;
+            this.autoUsingBow = false;
          }
 
-         if (this.t && this.s != -1) {
-            mc.player.getInventory().setSelectedSlot(this.s);
-            this.s = -1;
-            this.t = false;
+         if (this.bowSwitched && this.previousSlot != -1) {
+            mc.player.getInventory().setSelectedSlot(this.previousSlot);
+            this.previousSlot = -1;
+            this.bowSwitched = false;
          }
       }
    }
@@ -156,15 +156,15 @@ public class AutoArrow extends Module {
       if (!nullCheck()) {
          if (!event.isPost()) {
             this.vec = null;
-            if (!this.g()) {
+            if (!this.isUsingBow()) {
                this.currentTarget = null;
             } else {
-               Player target = this.f();
+               Player target = this.findBestTarget();
                this.currentTarget = target;
                if (target != null) {
-                  Vec3 visible = this.a(target);
+                  Vec3 visible = this.findVisibleAimPoint(target);
                   if (visible != null) {
-                     this.vec = this.a(visible, target);
+                     this.vec = this.predictAimPoint(visible, target);
                   }
                }
             }
@@ -184,50 +184,50 @@ public class AutoArrow extends Module {
       if (!nullCheck()) {
          if (event.isPost()) {
             if (mc.player != null && mc.level != null) {
-               this.a();
-               this.b();
+               this.updateBowUsage();
+               this.handleRelease();
             }
          }
       }
    }
 
-   private void a() {
-      if (this.h()) {
+   private void updateBowUsage() {
+      if (this.hasPlayerInBowRange()) {
          if (mc.player.getMainHandItem().getItem() != Items.BOW) {
-            int bowSlot = this.i();
+            int bowSlot = this.findBowSlot();
             if (bowSlot == -1) {
                return;
             }
 
-            if (!this.t) {
-               this.s = mc.player.getInventory().getSelectedSlot();
+            if (!this.bowSwitched) {
+               this.previousSlot = mc.player.getInventory().getSelectedSlot();
             }
 
             if (bowSlot < 9) {
                mc.player.getInventory().setSelectedSlot(bowSlot);
             } else {
-               this.a(bowSlot, mc.player.getInventory().getSelectedSlot());
+               this.swapToHotbar(bowSlot, mc.player.getInventory().getSelectedSlot());
             }
 
-            this.t = true;
+            this.bowSwitched = true;
             return;
          }
 
-         if (!this.u) {
+         if (!this.autoUsingBow) {
             if (mc.gameMode != null) {
                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
             }
 
             mc.options.keyUse.setDown(true);
-            this.u = true;
+            this.autoUsingBow = true;
          }
-      } else if (this.u) {
+      } else if (this.autoUsingBow) {
          mc.options.keyUse.setDown(false);
-         this.u = false;
+         this.autoUsingBow = false;
       }
    }
 
-   private void b() {
+   private void handleRelease() {
       if (mc.player != null) {
          ItemStack mainhand = mc.player.getMainHandItem();
          if (mainhand.getItem() == Items.BOW) {
@@ -235,20 +235,20 @@ public class AutoArrow extends Module {
                return;
             }
 
-            float tpsOffset = this.tpsSync.getValue() ? this.e() : 0.0F;
-            float needTicks = this.d();
+            float tpsOffset = this.tpsSync.getValue() ? this.getTpsOffset() : 0.0F;
+            float needTicks = this.getRequiredChargeTicks();
             if (mc.player.getTicksUsingItem() + tpsOffset >= needTicks) {
                if (this.aimCheck.getValue() && this.vec != null && !FlowerClient.ROTATION.inFov(this.vec, this.aimFov.getValueFloat())) {
                   return;
                }
 
-               this.c();
+               this.sendReleasePacket();
                mc.player.releaseUsingItem();
             }
          } else if (this.crossbow.getValue()
             && mainhand.getItem() == Items.CROSSBOW
             && (float)mc.player.getTicksUsingItem() / CrossbowItem.getChargeDuration(mainhand, mc.player) > 1.0F) {
-            this.c();
+            this.sendReleasePacket();
             mc.player.releaseUsingItem();
             if (mc.gameMode != null) {
                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
@@ -257,11 +257,11 @@ public class AutoArrow extends Module {
       }
    }
 
-   private void c() {
+   private void sendReleasePacket() {
       mc.getConnection().send(new ServerboundPlayerActionPacket(Action.RELEASE_USE_ITEM, BlockPos.ZERO, Direction.DOWN));
    }
 
-   private float d() {
+   private float getRequiredChargeTicks() {
       if (!this.smart.getValue()) {
          return this.releaseTicks.getValueFloat();
       } else {
@@ -281,7 +281,7 @@ public class AutoArrow extends Module {
       }
    }
 
-   private float e() {
+   private float getTpsOffset() {
       try {
          return 20.0F - FlowerClient.SERVER.getTPS();
       } catch (Exception e) {
@@ -289,7 +289,7 @@ public class AutoArrow extends Module {
       }
    }
 
-   private Player f() {
+   private Player findBestTarget() {
       return mc.level == null
          ? null
          : mc.level
@@ -297,15 +297,15 @@ public class AutoArrow extends Module {
             .stream()
             .filter(p -> p != mc.player)
             .filter(LivingEntity::isAlive)
-            .filter(p -> !this.ignoreFriends.getValue() || !this.b(p))
+            .filter(p -> !this.ignoreFriends.getValue() || !this.isFriend(p))
             .filter(p -> p.distanceTo(mc.player) <= this.aimRange.getValue())
-            .filter(p -> this.a(p) != null)
+            .filter(p -> this.findVisibleAimPoint(p) != null)
             .min(TargetPriority.comparator().thenComparingDouble(p -> {
                if (this.priority.getValue() == AutoArrow.Priority.DISTANCE) {
                   return p.distanceTo(mc.player);
                }
 
-               Vec3 visible = this.a((Player)p);
+               Vec3 visible = this.findVisibleAimPoint((Player)p);
                if (visible == null) {
                   return 1.7976931348623157e+308;
                }
@@ -317,29 +317,29 @@ public class AutoArrow extends Module {
             .orElse(null);
    }
 
-   private Vec3 a(Player target) {
+   private Vec3 findVisibleAimPoint(Player target) {
       Vec3 head = new Vec3(target.getX(), target.getEyeY(), target.getZ());
-      if (this.a(head)) {
+      if (this.isVisible(head)) {
          return head;
       }
 
       Vec3 chest = new Vec3(target.getX(), target.getY() + target.getBbHeight() * 0.5, target.getZ());
-      if (this.a(chest)) {
+      if (this.isVisible(chest)) {
          return chest;
       }
 
       Vec3 feet = target.position();
-      return this.a(feet) ? feet : null;
+      return this.isVisible(feet) ? feet : null;
    }
 
-   private boolean a(Vec3 pos) {
+   private boolean isVisible(Vec3 pos) {
       Vec3 eyePos = mc.player.getEyePosition();
       ClipContext ctx = new ClipContext(eyePos, pos, Block.COLLIDER, Fluid.NONE, mc.player);
       HitResult result = mc.level.clip(ctx);
       return result.getType() == Type.MISS;
    }
 
-   private Vec3 a(Vec3 targetPos, Player target) {
+   private Vec3 predictAimPoint(Vec3 targetPos, Player target) {
       Vec3 result = targetPos;
       Vec3 velocity = target.getDeltaMovement();
       Vec3 hVel = new Vec3(velocity.x, 0.0, velocity.z);
@@ -352,17 +352,17 @@ public class AutoArrow extends Module {
       return result.add(0.0, yComp, 0.0);
    }
 
-   private boolean g() {
+   private boolean isUsingBow() {
       return mc.player.isUsingItem() && mc.player.getUseItem().getItem() == Items.BOW;
    }
 
-   private boolean h() {
+   private boolean hasPlayerInBowRange() {
       return mc.level == null
          ? false
          : mc.level.players().stream().filter(p -> p != mc.player).filter(LivingEntity::isAlive).anyMatch(p -> p.distanceTo(mc.player) <= this.bowRange.getValue());
    }
 
-   private int i() {
+   private int findBowSlot() {
       for (int i = 0; i < 9; i++) {
          if (mc.player.getInventory().getItem(i).getItem() == Items.BOW) {
             return i;
@@ -378,13 +378,13 @@ public class AutoArrow extends Module {
       return -1;
    }
 
-   private void a(int from, int hotbarSlot) {
+   private void swapToHotbar(int from, int hotbarSlot) {
       if (mc.gameMode != null) {
          mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, from, hotbarSlot, ContainerInput.SWAP, mc.player);
       }
    }
 
-   private boolean b(Player player) {
+   private boolean isFriend(Player player) {
       try {
          return FlowerClient.FRIEND.isFriend(player);
       } catch (Exception e) {
@@ -393,7 +393,7 @@ public class AutoArrow extends Module {
    }
 
    public boolean isActive() {
-      return this.isOn() && (this.u || this.t);
+      return this.isOn() && (this.autoUsingBow || this.bowSwitched);
    }
 
    public Player getCurrentTarget() {

@@ -48,8 +48,8 @@ public abstract class Module {
       this.flower = Objects.requireNonNull(module);
       this.visualDelegate = true;
       List list = FlowerSettings.wrap(module).stream().filter(setting -> {
-         String var1x = setting.name().toLowerCase(Locale.ROOT);
-         return !var1x.equals("box") && !var1x.startsWith("player") && !var1x.startsWith("chest") && !var1x.startsWith("shulker");
+         String settingName = setting.name().toLowerCase(Locale.ROOT);
+         return !settingName.equals("box") && !settingName.startsWith("player") && !settingName.startsWith("chest") && !settingName.startsWith("shulker");
       }).toList();
       this.settings.addAll(list);
       this.flowerSettings.addAll(list);
@@ -76,14 +76,14 @@ public abstract class Module {
       this.category = category2;
    }
 
-   protected <T extends Setting<?>> T add(T var1) {
-      this.settings.add(var1);
-      return (T)var1;
+   protected <T extends Setting<?>> T add(T setting) {
+      this.settings.add(setting);
+      return (T)setting;
    }
 
-   protected <T extends Setting<?>> T addFlowerSetting(T var1) {
-      this.flowerSettings.add(var1);
-      return this.add((T)var1);
+   protected <T extends Setting<?>> T addFlowerSetting(T setting) {
+      this.flowerSettings.add(setting);
+      return this.add((T)setting);
    }
 
    public List<Setting<?>> settings() {
@@ -108,25 +108,25 @@ public abstract class Module {
       });
    }
 
-   public final void setEnabled(boolean var1) {
+   public final void setEnabled(boolean newState) {
       if (this.flower != null) {
-         if (this.flower.isOn() != var1) {
-            this.flower.setState(var1);
+         if (this.flower.isOn() != newState) {
+            this.flower.setState(newState);
          }
 
          if (this.visualDelegate) {
             this.changeVisualState(this.flower.isOn());
          }
       } else {
-         this.changeVisualState(var1);
+         this.changeVisualState(newState);
       }
    }
 
-   private void changeVisualState(boolean var1) {
-      if (this.enabled != var1) {
+   private void changeVisualState(boolean newState) {
+      if (this.enabled != newState) {
          boolean enabled2 = this.enabled;
-         this.beforeEnabledStateChange(var1, enabled2);
-         this.enabled = var1;
+         this.beforeEnabledStateChange(newState, enabled2);
+         this.enabled = newState;
          if (this.enabled) {
             EventBus.INSTANCE.subscribe(this);
             this.onEnable();
@@ -135,7 +135,7 @@ public abstract class Module {
             EventBus.INSTANCE.unsubscribe(this);
          }
 
-         this.afterEnabledStateChange(var1, enabled2);
+         this.afterEnabledStateChange(newState, enabled2);
          NotificationManager.INSTANCE.moduleState(this.name(), this.enabled);
       }
    }
@@ -156,10 +156,10 @@ public abstract class Module {
    protected void onTrigger() {
    }
 
-   protected void beforeEnabledStateChange(boolean var1, boolean var2) {
+   protected void beforeEnabledStateChange(boolean newState, boolean previousState) {
    }
 
-   protected void afterEnabledStateChange(boolean var1, boolean var2) {
+   protected void afterEnabledStateChange(boolean newState, boolean previousState) {
    }
 
    protected boolean noPlayer() {
@@ -182,14 +182,14 @@ public abstract class Module {
       return this.flower == null ? this.bind.keyBind() : this.flower.getBindSetting().getValue();
    }
 
-   public void setKeyBind(int var1) {
-      this.bind = this.bind.withKey(var1);
+   public void setKeyBind(int keyCode) {
+      this.bind = this.bind.withKey(keyCode);
       if (this.flowerBind != null) {
-         this.flowerBind = this.flowerBind.withKey(var1);
+         this.flowerBind = this.flowerBind.withKey(keyCode);
       }
 
       if (this.flower != null) {
-         this.flower.getBindSetting().setValue(var1);
+         this.flower.getBindSetting().setValue(keyCode);
       }
    }
 
@@ -231,19 +231,19 @@ public abstract class Module {
       return this.flower == null ? this.hidden : this.flower.isHidden() || !this.flower.drawn.getValue();
    }
 
-   public void setHidden(boolean var1) {
-      this.hidden = var1;
+   public void setHidden(boolean hidden2) {
+      this.hidden = hidden2;
       if (this.flower != null) {
-         this.flower.drawn.setValue(!var1);
+         this.flower.drawn.setValue(!hidden2);
       }
    }
 
-   protected void setToggleable(boolean var1) {
-      this.toggleable = var1;
+   protected void setToggleable(boolean canToggle) {
+      this.toggleable = canToggle;
    }
 
-   protected void setDefaultKeyBind(int var1) {
-      this.bind = new InputBind(var1);
+   protected void setDefaultKeyBind(int keyCode) {
+      this.bind = new InputBind(keyCode);
       this.defaultBind = this.bind;
    }
 
@@ -256,18 +256,18 @@ public abstract class Module {
       this.resetConfig(true);
    }
 
-   public void resetConfig(boolean var1) {
-      boolean var2 = var1 || this.flower == null;
-      if (var2 && this.toggleable && this.isEnabled() && !this.defaultEnabled) {
+   public void resetConfig(boolean restoreFlowerSettings) {
+      boolean ownSettings = restoreFlowerSettings || this.flower == null;
+      if (ownSettings && this.toggleable && this.isEnabled() && !this.defaultEnabled) {
          this.setEnabled(false);
       }
 
-      if (var2) {
+      if (ownSettings) {
          this.setHidden(false);
       }
 
       for (Setting setting2 : this.settings) {
-         if (var1 || !this.flowerSettings.contains(setting2)) {
+         if (restoreFlowerSettings || !this.flowerSettings.contains(setting2)) {
             try {
                setting2.reset();
             } catch (RuntimeException error) {
@@ -276,11 +276,11 @@ public abstract class Module {
          }
       }
 
-      if (var2) {
+      if (ownSettings) {
          this.setBind(this.defaultBind);
       }
 
-      if (var2 && this.toggleable && this.defaultEnabled && !this.isEnabled()) {
+      if (ownSettings && this.toggleable && this.defaultEnabled && !this.isEnabled()) {
          this.setEnabled(true);
       }
    }
@@ -328,9 +328,9 @@ public abstract class Module {
       this.fromJson(json, true);
    }
 
-   public void fromJson(JsonObject json2, boolean var2) {
-      boolean var3 = var2 || this.flower == null;
-      if (!var3 && json2.has("bind")) {
+   public void fromJson(JsonObject json2, boolean restoreFlowerSettings) {
+      boolean ownSettings = restoreFlowerSettings || this.flower == null;
+      if (!ownSettings && json2.has("bind")) {
          try {
             InputBind inputBind = InputBind.fromJson(json2.get("bind"));
             if (inputBind.keyBind() == this.flower.getBindSetting().getValue()
@@ -342,13 +342,13 @@ public abstract class Module {
          }
       }
 
-      if (var3 && json2.has("bind")) {
+      if (ownSettings && json2.has("bind")) {
          try {
             this.setBind(InputBind.fromJson(json2.get("bind")));
          } catch (RuntimeException error) {
             Setsuna.LOGGER.warn("Ignoring invalid keybind for module {}", this.id(), error);
          }
-      } else if (var3 && json2.has("keyBind") && json2.get("keyBind").isJsonPrimitive()) {
+      } else if (ownSettings && json2.has("keyBind") && json2.get("keyBind").isJsonPrimitive()) {
          try {
             this.setBind(new InputBind(json2.get("keyBind").getAsInt()));
          } catch (RuntimeException error4) {
@@ -356,7 +356,7 @@ public abstract class Module {
          }
       }
 
-      if (var3 && json2.has("hidden") && json2.get("hidden").isJsonPrimitive()) {
+      if (ownSettings && json2.has("hidden") && json2.get("hidden").isJsonPrimitive()) {
          try {
             this.setHidden(json2.get("hidden").getAsBoolean());
          } catch (RuntimeException error3) {
@@ -368,7 +368,7 @@ public abstract class Module {
          JsonObject json = json2.getAsJsonObject("settings");
 
          for (Setting setting2 : this.settings) {
-            if ((var2 || !this.flowerSettings.contains(setting2)) && json.has(setting2.name())) {
+            if ((restoreFlowerSettings || !this.flowerSettings.contains(setting2)) && json.has(setting2.name())) {
                try {
                   setting2.fromJson(json.get(setting2.name()));
                } catch (RuntimeException error5) {
@@ -378,7 +378,7 @@ public abstract class Module {
          }
       }
 
-      if (var3 && this.toggleable && json2.has("enabled") && json2.get("enabled").isJsonPrimitive()) {
+      if (ownSettings && this.toggleable && json2.has("enabled") && json2.get("enabled").isJsonPrimitive()) {
          try {
             this.setEnabled(json2.get("enabled").getAsBoolean());
          } catch (RuntimeException error6) {

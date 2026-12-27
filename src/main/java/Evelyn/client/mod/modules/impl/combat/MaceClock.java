@@ -27,9 +27,9 @@ public final class MaceClock {
    private MaceClock.Attempt older;
    private MaceClock.Attempt learning;
 
-   public void reset(double var1) {
-      this.base = var1;
-      this.high = Math.max(500.0, var1);
+   public void reset(double newBase) {
+      this.base = newBase;
+      this.high = Math.max(500.0, newBase);
       this.low = 450.0;
       this.lastLanded = this.lastSent = 0L;
       this.misses = this.strikes = this.steady = this.proofs = this.resets = 0;
@@ -73,14 +73,14 @@ public final class MaceClock {
       return this.pending != null ? this.pending : this.learning;
    }
 
-   public void latency(int var1) {
-      if (!this.timed && var1 > 0 && this.pending == null) {
-         this.delay = Math.min(600.0, var1 + 50.0);
+   public void latency(int latencyMs) {
+      if (!this.timed && latencyMs > 0 && this.pending == null) {
+         this.delay = Math.min(600.0, latencyMs + 50.0);
       }
    }
 
-   private boolean tooSoon(MaceClock.Attempt attempt, long var2) {
-      return this.older != null && this.older.target == attempt.target && var2 - this.older.sentAt <= 1500L && var2 - attempt.sentAt < this.delay * 0.5;
+   private boolean tooSoon(MaceClock.Attempt attempt, long now) {
+      return this.older != null && this.older.target == attempt.target && now - this.older.sentAt <= 1500L && now - attempt.sentAt < this.delay * 0.5;
    }
 
    private double timeout() {
@@ -88,9 +88,9 @@ public final class MaceClock {
    }
 
    private void plan() {
-      double var1 = this.high - this.low;
-      boolean var3 = this.measured && !this.fixed && this.resets < 2 && var1 > 70.0;
-      this.interval = var3 ? this.high - Math.max(50.0, Math.min(250.0, var1 / 3.0)) : this.high;
+      double high2 = this.high - this.low;
+      boolean canTighten = this.measured && !this.fixed && this.resets < 2 && high2 > 70.0;
+      this.interval = canTighten ? this.high - Math.max(50.0, Math.min(250.0, high2 / 3.0)) : this.high;
    }
 
    public long nextAt() {
@@ -98,32 +98,32 @@ public final class MaceClock {
          return this.pending.sentAt + (long)this.timeout();
       }
 
-      long var1 = this.lastLanded == 0L ? 0L : this.lastLanded + (long)this.interval;
+      long lastLanded2 = this.lastLanded == 0L ? 0L : this.lastLanded + (long)this.interval;
       if (this.misses > (this.resets > 1 ? 1 : 2)) {
-         var1 = Math.max(var1, this.lastSent + (long)this.high);
+         lastLanded2 = Math.max(lastLanded2, this.lastSent + (long)this.high);
       }
 
-      return var1;
+      return lastLanded2;
    }
 
    public long lastSent() {
       return this.lastSent;
    }
 
-   public boolean ready(long var1) {
-      this.poll(var1, true);
-      return this.pending == null && var1 >= this.nextAt();
+   public boolean ready(long now) {
+      this.poll(now, true);
+      return this.pending == null && now >= this.nextAt();
    }
 
-   public void sent(int var1, boolean var2, long var3) {
-      if (this.pending == null || var3 - this.pending.sentAt >= 25L || this.pending.target != var1) {
+   public void sent(int entityId, boolean batched, long sentTime) {
+      if (this.pending == null || sentTime - this.pending.sentAt >= 25L || this.pending.target != entityId) {
          this.finishLearning();
          if (this.pending != null) {
             this.older = this.pending;
          }
 
-         this.pending = new MaceClock.Attempt(var1, var2, var3, this.lastLanded == 0L ? Double.POSITIVE_INFINITY : var3 - this.lastLanded);
-         this.lastSent = var3;
+         this.pending = new MaceClock.Attempt(entityId, batched, sentTime, this.lastLanded == 0L ? Double.POSITIVE_INFINITY : sentTime - this.lastLanded);
+         this.lastSent = sentTime;
       }
    }
 
@@ -133,8 +133,8 @@ public final class MaceClock {
       }
    }
 
-   public void refused(long var1) {
-      if (this.pending != null && this.pending.hitAt == 0L && this.pending.weakAt == 0L && !this.tooSoon(this.pending, var1)) {
+   public void refused(long now) {
+      if (this.pending != null && this.pending.hitAt == 0L && this.pending.weakAt == 0L && !this.tooSoon(this.pending, now)) {
          this.pending.refused = true;
       }
    }
@@ -144,30 +144,30 @@ public final class MaceClock {
       return attempt != null && attempt.smash && attempt.gap < this.high - 1.0;
    }
 
-   public void damaged(int var1, boolean var2, long var3) {
+   public void damaged(int entityId, boolean isMaceSmash, long now) {
       MaceClock.Attempt attempt = this.pending;
-      if (attempt != null && attempt.target == var1 && !this.tooSoon(attempt, var3)) {
-         if (var2 || !attempt.smash) {
-            this.land(attempt, var3);
+      if (attempt != null && attempt.target == entityId && !this.tooSoon(attempt, now)) {
+         if (isMaceSmash || !attempt.smash) {
+            this.land(attempt, now);
          } else if (attempt.weakAt == 0L) {
-            attempt.weakAt = var3;
+            attempt.weakAt = now;
          }
       } else {
          MaceClock.Attempt attempt2 = this.older;
-         if (var2 && attempt2 != null && attempt2.target == var1 && var3 - attempt2.sentAt <= 1500L) {
+         if (isMaceSmash && attempt2 != null && attempt2.target == entityId && now - attempt2.sentAt <= 1500L) {
             attempt2.unclear = true;
-            this.land(attempt2, var3);
+            this.land(attempt2, now);
             this.pending = null;
          }
       }
    }
 
-   public void hurt(int var1, long var2) {
+   public void hurt(int entityId, long now) {
       MaceClock.Attempt attempt = this.pending != null ? this.pending : this.learning;
-      if (attempt != null && attempt.target == var1 && var2 - attempt.sentAt <= 1500L && !this.tooSoon(attempt, var2)) {
+      if (attempt != null && attempt.target == entityId && now - attempt.sentAt <= 1500L && !this.tooSoon(attempt, now)) {
          attempt.proven = true;
          if (attempt.hitAt == 0L && attempt.weakAt != 0L) {
-            this.land(attempt, var2);
+            this.land(attempt, now);
          }
 
          if (attempt.hitAt != 0L && attempt == this.learning) {
@@ -176,24 +176,24 @@ public final class MaceClock {
       }
    }
 
-   public void announced(double var1, long var3) {
-      if (!(var1 < 100.0) && this.lastSent != 0L && var3 - this.lastSent <= 1500L) {
-         this.high = var1;
-         this.low = var1 - 50.0;
+   public void announced(double announcedGap, long now) {
+      if (!(announcedGap < 100.0) && this.lastSent != 0L && now - this.lastSent <= 1500L) {
+         this.high = announcedGap;
+         this.low = announcedGap - 50.0;
          this.fixed = this.measured = true;
          this.plan();
       }
    }
 
-   private void land(MaceClock.Attempt attempt, long var2) {
+   private void land(MaceClock.Attempt attempt, long hitTime) {
       if (attempt.hitAt == 0L) {
-         attempt.hitAt = var2;
-         double var4 = var2 - attempt.sentAt;
+         attempt.hitAt = hitTime;
+         double elapsed = hitTime - attempt.sentAt;
          if (!attempt.unclear) {
-            this.delay = Math.max(30.0, this.timed ? this.delay + (var4 - this.delay) * 0.35 : var4);
+            this.delay = Math.max(30.0, this.timed ? this.delay + (elapsed - this.delay) * 0.35 : elapsed);
             this.timed = true;
          } else {
-            this.delay = Math.max(this.delay, Math.min(700.0, var4));
+            this.delay = Math.max(this.delay, Math.min(700.0, elapsed));
          }
 
          if (this.misses > 2 && this.earlyRefused && attempt.gap < this.high * 4.0) {
@@ -221,11 +221,11 @@ public final class MaceClock {
          boolean struck2 = this.struck;
          this.earlyRefused = this.struck = false;
          if (!this.fixed && !attempt.unclear && !(attempt.gap > 30000.0)) {
-            boolean var4 = attempt.gap < this.high - 1.0;
-            boolean var5 = this.proofs >= 3;
+            boolean improvesHigh = attempt.gap < this.high - 1.0;
+            boolean hasProofs = this.proofs >= 3;
             this.proofs = attempt.proven ? Math.min(4, this.proofs + 1) : Math.max(0, this.proofs - 1);
-            if (!attempt.smash || attempt.proven || !var4 && !var5) {
-               if (var4) {
+            if (!attempt.smash || attempt.proven || !improvesHigh && !hasProofs) {
+               if (improvesHigh) {
                   this.high = Math.max(500.0, attempt.gap);
                   this.measured = true;
                   this.steady = 0;
@@ -252,7 +252,7 @@ public final class MaceClock {
             } else {
                this.lastLanded = attempt.sentAt - (long)attempt.gap;
                this.misses++;
-               if (var4) {
+               if (improvesHigh) {
                   this.low = Math.max(this.low, attempt.gap);
                   this.earlyRefused = true;
                } else {
@@ -269,21 +269,21 @@ public final class MaceClock {
       }
    }
 
-   public void poll(long var1, boolean var3) {
-      if (this.learning != null && var1 - this.learning.hitAt > 250L) {
+   public void poll(long now, boolean targetValid) {
+      if (this.learning != null && now - this.learning.hitAt > 250L) {
          this.finishLearning();
       }
 
       MaceClock.Attempt attempt = this.pending;
       if (attempt != null) {
-         long var5 = var1 - attempt.sentAt;
-         boolean var7 = var5 >= this.timeout();
-         boolean var8 = attempt.weakAt != 0L && var1 - attempt.weakAt >= 150L || attempt.refused || attempt.corrected && attempt.weakAt == 0L && var5 >= this.delay + 60.0;
-         if ((var7 || var8) && (attempt.weakAt == 0L || var1 - attempt.weakAt >= 150L)) {
+         long elapsed = now - attempt.sentAt;
+         boolean timedOut = elapsed >= this.timeout();
+         boolean expired = attempt.weakAt != 0L && now - attempt.weakAt >= 150L || attempt.refused || attempt.corrected && attempt.weakAt == 0L && elapsed >= this.delay + 60.0;
+         if ((timedOut || expired) && (attempt.weakAt == 0L || now - attempt.weakAt >= 150L)) {
             this.pending = null;
             this.older = attempt;
             this.misses++;
-            if (!attempt.corrected && attempt.weakAt == 0L && var3 && !this.fixed && this.misses <= 1) {
+            if (!attempt.corrected && attempt.weakAt == 0L && targetValid && !this.fixed && this.misses <= 1) {
                if (attempt.gap < this.high - 10.0) {
                   this.low = Math.max(this.low, Math.min(attempt.gap, this.high - 50.0));
                   this.earlyRefused = true;
@@ -308,11 +308,11 @@ public final class MaceClock {
       boolean counted;
       boolean proven;
 
-      Attempt(int var1, boolean var2, long var3, double var5) {
-         this.target = var1;
-         this.smash = var2;
-         this.sentAt = var3;
-         this.gap = var5;
+      Attempt(int targetId, boolean isSmash, long sentTime, double z) {
+         this.target = targetId;
+         this.smash = isSmash;
+         this.sentAt = sentTime;
+         this.gap = z;
       }
    }
 }

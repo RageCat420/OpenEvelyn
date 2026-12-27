@@ -49,8 +49,8 @@ public class CpuFeatures {
             return null;
          }
 
-         String value = bean.getVMOption("UseAVX").getValue();
-         return Integer.parseInt(value.trim()) >= 2;
+         String useAvxOption = bean.getVMOption("UseAVX").getValue();
+         return Integer.parseInt(useAvxOption.trim()) >= 2;
       } catch (Throwable throwable) {
          return null;
       }
@@ -62,6 +62,6 @@ public class CpuFeatures {
    private interface Kernel32Lib extends Library {
       CpuFeatures.Kernel32Lib INSTANCE = (CpuFeatures.Kernel32Lib)Native.load("kernel32", CpuFeatures.Kernel32Lib.class);
 
-      boolean IsProcessorFeaturePresent(int var1);
+      boolean IsProcessorFeaturePresent(int featureId);
    }
 }

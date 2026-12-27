@@ -74,6 +74,6 @@ public abstract class MixinEntity {
    }
 
    @Shadow
-   protected void setSharedFlag(int index, boolean value) {
+   protected void setSharedFlag(int index, boolean flagValue) {
    }
 }

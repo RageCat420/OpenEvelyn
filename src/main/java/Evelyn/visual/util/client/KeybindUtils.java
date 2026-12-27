@@ -14,32 +14,32 @@ public final class KeybindUtils {
    private KeybindUtils() {
    }
 
-   public static boolean isMouseButton(int var0) {
-      return var0 <= -2;
+   public static boolean isMouseButton(int keyCode) {
+      return keyCode <= -2;
    }
 
-   public static int encodeMouseButton(int var0) {
-      return -2 - var0;
+   public static int encodeMouseButton(int buttonIndex) {
+      return -2 - buttonIndex;
    }
 
-   public static int decodeMouseButton(int var0) {
-      return -2 - var0;
+   public static int decodeMouseButton(int encodedCode) {
+      return -2 - encodedCode;
    }
 
-   public static boolean isPressed(int var0) {
-      if (var0 == -1) {
+   public static boolean isPressed(int keyCode) {
+      if (keyCode == -1) {
          return false;
       }
 
       Window window = mc.getWindow();
-      return isMouseButton(var0) ? GLFW.glfwGetMouseButton(window.handle(), decodeMouseButton(var0)) == 1 : InputConstants.isKeyDown(window, var0);
+      return isMouseButton(keyCode) ? GLFW.glfwGetMouseButton(window.handle(), decodeMouseButton(keyCode)) == 1 : InputConstants.isKeyDown(window, keyCode);
    }
 
-   public static String format(int var0) {
-      if (var0 == -1) {
+   public static String format(int keyCode) {
+      if (keyCode == -1) {
          return "None";
       } else {
-         return isMouseButton(var0) ? "Mouse " + (decodeMouseButton(var0) + 1) : Type.KEYSYM.getOrCreate(var0).getDisplayName().getString();
+         return isMouseButton(keyCode) ? "Mouse " + (decodeMouseButton(keyCode) + 1) : Type.KEYSYM.getOrCreate(keyCode).getDisplayName().getString();
       }
    }
 }

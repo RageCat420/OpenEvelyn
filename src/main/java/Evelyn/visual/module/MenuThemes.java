@@ -189,12 +189,12 @@ public final class MenuThemes {
             }
          }
 
-         boolean var4 = !usesVisualMenu() && client.screen instanceof RepositoryGuiScreen;
-         if (legacyOpen && !var4) {
+         boolean instance = !usesVisualMenu() && client.screen instanceof RepositoryGuiScreen;
+         if (legacyOpen && !instance) {
             FlowerPortRuntime.save();
          }
 
-         legacyOpen = var4;
+         legacyOpen = instance;
       }
    }
 
@@ -235,8 +235,8 @@ public final class MenuThemes {
             properties.load(bufferedReader);
             preference = parseTheme(properties.getProperty("theme"), MenuThemes.Theme.Setsuna);
             mainMenuPreference = parseTheme(properties.getProperty("mainMenuTheme"), preference);
-         } catch (IOException | IllegalArgumentException var6) {
-            Setsuna.LOGGER.warn("Could not read menu themes; using Setsuna", var6);
+         } catch (IOException | IllegalArgumentException error) {
+            Setsuna.LOGGER.warn("Could not read menu themes; using Setsuna", error);
          }
       }
    }

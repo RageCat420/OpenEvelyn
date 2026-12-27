@@ -18,7 +18,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class PlayerTell extends Module {
    public static PlayerTell INSTANCE;
-   private static final String[] a = new String[]{"2b2t.xin", "d.2b2t.xin"};
+   private static final String[] TARGET_SERVERS = new String[]{"2b2t.xin", "d.2b2t.xin"};
    private final SliderSetting interval = this.add(
       new SliderSetting(
             "Interval",
@@ -41,7 +41,7 @@ public class PlayerTell extends Module {
    private final BooleanSetting autoDisable = this.add(new BooleanSetting("AutoDisable", false));
    private final Timer timer = new Timer();
    private final Timer timer2 = new Timer();
-   private boolean f = false;
+   private boolean reportPending = false;
 
    public PlayerTell() {
       super("AutoInteract", Module.Category.Misc);
@@ -53,7 +53,7 @@ public class PlayerTell extends Module {
    @Override
    public void onEnable() {
       this.timer.reset();
-      this.f = false;
+      this.reportPending = false;
    }
 
    @Override
@@ -70,21 +70,21 @@ public class PlayerTell extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck() && mc.getConnection() != null) {
-         if (this.a()) {
-            if (this.f && this.timer2.passedMs(3000.0)) {
-               this.f = false;
-               this.b();
+         if (this.isTargetServer()) {
+            if (this.reportPending && this.timer2.passedMs(3000.0)) {
+               this.reportPending = false;
+               this.reportPosition();
             }
 
             if (this.timer.passedMs(this.interval.getValue() * 1000.0)) {
                this.timer.reset();
-               this.b();
+               this.reportPosition();
             }
          }
       }
    }
 
-   private boolean a() {
+   private boolean isTargetServer() {
       if (mc.isLocalServer()) {
          return false;
       }
@@ -93,7 +93,7 @@ public class PlayerTell extends Module {
       if (info != null && info.ip != null) {
          String addr = info.ip.toLowerCase();
 
-         for (String server : a) {
+         for (String server : TARGET_SERVERS) {
             if (addr.equals(server) || addr.startsWith(server + ":")) {
                return true;
             }
@@ -105,15 +105,15 @@ public class PlayerTell extends Module {
       }
    }
 
-   private void b() {
+   private void reportPosition() {
       if (mc.player != null) {
          BlockPos pos = mc.player.blockPosition();
-         String dim = this.c();
+         String dim = this.getDimensionName();
          String server = mc.getCurrentServer() != null && mc.getCurrentServer().ip != null ? mc.getCurrentServer().ip : "unknown";
       }
    }
 
-   private String c() {
+   private String getDimensionName() {
       if (mc.level == null) {
          return "未知";
       }
@@ -129,18 +129,18 @@ public class PlayerTell extends Module {
    @EventListener
    public void onReceive(PacketEvent.Receive event) {
       if (event.getPacket() instanceof ClientboundPlayerPositionPacket posPacket) {
-         this.a(posPacket);
+         this.handlePositionPacket(posPacket);
       }
    }
 
-   private void a(ClientboundPlayerPositionPacket packet) {
+   private void handlePositionPacket(ClientboundPlayerPositionPacket packet) {
       if (mc.player != null) {
          Vec3 correctionDelta = PacketMotion.correctionOffset(mc.player.position(), packet);
          double deltaX = correctionDelta.x;
          double deltaZ = correctionDelta.z;
          double distXZ = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
          if (distXZ >= this.teleportRange.getValue()) {
-            this.f = true;
+            this.reportPending = true;
             this.timer2.reset();
          }
       }
@@ -149,7 +149,7 @@ public class PlayerTell extends Module {
    @Override
    public String getInfo() {
       if (mc.player != null && mc.getConnection() != null) {
-         return this.a() ? "上报中" : "非目标服务器";
+         return this.isTargetServer() ? "上报中" : "非目标服务器";
       } else {
          return null;
       }

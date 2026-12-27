@@ -88,16 +88,16 @@ public class PredictUtil implements Wrapper {
          boolean fall = false;
          int yTime = simulation;
 
-         label150:
+         yLoop:
          while (true) {
             if (yTime >= 0) {
                int xTime = simulation;
 
-               label145:
+               xLoop:
                while (true) {
                   if (xTime < 0) {
                      yTime--;
-                     continue label150;
+                     continue yLoop;
                   }
 
                   double xFactor = (double)xTime / simulation;
@@ -123,7 +123,7 @@ public class PredictUtil implements Wrapper {
                                        y += motionY * yFactor2;
                                        fall = true;
                                     }
-                                    break label145;
+                                    break xLoop;
                                  }
                               }
                            }
@@ -151,7 +151,7 @@ public class PredictUtil implements Wrapper {
                                        y += motionY * yFactor2;
                                        fall = true;
                                     }
-                                    break label145;
+                                    break xLoop;
                                  }
                               }
                            }

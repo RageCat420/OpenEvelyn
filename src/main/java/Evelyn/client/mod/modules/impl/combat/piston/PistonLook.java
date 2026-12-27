@@ -56,13 +56,13 @@ public final class PistonLook {
       }
    }
 
-   public static boolean mouseTurn(Entity entity, double var1, double var3) {
+   public static boolean mouseTurn(Entity entity, double deltaYaw, double deltaPitch) {
       if (!held(entity)) {
          return false;
       }
 
-      yaw += (float)var1 * 0.15F;
-      pitch = Mth.clamp(pitch + (float)var3 * 0.15F, -90.0F, 90.0F);
+      yaw += (float)deltaYaw * 0.15F;
+      pitch = Mth.clamp(pitch + (float)deltaPitch * 0.15F, -90.0F, 90.0F);
       return true;
    }
 

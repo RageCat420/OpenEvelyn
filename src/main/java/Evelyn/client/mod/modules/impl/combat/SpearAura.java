@@ -454,8 +454,8 @@ public final class SpearAura extends Module {
             this.moveAwayGoal = this.retreatGoal(this.chargeAxis);
          }
 
-         boolean var1 = !this.flying() || Math.abs(mc.player.position().y - this.moveAwayGoal.y) < 1.0;
-         if (this.hDist(mc.player.position(), this.moveAwayGoal) < 0.5 && var1 && this.chargeArmed()) {
+         boolean atGoalHeight = !this.flying() || Math.abs(mc.player.position().y - this.moveAwayGoal.y) < 1.0;
+         if (this.hDist(mc.player.position(), this.moveAwayGoal) < 0.5 && atGoalHeight && this.chargeArmed()) {
             this.passDirection = this.horizontalDir(mc.player.position(), target.position());
             if (this.passDirection.lengthSqr() < 1e-06) {
                this.passDirection = this.playerFacingHorizontal();
@@ -485,9 +485,9 @@ public final class SpearAura extends Module {
             this.aimAt(vec);
          }
 
-         double var4;
-         double var2;
-         if ((var2 = this.eyeDist(target)) <= (var4 = this.minReach() + this.reachMargin.getValue())) {
+         double reachThreshold;
+         double eyeDistance;
+         if ((eyeDistance = this.eyeDist(target)) <= (reachThreshold = this.minReach() + this.reachMargin.getValue())) {
             Vec3 vec5 = this.passDirection != null ? this.passDirection : this.playerFacingHorizontal();
             if (this.alignSpeed.getValue() && this.flying()) {
                Vec3 vec2 = mc.player.getDeltaMovement();
@@ -499,10 +499,10 @@ public final class SpearAura extends Module {
             Vec3 vec3 = mc.player.position().add(vec5);
             this.applyHorizontalVelocity(vec3, this.chargeSpeed.getValue());
             mc.player.setSprinting(true);
-            if (var2 > var4 * 0.5 && !this.isInFront()) {
+            if (eyeDistance > reachThreshold * 0.5 && !this.isInFront()) {
                this.startNextPass();
             }
-         } else if (var2 > this.maxReach()) {
+         } else if (eyeDistance > this.maxReach()) {
             if (!this.chargeApproach()) {
                this.applyHorizontalVelocity(this.chargeGoal(), this.chargeSpeed.getValue());
             }
@@ -588,27 +588,27 @@ public final class SpearAura extends Module {
          }
 
          this.steerElytra(this.shuttleGoal);
-         double var1 = this.eyeDist(target);
-         if (this.shuttleSide == SpearAura.Side.In && this.alignSpeed.getValue() && var1 <= this.maxReach() + 2.0) {
+         double eyeDistance = this.eyeDist(target);
+         if (this.shuttleSide == SpearAura.Side.In && this.alignSpeed.getValue() && eyeDistance <= this.maxReach() + 2.0) {
             this.applyAimedVelocity(target, this.chargeSpeed.getValue());
          }
 
-         if (var1 <= this.maxReach() && var1 >= this.minReach()) {
+         if (eyeDistance <= this.maxReach() && eyeDistance >= this.minReach()) {
             this.crossed = true;
          }
 
-         double var3 = this.legDistance(SpearAura.Side.In);
-         double var5 = this.legDistance(SpearAura.Side.Out);
-         double launchRadiusValue = Math.min(this.launchRadius.getValue(), (var5 - var3) / 3.0);
-         double var9 = this.hDist(mc.player.position(), target.position());
-         boolean var11 = this.shuttleSide == SpearAura.Side.Out ? var9 >= var5 - launchRadiusValue : var9 <= var3;
+         double inLegDistance = this.legDistance(SpearAura.Side.In);
+         double outLegDistance = this.legDistance(SpearAura.Side.Out);
+         double launchRadiusValue = Math.min(this.launchRadius.getValue(), (outLegDistance - inLegDistance) / 3.0);
+         double targetDistance = this.hDist(mc.player.position(), target.position());
+         boolean reachedLaunchPoint = this.shuttleSide == SpearAura.Side.Out ? targetDistance >= outLegDistance - launchRadiusValue : targetDistance <= inLegDistance;
          if (this.shuttleSide == SpearAura.Side.In) {
-            if (this.crossed || var11 || this.chargeExpired() || var1 < this.minReach()) {
+            if (this.crossed || reachedLaunchPoint || this.chargeExpired() || eyeDistance < this.minReach()) {
                this.shuttleSide = SpearAura.Side.Out;
                this.shuttleGoal = this.launchPoint(this.shuttleSide);
                this.legStartTick = mc.player.tickCount;
             }
-         } else if (var11 && mc.player.tickCount - this.legStartTick >= 4) {
+         } else if (reachedLaunchPoint && mc.player.tickCount - this.legStartTick >= 4) {
             if (!this.chargeArmed()) {
                this.holdForward(false);
                return;
@@ -626,9 +626,9 @@ public final class SpearAura extends Module {
       }
    }
 
-   private void holdForward(boolean var1) {
+   private void holdForward(boolean holding) {
       if (mc.options != null) {
-         if (var1) {
+         if (holding) {
             if (!mc.options.keyUse.isDown()) {
                mc.options.keyUse.setDown(true);
                this.forwardHeld = true;
@@ -650,17 +650,17 @@ public final class SpearAura extends Module {
       }
    }
 
-   private float avoidYaw(float var1) {
-      return var1;
+   private float avoidYaw(float yaw) {
+      return yaw;
    }
 
-   private boolean pathClear(float var1) {
-      double var2 = Math.toRadians(var1);
-      Vec3 vec = new Vec3(-Math.sin(var2), 0.0, Math.cos(var2));
+   private boolean pathClear(float yaw) {
+      double yawRadians = Math.toRadians(yaw);
+      Vec3 vec = new Vec3(-Math.sin(yawRadians), 0.0, Math.cos(yawRadians));
       Vec3 vec7 = new Vec3(-vec.z, 0.0, vec.x).scale(0.45);
       Vec3 vec3 = mc.player.getDeltaMovement();
-      double var7 = Math.sqrt(vec3.x * vec3.x + vec3.z * vec3.z);
-      double avoidDistanceValue = this.avoidDistance.getValue() + var7 * 6.0;
+      double distance = Math.sqrt(vec3.x * vec3.x + vec3.z * vec3.z);
+      double avoidDistanceValue = this.avoidDistance.getValue() + distance * 6.0;
       Vec3 vec4 = vec.scale(avoidDistanceValue);
       Vec3 vec8 = mc.player.getEyePosition();
       Vec3 vec6 = new Vec3(vec8.x, mc.player.position().y + 0.3, vec8.z);
@@ -724,9 +724,9 @@ public final class SpearAura extends Module {
          this.resetState();
       } else {
          Vec3 vec = mc.player.position();
-         boolean var2 = this.hDist(vec, this.returnGoal) < 0.4
+         boolean returned = this.hDist(vec, this.returnGoal) < 0.4
             && (!this.flying() || Math.abs(vec.y - this.returnGoal.y) < 1.0);
-         if (var2) {
+         if (returned) {
             this.resetState();
          } else {
             this.applyHorizontalVelocity(this.returnGoal, this.moveSpeed.getValue());
@@ -754,7 +754,7 @@ public final class SpearAura extends Module {
 
    private void beginCharge(int slot) {
       if (mc.gameMode != null && mc.player != null) {
-         int var1x = slot;
+         int heldSlot = slot;
          if (slot != -1) {
             if (!this.selfCharging) {
                if (mc.player.isUsingItem()) {
@@ -762,14 +762,14 @@ public final class SpearAura extends Module {
                }
 
                this.chargeSlot = mc.player.getInventory().getSelectedSlot();
-               InventoryUtil.switchToSlot(var1x);
+               InventoryUtil.switchToSlot(heldSlot);
                mc.options.keyUse.setDown(true);
                mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                this.selfCharging = mc.player.isUsingItem()
                   && mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND
                   && SpearFix.isSpear(mc.player.getUseItem());
                this.chargeTick = mc.player.tickCount;
-               this.chargeHeldSlot = var1x;
+               this.chargeHeldSlot = heldSlot;
             } else if (!this.chargeHoldIntact()) {
                this.releaseCharge();
             } else if (this.chargeExpired()) {
@@ -844,8 +844,8 @@ public final class SpearAura extends Module {
    }
 
    private boolean chargeArmed() {
-      int var1 = this.chargeElapsed();
-      return var1 >= this.requiredChargeTicks() && var1 <= this.maxChargeTicks();
+      int chargeElapsed2 = this.chargeElapsed();
+      return chargeElapsed2 >= this.requiredChargeTicks() && chargeElapsed2 <= this.maxChargeTicks();
    }
 
    private int requiredChargeTicks() {
@@ -868,12 +868,12 @@ public final class SpearAura extends Module {
    }
 
    private double minReach() {
-      Object value = this.attackRange();
+      Object attackRangeValue = this.attackRange();
       return 2.0;
    }
 
    private double maxReach() {
-      Object value = this.attackRange();
+      Object attackRangeValue = this.attackRange();
       return 4.5;
    }
 
@@ -895,8 +895,8 @@ public final class SpearAura extends Module {
          return stack;
       }
 
-      int var2 = this.findSpearSlot();
-      return var2 == -1 ? ItemStack.EMPTY : mc.player.getInventory().getItem(var2);
+      int spearSlot = this.findSpearSlot();
+      return spearSlot == -1 ? ItemStack.EMPTY : mc.player.getInventory().getItem(spearSlot);
    }
 
    private Vec3 retreatGoal(Vec3 vec) {
@@ -908,8 +908,8 @@ public final class SpearAura extends Module {
          return vec3;
       }
 
-      double var7 = straightLine2 ? target.position().y : mc.player.position().y;
-      return new Vec3(vec3.x, var7 + this.passHeight(), vec3.z);
+      double baseY = straightLine2 ? target.position().y : mc.player.position().y;
+      return new Vec3(vec3.x, baseY + this.passHeight(), vec3.z);
    }
 
    private boolean isInFront() {
@@ -929,10 +929,10 @@ public final class SpearAura extends Module {
    }
 
    private void doAttack(Entity entity) {
-      int var2;
-      if (mc.gameMode != null && (var2 = this.findSpearSlot()) != -1) {
+      int spearSlot;
+      if (mc.gameMode != null && (spearSlot = this.findSpearSlot()) != -1) {
          if (!SpearFix.isSpear(mc.player.getMainHandItem())) {
-            InventoryUtil.switchToSlot(var2);
+            InventoryUtil.switchToSlot(spearSlot);
          }
 
          if (!this.maceSwap.getValue()) {
@@ -940,67 +940,67 @@ public final class SpearAura extends Module {
                EntityUtil.swingHand(InteractionHand.MAIN_HAND, SwingSide.All);
             }
          } else {
-            int var3 = mc.player.getInventory().getSelectedSlot();
-            int var4 = InventoryUtil.findItem(Items.MACE);
-            if (var4 != -1) {
+            int selectedSlot = mc.player.getInventory().getSelectedSlot();
+            int maceSlot = InventoryUtil.findItem(Items.MACE);
+            if (maceSlot != -1) {
                mc.gameMode.attack(mc.player, entity);
                EntityUtil.swingHand(InteractionHand.MAIN_HAND, SwingSide.All);
-               mc.player.getInventory().setSelectedSlot(var3);
+               mc.player.getInventory().setSelectedSlot(selectedSlot);
             } else {
                mc.gameMode.attack(mc.player, entity);
                EntityUtil.swingHand(InteractionHand.MAIN_HAND, SwingSide.All);
             }
 
-            mc.player.getInventory().setSelectedSlot(var3);
+            mc.player.getInventory().setSelectedSlot(selectedSlot);
          }
       }
    }
 
-   private void applyHorizontalVelocity(Vec3 vec3, double var2) {
+   private void applyHorizontalVelocity(Vec3 vec3, double speed) {
       Vec3 vec = mc.player.position();
       Vec3 vec2 = vec3.subtract(vec);
-      double var6 = Math.sqrt(vec2.x * vec2.x + vec2.z * vec2.z);
-      double var8 = mc.player.getDeltaMovement().y;
-      if (this.aimAxisMove() && var6 >= 0.01) {
-         double var22 = Math.toRadians(this.aimYaw);
-         double var24 = -Math.sin(var22);
-         double var25;
-         double var16 = vec2.x * var24 + vec2.z * (var25 = Math.cos(var22)) >= 0.0
+      double distance = Math.sqrt(vec2.x * vec2.x + vec2.z * vec2.z);
+      double motionY = mc.player.getDeltaMovement().y;
+      if (this.aimAxisMove() && distance >= 0.01) {
+         double aimYawRadians = Math.toRadians(this.aimYaw);
+         double forwardX = -Math.sin(aimYawRadians);
+         double forwardZ;
+         double directionSign = vec2.x * forwardX + vec2.z * (forwardZ = Math.cos(aimYawRadians)) >= 0.0
             ? 1.0
             : -1.0;
          if (this.flying()) {
-            double var18 = vec3.y - vec.y;
-            var8 = Math.abs(var18) > 0.25
-               ? Math.clamp(var18, -this.climbSpeed.getValue(), this.climbSpeed.getValue())
+            double aimedDeltaY = vec3.y - vec.y;
+            motionY = Math.abs(aimedDeltaY) > 0.25
+               ? Math.clamp(aimedDeltaY, -this.climbSpeed.getValue(), this.climbSpeed.getValue())
                : 0.0;
          }
 
-         mc.player.setDeltaMovement(var24 * var2 * var16, var8, var25 * var2 * var16);
+         mc.player.setDeltaMovement(forwardX * speed * directionSign, motionY, forwardZ * speed * directionSign);
       } else {
          if (this.flying()) {
-            double var10 = vec3.y - vec.y;
-            var8 = Math.abs(var10) > 0.25
-               ? Math.clamp(var10, -this.climbSpeed.getValue(), this.climbSpeed.getValue())
+            double directDeltaY = vec3.y - vec.y;
+            motionY = Math.abs(directDeltaY) > 0.25
+               ? Math.clamp(directDeltaY, -this.climbSpeed.getValue(), this.climbSpeed.getValue())
                : 0.0;
          }
 
-         if (var6 < 0.01) {
+         if (distance < 0.01) {
             if (this.flying()) {
-               mc.player.setDeltaMovement(0.0, var8, 0.0);
+               mc.player.setDeltaMovement(0.0, motionY, 0.0);
             }
          } else {
-            double var20 = vec2.x / var6;
-            double var12 = vec2.z / var6;
-            float var14 = this.avoidYaw(yawOf(new Vec3(var20, 0.0, var12)));
-            double var15 = Math.toRadians(var14);
-            var20 = -Math.sin(var15);
-            var12 = Math.cos(var15);
-            mc.player.setDeltaMovement(var20 * var2, var8, var12 * var2);
+            double dirX = vec2.x / distance;
+            double dirZ = vec2.z / distance;
+            float adjustedYaw = this.avoidYaw(yawOf(new Vec3(dirX, 0.0, dirZ)));
+            double adjustedYawRadians = Math.toRadians(adjustedYaw);
+            dirX = -Math.sin(adjustedYawRadians);
+            dirZ = Math.cos(adjustedYawRadians);
+            mc.player.setDeltaMovement(dirX * speed, motionY, dirZ * speed);
          }
       }
    }
 
-   private boolean applyAimedVelocity(Entity entity, double var2) {
+   private boolean applyAimedVelocity(Entity entity, double speed) {
       if (entity != null && mc.player != null) {
          Vec3 vec2 = this.getAttackVec(entity).subtract(mc.player.getEyePosition());
          if (vec2.lengthSqr() < 1e-06) {
@@ -1009,17 +1009,17 @@ public final class SpearAura extends Module {
 
          Vec3 vec = vec2.normalize();
          double speedMarginValue = this.requiredSpeed() / 20.0 * this.speedMargin.getValue();
-         double var8 = Math.max(var2, speedMarginValue);
+         double targetSpeed = Math.max(speed, speedMarginValue);
          Vec3 vec4 = new Vec3(vec.x, 0.0, vec.z);
-         float var11;
-         float var12;
-         if (vec4.lengthSqr() > 1e-06 && (var12 = this.avoidYaw(var11 = yawOf(vec4))) != var11) {
-            double var13 = Math.toRadians(var12);
+         float yaw;
+         float avoidedYaw;
+         if (vec4.lengthSqr() > 1e-06 && (avoidedYaw = this.avoidYaw(yaw = yawOf(vec4))) != yaw) {
+            double avoidedYawRadians = Math.toRadians(avoidedYaw);
             double count = Math.sqrt(vec4.lengthSqr());
-            vec = new Vec3(-Math.sin(var13) * count, vec.y, Math.cos(var13) * count).normalize();
+            vec = new Vec3(-Math.sin(avoidedYawRadians) * count, vec.y, Math.cos(avoidedYawRadians) * count).normalize();
          }
 
-         Vec3 vec3 = vec.scale(var8);
+         Vec3 vec3 = vec.scale(targetSpeed);
          mc.player.setDeltaMovement(vec3.x, vec3.y, vec3.z);
          return true;
       } else {
@@ -1050,10 +1050,10 @@ public final class SpearAura extends Module {
 
    private Vec3 horizontalDir(Vec3 vec2, Vec3 vec3) {
       Vec3 vec = vec3.subtract(vec2);
-      double var4 = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
-      return var4 < 0.01
+      double distance = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
+      return distance < 0.01
          ? new Vec3(0.0, 0.0, 0.0)
-         : new Vec3(vec.x / var4, 0.0, vec.z / var4);
+         : new Vec3(vec.x / distance, 0.0, vec.z / distance);
    }
 
    private boolean isInAimRange(Entity entity) {
@@ -1063,16 +1063,16 @@ public final class SpearAura extends Module {
    private double eyeDist(Entity entity) {
       Vec3 vec = mc.player.getEyePosition();
       AABB box = entity.getBoundingBox();
-      double var4 = Math.max(0.0, Math.max(box.minX - vec.x, vec.x - box.maxX));
-      double var6 = Math.max(0.0, Math.max(box.minY - vec.y, vec.y - box.maxY));
-      double var8 = Math.max(0.0, Math.max(box.minZ - vec.z, vec.z - box.maxZ));
-      return Math.sqrt(var4 * var4 + var6 * var6 + var8 * var8);
+      double width = Math.max(0.0, Math.max(box.minX - vec.x, vec.x - box.maxX));
+      double height = Math.max(0.0, Math.max(box.minY - vec.y, vec.y - box.maxY));
+      double depth = Math.max(0.0, Math.max(box.minZ - vec.z, vec.z - box.maxZ));
+      return Math.sqrt(width * width + height * height + depth * depth);
    }
 
    private double hDist(Vec3 vec2, Vec3 vec) {
-      double var3 = vec2.x - vec.x;
-      double var5 = vec2.z - vec.z;
-      return Math.sqrt(var3 * var3 + var5 * var5);
+      double dx = vec2.x - vec.x;
+      double dz = vec2.z - vec.z;
+      return Math.sqrt(dx * dx + dz * dz);
    }
 
    @EventListener
@@ -1128,11 +1128,11 @@ public final class SpearAura extends Module {
       return new Vec3(-Math.sin(rotateModeValue), 0.0, Math.cos(rotateModeValue)).normalize();
    }
 
-   private Entity findTarget(double var1) {
+   private Entity findTarget(double searchRange) {
       Comparator<Entity> comparator2 = this.targetFilter.getValue() == SpearAura.TargetMode.HEALTH ? Comparator.comparingDouble(entity4 -> {
          double d;
-         if (entity4 instanceof LivingEntity var1x) {
-            d = var1x.getHealth() + var1x.getAbsorptionAmount();
+         if (entity4 instanceof LivingEntity livingEntity) {
+            d = livingEntity.getHealth() + livingEntity.getAbsorptionAmount();
          } else {
             d = 1.7976931348623157e+308;
          }
@@ -1144,7 +1144,7 @@ public final class SpearAura extends Module {
 
       for (Entity entity2 : mc.level.entitiesForRendering()) {
          if (this.isEnemy(entity2)
-            && !(mc.player.distanceToSqr(entity2.position()) > var1 * var1)
+            && !(mc.player.distanceToSqr(entity2.position()) > searchRange * searchRange)
             && (this.flying() && this.alignSpeed.getValue() || !(Math.abs(this.yGap(entity2)) > this.maxYGap.getValue()))
             && (entity3 == null || comparator2.compare(entity2, entity3) < 0)) {
             entity3 = entity2;

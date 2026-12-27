@@ -141,15 +141,15 @@ public final class ArrowRender extends Module {
    @EventListener
    public void render(Render3DEvent event) {
       if (!nullCheck() && !this.map.isEmpty()) {
-         this.a(event, false);
+         this.renderTrails(event, false);
          if (this.glow.getValue() && FlowerClient.SHADER != null) {
             FlowerClient.SHADER
-               .applyCrystalGlow(() -> this.a(event, true), this.glowRadius.getValueFloat(), 1.0F, !this.throughWall.getValue());
+               .applyCrystalGlow(() -> this.renderTrails(event, true), this.glowRadius.getValueFloat(), 1.0F, !this.throughWall.getValue());
          }
       }
    }
 
-   private void a(Render3DEvent event, boolean mask) {
+   private void renderTrails(Render3DEvent event, boolean mask) {
       BufferBuilder vertices = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
       Vec3 camera = mc.gameRenderer.getMainCamera().position();
       Matrix4f matrix = event.matrixStack.last().pose();
@@ -182,7 +182,7 @@ public final class ArrowRender extends Module {
                   double taper = this.style.is(ArrowRender.Style.Comet)
                      ? 0.2 + 0.8 * i / points.size()
                      : 1.0;
-                  a(vertices, matrix, a.position.subtract(camera), b.position.subtract(camera), side.scale(thickness * taper), argb);
+                  emitQuad(vertices, matrix, a.position.subtract(camera), b.position.subtract(camera), side.scale(thickness * taper), argb);
                   if (this.style.is(ArrowRender.Style.Magic) || this.style.is(ArrowRender.Style.Spiral)) {
                      Vec3 up = tangent.cross(side).normalize();
                      double radius = this.width.getValue() * 3.0;
@@ -190,7 +190,7 @@ public final class ArrowRender extends Module {
                      Vec3 oa = side.scale(Math.cos(phase) * radius).add(up.scale(Math.sin(phase) * radius));
                      Vec3 ob = side.scale(Math.cos(phase + 0.95) * radius)
                         .add(up.scale(Math.sin(phase + 0.95) * radius));
-                     a(
+                     emitQuad(
                         vertices,
                         matrix,
                         a.position.add(oa).subtract(camera),
@@ -199,7 +199,7 @@ public final class ArrowRender extends Module {
                         argb
                      );
                      if (this.style.is(ArrowRender.Style.Magic)) {
-                        a(
+                        emitQuad(
                            vertices,
                            matrix,
                            a.position.subtract(oa).subtract(camera),
@@ -217,7 +217,7 @@ public final class ArrowRender extends Module {
       WorldDrawing.draw(vertices.build(), !this.throughWall.getValue());
    }
 
-   private static void a(BufferBuilder out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 offset, int argb) {
+   private static void emitQuad(BufferBuilder out, Matrix4f matrix, Vec3 a, Vec3 b, Vec3 offset, int argb) {
       for (Vec3 p : new Vec3[]{a.add(offset), a.subtract(offset), b.subtract(offset), b.add(offset)}) {
          out.addVertex(matrix, (float)p.x, (float)p.y, (float)p.z).setColor(argb);
       }

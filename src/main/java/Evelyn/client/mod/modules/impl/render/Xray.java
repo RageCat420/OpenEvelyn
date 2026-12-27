@@ -23,8 +23,8 @@ import net.minecraft.world.phys.shapes.Shapes;
 public class Xray extends Module {
    public static Xray INSTANCE;
    private volatile XrayManager offlineWhitelist;
-   public final BooleanSetting edit = this.add(new BooleanSetting("Edit", false).injectTask(this::a));
-   private static final ThreadLocal<MutableBlockPos> a = ThreadLocal.withInitial(MutableBlockPos::new);
+   public final BooleanSetting edit = this.add(new BooleanSetting("Edit", false).injectTask(this::openWhitelistEditor));
+   private static final ThreadLocal<MutableBlockPos> THREAD_LOCAL_POS = ThreadLocal.withInitial(MutableBlockPos::new);
 
    public Xray() {
       super("Xray", Module.Category.Render);
@@ -32,7 +32,7 @@ public class Xray extends Module {
       INSTANCE = this;
    }
 
-   private void a() {
+   private void openWhitelistEditor() {
       if (!this.edit.getValue()) {
          return;
       }
@@ -124,7 +124,7 @@ public class Xray extends Module {
 
    public static boolean isExposed(BlockPos blockPos) {
       for (Direction direction : Direction.values()) {
-         if (!mc.level.getBlockState(a.get().setWithOffset(blockPos, direction)).canOcclude()) {
+         if (!mc.level.getBlockState(THREAD_LOCAL_POS.get().setWithOffset(blockPos, direction)).canOcclude()) {
             return true;
          }
       }

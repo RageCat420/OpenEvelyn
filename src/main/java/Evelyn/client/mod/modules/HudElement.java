@@ -7,11 +7,11 @@ public interface HudElement {
 
    int getElementX();
 
-   void setElementX(int var1);
+   void setElementX(int x);
 
    int getElementY();
 
-   void setElementY(int var1);
+   void setElementY(int y);
 
    int getElementWidth();
 
@@ -23,7 +23,7 @@ public interface HudElement {
 
    boolean isElementVisible();
 
-   void renderElement(GuiGraphicsExtractor graphics, float var2);
+   void renderElement(GuiGraphicsExtractor graphics, float tickDelta);
 
    default boolean isDraggable() {
       return true;

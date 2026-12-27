@@ -92,8 +92,8 @@ public final class GuiDrawing {
                builder.withSampler(sampler);
             }
 
-            for (String flag : base.getShaderDefines().flags()) {
-               builder.withShaderDefine(flag);
+            for (String shaderFlag : base.getShaderDefines().flags()) {
+               builder.withShaderDefine(shaderFlag);
             }
 
             return builder.build();
@@ -205,8 +205,8 @@ public final class GuiDrawing {
             builder.withSampler(sampler);
          }
 
-         for (String flag : base.getShaderDefines().flags()) {
-            builder.withShaderDefine(flag);
+         for (String shaderFlag : base.getShaderDefines().flags()) {
+            builder.withShaderDefine(shaderFlag);
          }
 
          for (Entry<String, String> define : base.getShaderDefines().values().entrySet()) {

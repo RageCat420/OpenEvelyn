@@ -14,20 +14,20 @@ public final class FlowerConfigKeys {
    }
 
    public static synchronized String moduleKey(Evelyn.client.mod.modules.Module module) {
-      return moduleKeys.computeIfAbsent(module, var0x -> {
+      return moduleKeys.computeIfAbsent(module, keyModule -> {
          Evelyn.client.core.impl.ModuleManager moduleManager = FlowerClient.MODULE;
          if (moduleManager != null) {
             for (Evelyn.client.mod.modules.Module module2 : moduleManager.getModules()) {
-               if (module2.getName().equals(var0x.getName())) {
-                  if (module2 != var0x) {
-                     return var0x.getName() + "__" + legacyClassId(var0x);
+               if (module2.getName().equals(keyModule.getName())) {
+                  if (module2 != keyModule) {
+                     return keyModule.getName() + "__" + legacyClassId(keyModule);
                   }
                   break;
                }
             }
          }
 
-         return var0x.getName();
+         return keyModule.getName();
       });
    }
 
@@ -51,14 +51,14 @@ public final class FlowerConfigKeys {
    private static Map<Setting, String> buildSettingKeys(Evelyn.client.mod.modules.Module module) {
       IdentityHashMap map = new IdentityHashMap();
       HashSet set = new HashSet();
-      int var3 = 0;
+      int index = 0;
 
       for (Setting setting : module.getSettings()) {
-         var3++;
+         index++;
          if (!map.containsKey(setting)) {
             String text = setting.getName();
             if (!set.add(text)) {
-               text = text + "__" + fieldName(module, setting, var3);
+               text = text + "__" + fieldName(module, setting, index);
                if (!set.add(text)) {
                   throw new IllegalStateException("Duplicate config address: " + moduleKey(module) + "/" + text);
                }
@@ -71,8 +71,8 @@ public final class FlowerConfigKeys {
       return map;
    }
 
-   private static String fieldName(Evelyn.client.mod.modules.Module module, Setting setting2, int var2) {
+   private static String fieldName(Evelyn.client.mod.modules.Module module, Setting setting2, int index) {
       String text = identity(module).flowerConfigSettingFieldId(setting2);
-      return text == null ? "setting" + var2 : text;
+      return text == null ? "setting" + index : text;
    }
 }

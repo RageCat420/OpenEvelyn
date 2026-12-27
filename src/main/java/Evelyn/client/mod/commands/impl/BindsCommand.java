@@ -41,7 +41,7 @@ public class BindsCommand extends Command {
    }
 
    @Override
-   public String[] getAutocorrect(int var1, List<String> list) {
+   public String[] getAutocorrect(int count, List<String> list) {
       return null;
    }
 }

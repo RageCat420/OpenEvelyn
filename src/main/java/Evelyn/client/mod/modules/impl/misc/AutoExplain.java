@@ -16,7 +16,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 
 public class AutoExplain extends Module {
-   private static final String a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+   private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
    public final EnumSetting<AutoExplain.Type> type = this.add(new EnumSetting<>("Type", AutoExplain.Type.Reason));
    private final SliderSetting range = this.add(
       new SliderSetting(
@@ -93,9 +93,9 @@ public class AutoExplain extends Module {
       "主人@%s……猫猫已经彻底雌堕了……被你操到失禁喷水到死～"
    );
    private final Random random = new Random();
-   private long d = 0L;
+   private long lastDeathTime = 0L;
    private String text = null;
-   private boolean f = false;
+   private boolean hasPendingMessage = false;
 
    public AutoExplain() {
       super("AutoExplain", Module.Category.Misc);
@@ -106,12 +106,12 @@ public class AutoExplain extends Module {
    public void onDeath(DeathEvent event) {
       if (event.getPlayer() == mc.player) {
          long now = System.currentTimeMillis();
-         if (!(now - this.d < this.delay.getValue() * 1000.0)) {
-            this.d = now;
-            Player nearest = this.a();
+         if (!(now - this.lastDeathTime < this.delay.getValue() * 1000.0)) {
+            this.lastDeathTime = now;
+            Player nearest = this.findNearestPlayer();
             if (nearest != null) {
                String killerName = nearest.getName().getString();
-               String randomString = this.a(this.randoms.getValueInt());
+               String randomString = this.generateRandomString(this.randoms.getValueInt());
                if (!randomString.isEmpty()) {
                   randomString = " " + randomString;
                }
@@ -125,7 +125,7 @@ public class AutoExplain extends Module {
                }
 
                this.text = finalMessage;
-               this.f = true;
+               this.hasPendingMessage = true;
             }
          }
       }
@@ -133,12 +133,12 @@ public class AutoExplain extends Module {
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      if (this.f && this.text != null) {
+      if (this.hasPendingMessage && this.text != null) {
          if (mc.getConnection() != null && mc.player != null) {
             if (!(mc.screen instanceof DeathScreen)) {
                String msg = this.text;
                this.text = null;
-               this.f = false;
+               this.hasPendingMessage = false;
 
                try {
                   mc.getConnection().sendChat(msg);
@@ -149,7 +149,7 @@ public class AutoExplain extends Module {
       }
    }
 
-   private Player a() {
+   private Player findNearestPlayer() {
       if (mc.player != null && mc.level != null) {
          double r = this.range.getValue();
          AABB box = new AABB(mc.player.position().add(-r, -r, -r), mc.player.position().add(r, r, r));
@@ -163,7 +163,7 @@ public class AutoExplain extends Module {
       }
    }
 
-   private String a(int length) {
+   private String generateRandomString(int length) {
       StringBuilder sb = new StringBuilder(length);
 
       for (int i = 0; i < length; i++) {
@@ -178,7 +178,7 @@ public class AutoExplain extends Module {
    @Override
    public void onDisable() {
       this.text = null;
-      this.f = false;
+      this.hasPendingMessage = false;
    }
 
    @Override

@@ -71,28 +71,28 @@ public class AutoPot extends Module {
    private final BindSetting strengthKey;
    private final BindSetting resistanceKey;
    private final Timer timer;
-   private boolean y;
-   private boolean z;
-   private boolean A;
-   private boolean B;
+   private boolean throwInProgress;
+   private boolean resistanceKeyHeld;
+   private boolean speedKeyHeld;
+   private boolean strengthKeyHeld;
    public Vec3 directionVec;
    private MobEffect effect3;
-   private int D;
-   private int E;
-   private boolean F;
+   private int preSneakTicksLeft;
+   private int postSneakTicksLeft;
+   private boolean packetSneaking;
    private final Timer timer2;
    private final Timer timer3;
    private final Timer timer4;
    private final Timer timer5;
-   private static final long K = 18000L;
-   private static final long L = 85000L;
-   private static final long M = 55000L;
-   private static final long N = 85000L;
-   private float O;
+   private static final long RESISTANCE_COOLDOWN_MS = 18000L;
+   private static final long SPEED_COOLDOWN_MS = 85000L;
+   private static final long STRENGTH_COOLDOWN_MS = 55000L;
+   private static final long SLOW_FALLING_COOLDOWN_MS = 85000L;
+   private float lastHealth;
    private final Timer timer6;
    private final AutoPotRefreshTiming autoPotRefreshTiming = new AutoPotRefreshTiming(this);
 
-   private boolean a() {
+   private boolean isTimerBoosted() {
       return FlowerClient.TIMER.get() > 1.05F;
    }
 
@@ -173,38 +173,38 @@ public class AutoPot extends Module {
       this.strengthKey = this.add(new BindSetting("StrengthKey", -1));
       this.resistanceKey = this.add(new BindSetting("ResistanceKey", -1));
       this.timer = new Timer();
-      this.y = false;
+      this.throwInProgress = false;
       this.directionVec = null;
       this.effect3 = null;
-      this.D = 0;
-      this.E = 0;
-      this.F = false;
+      this.preSneakTicksLeft = 0;
+      this.postSneakTicksLeft = 0;
+      this.packetSneaking = false;
       this.timer2 = new Timer();
       this.timer3 = new Timer();
       this.timer4 = new Timer();
       this.timer5 = new Timer();
-      this.O = 20.0F;
+      this.lastHealth = 20.0F;
       this.timer6 = new Timer();
       this.setChinese("自动药水");
       INSTANCE = this;
       FlowerClient.EVENT_BUS.subscribe(new AutoPot.AutoPotTick());
    }
 
-   private void a(String text) {
+   private void debugAction(String text) {
       if (this.debug.getValue() && mc.player != null) {
          ClientMessage.display(Component.literal("§8[§bAutoPot-Action§8] §f" + text), false);
       }
    }
 
-   private void a(String text, String text2) {
+   private void debugCheck(String text, String text2) {
       if (this.debug.getValue() && mc.player != null && !text.equals(this.text3)) {
          ClientMessage.display(Component.literal("§8[§6AutoPot-Check§8] §7" + text2), false);
          this.text3 = text;
       }
    }
 
-   private float a(float var1) {
-      return var1 * FlowerClient.TIMER.get();
+   private float scaleAttackSpeed(float attackSpeed) {
+      return attackSpeed * FlowerClient.TIMER.get();
    }
 
    public boolean isPausing() {
@@ -212,7 +212,7 @@ public class AutoPot extends Module {
          return false;
       }
 
-      if (!this.y && !this.z && !this.A && !this.B && this.effect3 == null) {
+      if (!this.throwInProgress && !this.resistanceKeyHeld && !this.speedKeyHeld && !this.strengthKeyHeld && this.effect3 == null) {
          if (!this.timer.passedMs(this.delay.getValue() * 1000.0 - 100.0)) {
             return false;
          }
@@ -233,7 +233,7 @@ public class AutoPot extends Module {
             return false;
          }
 
-         if (this.checkPlayer.getValue() && !this.b()) {
+         if (this.checkPlayer.getValue() && !this.hasPlayerInRange()) {
             return false;
          }
 
@@ -241,7 +241,7 @@ public class AutoPot extends Module {
             && (
                !AutoPotRefreshTiming.hasEffectForRefresh(mc.player, MobEffects.RESISTANCE, this.autoPotRefreshTiming)
                   || mc.player.getEffect(MobEffects.RESISTANCE).getAmplifier() < 2
-                  || !this.a() && mc.player.getEffect(MobEffects.RESISTANCE).getDuration() <= 2.0F
+                  || !this.isTimerBoosted() && mc.player.getEffect(MobEffects.RESISTANCE).getDuration() <= 2.0F
             )
             && this.checkThrow((MobEffect)MobEffects.RESISTANCE.value())) {
             return true;
@@ -250,7 +250,7 @@ public class AutoPot extends Module {
          if (this.speed.getValue()
             && (
                !AutoPotRefreshTiming.hasEffectForRefresh(mc.player, MobEffects.SPEED, this.autoPotRefreshTiming)
-                  || !this.a() && mc.player.getEffect(MobEffects.SPEED).getDuration() <= 2.0F
+                  || !this.isTimerBoosted() && mc.player.getEffect(MobEffects.SPEED).getDuration() <= 2.0F
             )
             && this.checkThrow((MobEffect)MobEffects.SPEED.value())) {
             return true;
@@ -259,7 +259,7 @@ public class AutoPot extends Module {
          if (this.strength.getValue()
             && (
                !AutoPotRefreshTiming.hasEffectForRefresh(mc.player, MobEffects.STRENGTH, this.autoPotRefreshTiming)
-                  || !this.a() && mc.player.getEffect(MobEffects.STRENGTH).getDuration() <= 2.0F
+                  || !this.isTimerBoosted() && mc.player.getEffect(MobEffects.STRENGTH).getDuration() <= 2.0F
             )
             && this.checkThrow((MobEffect)MobEffects.STRENGTH.value())) {
             return true;
@@ -268,7 +268,7 @@ public class AutoPot extends Module {
          if (this.slowFalling.getValue()
             && (
                !AutoPotRefreshTiming.hasEffectForRefresh(mc.player, MobEffects.SLOW_FALLING, this.autoPotRefreshTiming)
-                  || !this.a() && mc.player.getEffect(MobEffects.SLOW_FALLING).getDuration() <= 2.0F
+                  || !this.isTimerBoosted() && mc.player.getEffect(MobEffects.SLOW_FALLING).getDuration() <= 2.0F
             )
             && this.checkThrow((MobEffect)MobEffects.SLOW_FALLING.value())) {
             return true;
@@ -276,13 +276,13 @@ public class AutoPot extends Module {
 
          MobEffectInstance effect2 = mc.player.getEffect(MobEffects.RESISTANCE);
          MobEffectInstance effect = mc.player.getEffect(MobEffects.SLOWNESS);
-         int var3 = effect2 != null ? effect2.getDuration() : 0;
-         int var4 = effect != null ? effect.getDuration() : 0;
+         int resistanceDuration = effect2 != null ? effect2.getDuration() : 0;
+         int slownessDuration = effect != null ? effect.getDuration() : 0;
          return effect2 != null && effect != null
-            ? !this.a()
-               && var3 > 0
-               && var4 > 0
-               && (var3 <= (float)this.frontTick.getValue() + 2.0F || var4 <= (float)this.frontTick.getValue() + 2.0F)
+            ? !this.isTimerBoosted()
+               && resistanceDuration > 0
+               && slownessDuration > 0
+               && (resistanceDuration <= (float)this.frontTick.getValue() + 2.0F || slownessDuration <= (float)this.frontTick.getValue() + 2.0F)
                && this.checkThrow((MobEffect)MobEffects.RESISTANCE.value())
             : effect2 == null && effect == null && this.checkThrow((MobEffect)MobEffects.RESISTANCE.value());
       } else {
@@ -291,7 +291,7 @@ public class AutoPot extends Module {
    }
 
    public boolean isActivelyThrowing() {
-      return this.y || this.z || this.A || this.B || this.effect3 != null;
+      return this.throwInProgress || this.resistanceKeyHeld || this.speedKeyHeld || this.strengthKeyHeld || this.effect3 != null;
    }
 
    public static int findPotionInventorySlot(MobEffect effect2) {
@@ -337,37 +337,37 @@ public class AutoPot extends Module {
 
    @Override
    public void onDisable() {
-      if (this.F && mc.player != null) {
+      if (this.packetSneaking && mc.player != null) {
          mc.getConnection().send(new ServerboundPlayerInputPacket(PacketInput.withSneak(mc.player.input.keyPresses, false)));
-         this.a("模块关闭，释放下蹲状态");
-         this.F = false;
+         this.debugAction("模块关闭，释放下蹲状态");
+         this.packetSneaking = false;
       }
 
       this.effect3 = null;
-      this.D = 0;
-      this.E = 0;
-      this.y = false;
+      this.preSneakTicksLeft = 0;
+      this.postSneakTicksLeft = 0;
+      this.throwInProgress = false;
       this.text3 = "";
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      this.y = false;
+      this.throwInProgress = false;
       if (this.emergencyPot.getValue() && this.emergencyPot.isOpen() && mc.player != null) {
-         float var3 = mc.player.getHealth();
-         float var4 = this.O - var3;
-         if (var4 >= this.emergencyHealth.getValue() && this.timer6.passedMs(100.0)) {
-            boolean var5 = false;
+         float health = mc.player.getHealth();
+         float healthDrop = this.lastHealth - health;
+         if (healthDrop >= this.emergencyHealth.getValue() && this.timer6.passedMs(100.0)) {
+            boolean hasArmor = false;
 
             for (ItemStack stack : InventoryView.armor(mc.player)) {
                if (stack != null && !stack.isEmpty()) {
-                  var5 = true;
+                  hasArmor = true;
                   break;
                }
             }
 
-            if (var5) {
-               this.a("§c急救触发: 掉血 " + String.format("%.1f", var4) + " HP, 立即喷药!");
+            if (hasArmor) {
+               this.debugAction("§c急救触发: 掉血 " + String.format("%.1f", healthDrop) + " HP, 立即喷药!");
                this.timer6.reset();
                if (this.checkThrow((MobEffect)MobEffects.RESISTANCE.value())) {
                   this.throwPotion((MobEffect)MobEffects.RESISTANCE.value());
@@ -376,34 +376,34 @@ public class AutoPot extends Module {
             }
          }
 
-         this.O = var3;
+         this.lastHealth = health;
       }
 
-      if (this.E > 0) {
-         this.E--;
-         this.y = true;
-         if (this.E <= 0 && this.F) {
+      if (this.postSneakTicksLeft > 0) {
+         this.postSneakTicksLeft--;
+         this.throwInProgress = true;
+         if (this.postSneakTicksLeft <= 0 && this.packetSneaking) {
             if (!mc.options.keyShift.isDown()) {
                mc.getConnection().send(new ServerboundPlayerInputPacket(PacketInput.withSneak(mc.player.input.keyPresses, false)));
-               this.a("后摇结束，发送取消下蹲包");
+               this.debugAction("后摇结束，发送取消下蹲包");
             }
 
-            this.F = false;
+            this.packetSneaking = false;
          }
       }
 
       if (this.effect3 != null) {
-         this.y = true;
-         if (this.D > 0) {
-            this.D--;
+         this.throwInProgress = true;
+         if (this.preSneakTicksLeft > 0) {
+            this.preSneakTicksLeft--;
          }
 
-         if (this.D <= 0) {
-            this.a("前摇结束，开始执行投掷");
-            this.a(this.effect3);
+         if (this.preSneakTicksLeft <= 0) {
+            this.debugAction("前摇结束，开始执行投掷");
+            this.executeThrow(this.effect3);
             this.effect3 = null;
             if (this.packetSneak.getValue()) {
-               this.E = this.postSneakTicks.getValueInt();
+               this.postSneakTicksLeft = this.postSneakTicks.getValueInt();
             }
          }
       } else {
@@ -415,25 +415,25 @@ public class AutoPot extends Module {
          boolean speed2 = this.speed.getValue() && !AutoPotRefreshTiming.hasEffectForRefresh(mc.player, MobEffects.SPEED, this.autoPotRefreshTiming);
          boolean strength2 = this.strength.getValue() && !AutoPotRefreshTiming.hasEffectForRefresh(mc.player, MobEffects.STRENGTH, this.autoPotRefreshTiming);
          boolean slowFalling2 = this.slowFalling.getValue() && !AutoPotRefreshTiming.hasEffectForRefresh(mc.player, MobEffects.SLOW_FALLING, this.autoPotRefreshTiming);
-         boolean var15 = false;
+         boolean needsComboRefresh = false;
          MobEffectInstance effect2 = mc.player.getEffect(MobEffects.RESISTANCE);
          MobEffectInstance effect = mc.player.getEffect(MobEffects.SLOWNESS);
          if (effect2 != null && effect != null) {
-            int var10 = effect2.getDuration();
-            int var11 = effect.getDuration();
-            if (!this.a() && var10 > 0 && var11 > 0 && (var10 <= this.frontTick.getValueFloat() || var11 <= this.frontTick.getValueFloat())) {
-               var15 = true;
+            int duration = effect2.getDuration();
+            int duration2 = effect.getDuration();
+            if (!this.isTimerBoosted() && duration > 0 && duration2 > 0 && (duration <= this.frontTick.getValueFloat() || duration2 <= this.frontTick.getValueFloat())) {
+               needsComboRefresh = true;
             }
          } else if (effect2 == null && effect == null) {
-            var15 = true;
+            needsComboRefresh = true;
          }
 
-         if (!resistance2 && !speed2 && !strength2 && !slowFalling2 && !var15) {
-            this.a("Standby", "待机状态: 状态良好，无需补药");
+         if (!resistance2 && !speed2 && !strength2 && !slowFalling2 && !needsComboRefresh) {
+            this.debugCheck("Standby", "待机状态: 状态良好，无需补药");
          } else if (this.inventory.getValue() && !EntityUtil.inInventory()) {
-            this.a("Global_InvCheck", "全局拦截: 必须处于背包界面外 (inInventory=false)");
+            this.debugCheck("Global_InvCheck", "全局拦截: 必须处于背包界面外 (inInventory=false)");
          } else if (!this.timer.passedMs(this.delay.getValue() * 1000.0)) {
-            this.a("Global_Delay", String.format("全局拦截: 扔药CD冷却中 (设置: %.1fs)", this.delay.getValue()));
+            this.debugCheck("Global_Delay", String.format("全局拦截: 扔药CD冷却中 (设置: %.1fs)", this.delay.getValue()));
          } else if (this.onlyGround.getValue()
             && !mc.player.onGround()
             && !FlowerClient.PLAYER.isInWeb(mc.player)
@@ -443,32 +443,32 @@ public class AutoPot extends Module {
                      mc.player.position().add(0.0, -1.0, 0.0)
                   )
                )) {
-            this.a("Global_Ground", "全局拦截: OnlyGround已开启，但你目前在空中");
-         } else if ((!resistance2 || !this.a((MobEffect)MobEffects.RESISTANCE.value(), "抗性"))
-            && (!speed2 || !this.a((MobEffect)MobEffects.SPEED.value(), "速度"))
-            && (!strength2 || !this.a((MobEffect)MobEffects.STRENGTH.value(), "力量"))
-            && (!slowFalling2 || !this.a((MobEffect)MobEffects.SLOW_FALLING.value(), "缓降"))
-            && var15
-            && !this.a((MobEffect)MobEffects.RESISTANCE.value(), "抗性(连招补药)")) {
+            this.debugCheck("Global_Ground", "全局拦截: OnlyGround已开启，但你目前在空中");
+         } else if ((!resistance2 || !this.tryPrepareThrowFor((MobEffect)MobEffects.RESISTANCE.value(), "抗性"))
+            && (!speed2 || !this.tryPrepareThrowFor((MobEffect)MobEffects.SPEED.value(), "速度"))
+            && (!strength2 || !this.tryPrepareThrowFor((MobEffect)MobEffects.STRENGTH.value(), "力量"))
+            && (!slowFalling2 || !this.tryPrepareThrowFor((MobEffect)MobEffects.SLOW_FALLING.value(), "缓降"))
+            && needsComboRefresh
+            && !this.tryPrepareThrowFor((MobEffect)MobEffects.RESISTANCE.value(), "抗性(连招补药)")) {
          }
       }
    }
 
-   private boolean a(MobEffect effect, String text) {
+   private boolean tryPrepareThrowFor(MobEffect effect, String text) {
       if (this.checkThrow(effect)) {
-         if (this.checkPlayer.getValue() && !this.b()) {
-            this.a("Pause_NoPlayer_" + text, "内部拦截 [" + text + "]: CheckPlayer开启，但周围范围(" + this.playerRange.getValue() + "m)内无敌人");
+         if (this.checkPlayer.getValue() && !this.hasPlayerInRange()) {
+            this.debugCheck("Pause_NoPlayer_" + text, "内部拦截 [" + text + "]: CheckPlayer开启，但周围范围(" + this.playerRange.getValue() + "m)内无敌人");
             return false;
          } else {
-            this.a("Action_Prepare_" + text, "条件全满足，准备投掷: [" + text + "]");
+            this.debugCheck("Action_Prepare_" + text, "条件全满足，准备投掷: [" + text + "]");
             this.prepareThrow(effect);
             return true;
          }
       } else {
          if (this.usingPause.getValue() && mc.player.isUsingItem()) {
-            this.a("Pause_Eating_" + text, "内部拦截 [" + text + "]: UsingPause开启，且玩家正在使用物品(如吃苹果)");
+            this.debugCheck("Pause_Eating_" + text, "内部拦截 [" + text + "]: UsingPause开启，且玩家正在使用物品(如吃苹果)");
          } else {
-            this.a("Pause_NotFound_" + text, "内部拦截 [" + text + "]: 背包或快捷栏内【未找到】该药水");
+            this.debugCheck("Pause_NotFound_" + text, "内部拦截 [" + text + "]: 背包或快捷栏内【未找到】该药水");
          }
 
          return false;
@@ -477,18 +477,18 @@ public class AutoPot extends Module {
 
    public void prepareThrow(MobEffect effect) {
       if (this.packetSneak.getValue()) {
-         if (!this.F && !mc.player.isShiftKeyDown()) {
+         if (!this.packetSneaking && !mc.player.isShiftKeyDown()) {
             mc.getConnection().send(new ServerboundPlayerInputPacket(PacketInput.withSneak(mc.player.input.keyPresses, true)));
-            this.a("发送下蹲包，开始进入前摇 (" + this.preSneakTicks.getValueInt() + " ticks)...");
-            this.F = true;
+            this.debugAction("发送下蹲包，开始进入前摇 (" + this.preSneakTicks.getValueInt() + " ticks)...");
+            this.packetSneaking = true;
          }
 
          this.effect3 = effect;
-         this.D = this.preSneakTicks.getValueInt();
-         this.y = true;
+         this.preSneakTicksLeft = this.preSneakTicks.getValueInt();
+         this.throwInProgress = true;
       } else {
-         this.a("未开启PacketSneak，无前摇直接投掷！");
-         this.a(effect);
+         this.debugAction("未开启PacketSneak，无前摇直接投掷！");
+         this.executeThrow(effect);
       }
    }
 
@@ -496,11 +496,11 @@ public class AutoPot extends Module {
       this.prepareThrow(effect);
    }
 
-   private void a(MobEffect effect) {
-      int var3 = mc.player.getInventory().getSelectedSlot();
-      int var2;
-      if (this.inventory.getValue() && (var2 = findPotionInventorySlot(effect)) != -1) {
-         this.a("找到背包槽位 [" + var2 + "]，发送背包发包连招");
+   private void executeThrow(MobEffect effect) {
+      int selectedSlot = mc.player.getInventory().getSelectedSlot();
+      int potionSlot;
+      if (this.inventory.getValue() && (potionSlot = findPotionInventorySlot(effect)) != -1) {
+         this.debugAction("找到背包槽位 [" + potionSlot + "]，发送背包发包连招");
          mc.getConnection()
             .send(
                new PosRot(
@@ -513,9 +513,9 @@ public class AutoPot extends Module {
                   MovementPackets.horizontalCollision()
                )
             );
-         InventoryUtil.inventorySwap(var2, mc.player.getInventory().getSelectedSlot());
-         sendSequencedPacket(var0 -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, var0, mc.player.getYRot(), 90.0F));
-         InventoryUtil.inventorySwap(var2, mc.player.getInventory().getSelectedSlot());
+         InventoryUtil.inventorySwap(potionSlot, mc.player.getInventory().getSelectedSlot());
+         sendSequencedPacket(inventorySequenceId -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, inventorySequenceId, mc.player.getYRot(), 90.0F));
+         InventoryUtil.inventorySwap(potionSlot, mc.player.getInventory().getSelectedSlot());
          EntityUtil.syncInventory();
          mc.getConnection()
             .send(
@@ -530,9 +530,9 @@ public class AutoPot extends Module {
                )
             );
       } else {
-         var2 = findPotion(effect);
-         if (var2 != -1) {
-            this.a("找到快捷栏槽位 [" + var2 + "]，发送快捷栏发包连招");
+         potionSlot = findPotion(effect);
+         if (potionSlot != -1) {
+            this.debugAction("找到快捷栏槽位 [" + potionSlot + "]，发送快捷栏发包连招");
             mc.getConnection()
                .send(
                   new PosRot(
@@ -545,9 +545,9 @@ public class AutoPot extends Module {
                      MovementPackets.horizontalCollision()
                   )
                );
-            InventoryUtil.switchToSlot(var2);
-            sendSequencedPacket(var0 -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, var0, mc.player.getYRot(), 90.0F));
-            InventoryUtil.switchToSlot(var3);
+            InventoryUtil.switchToSlot(potionSlot);
+            sendSequencedPacket(hotbarSequenceId -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, hotbarSequenceId, mc.player.getYRot(), 90.0F));
+            InventoryUtil.switchToSlot(selectedSlot);
             mc.getConnection()
                .send(
                   new PosRot(
@@ -561,15 +561,15 @@ public class AutoPot extends Module {
                   )
                );
          } else {
-            this.a("§c致命异常：执行投掷时药水槽位消失！");
+            this.debugAction("§c致命异常：执行投掷时药水槽位消失！");
          }
       }
 
       this.timer.reset();
-      this.b(effect);
+      this.resetEffectTimer(effect);
    }
 
-   private void b(MobEffect effect) {
+   private void resetEffectTimer(MobEffect effect) {
       if (effect == MobEffects.RESISTANCE.value()) {
          this.timer2.reset();
       } else if (effect == MobEffects.SPEED.value()) {
@@ -582,7 +582,7 @@ public class AutoPot extends Module {
    }
 
    public boolean isThrow() {
-      return this.y || this.effect3 != null;
+      return this.throwInProgress || this.effect3 != null;
    }
 
    public boolean checkThrow(MobEffect effect) {
@@ -593,7 +593,7 @@ public class AutoPot extends Module {
       }
    }
 
-   private boolean b() {
+   private boolean hasPlayerInRange() {
       for (Player targetPlayer : mc.level.players()) {
          if (targetPlayer != mc.player && mc.player.distanceTo(targetPlayer) <= this.playerRange.getValue() && targetPlayer.getDisplayName() != null && !FlowerClient.FRIEND.isFriend(targetPlayer)) {
             return true;
@@ -665,44 +665,44 @@ public class AutoPot extends Module {
          if (!Module.nullCheck() && !event.isPost() && (!AutoPot.this.inventory.getValue() || EntityUtil.inInventory())) {
             if (AutoPot.mc.screen == null) {
                if (AutoPot.this.resistanceKey.isPressed()) {
-                  if (!AutoPot.this.z) {
+                  if (!AutoPot.this.resistanceKeyHeld) {
                      if (AutoPot.this.checkThrow((MobEffect)MobEffects.RESISTANCE.value())) {
                         AutoPot.this.prepareThrow((MobEffect)MobEffects.RESISTANCE.value());
                      }
 
-                     AutoPot.this.z = true;
+                     AutoPot.this.resistanceKeyHeld = true;
                   }
                } else {
-                  AutoPot.this.z = false;
+                  AutoPot.this.resistanceKeyHeld = false;
                }
 
                if (AutoPot.this.strengthKey.isPressed()) {
-                  if (!AutoPot.this.B) {
+                  if (!AutoPot.this.strengthKeyHeld) {
                      if (AutoPot.this.checkThrow((MobEffect)MobEffects.STRENGTH.value())) {
                         AutoPot.this.prepareThrow((MobEffect)MobEffects.STRENGTH.value());
                      }
 
-                     AutoPot.this.B = true;
+                     AutoPot.this.strengthKeyHeld = true;
                   }
                } else {
-                  AutoPot.this.B = false;
+                  AutoPot.this.strengthKeyHeld = false;
                }
 
                if (AutoPot.this.speedKey.isPressed()) {
-                  if (!AutoPot.this.A) {
+                  if (!AutoPot.this.speedKeyHeld) {
                      if (AutoPot.this.checkThrow((MobEffect)MobEffects.SPEED.value())) {
                         AutoPot.this.prepareThrow((MobEffect)MobEffects.SPEED.value());
                      }
 
-                     AutoPot.this.A = true;
+                     AutoPot.this.speedKeyHeld = true;
                   }
                } else {
-                  AutoPot.this.A = false;
+                  AutoPot.this.speedKeyHeld = false;
                }
             } else {
-               AutoPot.this.A = false;
-               AutoPot.this.z = false;
-               AutoPot.this.B = false;
+               AutoPot.this.speedKeyHeld = false;
+               AutoPot.this.resistanceKeyHeld = false;
+               AutoPot.this.strengthKeyHeld = false;
             }
          }
       }

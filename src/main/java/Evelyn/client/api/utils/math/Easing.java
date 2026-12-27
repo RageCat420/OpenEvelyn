@@ -242,5 +242,5 @@ public enum Easing {
       }
    };
 
-   public abstract double ease(double var1);
+   public abstract double ease(double progress);
 }

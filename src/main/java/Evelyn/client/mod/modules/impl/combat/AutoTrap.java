@@ -162,14 +162,14 @@ public class AutoTrap extends Module {
                            return;
                         }
 
-                        this.a(this.target);
+                        this.trapPlayer(this.target);
                      } else if (this.targetMod.getValue() == AutoTrap.TargetMode.Multi) {
                         boolean found = false;
 
                         for (Player player : CombatUtil.getEnemies(this.range.getValue())) {
                            found = true;
                            this.target = player;
-                           this.a(this.target);
+                           this.trapPlayer(this.target);
                         }
 
                         if (!found) {
@@ -189,14 +189,14 @@ public class AutoTrap extends Module {
 
    @EventListener
    public void onRotate(RotationEvent event) {
-      if (this.rotate.getValue() && this.directionVec != null && this.e()) {
+      if (this.rotate.getValue() && this.directionVec != null && this.canUseYawStep()) {
          event.setTarget(this.directionVec, this.steps.getValueFloat(), this.priority.getValueFloat());
       }
    }
 
-   private void a(Player target) {
+   private void trapPlayer(Player target) {
       if (!this.onlyHole.getValue() || FlowerClient.HOLE.isHole(EntityUtil.getEntityPos(target))) {
-         if (!this.skipBedrockHole.getValue() || !this.b(target)) {
+         if (!this.skipBedrockHole.getValue() || !this.isBedrockHole(target)) {
             if (!this.onlyCrawling.getValue()
                || target.isVisuallyCrawling()
                || this.checkElytra.getValue()
@@ -205,13 +205,13 @@ public class AutoTrap extends Module {
                Vec3 playerPos = this.predictTicks.getValue() > 0.0
                   ? PredictUtil.getPos(target, this.predictTicks.getValueInt())
                   : target.position();
-               this.a(target, new BlockPosX(playerPos.x(), playerPos.y(), playerPos.z()));
+               this.planTrapAround(target, new BlockPosX(playerPos.x(), playerPos.y(), playerPos.z()));
             }
          }
       }
    }
 
-   private void a(Player player, BlockPos pos) {
+   private void planTrapAround(Player player, BlockPos pos) {
       if (pos != null) {
          if (!this.trapList.contains(pos)) {
             this.trapList.add(pos);
@@ -221,9 +221,9 @@ public class AutoTrap extends Module {
                for (Direction i : Direction.values()) {
                   if (i != Direction.DOWN && i != Direction.UP) {
                      BlockPos legPos = pos.relative(i);
-                     this.a(legPos, this.legAnchor.getValue(), false, false);
+                     this.tryPlaceTrapBlock(legPos, this.legAnchor.getValue(), false, false);
                      if (BlockUtil.getPlaceSide(legPos) == null && BlockUtil.clientCanPlace(legPos, this.breakCrystal.getValue()) && this.getHelper(legPos) != null) {
-                        this.c(this.getHelper(legPos));
+                        this.tryPlaceBlock(this.getHelper(legPos));
                      }
                   }
                }
@@ -235,8 +235,8 @@ public class AutoTrap extends Module {
                for (int x : xOffsets) {
                   for (int z : xOffsets) {
                      BlockPos offsetPos = pos.offset(z, 0, x);
-                     if (this.a(new BlockPos(offsetPos))) {
-                        this.a(
+                     if (this.intersectsOtherPlayer(new BlockPos(offsetPos))) {
+                        this.tryPlaceTrapBlock(
                            offsetPos.above(headOffset),
                            this.headMode.getValue() == AutoTrap.Mode.Anchor,
                            this.headMode.getValue() == AutoTrap.Mode.Concrete,
@@ -251,7 +251,7 @@ public class AutoTrap extends Module {
                if (BlockUtil.getPlaceSide(pos.above(headOffset)) == null) {
                   boolean trapChest = this.helper.getValue();
                   if (this.getHelper(pos.above(headOffset)) != null) {
-                     this.c(this.getHelper(pos.above(headOffset)));
+                     this.tryPlaceBlock(this.getHelper(pos.above(headOffset)));
                      trapChest = false;
                   }
 
@@ -262,7 +262,7 @@ public class AutoTrap extends Module {
                            if (BlockUtil.isStrictDirection(pos.relative(i).above(), i.getOpposite())
                               && BlockUtil.clientCanPlace(offsetPos3.above(chestOffset), this.breakCrystal.getValue())
                               && BlockUtil.canPlace(offsetPos3, this.placeRange.getValue(), this.breakCrystal.getValue())) {
-                              this.c(offsetPos3);
+                              this.tryPlaceBlock(offsetPos3);
                               trapChest = false;
                               break;
                            }
@@ -278,7 +278,7 @@ public class AutoTrap extends Module {
                                  && BlockUtil.getPlaceSide(offsetPos4) == null
                                  && BlockUtil.clientCanPlace(offsetPos4, this.breakCrystal.getValue())
                                  && this.getHelper(offsetPos4) != null) {
-                                 this.c(this.getHelper(offsetPos4));
+                                 this.tryPlaceBlock(this.getHelper(offsetPos4));
                                  trapChest = false;
                                  break;
                               }
@@ -297,7 +297,7 @@ public class AutoTrap extends Module {
                                     && BlockUtil.getPlaceSide(offsetPos5.below()) == null
                                     && BlockUtil.clientCanPlace(offsetPos5.below(), this.breakCrystal.getValue())
                                     && this.getHelper(offsetPos5.below()) != null) {
-                                    this.c(this.getHelper(offsetPos5.below()));
+                                    this.tryPlaceBlock(this.getHelper(offsetPos5.below()));
                                     break;
                                  }
                               }
@@ -307,7 +307,7 @@ public class AutoTrap extends Module {
                   }
                }
 
-               this.a(
+               this.tryPlaceTrapBlock(
                   pos.above(headOffset),
                   this.headMode.getValue() == AutoTrap.Mode.Anchor,
                   this.headMode.getValue() == AutoTrap.Mode.Concrete,
@@ -319,10 +319,10 @@ public class AutoTrap extends Module {
                if (BlockUtil.getPlaceSide(pos.above(3)) == null
                   && BlockUtil.clientCanPlace(pos.above(3), this.breakCrystal.getValue())
                   && this.getHelper(pos.above(3), Direction.DOWN) != null) {
-                  this.c(this.getHelper(pos.above(3)));
+                  this.tryPlaceBlock(this.getHelper(pos.above(3)));
                }
 
-               this.c(pos.above(3));
+               this.tryPlaceBlock(pos.above(3));
             }
 
             if (this.antiVClip.getValue()) {
@@ -337,19 +337,19 @@ public class AutoTrap extends Module {
                   if (BlockUtil.getPlaceSide(vclipPos) == null) {
                      BlockPos helperPos = this.getHelper(vclipPos, Direction.DOWN);
                      if (helperPos != null) {
-                        this.c(helperPos);
+                        this.tryPlaceBlock(helperPos);
                      }
                   }
 
-                  this.c(vclipPos);
+                  this.tryPlaceBlock(vclipPos);
                }
             }
 
             if (this.down.getValue()) {
                BlockPos offsetPos6 = pos.below();
-               this.c(offsetPos6);
+               this.tryPlaceBlock(offsetPos6);
                if (BlockUtil.getPlaceSide(offsetPos6) == null && BlockUtil.clientCanPlace(offsetPos6, this.breakCrystal.getValue()) && this.getHelper(offsetPos6) != null) {
-                  this.c(this.getHelper(offsetPos6));
+                  this.tryPlaceBlock(this.getHelper(offsetPos6));
                }
             }
 
@@ -358,14 +358,14 @@ public class AutoTrap extends Module {
                   if (i != Direction.DOWN && i != Direction.UP) {
                      BlockPos chestUpPos = pos.relative(i).above(headOffset);
                      if (!this.onlyBreaking.getValue() || FlowerClient.BREAK.isMining(pos.above(headOffset))) {
-                        this.c(chestUpPos);
+                        this.tryPlaceBlock(chestUpPos);
                         if (BlockUtil.getPlaceSide(chestUpPos) == null && BlockUtil.clientCanPlace(chestUpPos, this.breakCrystal.getValue())) {
                            if (this.getHelper(chestUpPos) != null) {
-                              this.c(this.getHelper(chestUpPos));
+                              this.tryPlaceBlock(this.getHelper(chestUpPos));
                            } else if (BlockUtil.getPlaceSide(chestUpPos.below()) == null
                               && BlockUtil.clientCanPlace(chestUpPos.below(), this.breakCrystal.getValue())
                               && this.getHelper(chestUpPos.below()) != null) {
-                              this.c(this.getHelper(chestUpPos.below()));
+                              this.tryPlaceBlock(this.getHelper(chestUpPos.below()));
                            }
                         }
                      }
@@ -377,14 +377,14 @@ public class AutoTrap extends Module {
                for (Direction i : Direction.values()) {
                   if (i != Direction.DOWN && i != Direction.UP) {
                      BlockPos chestPos = pos.relative(i).above(chestOffset);
-                     this.c(chestPos);
+                     this.tryPlaceBlock(chestPos);
                      if (BlockUtil.getPlaceSide(chestPos) == null && BlockUtil.clientCanPlace(chestPos, this.breakCrystal.getValue())) {
                         if (this.getHelper(chestPos) != null) {
-                           this.c(this.getHelper(chestPos));
+                           this.tryPlaceBlock(this.getHelper(chestPos));
                         } else if (BlockUtil.getPlaceSide(chestPos.below()) == null
                            && BlockUtil.clientCanPlace(chestPos.below(), this.breakCrystal.getValue())
                            && this.getHelper(chestPos.below()) != null) {
-                           this.c(this.getHelper(chestPos.below()));
+                           this.tryPlaceBlock(this.getHelper(chestPos.below()));
                         }
                      }
                   }
@@ -395,8 +395,8 @@ public class AutoTrap extends Module {
                for (int x : new int[]{1, 0, -1}) {
                   for (int z : new int[]{1, 0, -1}) {
                      BlockPos offsetPos = pos.offset(x, 0, z);
-                     if (this.a(new BlockPos(offsetPos))) {
-                        this.a(player, offsetPos);
+                     if (this.intersectsOtherPlayer(new BlockPos(offsetPos))) {
+                        this.planTrapAround(player, offsetPos);
                      }
                   }
                }
@@ -443,7 +443,7 @@ public class AutoTrap extends Module {
       return null;
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean intersectsOtherPlayer(BlockPos pos) {
       if (mc.player.getBoundingBox().intersects(new AABB(pos))) {
          return false;
       }
@@ -457,16 +457,16 @@ public class AutoTrap extends Module {
       return false;
    }
 
-   private boolean b(Player player) {
+   private boolean isBedrockHole(Player player) {
       BlockPos pos = EntityUtil.getEntityPos(player);
-      if (!this.b(pos.below())) {
+      if (!this.isBedrock(pos.below())) {
          return false;
       }
 
       int bedrockCount = 0;
 
       for (Direction direction : Direction.values()) {
-         if (direction != Direction.UP && direction != Direction.DOWN && this.b(pos.relative(direction))) {
+         if (direction != Direction.UP && direction != Direction.DOWN && this.isBedrock(pos.relative(direction))) {
             bedrockCount++;
          }
       }
@@ -474,11 +474,11 @@ public class AutoTrap extends Module {
       return bedrockCount == 4;
    }
 
-   private boolean b(BlockPos pos) {
+   private boolean isBedrock(BlockPos pos) {
       return mc.level.getBlockState(pos).getBlock() == Blocks.BEDROCK;
    }
 
-   private void a(BlockPos pos, boolean anchor, boolean sand, boolean web) {
+   private void tryPlaceTrapBlock(BlockPos pos, boolean anchor, boolean sand, boolean web) {
       if (!this.placeList.contains(pos)) {
          if (!FlowerClient.BREAK.isMining(pos)) {
             if (BlockUtil.canPlace(pos, 6.0, this.breakCrystal.getValue())) {
@@ -487,25 +487,25 @@ public class AutoTrap extends Module {
                      int old = mc.player.getInventory().getSelectedSlot();
                      int block;
                      if (sand) {
-                        block = this.b();
+                        block = this.findConcreteSlot();
                      } else if (web) {
-                        block = this.c() != -1 ? this.c() : this.a();
+                        block = this.findCobwebSlot() != -1 ? this.findCobwebSlot() : this.findObsidianSlot();
                      } else {
-                        block = anchor && this.d() != -1 ? this.d() : this.a();
+                        block = anchor && this.findAnchorSlot() != -1 ? this.findAnchorSlot() : this.findObsidianSlot();
                      }
 
                      if (block != -1) {
                         this.placeList.add(pos);
-                        Vec3 rotationVec = this.d(pos);
-                        if (!this.rotate.getValue() || this.a(rotationVec)) {
+                        Vec3 rotationVec = this.getClickVec(pos);
+                        if (!this.rotate.getValue() || this.rotateTo(rotationVec)) {
                            CombatUtil.attackCrystal(pos, false, this.usingPause.getValue());
-                           this.a(block);
+                           this.switchToBlockSlot(block);
                            BlockUtil.placeBlock(pos, false);
                            if (this.inventory.getValue()) {
-                              this.a(block);
+                              this.switchToBlockSlot(block);
                               EntityUtil.syncInventory();
                            } else {
-                              this.a(old);
+                              this.switchToBlockSlot(old);
                            }
 
                            this.timer.reset();
@@ -519,7 +519,7 @@ public class AutoTrap extends Module {
       }
    }
 
-   private void c(BlockPos pos) {
+   private void tryPlaceBlock(BlockPos pos) {
       if (pos != null) {
          if (!this.placeList.contains(pos)) {
             if (!FlowerClient.BREAK.isMining(pos)) {
@@ -527,20 +527,20 @@ public class AutoTrap extends Module {
                   if (this.progress < this.blocksPer.getValue()) {
                      if (!(Mth.sqrt((float)mc.player.getEyePosition().distanceToSqr(pos.getCenter())) > this.placeRange.getValue())) {
                         int old = mc.player.getInventory().getSelectedSlot();
-                        int block = this.a();
+                        int block = this.findObsidianSlot();
                         if (block != -1) {
                            BlockUtil.placedPos.add(pos);
                            this.placeList.add(pos);
-                           Vec3 rotationVec = this.d(pos);
-                           if (!this.rotate.getValue() || this.a(rotationVec)) {
+                           Vec3 rotationVec = this.getClickVec(pos);
+                           if (!this.rotate.getValue() || this.rotateTo(rotationVec)) {
                               CombatUtil.attackCrystal(pos, false, this.usingPause.getValue());
-                              this.a(block);
+                              this.switchToBlockSlot(block);
                               BlockUtil.placeBlock(pos, false);
                               if (this.inventory.getValue()) {
-                                 this.a(block);
+                                 this.switchToBlockSlot(block);
                                  EntityUtil.syncInventory();
                               } else {
-                                 this.a(old);
+                                 this.switchToBlockSlot(old);
                               }
 
                               this.timer.reset();
@@ -555,7 +555,7 @@ public class AutoTrap extends Module {
       }
    }
 
-   private void a(int slot) {
+   private void switchToBlockSlot(int slot) {
       if (this.inventory.getValue()) {
          InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
@@ -563,23 +563,23 @@ public class AutoTrap extends Module {
       }
    }
 
-   private int a() {
+   private int findObsidianSlot() {
       return this.inventory.getValue() ? InventoryUtil.findBlockInventorySlot(Blocks.OBSIDIAN) : InventoryUtil.findBlock(Blocks.OBSIDIAN);
    }
 
-   private int b() {
+   private int findConcreteSlot() {
       return this.inventory.getValue() ? InventoryUtil.findClassInventorySlot(ConcretePowderBlock.class) : InventoryUtil.findClass(ConcretePowderBlock.class);
    }
 
-   private int c() {
+   private int findCobwebSlot() {
       return this.inventory.getValue() ? InventoryUtil.findBlockInventorySlot(Blocks.COBWEB) : InventoryUtil.findBlock(Blocks.COBWEB);
    }
 
-   private int d() {
+   private int findAnchorSlot() {
       return this.inventory.getValue() ? InventoryUtil.findBlockInventorySlot(Blocks.RESPAWN_ANCHOR) : InventoryUtil.findBlock(Blocks.RESPAWN_ANCHOR);
    }
 
-   private boolean e() {
+   private boolean canUseYawStep() {
       if (mc.player == null) {
          return false;
       }
@@ -589,8 +589,8 @@ public class AutoTrap extends Module {
       return (this.whenElytra.getValue() || !mc.player.isFallFlying() && allowWhileFlying) && this.yawStep.getValue() && !rotationBlocked;
    }
 
-   private boolean a(Vec3 directionVec) {
-      if (!this.e()) {
+   private boolean rotateTo(Vec3 directionVec) {
+      if (!this.canUseYawStep()) {
          FlowerClient.ROTATION.lookAt(directionVec);
          return true;
       } else {
@@ -599,7 +599,7 @@ public class AutoTrap extends Module {
       }
    }
 
-   private Vec3 d(BlockPos pos) {
+   private Vec3 getClickVec(BlockPos pos) {
       Direction side = BlockUtil.getClickSide(pos);
       return side == null
          ? pos.getCenter()

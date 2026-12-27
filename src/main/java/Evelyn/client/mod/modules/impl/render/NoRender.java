@@ -76,15 +76,15 @@ public class NoRender extends Module {
 
    @EventListener
    public void onRender(TickEntityEvent event) {
-      this.a(event.getEntity(), event);
+      this.hideEntity(event.getEntity(), event);
    }
 
    @EventListener
    public void onRender(RenderEntityEvent event) {
-      this.a(event.getEntity(), event);
+      this.hideEntity(event.getEntity(), event);
    }
 
-   private void a(Entity entity, Event event) {
+   private void hideEntity(Entity entity, Event event) {
       if (entity instanceof AbstractThrownPotion && this.potions.getValue()) {
          event.cancel();
       } else if (entity instanceof ThrownExperienceBottle && this.xp.getValue()) {

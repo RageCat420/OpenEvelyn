@@ -43,24 +43,24 @@ public final class Notifications extends EpsilonHudModule {
       }
 
       float scalePercentValue = this.scalePercent.get().intValue() / 100.0F;
-      float var17 = Math.min(184.0F * scalePercentValue, event.width() - 12.0F);
-      float var4 = 30.0F * scalePercentValue;
-      if (!(var17 < 92.0F) && !(event.height() < var4 + 12.0F)) {
-         int var5 = Math.max(1, (int)((event.height() - 12.0F) / (var4 + 4.0F * scalePercentValue)));
-         List list = NotificationManager.INSTANCE.visible(this.duration.get() + 220, Math.min(this.maxVisible.get(), var5));
-         this.updateBounds(var17, var4);
+      float panelWidth = Math.min(184.0F * scalePercentValue, event.width() - 12.0F);
+      float panelHeight = 30.0F * scalePercentValue;
+      if (!(panelWidth < 92.0F) && !(event.height() < panelHeight + 12.0F)) {
+         int capacity = Math.max(1, (int)((event.height() - 12.0F) / (panelHeight + 4.0F * scalePercentValue)));
+         List list = NotificationManager.INSTANCE.visible(this.duration.get() + 220, Math.min(this.maxVisible.get(), capacity));
+         this.updateBounds(panelWidth, panelHeight);
          if (!list.isEmpty()) {
-            float var7 = this.startX(event.width(), var17);
-            float count = this.startY(event.height(), var4, list.size(), scalePercentValue);
-            float var9 = this.stacksUpward() ? -1.0F : 1.0F;
-            long var10 = System.currentTimeMillis();
+            float baseX = this.startX(event.width(), panelWidth);
+            float count = this.startY(event.height(), panelHeight, list.size(), scalePercentValue);
+            float direction = this.stacksUpward() ? -1.0F : 1.0F;
+            long now = System.currentTimeMillis();
 
             for (int index = 0; index < list.size(); index++) {
                NotificationManager.Entry entry = (NotificationManager.Entry)list.get(index);
-               float var14 = count + index * (var4 + 4.0F * scalePercentValue) * var9;
-               float var15 = this.animationProgress(entry, var10);
-               if (!(var15 <= 0.01F)) {
-                  this.drawEntry(event, entry, var7, var14, var17, var4, scalePercentValue, var15, var10);
+               float entryY = count + index * (panelHeight + 4.0F * scalePercentValue) * direction;
+               float progress = this.animationProgress(entry, now);
+               if (!(progress <= 0.01F)) {
+                  this.drawEntry(event, entry, baseX, entryY, panelWidth, panelHeight, scalePercentValue, progress, now);
                }
             }
          }
@@ -124,38 +124,38 @@ public final class Notifications extends EpsilonHudModule {
       );
    }
 
-   private float animationProgress(NotificationManager.Entry entry, long var2) {
-      long var4 = Math.max(0L, var2 - entry.visibleAt());
-      if (var4 < 190L) {
-         return (float)var4 / 190.0F;
+   private float animationProgress(NotificationManager.Entry entry, long now) {
+      long elapsed = Math.max(0L, now - entry.visibleAt());
+      if (elapsed < 190L) {
+         return (float)elapsed / 190.0F;
       } else {
-         return var4 <= this.duration.get().intValue()
+         return elapsed <= this.duration.get().intValue()
             ? 1.0F
             : 1.0F
-               - Math.min(1.0F, (float)(var4 - this.duration.get().intValue()) / 220.0F);
+               - Math.min(1.0F, (float)(elapsed - this.duration.get().intValue()) / 220.0F);
       }
    }
 
-   private float startX(float var1, float var2) {
+   private float startX(float screenWidth, float panelWidth) {
       return switch ((Notifications.Position)this.position.get()) {
-         case TOP_CENTER -> (var1 - var2) * 0.5F;
-         case TOP_RIGHT, BOTTOM_RIGHT -> var1 - var2 - 6.0F;
+         case TOP_CENTER -> (screenWidth - panelWidth) * 0.5F;
+         case TOP_RIGHT, BOTTOM_RIGHT -> screenWidth - panelWidth - 6.0F;
          case TOP_LEFT, BOTTOM_LEFT -> 6.0F;
-         case CUSTOM -> HudRenderUtil.normalizedPosition(this.xPosition, var1, var2);
+         case CUSTOM -> HudRenderUtil.normalizedPosition(this.xPosition, screenWidth, panelWidth);
       };
    }
 
-   private float startY(float var1, float var2, int var3, float var4) {
+   private float startY(float screenHeight, float panelHeight, int count, float scale) {
       return switch ((Notifications.Position)this.position.get()) {
          case TOP_CENTER, TOP_RIGHT, TOP_LEFT -> 6.0F;
-         case BOTTOM_RIGHT, BOTTOM_LEFT -> var1 - var2 - 6.0F;
+         case BOTTOM_RIGHT, BOTTOM_LEFT -> screenHeight - panelHeight - 6.0F;
          case CUSTOM -> {
-            float var5 = HudRenderUtil.normalizedPosition(this.yPosition, var1, var2);
-            float var6 = (var3 - 1) * (var2 + 4.0F * var4);
+            float baseY = HudRenderUtil.normalizedPosition(this.yPosition, screenHeight, panelHeight);
+            float totalHeight = (count - 1) * (panelHeight + 4.0F * scale);
             yield this.stacksUpward()
-               ? HudRenderUtil.clamp(var5, 6.0F + var6, var1 - var2 - 6.0F)
+               ? HudRenderUtil.clamp(baseY, 6.0F + totalHeight, screenHeight - panelHeight - 6.0F)
                : HudRenderUtil.clamp(
-                  var5, 6.0F, Math.max(6.0F, var1 - var2 - 6.0F - var6)
+                  baseY, 6.0F, Math.max(6.0F, screenHeight - panelHeight - 6.0F - totalHeight)
                );
          }
       };
@@ -177,13 +177,13 @@ public final class Notifications extends EpsilonHudModule {
          || this.position.is(Notifications.Position.CUSTOM) && this.xPosition.get() < 500;
    }
 
-   private static float ease(float var0) {
-      float var1 = HudRenderUtil.clamp(var0, 0.0F, 1.0F);
-      return 1.0F - (float)Math.pow(1.0F - var1, 3.0);
+   private static float ease(float progress) {
+      float clamped = HudRenderUtil.clamp(progress, 0.0F, 1.0F);
+      return 1.0F - (float)Math.pow(1.0F - clamped, 3.0);
    }
 
-   private static int withAlpha(int var0, int var1) {
-      return Math.max(0, Math.min(255, var1)) << 24 | var0 & 16777215;
+   private static int withAlpha(int color, int alpha) {
+      return Math.max(0, Math.min(255, alpha)) << 24 | color & 16777215;
    }
 
    @Override

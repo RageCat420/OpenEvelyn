@@ -39,15 +39,15 @@ public class Halo extends PortModule {
    @Override
    public void onRender3D(PoseStack poseStack) {
       if (!Module.nullCheck() && (!mc.options.getCameraType().isFirstPerson() || this.firstPerson.getValue())) {
-         float var2 = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+         float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
          Vec3 vec2 = mc.gameRenderer.getMainCamera().position();
          double bobValue = this.bob.getValue() ? Math.sin(System.currentTimeMillis() % 4000L / 2000.0 * Math.PI) * 0.05 + 0.05 : 0.0;
-         Vec3 vec = mc.player.getPosition(var2).add(0.0, mc.player.getBbHeight() + this.height.getValue() + bobValue, 0.0).subtract(vec2);
+         Vec3 vec = mc.player.getPosition(partialTick).add(0.0, mc.player.getBbHeight() + this.height.getValue() + bobValue, 0.0).subtract(vec2);
          poseStack.pushPose();
          poseStack.translate(vec.x, vec.y, vec.z);
-         poseStack.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(var2, mc.player.yBodyRotO, mc.player.yBodyRot)));
+         poseStack.mulPose(Axis.YP.rotationDegrees(-Mth.rotLerp(partialTick, mc.player.yBodyRotO, mc.player.yBodyRot)));
          if (this.followPitch.getValue()) {
-            poseStack.mulPose(Axis.XP.rotationDegrees(mc.player.getViewXRot(var2)));
+            poseStack.mulPose(Axis.XP.rotationDegrees(mc.player.getViewXRot(partialTick)));
          }
 
          poseStack.mulPose(Axis.ZP.rotationDegrees(this.tiltX.getValueFloat()));
@@ -58,12 +58,12 @@ public class Halo extends PortModule {
          int colorValue = this.color.getValue().getRGB();
 
          for (int index = 0; index < style2.layers.length; index++) {
-            float var12 = -sizeValue2 * index;
+            float layerOffset = -sizeValue2 * index;
             BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
-            bufferBuilder.addVertex(poseStack.last().pose(), -sizeValue, sizeValue, var12).setUv(0.0F, 1.0F).setColor(colorValue);
-            bufferBuilder.addVertex(poseStack.last().pose(), sizeValue, sizeValue, var12).setUv(1.0F, 1.0F).setColor(colorValue);
-            bufferBuilder.addVertex(poseStack.last().pose(), sizeValue, -sizeValue, var12).setUv(1.0F, 0.0F).setColor(colorValue);
-            bufferBuilder.addVertex(poseStack.last().pose(), -sizeValue, -sizeValue, var12).setUv(0.0F, 0.0F).setColor(colorValue);
+            bufferBuilder.addVertex(poseStack.last().pose(), -sizeValue, sizeValue, layerOffset).setUv(0.0F, 1.0F).setColor(colorValue);
+            bufferBuilder.addVertex(poseStack.last().pose(), sizeValue, sizeValue, layerOffset).setUv(1.0F, 1.0F).setColor(colorValue);
+            bufferBuilder.addVertex(poseStack.last().pose(), sizeValue, -sizeValue, layerOffset).setUv(1.0F, 0.0F).setColor(colorValue);
+            bufferBuilder.addVertex(poseStack.last().pose(), -sizeValue, -sizeValue, layerOffset).setUv(0.0F, 0.0F).setColor(colorValue);
             WorldDrawing.drawTexture(bufferBuilder.build(), style2.layers[index], true);
          }
 

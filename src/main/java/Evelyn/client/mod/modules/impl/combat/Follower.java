@@ -77,8 +77,8 @@ public class Follower extends Module {
          this.followDescent::getValue
       )
    );
-   private double f = Double.NaN;
-   private boolean g;
+   private double lastTargetY = Double.NaN;
+   private boolean descending;
    private ClientLevel clientLevel;
    private final BooleanSetting onlyElytraFlight = this.add(new BooleanSetting("OnlyElytraFlight", false));
    private final EnumSetting<Follower.TargetESP> renderMode = this.add(new EnumSetting<>("RenderMode", Follower.TargetESP.Fill));
@@ -160,7 +160,7 @@ public class Follower extends Module {
    public void onDisable() {
       this.target = null;
       this.followerAimController.reset();
-      this.c();
+      this.resetState();
    }
 
    @EventListener
@@ -168,44 +168,44 @@ public class Follower extends Module {
       if (!FlightHooks.suppressAcceleration()) {
          if (!event.isPost()) {
             if (!nullCheck()) {
-               if (this.onlyElytraFlight.getValue() && !this.b()) {
+               if (this.onlyElytraFlight.getValue() && !this.isElytraFlightActive()) {
                   this.target = null;
                   this.followerAimController.reset();
-                  this.c();
+                  this.resetState();
                   return;
                }
 
                if (this.clientLevel != mc.level) {
                   this.target = null;
                   this.followerAimController.reset();
-                  this.c();
+                  this.resetState();
                   this.clientLevel = mc.level;
                }
 
                Entity entity = this.target;
-               Entity entity2 = this.a();
-               if (!this.deadLock.getValue() || this.target == null || !this.b(this.target) || this.a(entity2, this.target) < 0) {
+               Entity entity2 = this.findBestTarget();
+               if (!this.deadLock.getValue() || this.target == null || !this.isValidTarget(this.target) || this.compareCandidates(entity2, this.target) < 0) {
                   this.target = entity2;
                }
 
                if (entity != this.target) {
                   this.followerAimController.reset();
-                  this.c();
+                  this.resetState();
                   this.clientLevel = mc.level;
                }
 
                if (this.target != null) {
-                  Vec3 vec = this.c(this.target);
-                  this.a(vec.y);
+                  Vec3 vec = this.getTargetPosition(this.target);
+                  this.updateDescentState(vec.y);
                   this.followerAimController.sample(vec.x, vec.y, vec.z, mc.level.getGameTime());
-                  float[] array = this.d();
+                  float[] array = this.computeAimRotation();
                   mc.player.setYRot(array[0]);
                   mc.player.setXRot(array[1]);
                }
             } else {
                this.target = null;
                this.followerAimController.reset();
-               this.c();
+               this.resetState();
             }
          }
       }
@@ -221,8 +221,8 @@ public class Follower extends Module {
    @EventListener
    public void onRotate(RotationEvent event) {
       if (!FlightHooks.suppressAcceleration()) {
-         if (!nullCheck() && this.target != null && (!this.onlyElytraFlight.getValue() || this.b()) && this.b(this.target)) {
-            float[] array = this.d();
+         if (!nullCheck() && this.target != null && (!this.onlyElytraFlight.getValue() || this.isElytraFlightActive()) && this.isValidTarget(this.target)) {
+            float[] array = this.computeAimRotation();
             event.setStableRotation(array[0], array[1], this.rotationSpeed.getValueFloat(), this.priority.getValueFloat());
          }
       }
@@ -231,19 +231,19 @@ public class Follower extends Module {
    @Override
    public void onRender3D(PoseStack poseStack) {
       if (this.target != null && this.render.getValue()) {
-         float var2 = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-         this.a(poseStack, var2, this.target);
+         float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+         this.renderTargetEsp(poseStack, partialTick, this.target);
       }
    }
 
-   private void a(PoseStack poseStack, float var2, Entity entity) {
+   private void renderTargetEsp(PoseStack poseStack, float pitch, Entity entity) {
       AABB box = entity.getBoundingBox();
       Vec3 vec = new Vec3(
-         MathUtil.interpolate(entity.xo, entity.getX(), var2), MathUtil.interpolate(entity.yo, entity.getY(), var2), MathUtil.interpolate(entity.zo, entity.getZ(), var2)
+         MathUtil.interpolate(entity.xo, entity.getX(), pitch), MathUtil.interpolate(entity.yo, entity.getY(), pitch), MathUtil.interpolate(entity.zo, entity.getZ(), pitch)
       );
       AABB box2 = box.move(vec.subtract(entity.position()));
       if (this.serverPosition.getValue()) {
-         box2 = this.d(entity);
+         box2 = this.getTargetBox(entity);
       }
 
       box2 = box2.inflate(0.0, 0.1, 0.0);
@@ -276,32 +276,32 @@ public class Follower extends Module {
       }
    }
 
-   private Entity a() {
+   private Entity findBestTarget() {
       Entity entity2 = null;
 
       for (Entity entity : FlowerClient.THREAD.getEntities()) {
-         if (this.a(entity)) {
+         if (this.isValidCandidate(entity)) {
             if (entity2 == null) {
                entity2 = entity;
             } else {
-               int var4 = this.a(entity, entity2);
-               if (var4 < 0) {
+               int compare = this.compareCandidates(entity, entity2);
+               if (compare < 0) {
                   entity2 = entity;
-               } else if (var4 <= 0) {
-                  double var5 = mc.player.getEyePosition().distanceTo(this.c(entity));
-                  float var7 = EntityUtil.getHealth(entity);
+               } else if (compare <= 0) {
+                  double distance = mc.player.getEyePosition().distanceTo(this.getTargetPosition(entity));
+                  float health = EntityUtil.getHealth(entity);
                   switch ((Follower.Mode)this.mode.getValue()) {
                      case LowestDistance:
-                        double var8 = mc.player.getEyePosition().distanceTo(this.c(entity2));
-                        if (var5 < var8) {
+                        double bestDistance = mc.player.getEyePosition().distanceTo(this.getTargetPosition(entity2));
+                        if (distance < bestDistance) {
                            entity2 = entity;
                         }
                         break;
                      case LowestHealth:
-                        float var10 = EntityUtil.getHealth(entity2);
-                        if (var7 < var10) {
+                        float bestHealth = EntityUtil.getHealth(entity2);
+                        if (health < bestHealth) {
                            entity2 = entity;
-                        } else if (var7 == var10 && var5 < mc.player.getEyePosition().distanceTo(this.c(entity2))) {
+                        } else if (health == bestHealth && distance < mc.player.getEyePosition().distanceTo(this.getTargetPosition(entity2))) {
                            entity2 = entity;
                         }
                   }
@@ -313,7 +313,7 @@ public class Follower extends Module {
       return entity2;
    }
 
-   private boolean a(Entity entity) {
+   private boolean isValidCandidate(Entity entity) {
       if (entity == null || entity.isRemoved() || entity.level() != mc.level) {
          return false;
       }
@@ -331,19 +331,19 @@ public class Follower extends Module {
             return false;
          }
 
-         double var3 = mc.player.getEyePosition().distanceTo(this.c(entity));
-         return !(var3 > this.range.getValue());
+         double distance = mc.player.getEyePosition().distanceTo(this.getTargetPosition(entity));
+         return !(distance > this.range.getValue());
       } else {
          return false;
       }
    }
 
-   private boolean b(Entity entity) {
+   private boolean isValidTarget(Entity entity) {
       if (entity != null && entity.isAlive() && !entity.isRemoved()) {
          if (entity.level() != mc.level) {
             return false;
          } else if (entity instanceof Player targetPlayer) {
-            return FlowerClient.FRIEND.isFriend(targetPlayer) ? false : mc.player.getEyePosition().distanceTo(this.c(entity)) <= this.range.getValue();
+            return FlowerClient.FRIEND.isFriend(targetPlayer) ? false : mc.player.getEyePosition().distanceTo(this.getTargetPosition(entity)) <= this.range.getValue();
          } else {
             return false;
          }
@@ -352,15 +352,15 @@ public class Follower extends Module {
       }
    }
 
-   private Vec3 c(Entity entity) {
+   private Vec3 getTargetPosition(Entity entity) {
       return this.serverPosition.getValue() ? RemoteEntityPosition.position(entity) : entity.position();
    }
 
-   private boolean b() {
+   private boolean isElytraFlightActive() {
       return ElytraFlight.INSTANCE != null && ElytraFlight.INSTANCE.isOn() || ElytraFlightPlus.INSTANCE != null && ElytraFlightPlus.INSTANCE.isOn();
    }
 
-   private int a(Entity entity2, Entity entity) {
+   private int compareCandidates(Entity entity2, Entity entity) {
       if (entity2 == null) {
          return 1;
       }
@@ -370,8 +370,8 @@ public class Follower extends Module {
       }
 
       if (this.heightPriority.getValue()) {
-         boolean heightRange2 = Math.abs(this.c(entity2).y - mc.player.getY()) <= this.heightRange.getValue();
-         boolean heightRange3 = Math.abs(this.c(entity).y - mc.player.getY()) <= this.heightRange.getValue();
+         boolean heightRange2 = Math.abs(this.getTargetPosition(entity2).y - mc.player.getY()) <= this.heightRange.getValue();
+         boolean heightRange3 = Math.abs(this.getTargetPosition(entity).y - mc.player.getY()) <= this.heightRange.getValue();
          if (heightRange2 != heightRange3) {
             return heightRange2 ? -1 : 1;
          }
@@ -380,26 +380,26 @@ public class Follower extends Module {
       return TargetPriority.compare(entity2, entity);
    }
 
-   private void c() {
-      this.f = Double.NaN;
-      this.g = false;
+   private void resetState() {
+      this.lastTargetY = Double.NaN;
+      this.descending = false;
       this.clientLevel = null;
    }
 
-   private void a(double var1) {
+   private void updateDescentState(double angleIn) {
       if (!this.followDescent.getValue()) {
-         this.g = false;
-      } else if (Double.isFinite(this.f)) {
-         if (var1 < this.f - 0.01) {
-            this.g = true;
-         } else if (var1 > this.f + 0.01) {
-            this.g = false;
+         this.descending = false;
+      } else if (Double.isFinite(this.lastTargetY)) {
+         if (angleIn < this.lastTargetY - 0.01) {
+            this.descending = true;
+         } else if (angleIn > this.lastTargetY + 0.01) {
+            this.descending = false;
          }
       }
 
-      this.f = var1;
-      if (mc.player.getY() < var1 - 0.05) {
-         this.g = false;
+      this.lastTargetY = angleIn;
+      if (mc.player.getY() < angleIn - 0.05) {
+         this.descending = false;
       }
    }
 
@@ -410,58 +410,58 @@ public class Follower extends Module {
          && !nullCheck()
          && mc.player.isFallFlying()
          && this.clientLevel == mc.level
-         && this.g
-         && this.b(this.target)
+         && this.descending
+         && this.isValidTarget(this.target)
          && mc.screen == null
          && !mc.options.keyJump.isDown()
          && !mc.options.keyShift.isDown()) {
-         double var1 = this.c(this.target).y - mc.player.getY();
+         double y2 = this.getTargetPosition(this.target).y - mc.player.getY();
          double flightHeightToleranceValue = this.flightHeightTolerance.getValue();
-         if (Math.abs(var1) <= flightHeightToleranceValue) {
+         if (Math.abs(y2) <= flightHeightToleranceValue) {
             return 0.0;
-         } else if (var1 > flightHeightToleranceValue) {
-            this.g = false;
+         } else if (y2 > flightHeightToleranceValue) {
+            this.descending = false;
             return null;
          } else {
-            return FlightProximityController.followVertical(var1, this.descentSpeed.getValue(), flightHeightToleranceValue);
+            return FlightProximityController.followVertical(y2, this.descentSpeed.getValue(), flightHeightToleranceValue);
          }
       } else {
          return null;
       }
    }
 
-   public Double getFlightFollowY(double var1) {
+   public Double getFlightFollowY(double descentSpeed) {
       if (this.isOn()
          && !FlightHooks.suppressAcceleration()
          && !nullCheck()
          && mc.player.isFallFlying()
          && this.clientLevel == mc.level
-         && this.b(this.target)
+         && this.isValidTarget(this.target)
          && mc.screen == null
          && !mc.options.keyJump.isDown()
          && !mc.options.keyShift.isDown()) {
-         double var3 = this.c(this.target).y - mc.player.getY();
-         return FlightProximityController.followVertical(var3, var1, this.flightHeightTolerance.getValue());
+         double y2 = this.getTargetPosition(this.target).y - mc.player.getY();
+         return FlightProximityController.followVertical(y2, descentSpeed, this.flightHeightTolerance.getValue());
       } else {
          return null;
       }
    }
 
-   private AABB d(Entity entity) {
+   private AABB getTargetBox(Entity entity) {
       return this.serverPosition.getValue() ? RemoteEntityPosition.box(entity, this.proneOffset.getValue()) : entity.getBoundingBox();
    }
 
-   private float[] d() {
-      Vec3 vec3 = this.d(this.target).getCenter();
+   private float[] computeAimRotation() {
+      Vec3 vec3 = this.getTargetBox(this.target).getCenter();
       Vec3 vec = vec3.subtract(mc.player.getEyePosition());
       FollowerAimController.Motion motion2 = this.followerAimController.motion(mc.level.getGameTime());
       Vec3 vec4 = mc.player.getDeltaMovement();
       double predictTicksValue = FollowerAimController.leadTicks(vec.x, vec.y, vec.z, vec4.x, vec4.y, vec4.z, motion2.x(), motion2.y(), motion2.z(), this.predictTicks.getValue());
       Vec3 vec2 = vec3.add(motion2.x() * predictTicksValue, motion2.y() * predictTicksValue, motion2.z() * predictTicksValue);
-      float[] array = this.a(vec2);
+      float[] array = this.computeRotationTo(vec2);
       FollowerAimController.Aim aim2 = this.followerAimController
          .aim(
-            mc.player.position().distanceTo(this.c(this.target)),
+            mc.player.position().distanceTo(this.getTargetPosition(this.target)),
             this.stopRange.getValue(),
             vec.x,
             vec.y,
@@ -475,15 +475,15 @@ public class Follower extends Module {
       return new float[]{aim2.yaw(), aim2.pitch()};
    }
 
-   private float[] a(Vec3 vec) {
+   private float[] computeRotationTo(Vec3 vec) {
       Vec3 vec2 = mc.player.getEyePosition();
-      double var3 = vec.x - vec2.x;
-      double var5 = vec.y - vec2.y;
-      double var7 = vec.z - vec2.z;
-      double var9 = Math.sqrt(var3 * var3 + var7 * var7);
-      float var11 = (float)Math.toDegrees(Math.atan2(var7, var3)) - 90.0F;
-      float var12 = (float)(-Math.toDegrees(Math.atan2(var5, var9)));
-      return new float[]{var11, var12};
+      double dx = vec.x - vec2.x;
+      double dy = vec.y - vec2.y;
+      double dz = vec.z - vec2.z;
+      double distance = Math.sqrt(dx * dx + dz * dz);
+      float yaw = (float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
+      float pitch = (float)(-Math.toDegrees(Math.atan2(dy, distance)));
+      return new float[]{yaw, pitch};
    }
 
    @Override

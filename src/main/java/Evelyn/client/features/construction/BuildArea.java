@@ -8,10 +8,10 @@ public record BuildArea(BlockPos min, BlockPos max) {
    public BuildArea(BlockPos min, BlockPos max) {
       min = min.immutable();
       max = max.immutable();
-      long var3 = (long)max.getX() - min.getX() + 1L;
-      long var5 = (long)max.getY() - min.getY() + 1L;
-      long var7 = (long)max.getZ() - min.getZ() + 1L;
-      if (var3 < 1L || var5 < 1L || var7 < 1L || var3 > 64L || var5 > 32L || var7 > 64L || var3 * var5 * var7 > 16384L) {
+      long deltaX = (long)max.getX() - min.getX() + 1L;
+      long deltaY = (long)max.getY() - min.getY() + 1L;
+      long deltaZ = (long)max.getZ() - min.getZ() + 1L;
+      if (deltaX < 1L || deltaY < 1L || deltaZ < 1L || deltaX > 64L || deltaY > 32L || deltaZ > 64L || deltaX * deltaY * deltaZ > 16384L) {
          throw new IllegalArgumentException("选区最大 64×32×64，总体积不能超过 16384 方块");
       }
 

@@ -32,200 +32,200 @@ public final class RiftDrawing {
    private RiftDrawing() {
    }
 
-   private static RenderPipeline pipeline(boolean var0, boolean var1) {
-      RenderPipeline[] array = var1 ? PARTICLES : BACKGROUND;
-      int var3 = var0 ? 1 : 0;
-      if (array[var3] == null) {
-         String text = var1 ? "rift_particle" : "rift_stars";
+   private static RenderPipeline pipeline(boolean depthTest, boolean particlePass) {
+      RenderPipeline[] array = particlePass ? PARTICLES : BACKGROUND;
+      int variantIndex = depthTest ? 1 : 0;
+      if (array[variantIndex] == null) {
+         String text = particlePass ? "rift_particle" : "rift_stars";
          Builder builder2 = RenderPipeline.builder(new Snippet[0])
-            .withLocation(Identifier.fromNamespaceAndPath("flower", "pipeline/" + text + var3))
+            .withLocation(Identifier.fromNamespaceAndPath("flower", "pipeline/" + text + variantIndex))
             .withVertexShader(Identifier.fromNamespaceAndPath("flower", "core/rift"))
             .withFragmentShader(Identifier.fromNamespaceAndPath("flower", "core/" + text))
             .withUniform("DynamicTransforms", UniformType.UNIFORM_BUFFER)
             .withUniform("Projection", UniformType.UNIFORM_BUFFER)
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, Mode.QUADS)
             .withCull(false)
-            .withColorTargetState(new ColorTargetState(var1 ? new BlendFunction(SourceFactor.SRC_ALPHA, DestFactor.ONE) : BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(var0 ? Optional.of(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false)) : Optional.empty());
-         if (!var1) {
+            .withColorTargetState(new ColorTargetState(particlePass ? new BlendFunction(SourceFactor.SRC_ALPHA, DestFactor.ONE) : BlendFunction.TRANSLUCENT))
+            .withDepthStencilState(depthTest ? Optional.of(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false)) : Optional.empty());
+         if (!particlePass) {
             builder2.withUniform("RiftStars", UniformType.UNIFORM_BUFFER);
          }
 
-         array[var3] = builder2.build();
+         array[variantIndex] = builder2.build();
       }
 
-      return array[var3];
+      return array[variantIndex];
    }
 
-   public static void background(MeshData meshData, boolean var1, float var2, float var3) {
+   public static void background(MeshData meshData, boolean depthTest, float time, float brightness) {
       GpuBufferSlice gpuBufferSlice = WorldDrawing.float4Uniform(
-         "RiftStars", new WorldDrawing.Float4(var2, var3, 720.0F, 0.0F)
+         "RiftStars", new WorldDrawing.Float4(time, brightness, 720.0F, 0.0F)
       );
-      WorldDrawing.draw(meshData, pipeline(var1, false), var1x -> var1x.setUniform("RiftStars", gpuBufferSlice));
+      WorldDrawing.draw(meshData, pipeline(depthTest, false), renderPass -> renderPass.setUniform("RiftStars", gpuBufferSlice));
    }
 
-   public static void particles(MeshData meshData, boolean var1) {
-      WorldDrawing.draw(meshData, pipeline(var1, true), var0x -> {});
+   public static void particles(MeshData meshData, boolean depthTest) {
+      WorldDrawing.draw(meshData, pipeline(depthTest, true), renderPass -> {});
    }
 
-   public static void quad(BufferBuilder bufferBuilder, Matrix4f matrix4f, float var2, float var3, float var4, float var5, float var6, int var7) {
-      vertex(bufferBuilder, matrix4f, var2 - var5, var3 - var6, var4, -1.0F, -1.0F, var7);
-      vertex(bufferBuilder, matrix4f, var2 + var5, var3 - var6, var4, 1.0F, -1.0F, var7);
-      vertex(bufferBuilder, matrix4f, var2 + var5, var3 + var6, var4, 1.0F, 1.0F, var7);
-      vertex(bufferBuilder, matrix4f, var2 - var5, var3 + var6, var4, -1.0F, 1.0F, var7);
+   public static void quad(BufferBuilder bufferBuilder, Matrix4f matrix4f, float x, float y, float angle, float rx, float ry, int color) {
+      vertex(bufferBuilder, matrix4f, x - rx, y - ry, angle, -1.0F, -1.0F, color);
+      vertex(bufferBuilder, matrix4f, x + rx, y - ry, angle, 1.0F, -1.0F, color);
+      vertex(bufferBuilder, matrix4f, x + rx, y + ry, angle, 1.0F, 1.0F, color);
+      vertex(bufferBuilder, matrix4f, x - rx, y + ry, angle, -1.0F, 1.0F, color);
    }
 
-   public static void ribbon(BufferBuilder bufferBuilder, Matrix4f matrix4f, float var2, float var3, float var4, float var5, float var6, int var7) {
-      ribbon(bufferBuilder, matrix4f, var2, var3, var4, var5, 0.005F, var6, var7);
+   public static void ribbon(BufferBuilder bufferBuilder, Matrix4f matrix4f, float startX, float startY, float endX, float endY, float z, int width) {
+      ribbon(bufferBuilder, matrix4f, startX, startY, endX, endY, 0.005F, z, width);
    }
 
-   public static void ribbon(BufferBuilder bufferBuilder, Matrix4f matrix4f, float var2, float var3, float var4, float var5, float var6, float var7, int var8) {
-      float var9 = var4 - var2;
-      float var10 = var5 - var3;
-      float var11 = (float)Math.sqrt(var9 * var9 + var10 * var10);
-      if (!(var11 < 1e-06F)) {
-         float var12 = -var10 / var11 * var7;
-         float var13 = var9 / var11 * var7;
-         vertex(bufferBuilder, matrix4f, var2 - var12, var3 - var13, var6, 0.0F, -1.0F, var8);
-         vertex(bufferBuilder, matrix4f, var4 - var12, var5 - var13, var6, 0.0F, -1.0F, var8);
-         vertex(bufferBuilder, matrix4f, var4 + var12, var5 + var13, var6, 0.0F, 1.0F, var8);
-         vertex(bufferBuilder, matrix4f, var2 + var12, var3 + var13, var6, 0.0F, 1.0F, var8);
+   public static void ribbon(BufferBuilder bufferBuilder, Matrix4f matrix4f, float startX, float startY, float endX, float endY, float z, float width, int color) {
+      float deltaX = endX - startX;
+      float deltaY = endY - startY;
+      float distance = (float)Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+      if (!(distance < 1e-06F)) {
+         float offsetX = -deltaY / distance * width;
+         float offsetY = deltaX / distance * width;
+         vertex(bufferBuilder, matrix4f, startX - offsetX, startY - offsetY, z, 0.0F, -1.0F, color);
+         vertex(bufferBuilder, matrix4f, endX - offsetX, endY - offsetY, z, 0.0F, -1.0F, color);
+         vertex(bufferBuilder, matrix4f, endX + offsetX, endY + offsetY, z, 0.0F, 1.0F, color);
+         vertex(bufferBuilder, matrix4f, startX + offsetX, startY + offsetY, z, 0.0F, 1.0F, color);
       }
    }
 
-   public static void cap(BufferBuilder bufferBuilder, Matrix4f matrix4f, int var2, float var3, float var4, float var5, int var6) {
-      vertex(bufferBuilder, matrix4f, 0.0F, 0.0F, var5, 0.0F, 0.0F, var6);
-      vertex(bufferBuilder, matrix4f, RiftShape.x(var2) * var3, RiftShape.y(var2) * var4, var5, RiftShape.x(var2), RiftShape.y(var2), var6);
-      vertex(bufferBuilder, matrix4f, RiftShape.x(var2 + 1) * var3, RiftShape.y(var2 + 1) * var4, var5, RiftShape.x(var2 + 1), RiftShape.y(var2 + 1), var6);
-      vertex(bufferBuilder, matrix4f, RiftShape.x(var2 + 1) * var3, RiftShape.y(var2 + 1) * var4, var5, RiftShape.x(var2 + 1), RiftShape.y(var2 + 1), var6);
+   public static void cap(BufferBuilder bufferBuilder, Matrix4f matrix4f, int shapeIndex, float scaleX, float scaleY, float z, int color) {
+      vertex(bufferBuilder, matrix4f, 0.0F, 0.0F, z, 0.0F, 0.0F, color);
+      vertex(bufferBuilder, matrix4f, RiftShape.getX(shapeIndex) * scaleX, RiftShape.getY(shapeIndex) * scaleY, z, RiftShape.getX(shapeIndex), RiftShape.getY(shapeIndex), color);
+      vertex(bufferBuilder, matrix4f, RiftShape.getX(shapeIndex + 1) * scaleX, RiftShape.getY(shapeIndex + 1) * scaleY, z, RiftShape.getX(shapeIndex + 1), RiftShape.getY(shapeIndex + 1), color);
+      vertex(bufferBuilder, matrix4f, RiftShape.getX(shapeIndex + 1) * scaleX, RiftShape.getY(shapeIndex + 1) * scaleY, z, RiftShape.getX(shapeIndex + 1), RiftShape.getY(shapeIndex + 1), color);
    }
 
-   public static void wall(BufferBuilder bufferBuilder, Matrix4f matrix4f, int var2, float var3, float var4, float var5, float var6, float var7, float var8, int var9) {
-      float var10 = RiftShape.x(var2);
-      float var11 = RiftShape.y(var2);
-      float var12 = RiftShape.x(var2 + 1);
-      float var13 = RiftShape.y(var2 + 1);
-      vertex(bufferBuilder, matrix4f, var10 * var3 * var6, var11 * var4 * var6, var5, 4.0F + var10, var11, var9);
-      vertex(bufferBuilder, matrix4f, var12 * var3 * var6, var13 * var4 * var6, var5, 4.0F + var12, var13, var9);
-      vertex(bufferBuilder, matrix4f, var12 * var3 * var8, var13 * var4 * var8, var7, 4.0F + var12, var13, var9);
-      vertex(bufferBuilder, matrix4f, var10 * var3 * var8, var11 * var4 * var8, var7, 4.0F + var10, var11, var9);
+   public static void wall(BufferBuilder bufferBuilder, Matrix4f matrix4f, int shapeIndex, float scaleX, float scaleY, float zStart, float startScale, float zEnd, float endScale, int color) {
+      float shapeX0 = RiftShape.getX(shapeIndex);
+      float shapeY0 = RiftShape.getY(shapeIndex);
+      float shapeX1 = RiftShape.getX(shapeIndex + 1);
+      float shapeY1 = RiftShape.getY(shapeIndex + 1);
+      vertex(bufferBuilder, matrix4f, shapeX0 * scaleX * startScale, shapeY0 * scaleY * startScale, zStart, 4.0F + shapeX0, shapeY0, color);
+      vertex(bufferBuilder, matrix4f, shapeX1 * scaleX * startScale, shapeY1 * scaleY * startScale, zStart, 4.0F + shapeX1, shapeY1, color);
+      vertex(bufferBuilder, matrix4f, shapeX1 * scaleX * endScale, shapeY1 * scaleY * endScale, zEnd, 4.0F + shapeX1, shapeY1, color);
+      vertex(bufferBuilder, matrix4f, shapeX0 * scaleX * endScale, shapeY0 * scaleY * endScale, zEnd, 4.0F + shapeX0, shapeY0, color);
    }
 
-   public static void tube(BufferBuilder bufferBuilder, Matrix4f matrix4f, float var2, float var3, float var4, float var5, float var6, float var7, float var8, int var9) {
-      float var10 = var5 - var2;
-      float var11 = var6 - var3;
-      float var12 = var7 - var4;
-      float var13 = (float)Math.sqrt(var10 * var10 + var11 * var11 + var12 * var12);
-      if (!(var13 < 1e-06F)) {
-         float var14 = (float)Math.sqrt(var10 * var10 + var11 * var11);
-         float var15 = var14 > 1e-06F ? -var11 / var14 : 1.0F;
-         float var16 = var14 > 1e-06F ? var10 / var14 : 0.0F;
-         float var17 = -var12 / var13 * var16;
-         float var18 = var12 / var13 * var15;
-         float var19 = (var10 * var16 - var11 * var15) / var13;
+   public static void tube(BufferBuilder bufferBuilder, Matrix4f matrix4f, float startX, float startY, float startZ, float endX, float endY, float endZ, float radius, int color) {
+      float deltaX = endX - startX;
+      float deltaY = endY - startY;
+      float deltaZ = endZ - startZ;
+      float distance = (float)Math.sqrt(deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ);
+      if (!(distance < 1e-06F)) {
+         float distance2 = (float)Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+         float normalX = distance2 > 1e-06F ? -deltaY / distance2 : 1.0F;
+         float normalY = distance2 > 1e-06F ? deltaX / distance2 : 0.0F;
+         float binormalX = -deltaZ / distance * normalY;
+         float binormalY = deltaZ / distance * normalX;
+         float binormalZ = (deltaX * normalY - deltaY * normalX) / distance;
 
          for (int index = 0; index < 4; index++) {
-            int var21 = (index + 1) % 4;
-            float var22 = (var15 * COS[index] + var17 * SIN[index]) * var8;
-            float var23 = (var16 * COS[index] + var18 * SIN[index]) * var8;
-            float var24 = var19 * SIN[index] * var8;
-            float var25 = (var15 * COS[var21] + var17 * SIN[var21]) * var8;
-            float var26 = (var16 * COS[var21] + var18 * SIN[var21]) * var8;
-            float var27 = var19 * SIN[var21] * var8;
-            vertex(bufferBuilder, matrix4f, var2 + var22, var3 + var23, var4 + var24, 3.0F, 0.0F, var9);
-            vertex(bufferBuilder, matrix4f, var5 + var22, var6 + var23, var7 + var24, 3.0F, 0.0F, var9);
-            vertex(bufferBuilder, matrix4f, var5 + var25, var6 + var26, var7 + var27, 3.0F, 0.0F, var9);
-            vertex(bufferBuilder, matrix4f, var2 + var25, var3 + var26, var4 + var27, 3.0F, 0.0F, var9);
+            int nextIndex = (index + 1) % 4;
+            float offsetX0 = (normalX * COS[index] + binormalX * SIN[index]) * radius;
+            float offsetY0 = (normalY * COS[index] + binormalY * SIN[index]) * radius;
+            float offsetZ0 = binormalZ * SIN[index] * radius;
+            float offsetX1 = (normalX * COS[nextIndex] + binormalX * SIN[nextIndex]) * radius;
+            float offsetY1 = (normalY * COS[nextIndex] + binormalY * SIN[nextIndex]) * radius;
+            float offsetZ1 = binormalZ * SIN[nextIndex] * radius;
+            vertex(bufferBuilder, matrix4f, startX + offsetX0, startY + offsetY0, startZ + offsetZ0, 3.0F, 0.0F, color);
+            vertex(bufferBuilder, matrix4f, endX + offsetX0, endY + offsetY0, endZ + offsetZ0, 3.0F, 0.0F, color);
+            vertex(bufferBuilder, matrix4f, endX + offsetX1, endY + offsetY1, endZ + offsetZ1, 3.0F, 0.0F, color);
+            vertex(bufferBuilder, matrix4f, startX + offsetX1, startY + offsetY1, startZ + offsetZ1, 3.0F, 0.0F, color);
          }
       }
    }
 
-   public static void shard(BufferBuilder bufferBuilder, Matrix4f matrix4f, float var2, float var3, float var4, float var5, int var6) {
-      float var7 = var3 + var5 * 2.0F;
-      float var8 = var3 - var5 * 0.6F;
+   public static void shard(BufferBuilder bufferBuilder, Matrix4f matrix4f, float centerX, float centerY, float centerZ, float size, int color) {
+      float topY = centerY + size * 2.0F;
+      float bottomY = centerY - size * 0.6F;
       triangle(
          bufferBuilder,
          matrix4f,
-         var2,
-         var7,
-         var4,
-         var2 - var5,
-         var8,
-         var4 + var5 * 0.6F,
-         var2 + var5,
-         var8,
-         var4 + var5 * 0.6F,
-         var6
+         centerX,
+         topY,
+         centerZ,
+         centerX - size,
+         bottomY,
+         centerZ + size * 0.6F,
+         centerX + size,
+         bottomY,
+         centerZ + size * 0.6F,
+         color
       );
       triangle(
          bufferBuilder,
          matrix4f,
-         var2,
-         var7,
-         var4,
-         var2 + var5,
-         var8,
-         var4 + var5 * 0.6F,
-         var2,
-         var8,
-         var4 - var5,
-         shade(var6, 0.72F)
+         centerX,
+         topY,
+         centerZ,
+         centerX + size,
+         bottomY,
+         centerZ + size * 0.6F,
+         centerX,
+         bottomY,
+         centerZ - size,
+         shade(color, 0.72F)
       );
       triangle(
          bufferBuilder,
          matrix4f,
-         var2,
-         var7,
-         var4,
-         var2,
-         var8,
-         var4 - var5,
-         var2 - var5,
-         var8,
-         var4 + var5 * 0.6F,
-         shade(var6, 0.9F)
+         centerX,
+         topY,
+         centerZ,
+         centerX,
+         bottomY,
+         centerZ - size,
+         centerX - size,
+         bottomY,
+         centerZ + size * 0.6F,
+         shade(color, 0.9F)
       );
       triangle(
          bufferBuilder,
          matrix4f,
-         var2 - var5,
-         var8,
-         var4 + var5 * 0.6F,
-         var2,
-         var8,
-         var4 - var5,
-         var2 + var5,
-         var8,
-         var4 + var5 * 0.6F,
-         shade(var6, 0.55F)
+         centerX - size,
+         bottomY,
+         centerZ + size * 0.6F,
+         centerX,
+         bottomY,
+         centerZ - size,
+         centerX + size,
+         bottomY,
+         centerZ + size * 0.6F,
+         shade(color, 0.55F)
       );
-      int var9 = (int)((var6 >>> 24) * 0.45F) << 24 | var6 & 16777215;
-      float var10 = var5 * 3.0F;
-      quad(bufferBuilder, matrix4f, var2, var3, var4, var10, var10, var9);
-      vertex(bufferBuilder, matrix4f, var2 - var10, var3, var4 - var10, -1.0F, -1.0F, var9);
-      vertex(bufferBuilder, matrix4f, var2 + var10, var3, var4 - var10, 1.0F, -1.0F, var9);
-      vertex(bufferBuilder, matrix4f, var2 + var10, var3, var4 + var10, 1.0F, 1.0F, var9);
-      vertex(bufferBuilder, matrix4f, var2 - var10, var3, var4 + var10, -1.0F, 1.0F, var9);
-      vertex(bufferBuilder, matrix4f, var2, var3 - var10, var4 - var10, -1.0F, -1.0F, var9);
-      vertex(bufferBuilder, matrix4f, var2, var3 + var10, var4 - var10, 1.0F, -1.0F, var9);
-      vertex(bufferBuilder, matrix4f, var2, var3 + var10, var4 + var10, 1.0F, 1.0F, var9);
-      vertex(bufferBuilder, matrix4f, var2, var3 - var10, var4 + var10, -1.0F, 1.0F, var9);
+      int dimColor = (int)((color >>> 24) * 0.45F) << 24 | color & 16777215;
+      float quadHalfSize = size * 3.0F;
+      quad(bufferBuilder, matrix4f, centerX, centerY, centerZ, quadHalfSize, quadHalfSize, dimColor);
+      vertex(bufferBuilder, matrix4f, centerX - quadHalfSize, centerY, centerZ - quadHalfSize, -1.0F, -1.0F, dimColor);
+      vertex(bufferBuilder, matrix4f, centerX + quadHalfSize, centerY, centerZ - quadHalfSize, 1.0F, -1.0F, dimColor);
+      vertex(bufferBuilder, matrix4f, centerX + quadHalfSize, centerY, centerZ + quadHalfSize, 1.0F, 1.0F, dimColor);
+      vertex(bufferBuilder, matrix4f, centerX - quadHalfSize, centerY, centerZ + quadHalfSize, -1.0F, 1.0F, dimColor);
+      vertex(bufferBuilder, matrix4f, centerX, centerY - quadHalfSize, centerZ - quadHalfSize, -1.0F, -1.0F, dimColor);
+      vertex(bufferBuilder, matrix4f, centerX, centerY + quadHalfSize, centerZ - quadHalfSize, 1.0F, -1.0F, dimColor);
+      vertex(bufferBuilder, matrix4f, centerX, centerY + quadHalfSize, centerZ + quadHalfSize, 1.0F, 1.0F, dimColor);
+      vertex(bufferBuilder, matrix4f, centerX, centerY - quadHalfSize, centerZ + quadHalfSize, -1.0F, 1.0F, dimColor);
    }
 
-   private static int shade(int var0, float var1) {
-      return var0 & 0xFF000000 | (int)((var0 >> 16 & 0xFF) * var1) << 16 | (int)((var0 >> 8 & 0xFF) * var1) << 8 | (int)((var0 & 0xFF) * var1);
+   private static int shade(int color, float brightness) {
+      return color & 0xFF000000 | (int)((color >> 16 & 0xFF) * brightness) << 16 | (int)((color >> 8 & 0xFF) * brightness) << 8 | (int)((color & 0xFF) * brightness);
    }
 
    private static void triangle(
-      BufferBuilder bufferBuilder, Matrix4f matrix4f, float var2, float var3, float var4, float var5, float var6, float var7, float var8, float var9, float var10, int var11
+      BufferBuilder bufferBuilder, Matrix4f matrix4f, float x1, float y1, float z1, float x2, float y2, float z2, float x3, float y3, float z3, int color
    ) {
-      vertex(bufferBuilder, matrix4f, var2, var3, var4, 3.0F, 0.0F, var11);
-      vertex(bufferBuilder, matrix4f, var5, var6, var7, 3.0F, 0.0F, var11);
-      vertex(bufferBuilder, matrix4f, var8, var9, var10, 3.0F, 0.0F, var11);
-      vertex(bufferBuilder, matrix4f, var8, var9, var10, 3.0F, 0.0F, var11);
+      vertex(bufferBuilder, matrix4f, x1, y1, z1, 3.0F, 0.0F, color);
+      vertex(bufferBuilder, matrix4f, x2, y2, z2, 3.0F, 0.0F, color);
+      vertex(bufferBuilder, matrix4f, x3, y3, z3, 3.0F, 0.0F, color);
+      vertex(bufferBuilder, matrix4f, x3, y3, z3, 3.0F, 0.0F, color);
    }
 
-   private static void vertex(BufferBuilder bufferBuilder, Matrix4f matrix4f, float var2, float var3, float var4, float var5, float var6, int var7) {
-      bufferBuilder.addVertex(matrix4f, var2, var3, var4).setUv(var5, var6).setColor(var7);
+   private static void vertex(BufferBuilder bufferBuilder, Matrix4f matrix4f, float x, float y, float z, float u, float v, int color) {
+      bufferBuilder.addVertex(matrix4f, x, y, z).setUv(u, v).setColor(color);
    }
 }

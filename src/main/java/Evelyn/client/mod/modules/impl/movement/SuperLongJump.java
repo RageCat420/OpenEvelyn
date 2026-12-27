@@ -69,10 +69,10 @@ public class SuperLongJump extends Module {
    private final Timer timer = new Timer();
    private final Timer timer2 = new Timer();
    private final Timer timer3 = new Timer();
-   private boolean k = false;
-   private boolean l = false;
-   private boolean m = false;
-   private boolean n = false;
+   private boolean wasBurstKeyPressed = false;
+   private boolean firstTapPending = false;
+   private boolean jumpActive = false;
+   private boolean strafeSpeedDisabled = false;
 
    public SuperLongJump() {
       super("SuperLongJump", "Double-tap key to activate super long jump", Module.Category.Movement);
@@ -82,45 +82,45 @@ public class SuperLongJump extends Module {
 
    @Override
    public void onEnable() {
-      this.m = false;
-      this.l = false;
-      this.k = false;
+      this.jumpActive = false;
+      this.firstTapPending = false;
+      this.wasBurstKeyPressed = false;
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
-         boolean var2 = this.burstKey.isPressed();
-         if (var2 && !this.k) {
-            if (this.l && !this.timer.passedMs((long)(this.doubleTapWindow.getValue() * 1000.0))) {
+         boolean burstPressed = this.burstKey.isPressed();
+         if (burstPressed && !this.wasBurstKeyPressed) {
+            if (this.firstTapPending && !this.timer.passedMs((long)(this.doubleTapWindow.getValue() * 1000.0))) {
                if (this.cooldown.getValue() <= 0.0
                   || this.timer3.passedMs((long)(this.cooldown.getValue() * 1000.0))) {
                   if (this.disableStrafeSpeed.getValue()
                      && Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE != null
                      && Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE.isOn()) {
                      Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE.disable();
-                     this.n = true;
+                     this.strafeSpeedDisabled = true;
                   }
 
-                  this.m = true;
+                  this.jumpActive = true;
                   this.timer2.reset();
-                  this.l = false;
+                  this.firstTapPending = false;
                }
             } else {
-               this.l = true;
+               this.firstTapPending = true;
                this.timer.reset();
             }
          }
 
-         this.k = var2;
-         if (this.m && this.timer2.passedMs((long)(this.duration.getValue() * 1000.0))) {
-            this.m = false;
+         this.wasBurstKeyPressed = burstPressed;
+         if (this.jumpActive && this.timer2.passedMs((long)(this.duration.getValue() * 1000.0))) {
+            this.jumpActive = false;
             this.timer3.reset();
-            if (this.n && Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE != null && !Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE.isOn()) {
+            if (this.strafeSpeedDisabled && Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE != null && !Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE.isOn()) {
                Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE.enable();
             }
 
-            this.n = false;
+            this.strafeSpeedDisabled = false;
          }
       }
    }
@@ -128,19 +128,19 @@ public class SuperLongJump extends Module {
    @EventListener
    public void onMove(MoveEvent event) {
       if (!nullCheck()) {
-         if (this.m && this.timer2.passedMs((long)(this.duration.getValue() * 1000.0))) {
-            this.m = false;
+         if (this.jumpActive && this.timer2.passedMs((long)(this.duration.getValue() * 1000.0))) {
+            this.jumpActive = false;
             this.timer3.reset();
-            if (this.n && Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE != null && !Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE.isOn()) {
+            if (this.strafeSpeedDisabled && Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE != null && !Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE.isOn()) {
                Evelyn.client.mod.modules.impl.movement.StrafeSpeed.INSTANCE.enable();
             }
 
-            this.n = false;
-         } else if (this.m && !mc.player.onGround() && MovementUtil.isMoving()) {
+            this.strafeSpeedDisabled = false;
+         } else if (this.jumpActive && !mc.player.onGround() && MovementUtil.isMoving()) {
             if (this.slowFall.getValue()) {
-               double var2 = MovementUtil.getMotionY();
-               if (var2 < 0.0) {
-                  MovementUtil.setMotionY(Math.max(var2, -this.fallSpeed.getValue()));
+               double motionY = MovementUtil.getMotionY();
+               if (motionY < 0.0) {
+                  MovementUtil.setMotionY(Math.max(motionY, -this.fallSpeed.getValue()));
                }
             }
 
@@ -153,7 +153,7 @@ public class SuperLongJump extends Module {
 
    @Override
    public String getInfo() {
-      if (this.m) {
+      if (this.jumpActive) {
          long durationValue = (long)(this.duration.getValue() * 1000.0) - this.timer2.getMs();
          return String.format("%.1fs", Math.max(0.0, durationValue / 1000.0));
       } else {

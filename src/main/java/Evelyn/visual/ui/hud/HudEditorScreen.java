@@ -94,16 +94,16 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       this.lastFrameNanos = System.nanoTime();
    }
 
-   public void extractBackground(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
+   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX2, int mouseY2, float delta) {
    }
 
-   public void extractRenderState(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
-      this.mouseX = var2;
-      this.mouseY = var3;
+   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX2, int mouseY2, float delta) {
+      this.mouseX = mouseX2;
+      this.mouseY = mouseY2;
       if (this.minecraft.player != null) {
          for (EpsilonHudModule epsilonHudModule : this.hudModules()) {
             if (epsilonHudModule instanceof LegacyHudModule legacyHudModule && legacyHudModule.element() != null && epsilonHudModule.isEnabled() && legacyHudModule.element().isElementVisible()) {
-               legacyHudModule.element().renderElement(graphics, var4);
+               legacyHudModule.element().renderElement(graphics, delta);
             }
          }
       }
@@ -123,7 +123,7 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       EventBus.INSTANCE
          .postTo(
             new Render2DEvent(canvas, this.width, this.height, this.minecraft.getWindow().getGuiScale()),
-            value -> value instanceof EpsilonHudModule || value == HudFusionManager.INSTANCE
+            target -> target instanceof EpsilonHudModule || target == HudFusionManager.INSTANCE
          );
       List<HudEditorScreen.EditorItem> list = this.items();
       this.updateInspector(list);
@@ -153,33 +153,33 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
 
       SkijaUi.boldText(canvas, this.modulesOpen ? "HUD MODULES  [-]" : "HUD MODULES  [+]", 14.0F, 8.0F, 20.0F, UiTheme.TEXT, 7.5F);
       if (this.modulesOpen) {
-         float var2 = this.moduleListHeight();
+         float moduleListHeight2 = this.moduleListHeight();
          if (MenuThemes.isPrism()) {
-            PrismStyle.glass(canvas, 8.0F, 28.0F, 144.0F, var2, 4.0F, this.mouseX, this.mouseY, 0.95F, false);
+            PrismStyle.glass(canvas, 8.0F, 28.0F, 144.0F, moduleListHeight2, 4.0F, this.mouseX, this.mouseY, 0.95F, false);
          } else {
-            SkijaUi.rounded(canvas, 8.0F, 28.0F, 144.0F, var2, 3.0F, UiTheme.withAlpha(UiTheme.SURFACE, 225));
+            SkijaUi.rounded(canvas, 8.0F, 28.0F, 144.0F, moduleListHeight2, 3.0F, UiTheme.withAlpha(UiTheme.SURFACE, 225));
          }
 
-         int var3 = canvas.save();
+         int save2 = canvas.save();
 
          try {
-            canvas.clipRect(Rect.makeXYWH(8.0F, 28.0F, 144.0F, var2));
+            canvas.clipRect(Rect.makeXYWH(8.0F, 28.0F, 144.0F, moduleListHeight2));
             List list = this.hudModules();
 
             for (int index = 0; index < list.size(); index++) {
                EpsilonHudModule epsilonHudModule = (EpsilonHudModule)list.get(index);
-               float var7 = 28.0F + index * 18.0F - this.moduleScroll;
-               if (!(var7 + 18.0F < 28.0F) && !(var7 >= 28.0F + var2)) {
+               float rowY = 28.0F + index * 18.0F - this.moduleScroll;
+               if (!(rowY + 18.0F < 28.0F) && !(rowY >= 28.0F + moduleListHeight2)) {
                   if (epsilonHudModule == this.selectedModule) {
-                     SkijaUi.rounded(canvas, 10.0F, var7 + 1.0F, 140.0F, 16.0F, 2.0F, UiTheme.withAlpha(UiTheme.accent(), 55));
+                     SkijaUi.rounded(canvas, 10.0F, rowY + 1.0F, 140.0F, 16.0F, 2.0F, UiTheme.withAlpha(UiTheme.accent(), 55));
                   }
 
-                  SkijaUi.rounded(canvas, 14.0F, var7 + 5.0F, 8.0F, 8.0F, 2.0F, epsilonHudModule.isEnabled() ? UiTheme.accent() : TRACK);
+                  SkijaUi.rounded(canvas, 14.0F, rowY + 5.0F, 8.0F, 8.0F, 2.0F, epsilonHudModule.isEnabled() ? UiTheme.accent() : TRACK);
                   SkijaUi.text(
                      canvas,
                      HudRenderUtil.fit(epsilonHudModule.displayName(), 111.0F, 7.5F, false),
                      27.0F,
-                     var7,
+                     rowY,
                      18.0F,
                      epsilonHudModule.isEnabled() ? UiTheme.TEXT : UiTheme.TEXT_MUTED,
                      7.5F
@@ -187,29 +187,29 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                }
             }
          } finally {
-            canvas.restoreToCount(var3);
+            canvas.restoreToCount(save2);
          }
       }
    }
 
-   private boolean clickModuleList(float var1, float var2, int var3) {
+   private boolean clickModuleList(float mouseX, float mouseY, int button) {
       if (contains(
-         var1, var2, 8.0F, 8.0F, 144.0F, 20.0F
+         mouseX, mouseY, 8.0F, 8.0F, 144.0F, 20.0F
       )) {
-         if (var3 == 0) {
+         if (button == 0) {
             this.modulesOpen = !this.modulesOpen;
          }
 
          return true;
       } else if (this.modulesOpen
-         && contains(var1, var2, 8.0F, 28.0F, 144.0F, this.moduleListHeight())
+         && contains(mouseX, mouseY, 8.0F, 28.0F, 144.0F, this.moduleListHeight())
          )
        {
-         int var4 = (int)((var2 - 28.0F + this.moduleScroll) / 18.0F);
+         int rowIndex = (int)((mouseY - 28.0F + this.moduleScroll) / 18.0F);
          List list = this.hudModules();
-         if (var4 >= 0 && var4 < list.size()) {
-            EpsilonHudModule epsilonHudModule = (EpsilonHudModule)list.get(var4);
-            if (var3 == 0 && var1 < 25.0F) {
+         if (rowIndex >= 0 && rowIndex < list.size()) {
+            EpsilonHudModule epsilonHudModule = (EpsilonHudModule)list.get(rowIndex);
+            if (button == 0 && mouseX < 25.0F) {
                epsilonHudModule.toggle();
                if (HUD.INSTANCE.componentSetting(epsilonHudModule) != null) {
                   HUD.INSTANCE.captureChildStates();
@@ -218,7 +218,7 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                if (!epsilonHudModule.isEnabled() && this.selectedModule == epsilonHudModule) {
                   this.selectedModule = null;
                }
-            } else if (var3 == 0 || var3 == 1) {
+            } else if (button == 0 || button == 1) {
                if (!epsilonHudModule.isEnabled()) {
                   epsilonHudModule.setEnabled(true);
                }
@@ -239,13 +239,13 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
    }
 
    private void updateInspector(List<HudEditorScreen.EditorItem> list2) {
-      long var2 = System.nanoTime();
-      float var4 = Math.min(
-         0.08F, Math.max(0.0F, (float)(var2 - this.lastFrameNanos) / 1e+09F)
+      long now = System.nanoTime();
+      float deltaTime = Math.min(
+         0.08F, Math.max(0.0F, (float)(now - this.lastFrameNanos) / 1e+09F)
       );
-      this.lastFrameNanos = var2;
+      this.lastFrameNanos = now;
       if (this.selectedModule == null) {
-         this.inspectorProgress = approach(this.inspectorProgress, 0.0F, var4, 14.0F);
+         this.inspectorProgress = approach(this.inspectorProgress, 0.0F, deltaTime, 14.0F);
       } else {
          HudEditorScreen.EditorItem editorItem2 = null;
 
@@ -261,54 +261,54 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
             this.inspectorProgress = 0.0F;
          } else {
             List list = this.buildSlots();
-            float var14 = 22.0F + this.sidebarBodyHeight(list) + 5.0F;
-            float var8 = 8.0F;
-            float var9 = editorItem2.x() + editorItem2.width() + var8;
-            float var10 = editorItem2.x() - 150.0F - var8;
-            float var11;
-            if (var9 + 150.0F <= this.width - 6.0F) {
-               var11 = var9;
-            } else if (var10 >= 6.0F) {
-               var11 = var10;
+            float sidebarHeight = 22.0F + this.sidebarBodyHeight(list) + 5.0F;
+            float gap = 8.0F;
+            float rightX = editorItem2.x() + editorItem2.width() + gap;
+            float leftX = editorItem2.x() - 150.0F - gap;
+            float sidebarTargetX;
+            if (rightX + 150.0F <= this.width - 6.0F) {
+               sidebarTargetX = rightX;
+            } else if (leftX >= 6.0F) {
+               sidebarTargetX = leftX;
             } else {
-               var11 = HudRenderUtil.clamp(
-                  var9,
+               sidebarTargetX = HudRenderUtil.clamp(
+                  rightX,
                   6.0F,
                   Math.max(6.0F, this.width - 150.0F - 6.0F)
                );
             }
 
-            float var12 = HudRenderUtil.clamp(
-               editorItem2.y(), 6.0F, Math.max(6.0F, this.height - var14 - 6.0F)
+            float sidebarTargetY = HudRenderUtil.clamp(
+               editorItem2.y(), 6.0F, Math.max(6.0F, this.height - sidebarHeight - 6.0F)
             );
             if (!Float.isNaN(this.sidebarX) && !Float.isNaN(this.sidebarY)) {
-               this.sidebarX = approach(this.sidebarX, var11, var4, 13.0F);
-               this.sidebarY = approach(this.sidebarY, var12, var4, 13.0F);
+               this.sidebarX = approach(this.sidebarX, sidebarTargetX, deltaTime, 13.0F);
+               this.sidebarY = approach(this.sidebarY, sidebarTargetY, deltaTime, 13.0F);
             } else {
-               this.sidebarX = var11;
-               this.sidebarY = var12;
+               this.sidebarX = sidebarTargetX;
+               this.sidebarY = sidebarTargetY;
             }
 
-            this.inspectorProgress = approach(this.inspectorProgress, 1.0F, var4, 14.0F);
+            this.inspectorProgress = approach(this.inspectorProgress, 1.0F, deltaTime, 14.0F);
             this.clampScroll(list);
          }
       }
    }
 
-   private static float approach(float var0, float var1, float var2, float var3) {
-      float var4 = var0 + (var1 - var0) * (1.0F - (float)Math.exp(-var3 * var2));
-      return Math.abs(var1 - var4) < 0.001F ? var1 : var4;
+   private static float approach(float current, float target, float deltaTime, float speed) {
+      float result = current + (target - current) * (1.0F - (float)Math.exp(-speed * deltaTime));
+      return Math.abs(target - result) < 0.001F ? target : result;
    }
 
    private void drawSidebar(Canvas canvas) {
       List<HudEditorScreen.Slot> list = this.buildSlots();
-      float var3 = this.sidebarBodyHeight(list);
-      float var4 = 22.0F + var3 + 5.0F;
-      int var5 = canvas.saveLayerAlpha(
+      float bodyHeight = this.sidebarBodyHeight(list);
+      float panelHeight = 22.0F + bodyHeight + 5.0F;
+      int layerId = canvas.saveLayerAlpha(
          null,
          Math.round(255.0F * HudRenderUtil.clamp(this.inspectorProgress, 0.0F, 1.0F))
       );
-      HudRenderUtil.panel(canvas, this.sidebarX, this.sidebarY, 150.0F, var4, 184);
+      HudRenderUtil.panel(canvas, this.sidebarX, this.sidebarY, 150.0F, panelHeight, 184);
       SkijaUi.fill(
          canvas,
          this.sidebarX + 1.0F,
@@ -326,55 +326,55 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
          UiTheme.TEXT,
          7.2F
       );
-      float var6 = this.sidebarY + 22.0F;
+      float sidebarY2 = this.sidebarY + 22.0F;
       canvas.save();
-      canvas.clipRect(Rect.makeXYWH(this.sidebarX, var6, 150.0F, var3));
-      float var7 = var6 - this.sidebarScroll;
+      canvas.clipRect(Rect.makeXYWH(this.sidebarX, sidebarY2, 150.0F, bodyHeight));
+      float contentStartY = sidebarY2 - this.sidebarScroll;
 
       for (HudEditorScreen.Slot slot : list) {
-         float var10 = var7 + slot.y();
-         if (!(var10 + slot.height() < var6) && !(var10 > var6 + var3)) {
-            this.drawSettingRow(canvas, slot.setting(), var10, slot.height());
+         float rowY = contentStartY + slot.y();
+         if (!(rowY + slot.height() < sidebarY2) && !(rowY > sidebarY2 + bodyHeight)) {
+            this.drawSettingRow(canvas, slot.setting(), rowY, slot.height());
          }
       }
 
       canvas.restore();
-      this.drawScrollbar(canvas, var6, var3, contentHeight(list));
-      canvas.restoreToCount(var5);
+      this.drawScrollbar(canvas, sidebarY2, bodyHeight, contentHeight(list));
+      canvas.restoreToCount(layerId);
    }
 
-   private void drawSettingRow(Canvas canvas, Setting<?> setting, float var3, float var4) {
-      boolean var5 = contains(this.mouseX, this.mouseY, this.sidebarX, var3, 150.0F, var4);
-      if (var5) {
+   private void drawSettingRow(Canvas canvas, Setting<?> setting, float rowY, float rowHeight) {
+      boolean hovered = contains(this.mouseX, this.mouseY, this.sidebarX, rowY, 150.0F, rowHeight);
+      if (hovered) {
          SkijaUi.rounded(
             canvas,
             this.sidebarX + 4.0F,
-            var3 + 1.0F,
+            rowY + 1.0F,
             142.0F,
-            Math.max(1.0F, var4 - 2.0F),
+            Math.max(1.0F, rowHeight - 2.0F),
             3.0F,
             UiTheme.withAlpha(UiTheme.SURFACE_HOVER, 120)
          );
       }
 
-      float var6 = setting instanceof ColorSetting
+      float labelWidth = setting instanceof ColorSetting
          ? 52.0F
          : (setting instanceof StringSetting && !(setting instanceof FontSetting) ? 64.0F : 74.0F);
       SkijaUi.text(
          canvas,
-         HudRenderUtil.fit(setting.displayName(), var6, 7.0F, false),
+         HudRenderUtil.fit(setting.displayName(), labelWidth, 7.0F, false),
          this.sidebarX + 8.0F,
-         var3,
+         rowY,
          13.0F,
          UiTheme.TEXT_MUTED,
          7.0F
       );
       if (setting instanceof BooleanSetting booleanSetting) {
-         float var14 = this.sidebarX + 150.0F - 16.0F;
+         float sidebarX2 = this.sidebarX + 150.0F - 16.0F;
          SkijaUi.rounded(
             canvas,
-            var14,
-            var3 + 3.5F,
+            sidebarX2,
+            rowY + 3.5F,
             9.0F,
             9.0F,
             2.0F,
@@ -384,7 +384,7 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
          this.drawRight(
             canvas,
             HudRenderUtil.fit(fontSetting.displayValue(), 60.0F, 7.0F, false),
-            var3,
+            rowY,
             13.0F,
             UiTheme.accent(),
             7.0F
@@ -393,147 +393,147 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
          this.drawRight(
             canvas,
             HudRenderUtil.fit(enumSetting.displayValue(), 60.0F, 7.0F, false),
-            var3,
+            rowY,
             13.0F,
             UiTheme.accent(),
             7.0F
          );
       } else if (setting instanceof IntSetting intSetting) {
-         this.drawRight(canvas, Integer.toString(intSetting.get()), var3, 12.0F, UiTheme.TEXT, 7.0F);
-         this.drawNumberTrack(canvas, var3, intSetting.fraction());
+         this.drawRight(canvas, Integer.toString(intSetting.get()), rowY, 12.0F, UiTheme.TEXT, 7.0F);
+         this.drawNumberTrack(canvas, rowY, intSetting.fraction());
       } else if (setting instanceof DoubleSetting doubleSetting) {
          this.drawRight(
             canvas,
             trimZeros(String.format(Locale.ROOT, "%.2f", doubleSetting.get())),
-            var3,
+            rowY,
             12.0F,
             UiTheme.TEXT,
             7.0F
          );
-         this.drawNumberTrack(canvas, var3, doubleSetting.fraction());
+         this.drawNumberTrack(canvas, rowY, doubleSetting.fraction());
       } else if (setting instanceof ColorSetting colorSetting) {
-         this.drawColor(canvas, colorSetting, var3);
+         this.drawColor(canvas, colorSetting, rowY);
       } else if (setting instanceof StringSetting stringSetting) {
-         this.drawStringField(canvas, stringSetting, var3);
+         this.drawStringField(canvas, stringSetting, rowY);
       } else if (setting instanceof ButtonSetting) {
-         this.drawRight(canvas, "RUN", var3, 13.0F, UiTheme.accent(), 7.0F);
+         this.drawRight(canvas, "RUN", rowY, 13.0F, UiTheme.accent(), 7.0F);
       }
    }
 
-   private void drawStringField(Canvas canvas, StringSetting stringSetting, float var3) {
-      boolean var4 = this.editingString == stringSetting;
-      float var5 = this.sidebarX + 150.0F - 68.0F;
-      float var6 = var3 + 1.5F;
-      float var7 = 61.0F;
-      float var8 = 11.0F;
-      SkijaUi.rounded(canvas, var5, var6, var7, var8, 2.0F, var4 ? UiTheme.accent() : TRACK);
+   private void drawStringField(Canvas canvas, StringSetting stringSetting, float rowY) {
+      boolean editing = this.editingString == stringSetting;
+      float sidebarX2 = this.sidebarX + 150.0F - 68.0F;
+      float fieldY = rowY + 1.5F;
+      float fieldWidth = 61.0F;
+      float fieldHeight = 11.0F;
+      SkijaUi.rounded(canvas, sidebarX2, fieldY, fieldWidth, fieldHeight, 2.0F, editing ? UiTheme.accent() : TRACK);
       SkijaUi.rounded(
          canvas,
-         var5 + 1.0F,
-         var6 + 1.0F,
-         var7 - 2.0F,
-         var8 - 2.0F,
+         sidebarX2 + 1.0F,
+         fieldY + 1.0F,
+         fieldWidth - 2.0F,
+         fieldHeight - 2.0F,
          1.5F,
          UiTheme.withAlpha(UiTheme.SURFACE, 238)
       );
-      String text3 = var4 ? this.editText : stringSetting.get();
-      String text2 = text3.isEmpty() && !var4 ? "Empty" : text3;
-      int var11 = text3.isEmpty() && !var4 ? UiTheme.TEXT_FAINT : UiTheme.TEXT;
-      float var12 = var5 + 4.0F;
-      float var13 = var7 - 8.0F;
-      float var14 = 0.0F;
-      if (var4) {
+      String text3 = editing ? this.editText : stringSetting.get();
+      String text2 = text3.isEmpty() && !editing ? "Empty" : text3;
+      int textColor = text3.isEmpty() && !editing ? UiTheme.TEXT_FAINT : UiTheme.TEXT;
+      float textX = sidebarX2 + 4.0F;
+      float clipWidth = fieldWidth - 8.0F;
+      float scrollOffset = 0.0F;
+      if (editing) {
          int count = Math.max(0, Math.min(this.editCursor, text3.length()));
-         var14 = Math.max(
-            0.0F, SkijaUi.textWidth(text3.substring(0, count), 7.0F) - var13 + 1.0F
+         scrollOffset = Math.max(
+            0.0F, SkijaUi.textWidth(text3.substring(0, count), 7.0F) - clipWidth + 1.0F
          );
       }
 
       canvas.save();
-      canvas.clipRect(Rect.makeXYWH(var12, var6, var13, var8));
-      if (var4 && this.selectAll && !text3.isEmpty()) {
+      canvas.clipRect(Rect.makeXYWH(textX, fieldY, clipWidth, fieldHeight));
+      if (editing && this.selectAll && !text3.isEmpty()) {
          SkijaUi.fill(
             canvas,
-            var12,
-            var6 + 2.0F,
-            Math.min(var13, SkijaUi.textWidth(text3, 7.0F)),
-            var8 - 4.0F,
+            textX,
+            fieldY + 2.0F,
+            Math.min(clipWidth, SkijaUi.textWidth(text3, 7.0F)),
+            fieldHeight - 4.0F,
             UiTheme.withAlpha(UiTheme.accent(), 52)
          );
       }
 
-      SkijaUi.text(canvas, text2, var12 - var14, var6, var8, var11, 7.0F);
-      if (var4 && System.currentTimeMillis() / 500L % 2L == 0L) {
-         float var16 = var12 - var14 + SkijaUi.textWidth(text3.substring(0, this.editCursor), 7.0F);
+      SkijaUi.text(canvas, text2, textX - scrollOffset, fieldY, fieldHeight, textColor, 7.0F);
+      if (editing && System.currentTimeMillis() / 500L % 2L == 0L) {
+         float cursorX = textX - scrollOffset + SkijaUi.textWidth(text3.substring(0, this.editCursor), 7.0F);
          SkijaUi.fill(
-            canvas, var16, var6 + 2.0F, 1.0F, var8 - 4.0F, UiTheme.accent()
+            canvas, cursorX, fieldY + 2.0F, 1.0F, fieldHeight - 4.0F, UiTheme.accent()
          );
       }
 
       canvas.restore();
    }
 
-   private void drawNumberTrack(Canvas canvas, float var2, float var3) {
-      float var4 = this.sidebarX + 13.0F;
-      float var5 = 130.0F;
-      float var6 = var2 + 18.0F - 4.0F;
-      SkijaUi.fill(canvas, var4, var6, var5, 2.0F, TRACK);
+   private void drawNumberTrack(Canvas canvas, float rowY, float fraction) {
+      float sidebarX2 = this.sidebarX + 13.0F;
+      float trackWidth = 130.0F;
+      float trackY = rowY + 18.0F - 4.0F;
+      SkijaUi.fill(canvas, sidebarX2, trackY, trackWidth, 2.0F, TRACK);
       SkijaUi.fill(
          canvas,
-         var4,
-         var6,
-         var5 * HudRenderUtil.clamp(var3, 0.0F, 1.0F),
+         sidebarX2,
+         trackY,
+         trackWidth * HudRenderUtil.clamp(fraction, 0.0F, 1.0F),
          2.0F,
          UiTheme.accent()
       );
    }
 
-   private void drawColor(Canvas canvas, ColorSetting colorSetting, float var3) {
+   private void drawColor(Canvas canvas, ColorSetting colorSetting, float rowY) {
       Color color = colorSetting.get();
-      boolean var5 = this.editingColor == colorSetting;
-      float var6 = this.sidebarX + 150.0F - 79.0F;
-      float var7 = var3 + 1.5F;
-      float var8 = 58.0F;
-      float var9 = 11.0F;
-      SkijaUi.rounded(canvas, var6, var7, var8, var9, 2.0F, var5 ? UiTheme.accent() : TRACK);
+      boolean editing = this.editingColor == colorSetting;
+      float sidebarX2 = this.sidebarX + 150.0F - 79.0F;
+      float fieldY = rowY + 1.5F;
+      float fieldWidth = 58.0F;
+      float fieldHeight = 11.0F;
+      SkijaUi.rounded(canvas, sidebarX2, fieldY, fieldWidth, fieldHeight, 2.0F, editing ? UiTheme.accent() : TRACK);
       SkijaUi.rounded(
          canvas,
-         var6 + 1.0F,
-         var7 + 1.0F,
-         var8 - 2.0F,
-         var9 - 2.0F,
+         sidebarX2 + 1.0F,
+         fieldY + 1.0F,
+         fieldWidth - 2.0F,
+         fieldHeight - 2.0F,
          1.5F,
          UiTheme.withAlpha(UiTheme.SURFACE, 238)
       );
-      String text3 = var5 ? this.editText : colorSetting.hex();
-      float var11 = var6 + 3.0F;
-      float var12 = var8 - 6.0F;
-      float var13 = 0.0F;
-      if (var5) {
+      String text3 = editing ? this.editText : colorSetting.hex();
+      float textX = sidebarX2 + 3.0F;
+      float clipWidth = fieldWidth - 6.0F;
+      float scrollOffset = 0.0F;
+      if (editing) {
          int count = Math.max(0, Math.min(this.editCursor, text3.length()));
-         var13 = Math.max(
-            0.0F, SkijaUi.textWidth(text3.substring(0, count), 7.0F) - var12 + 1.0F
+         scrollOffset = Math.max(
+            0.0F, SkijaUi.textWidth(text3.substring(0, count), 7.0F) - clipWidth + 1.0F
          );
       }
 
       canvas.save();
-      canvas.clipRect(Rect.makeXYWH(var11, var7, var12, var9));
-      if (var5 && this.selectAll && !text3.isEmpty()) {
+      canvas.clipRect(Rect.makeXYWH(textX, fieldY, clipWidth, fieldHeight));
+      if (editing && this.selectAll && !text3.isEmpty()) {
          SkijaUi.fill(
             canvas,
-            var11,
-            var7 + 2.0F,
-            Math.min(var12, SkijaUi.textWidth(text3, 7.0F)),
-            var9 - 4.0F,
+            textX,
+            fieldY + 2.0F,
+            Math.min(clipWidth, SkijaUi.textWidth(text3, 7.0F)),
+            fieldHeight - 4.0F,
             UiTheme.withAlpha(UiTheme.accent(), 52)
          );
       }
 
-      SkijaUi.text(canvas, text3, var11 - var13, var7, var9, var5 ? UiTheme.TEXT : UiTheme.TEXT_MUTED, 7.0F);
-      if (var5 && System.currentTimeMillis() / 500L % 2L == 0L) {
-         float var22 = var11 - var13 + SkijaUi.textWidth(text3.substring(0, this.editCursor), 7.0F);
+      SkijaUi.text(canvas, text3, textX - scrollOffset, fieldY, fieldHeight, editing ? UiTheme.TEXT : UiTheme.TEXT_MUTED, 7.0F);
+      if (editing && System.currentTimeMillis() / 500L % 2L == 0L) {
+         float cursorX = textX - scrollOffset + SkijaUi.textWidth(text3.substring(0, this.editCursor), 7.0F);
          SkijaUi.fill(
-            canvas, var22, var7 + 2.0F, 1.0F, var9 - 4.0F, UiTheme.accent()
+            canvas, cursorX, fieldY + 2.0F, 1.0F, fieldHeight - 4.0F, UiTheme.accent()
          );
       }
 
@@ -541,44 +541,44 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       SkijaUi.rounded(
          canvas,
          this.sidebarX + 150.0F - 18.0F,
-         var3 + 3.0F,
+         rowY + 3.0F,
          11.0F,
          8.0F,
          2.0F,
          colorSetting.argb()
       );
       int[] array = new int[]{color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()};
-      int var15 = colorSetting.allowAlpha() ? 4 : 3;
+      int channelCount = colorSetting.allowAlpha() ? 4 : 3;
 
-      for (int index = 0; index < var15; index++) {
-         float var17 = var3 + 13.0F + index * 9.0F;
+      for (int index = 0; index < channelCount; index++) {
+         float channelY = rowY + 13.0F + index * 9.0F;
          SkijaUi.boldText(
             canvas,
             CHANNEL_LABELS[index],
             this.sidebarX + 13.0F,
-            var17,
+            channelY,
             9.0F,
             CHANNEL_COLORS[index],
             7.0F
          );
-         float var18 = this.sidebarX + 22.0F;
-         float var19 = 98.0F;
-         SkijaUi.fill(canvas, var18, var17 + 3.5F, var19, 2.0F, TRACK);
+         float sidebarX3 = this.sidebarX + 22.0F;
+         float trackWidth = 98.0F;
+         SkijaUi.fill(canvas, sidebarX3, channelY + 3.5F, trackWidth, 2.0F, TRACK);
          SkijaUi.fill(
             canvas,
-            var18,
-            var17 + 3.5F,
-            var19 * array[index] / 255.0F,
+            sidebarX3,
+            channelY + 3.5F,
+            trackWidth * array[index] / 255.0F,
             2.0F,
             CHANNEL_COLORS[index]
          );
          String text2 = Integer.toString(array[index]);
-         float var21 = SkijaUi.textWidth(text2, 7.0F);
+         float numberWidth = SkijaUi.textWidth(text2, 7.0F);
          SkijaUi.text(
             canvas,
             text2,
-            this.sidebarX + 150.0F - 7.0F - var21,
-            var17,
+            this.sidebarX + 150.0F - 7.0F - numberWidth,
+            channelY,
             9.0F,
             UiTheme.TEXT_MUTED,
             7.0F
@@ -586,155 +586,155 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       }
    }
 
-   private void drawRight(Canvas canvas, String text2, float var3, float var4, int var5, float var6) {
-      float var7 = SkijaUi.textWidth(text2, var6);
-      SkijaUi.text(canvas, text2, this.sidebarX + 150.0F - 8.0F - var7, var3, var4, var5, var6);
+   private void drawRight(Canvas canvas, String text2, float y, float height, int color, float fontSize) {
+      float labelWidth = SkijaUi.textWidth(text2, fontSize);
+      SkijaUi.text(canvas, text2, this.sidebarX + 150.0F - 8.0F - labelWidth, y, height, color, fontSize);
    }
 
-   private void drawScrollbar(Canvas canvas, float var2, float var3, float var4) {
-      if (!(var4 <= var3) && !(var3 <= 0.0F)) {
-         float var5 = Math.max(12.0F, var3 * var3 / var4);
-         float var6 = var3 - var5;
-         float var7 = var4 - var3;
-         float var8 = var2 + (var7 <= 0.0F ? 0.0F : this.sidebarScroll / var7 * var6);
+   private void drawScrollbar(Canvas canvas, float topY, float viewportHeight, float totalHeight) {
+      if (!(totalHeight <= viewportHeight) && !(viewportHeight <= 0.0F)) {
+         float thumbHeight = Math.max(12.0F, viewportHeight * viewportHeight / totalHeight);
+         float trackHeight = viewportHeight - thumbHeight;
+         float maxScroll = totalHeight - viewportHeight;
+         float thumbY = topY + (maxScroll <= 0.0F ? 0.0F : this.sidebarScroll / maxScroll * trackHeight);
          SkijaUi.fill(
             canvas,
             this.sidebarX + 150.0F - 2.5F,
-            var2,
+            topY,
             2.0F,
-            var3,
+            viewportHeight,
             UiTheme.withAlpha(UiTheme.BORDER, 120)
          );
          SkijaUi.fill(
             canvas,
             this.sidebarX + 150.0F - 2.5F,
-            var8,
+            thumbY,
             2.0F,
-            var5,
+            thumbHeight,
             UiTheme.accent()
          );
       }
    }
 
-   private void drawItem(Canvas canvas, HudEditorScreen.EditorItem editorItem, boolean var3) {
-      boolean var4 = editorItem.contains(this.mouseX, this.mouseY);
-      int var5 = !var3 && !var4 ? UiTheme.withAlpha(editorItem.color(), 176) : editorItem.color();
+   private void drawItem(Canvas canvas, HudEditorScreen.EditorItem editorItem, boolean selected) {
+      boolean contains2 = editorItem.contains(this.mouseX, this.mouseY);
+      int color2 = !selected && !contains2 ? UiTheme.withAlpha(editorItem.color(), 176) : editorItem.color();
       drawOutline(
          canvas,
          editorItem.x() - 1.0F,
          editorItem.y() - 1.0F,
          editorItem.width() + 2.0F,
          editorItem.height() + 2.0F,
-         var5
+         color2
       );
-      this.drawItemLabel(canvas, editorItem, var5, var3);
+      this.drawItemLabel(canvas, editorItem, color2, selected);
    }
 
-   private void drawItemLabel(Canvas canvas, HudEditorScreen.EditorItem editorItem, int var3, boolean var4) {
+   private void drawItemLabel(Canvas canvas, HudEditorScreen.EditorItem editorItem, int outlineColor, boolean selected) {
       String text = HudRenderUtil.fit(editorItem.label(), 92.0F, 6.4F, true);
-      float var6 = Math.max(18.0F, SkijaUi.boldTextWidth(text, 6.4F) + 7.0F);
-      float var7 = HudRenderUtil.clamp(editorItem.x(), 0.0F, Math.max(0.0F, this.width - var6));
-      float var8;
+      float labelWidth = Math.max(18.0F, SkijaUi.boldTextWidth(text, 6.4F) + 7.0F);
+      float labelX = HudRenderUtil.clamp(editorItem.x(), 0.0F, Math.max(0.0F, this.width - labelWidth));
+      float labelY;
       if (editorItem.y() >= 13.0F) {
-         var8 = editorItem.y() - 11.0F - 2.0F;
+         labelY = editorItem.y() - 11.0F - 2.0F;
       } else if (editorItem.y() + editorItem.height() + 11.0F + 2.0F <= this.height) {
-         var8 = editorItem.y() + editorItem.height() + 2.0F;
-      } else if (editorItem.x() + editorItem.width() + var6 + 2.0F <= this.width) {
-         var7 = editorItem.x() + editorItem.width() + 2.0F;
-         var8 = HudRenderUtil.clamp(editorItem.y(), 0.0F, Math.max(0.0F, this.height - 11.0F));
-      } else if (editorItem.x() >= var6 + 2.0F) {
-         var7 = editorItem.x() - var6 - 2.0F;
-         var8 = HudRenderUtil.clamp(editorItem.y(), 0.0F, Math.max(0.0F, this.height - 11.0F));
+         labelY = editorItem.y() + editorItem.height() + 2.0F;
+      } else if (editorItem.x() + editorItem.width() + labelWidth + 2.0F <= this.width) {
+         labelX = editorItem.x() + editorItem.width() + 2.0F;
+         labelY = HudRenderUtil.clamp(editorItem.y(), 0.0F, Math.max(0.0F, this.height - 11.0F));
+      } else if (editorItem.x() >= labelWidth + 2.0F) {
+         labelX = editorItem.x() - labelWidth - 2.0F;
+         labelY = HudRenderUtil.clamp(editorItem.y(), 0.0F, Math.max(0.0F, this.height - 11.0F));
       } else {
-         var8 = HudRenderUtil.clamp(editorItem.y(), 0.0F, Math.max(0.0F, this.height - 11.0F));
+         labelY = HudRenderUtil.clamp(editorItem.y(), 0.0F, Math.max(0.0F, this.height - 11.0F));
       }
 
-      SkijaUi.fill(canvas, var7, var8, var6, 11.0F, UiTheme.withAlpha(UiTheme.SURFACE, var4 ? 218 : 184));
-      drawOutline(canvas, var7, var8, var6, 11.0F, var3);
+      SkijaUi.fill(canvas, labelX, labelY, labelWidth, 11.0F, UiTheme.withAlpha(UiTheme.SURFACE, selected ? 218 : 184));
+      drawOutline(canvas, labelX, labelY, labelWidth, 11.0F, outlineColor);
       SkijaUi.boldText(
-         canvas, text, var7 + 3.5F, var8, 11.0F, UiTheme.TEXT, 6.4F
+         canvas, text, labelX + 3.5F, labelY, 11.0F, UiTheme.TEXT, 6.4F
       );
    }
 
-   private static void drawOutline(Canvas canvas, float var1, float var2, float var3, float var4, int var5) {
-      if (!(var3 <= 0.0F) && !(var4 <= 0.0F)) {
-         SkijaUi.fill(canvas, var1, var2, var3, 1.0F, var5);
+   private static void drawOutline(Canvas canvas, float x, float y, float width, float height, int color) {
+      if (!(width <= 0.0F) && !(height <= 0.0F)) {
+         SkijaUi.fill(canvas, x, y, width, 1.0F, color);
          SkijaUi.fill(
-            canvas, var1, var2 + Math.max(0.0F, var4 - 1.0F), var3, 1.0F, var5
+            canvas, x, y + Math.max(0.0F, height - 1.0F), width, 1.0F, color
          );
-         if (var4 > 2.0F) {
-            SkijaUi.fill(canvas, var1, var2 + 1.0F, 1.0F, var4 - 2.0F, var5);
+         if (height > 2.0F) {
+            SkijaUi.fill(canvas, x, y + 1.0F, 1.0F, height - 2.0F, color);
             SkijaUi.fill(
                canvas,
-               var1 + Math.max(0.0F, var3 - 1.0F),
-               var2 + 1.0F,
+               x + Math.max(0.0F, width - 1.0F),
+               y + 1.0F,
                1.0F,
-               var4 - 2.0F,
-               var5
+               height - 2.0F,
+               color
             );
          }
       }
    }
 
    private void drawActions(Canvas canvas) {
-      float var2 = this.width - 8.0F - 54.0F;
-      float var3 = var2 - 5.0F - 54.0F;
-      float var4 = this.height - 8.0F - 20.0F;
+      float width2 = this.width - 8.0F - 54.0F;
+      float resetX = width2 - 5.0F - 54.0F;
+      float height2 = this.height - 8.0F - 20.0F;
       this.drawButton(
-         canvas, var3, var4, "RESET", false, contains(this.mouseX, this.mouseY, var3, var4, 54.0F, 20.0F)
+         canvas, resetX, height2, "RESET", false, contains(this.mouseX, this.mouseY, resetX, height2, 54.0F, 20.0F)
       );
       this.drawButton(
-         canvas, var2, var4, "DONE", true, contains(this.mouseX, this.mouseY, var2, var4, 54.0F, 20.0F)
+         canvas, width2, height2, "DONE", true, contains(this.mouseX, this.mouseY, width2, height2, 54.0F, 20.0F)
       );
    }
 
-   private void drawButton(Canvas canvas, float var2, float var3, String text, boolean var5, boolean var6) {
-      int var7 = var5 ? UiTheme.accent() : UiTheme.withAlpha(UiTheme.BORDER, 210);
-      int var8 = var6 ? UiTheme.withAlpha(UiTheme.CONTROL_HOVER, 218) : UiTheme.withAlpha(UiTheme.SURFACE, 184);
-      SkijaUi.rounded(canvas, var2, var3, 54.0F, 20.0F, 3.0F, var7);
+   private void drawButton(Canvas canvas, float x, float y, String text, boolean primary, boolean hovered) {
+      int borderColor = primary ? UiTheme.accent() : UiTheme.withAlpha(UiTheme.BORDER, 210);
+      int fillColor = hovered ? UiTheme.withAlpha(UiTheme.CONTROL_HOVER, 218) : UiTheme.withAlpha(UiTheme.SURFACE, 184);
+      SkijaUi.rounded(canvas, x, y, 54.0F, 20.0F, 3.0F, borderColor);
       SkijaUi.rounded(
          canvas,
-         var2 + 1.0F,
-         var3 + 1.0F,
+         x + 1.0F,
+         y + 1.0F,
          52.0F,
          18.0F,
          2.0F,
-         var8
+         fillColor
       );
-      float var9 = SkijaUi.boldTextWidth(text, 6.8F);
+      float labelWidth = SkijaUi.boldTextWidth(text, 6.8F);
       SkijaUi.boldText(
          canvas,
          text,
-         var2 + (54.0F - var9) * 0.5F,
-         var3,
+         x + (54.0F - labelWidth) * 0.5F,
+         y,
          20.0F,
-         var5 ? UiTheme.TEXT : UiTheme.TEXT_MUTED,
+         primary ? UiTheme.TEXT : UiTheme.TEXT_MUTED,
          6.8F
       );
    }
 
-   public boolean mouseClicked(MouseButtonEvent event, boolean var2) {
-      float var3 = (float)event.x();
-      float var4 = (float)event.y();
+   public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+      float mouseX = (float)event.x();
+      float mouseY = (float)event.y();
       this.finishTextEditing();
-      if (this.clickModuleList(var3, var4, event.button())) {
+      if (this.clickModuleList(mouseX, mouseY, event.button())) {
          return true;
       }
 
-      if (this.clickSidebar(var3, var4, event.button())) {
+      if (this.clickSidebar(mouseX, mouseY, event.button())) {
          return true;
       }
 
-      float var5 = this.width - 8.0F - 54.0F;
-      float var6 = var5 - 5.0F - 54.0F;
-      float var7 = this.height - 8.0F - 20.0F;
-      if (contains(var3, var4, var5, var7, 54.0F, 20.0F)) {
+      float width2 = this.width - 8.0F - 54.0F;
+      float resetX = width2 - 5.0F - 54.0F;
+      float height2 = this.height - 8.0F - 20.0F;
+      if (contains(mouseX, mouseY, width2, height2, 54.0F, 20.0F)) {
          if (event.button() == 0) {
             this.onClose();
          }
 
          return true;
-      } else if (contains(var3, var4, var6, var7, 54.0F, 20.0F)) {
+      } else if (contains(mouseX, mouseY, resetX, height2, 54.0F, 20.0F)) {
          if (event.button() == 0) {
             this.resetPositions();
          }
@@ -745,7 +745,7 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
 
          for (int index = list.size() - 1; index >= 0; index--) {
             HudEditorScreen.EditorItem editorItem = (HudEditorScreen.EditorItem)list.get(index);
-            if (editorItem.contains(var3, var4)) {
+            if (editorItem.contains(mouseX, mouseY)) {
                if (event.button() == 1) {
                   this.selectModule(editorItem.module());
                   if (editorItem.members().size() > 1) {
@@ -771,8 +771,8 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                   }
 
                   this.dragging = editorItem;
-                  this.dragOffsetX = var3 - editorItem.x();
-                  this.dragOffsetY = var4 - editorItem.y();
+                  this.dragOffsetX = mouseX - editorItem.x();
+                  this.dragOffsetY = mouseY - editorItem.y();
                   this.draggingMembers = new ArrayList<>();
 
                   for (EpsilonHudModule epsilonHudModule : editorItem.members()) {
@@ -789,46 +789,46 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
             }
          }
 
-         return super.mouseClicked(event, var2);
+         return super.mouseClicked(event, doubleClick);
       }
    }
 
    private void selectModule(EpsilonHudModule epsilonHudModule) {
       if (this.selectedModule != epsilonHudModule) {
          this.finishTextEditing();
-         boolean var2 = this.selectedModule == null;
+         boolean noPreviousSelection = this.selectedModule == null;
          this.selectedModule = epsilonHudModule;
          this.sidebarScroll = 0.0F;
          this.draggingNumber = null;
          this.draggingColor = null;
          this.draggingColorChannel = -1;
-         this.inspectorProgress = var2 ? 0.0F : Math.min(this.inspectorProgress, 0.72F);
+         this.inspectorProgress = noPreviousSelection ? 0.0F : Math.min(this.inspectorProgress, 0.72F);
       }
    }
 
-   private boolean clickSidebar(float var1, float var2, int var3) {
+   private boolean clickSidebar(float mouseX, float mouseY, int button) {
       List<HudEditorScreen.Slot> list = this.buildSlots();
-      float var5 = this.sidebarBodyHeight(list);
-      float var6 = 22.0F + var5 + 5.0F;
-      if (!contains(var1, var2, this.sidebarX, this.sidebarY, 150.0F, var6)) {
+      float bodyHeight = this.sidebarBodyHeight(list);
+      float panelHeight = 22.0F + bodyHeight + 5.0F;
+      if (!contains(mouseX, mouseY, this.sidebarX, this.sidebarY, 150.0F, panelHeight)) {
          return false;
       }
 
-      float var7 = this.sidebarY + 22.0F;
-      if (var2 < var7) {
+      float sidebarY2 = this.sidebarY + 22.0F;
+      if (mouseY < sidebarY2) {
          return true;
       }
 
-      if (var2 >= var7 + var5) {
+      if (mouseY >= sidebarY2 + bodyHeight) {
          return true;
       }
 
-      float var8 = var2 - var7 + this.sidebarScroll;
+      float contentY = mouseY - sidebarY2 + this.sidebarScroll;
 
       for (HudEditorScreen.Slot slot : list) {
-         if (!(var8 < slot.y()) && !(var8 >= slot.y() + slot.height())) {
-            float var11 = var8 - slot.y();
-            this.clickSetting(slot.setting(), var1, var11, var3);
+         if (!(contentY < slot.y()) && !(contentY >= slot.y() + slot.height())) {
+            float rowY = contentY - slot.y();
+            this.clickSetting(slot.setting(), mouseX, rowY, button);
             this.clampScroll(list);
             return true;
          }
@@ -837,50 +837,50 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       return true;
    }
 
-   private void clickSetting(Setting<?> setting, float var2, float var3, int var4) {
+   private void clickSetting(Setting<?> setting, float mouseX, float localY, int button) {
       if (setting instanceof BooleanSetting booleanSetting) {
-         if (var4 == 0 || var4 == 1) {
+         if (button == 0 || button == 1) {
             booleanSetting.toggle();
          }
       } else if (setting instanceof FontSetting fontSetting) {
-         fontSetting.cycle(var4 == 1 ? -1 : 1);
+         fontSetting.cycle(button == 1 ? -1 : 1);
       } else if (setting instanceof EnumSetting enumSetting) {
-         enumSetting.cycle(var4 == 1 ? -1 : 1);
+         enumSetting.cycle(button == 1 ? -1 : 1);
       } else if (setting instanceof IntSetting intSetting) {
-         if (var4 == 1) {
+         if (button == 1) {
             intSetting.set(intSetting.get() - intSetting.step());
-         } else if (var4 == 0) {
-            this.beginNumberDrag(setting, this.sidebarX + 13.0F, 130.0F, var2);
+         } else if (button == 0) {
+            this.beginNumberDrag(setting, this.sidebarX + 13.0F, 130.0F, mouseX);
          }
       } else if (setting instanceof DoubleSetting doubleSetting) {
-         if (var4 == 1) {
+         if (button == 1) {
             doubleSetting.set(doubleSetting.get() - doubleSetting.step());
-         } else if (var4 == 0) {
-            this.beginNumberDrag(setting, this.sidebarX + 13.0F, 130.0F, var2);
+         } else if (button == 0) {
+            this.beginNumberDrag(setting, this.sidebarX + 13.0F, 130.0F, mouseX);
          }
       } else if (setting instanceof ColorSetting colorSetting) {
-         if (var4 == 1) {
+         if (button == 1) {
             colorSetting.reset();
-         } else if (var4 == 0
-            && var3 < 13.0F
-            && var2 >= this.sidebarX + 150.0F - 79.0F
-            && var2 < this.sidebarX + 150.0F - 21.0F) {
+         } else if (button == 0
+            && localY < 13.0F
+            && mouseX >= this.sidebarX + 150.0F - 79.0F
+            && mouseX < this.sidebarX + 150.0F - 21.0F) {
             this.focusColor(colorSetting);
-         } else if (var4 == 0 && var3 >= 13.0F) {
-            int var13 = (int)((var3 - 13.0F) / 9.0F);
-            int var14 = colorSetting.allowAlpha() ? 4 : 3;
-            if (var13 >= 0 && var13 < var14) {
+         } else if (button == 0 && localY >= 13.0F) {
+            int channelIndex = (int)((localY - 13.0F) / 9.0F);
+            int channelCount = colorSetting.allowAlpha() ? 4 : 3;
+            if (channelIndex >= 0 && channelIndex < channelCount) {
                this.draggingColor = colorSetting;
-               this.draggingColorChannel = var13;
+               this.draggingColorChannel = channelIndex;
                this.draggingTrackX = this.sidebarX + 22.0F;
                this.draggingTrackWidth = 98.0F;
-               this.updateColor(var2);
+               this.updateColor(mouseX);
             }
          }
       } else if (setting instanceof StringSetting stringSetting) {
-         if (var4 == 1) {
+         if (button == 1) {
             stringSetting.reset();
-         } else if (var4 == 0) {
+         } else if (button == 0) {
             this.editingString = stringSetting;
             this.editingColor = null;
             this.colorBeforeEdit = null;
@@ -888,7 +888,7 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
             this.editCursor = this.editText.length();
             this.selectAll = false;
          }
-      } else if (setting instanceof ButtonSetting buttonSetting && var4 == 0) {
+      } else if (setting instanceof ButtonSetting buttonSetting && button == 0) {
          buttonSetting.press();
       }
    }
@@ -934,9 +934,9 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                this.editText = "";
                this.editCursor = 0;
             } else if (this.editCursor > 0) {
-               int var3 = previousIndex(this.editText, this.editCursor);
-               this.editText = this.editText.substring(0, var3) + this.editText.substring(this.editCursor);
-               this.editCursor = var3;
+               int previousIndex2 = previousIndex(this.editText, this.editCursor);
+               this.editText = this.editText.substring(0, previousIndex2) + this.editText.substring(this.editCursor);
+               this.editCursor = previousIndex2;
             }
 
             this.applyStringEditing();
@@ -953,8 +953,8 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                this.editText = "";
                this.editCursor = 0;
             } else if (this.editCursor < this.editText.length()) {
-               int var2 = nextIndex(this.editText, this.editCursor);
-               this.editText = this.editText.substring(0, this.editCursor) + this.editText.substring(var2);
+               int nextIndex2 = nextIndex(this.editText, this.editCursor);
+               this.editText = this.editText.substring(0, this.editCursor) + this.editText.substring(nextIndex2);
             }
 
             this.applyStringEditing();
@@ -993,8 +993,8 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
             this.editCursor = 0;
          }
 
-         int var3 = this.editingColor != null ? 9 : 64;
-         int count = var3 - this.editText.length();
+         int editingColor2 = this.editingColor != null ? 9 : 64;
+         int count = editingColor2 - this.editText.length();
          if (count > 0) {
             if (text2.length() > count) {
                text2 = text2.substring(0, count);
@@ -1044,49 +1044,49 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       this.selectAll = false;
    }
 
-   private static int previousIndex(String text, int var1) {
-      return var1 <= 0 ? 0 : text.offsetByCodePoints(var1, -1);
+   private static int previousIndex(String text, int cursor) {
+      return cursor <= 0 ? 0 : text.offsetByCodePoints(cursor, -1);
    }
 
-   private static int nextIndex(String text, int var1) {
-      return var1 >= text.length() ? text.length() : text.offsetByCodePoints(var1, 1);
+   private static int nextIndex(String text, int cursor) {
+      return cursor >= text.length() ? text.length() : text.offsetByCodePoints(cursor, 1);
    }
 
-   private void beginNumberDrag(Setting<?> setting, float var2, float var3, float var4) {
+   private void beginNumberDrag(Setting<?> setting, float trackX, float trackWidth, float mouseX) {
       this.draggingNumber = setting;
-      this.draggingTrackX = var2;
-      this.draggingTrackWidth = var3;
-      this.updateNumber(var4);
+      this.draggingTrackX = trackX;
+      this.draggingTrackWidth = trackWidth;
+      this.updateNumber(mouseX);
    }
 
-   private void updateNumber(float var1) {
-      float var2 = HudRenderUtil.clamp((var1 - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F);
+   private void updateNumber(float mouseX) {
+      float fraction = HudRenderUtil.clamp((mouseX - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F);
       if (this.draggingNumber instanceof IntSetting intSetting) {
-         double var9 = Math.round((intSetting.max() - intSetting.min()) * var2 / intSetting.step());
-         intSetting.set((int)Math.round(intSetting.min() + var9 * intSetting.step()));
+         double stepOffset = Math.round((intSetting.max() - intSetting.min()) * fraction / intSetting.step());
+         intSetting.set((int)Math.round(intSetting.min() + stepOffset * intSetting.step()));
       } else if (this.draggingNumber instanceof DoubleSetting doubleSetting) {
-         double var11 = doubleSetting.min() + (doubleSetting.max() - doubleSetting.min()) * var2;
-         double var7 = Math.round((var11 - doubleSetting.min()) / doubleSetting.step());
-         doubleSetting.set(doubleSetting.min() + var7 * doubleSetting.step());
+         double rawValue = doubleSetting.min() + (doubleSetting.max() - doubleSetting.min()) * fraction;
+         double roundedSteps = Math.round((rawValue - doubleSetting.min()) / doubleSetting.step());
+         doubleSetting.set(doubleSetting.min() + roundedSteps * doubleSetting.step());
       }
    }
 
-   private void updateColor(float var1) {
+   private void updateColor(float mouseX) {
       if (this.draggingColor != null && this.draggingColorChannel >= 0) {
-         int var2 = Math.round(
-            HudRenderUtil.clamp((var1 - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F)
+         int channelValue = Math.round(
+            HudRenderUtil.clamp((mouseX - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F)
                * 255.0F
          );
          Color color = this.draggingColor.get();
-         int var4 = this.draggingColorChannel == 0 ? var2 : color.getRed();
-         int var5 = this.draggingColorChannel == 1 ? var2 : color.getGreen();
-         int var6 = this.draggingColorChannel == 2 ? var2 : color.getBlue();
-         int var7 = this.draggingColorChannel == 3 ? var2 : color.getAlpha();
-         this.draggingColor.set(new Color(var4, var5, var6, var7));
+         int red = this.draggingColorChannel == 0 ? channelValue : color.getRed();
+         int green = this.draggingColorChannel == 1 ? channelValue : color.getGreen();
+         int blue = this.draggingColorChannel == 2 ? channelValue : color.getBlue();
+         int alpha = this.draggingColorChannel == 3 ? channelValue : color.getAlpha();
+         this.draggingColor.set(new Color(red, green, blue, alpha));
       }
    }
 
-   public boolean mouseDragged(MouseButtonEvent event, double var2, double var4) {
+   public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
       if (this.draggingNumber != null) {
          this.updateNumber((float)event.x());
          return true;
@@ -1098,12 +1098,12 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       }
 
       if (this.dragging == null) {
-         return super.mouseDragged(event, var2, var4);
+         return super.mouseDragged(event, deltaX, deltaY);
       }
 
-      float var6 = (float)event.x() - this.dragOffsetX;
-      float var7 = (float)event.y() - this.dragOffsetY;
-      HudEditorScreen.SnapPoint snapPoint = this.snapPosition(this.dragging, var6, var7);
+      float newX = (float)event.x() - this.dragOffsetX;
+      float newY = (float)event.y() - this.dragOffsetY;
+      HudEditorScreen.SnapPoint snapPoint = this.snapPosition(this.dragging, newX, newY);
 
       for (HudEditorScreen.GroupDragOffset groupDragOffset : this.draggingMembers) {
          groupDragOffset.module().moveTo(snapPoint.x() + groupDragOffset.offsetX(), snapPoint.y() + groupDragOffset.offsetY(), this.width, this.height);
@@ -1116,27 +1116,27 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       return true;
    }
 
-   private HudEditorScreen.SnapPoint snapPosition(HudEditorScreen.EditorItem editorItem2, float var2, float var3) {
-      float var4 = 7.0F;
-      float var5 = var2;
-      float var6 = var3;
-      float var7 = var4 + 1.0F;
-      float var8 = var4 + 1.0F;
+   private HudEditorScreen.SnapPoint snapPosition(HudEditorScreen.EditorItem editorItem2, float targetX, float targetY) {
+      float snapThreshold = 7.0F;
+      float snappedX = targetX;
+      float snappedY = targetY;
+      float bestXDistance = snapThreshold + 1.0F;
+      float bestYDistance = snapThreshold + 1.0F;
 
       for (HudEditorScreen.EditorItem editorItem : this.items()) {
          if (!editorItem2.members().contains(editorItem.module())) {
-            if (rangesOverlap(var3, editorItem2.height(), editorItem.y(), editorItem.height())) {
+            if (rangesOverlap(targetY, editorItem2.height(), editorItem.y(), editorItem.height())) {
                float[] array = new float[]{editorItem.x() + editorItem.width(), editorItem.x() - editorItem2.width()};
 
                for (int index = 0; index < array.length; index++) {
-                  float var13 = Math.abs(var2 - array[index]);
-                  if (var13 <= var4 && var13 < var7) {
+                  float edgeXDistance = Math.abs(targetX - array[index]);
+                  if (edgeXDistance <= snapThreshold && edgeXDistance < bestXDistance) {
                      HudEditorScreen.CompactAttachment compactAttachment2 = this.compactAttachment(editorItem2, editorItem, index == 0);
-                     var5 = compactAttachment2 == null ? array[index] : compactAttachment2.x();
-                     var7 = var13;
+                     snappedX = compactAttachment2 == null ? array[index] : compactAttachment2.x();
+                     bestXDistance = edgeXDistance;
                      if (compactAttachment2 != null) {
-                        var6 = compactAttachment2.y();
-                        var8 = 0.0F;
+                        snappedY = compactAttachment2.y();
+                        bestYDistance = 0.0F;
                      }
                   }
                }
@@ -1146,22 +1146,22 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                editorItem.x(), editorItem.x() + (editorItem.width() - editorItem2.width()) * 0.5F, editorItem.x() + editorItem.width() - editorItem2.width()
             };
 
-            for (float var15 : array2) {
-               float var16 = Math.abs(var2 - var15);
-               if (var16 <= var4 && var16 < var7) {
-                  var5 = var15;
-                  var7 = var16;
+            for (float alignCandidateX : array2) {
+               float alignXDistance = Math.abs(targetX - alignCandidateX);
+               if (alignXDistance <= snapThreshold && alignXDistance < bestXDistance) {
+                  snappedX = alignCandidateX;
+                  bestXDistance = alignXDistance;
                }
             }
 
-            if (rangesOverlap(var2, editorItem2.width(), editorItem.x(), editorItem.width())) {
+            if (rangesOverlap(targetX, editorItem2.width(), editorItem.x(), editorItem.width())) {
                float[] array4 = new float[]{editorItem.y() + editorItem.height(), editorItem.y() - editorItem2.height()};
 
-               for (float var30 : array4) {
-                  float var17 = Math.abs(var3 - var30);
-                  if (var17 <= var4 && var17 < var8) {
-                     var6 = var30;
-                     var8 = var17;
+               for (float edgeCandidateY : array4) {
+                  float edgeYDistance = Math.abs(targetY - edgeCandidateY);
+                  if (edgeYDistance <= snapThreshold && edgeYDistance < bestYDistance) {
+                     snappedY = edgeCandidateY;
+                     bestYDistance = edgeYDistance;
                   }
                }
             }
@@ -1170,47 +1170,47 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                editorItem.y(), editorItem.y() + (editorItem.height() - editorItem2.height()) * 0.5F, editorItem.y() + editorItem.height() - editorItem2.height()
             };
 
-            for (float var31 : array3) {
-               float var32 = Math.abs(var3 - var31);
-               if (var32 <= var4 && var32 < var8) {
-                  var6 = var31;
-                  var8 = var32;
+            for (float alignCandidateY : array3) {
+               float alignYDistance = Math.abs(targetY - alignCandidateY);
+               if (alignYDistance <= snapThreshold && alignYDistance < bestYDistance) {
+                  snappedY = alignCandidateY;
+                  bestYDistance = alignYDistance;
                }
             }
          }
       }
 
-      return new HudEditorScreen.SnapPoint(var5, var6);
+      return new HudEditorScreen.SnapPoint(snappedX, snappedY);
    }
 
-   private HudEditorScreen.CompactAttachment compactAttachment(HudEditorScreen.EditorItem editorItem2, HudEditorScreen.EditorItem editorItem, boolean var3) {
+   private HudEditorScreen.CompactAttachment compactAttachment(HudEditorScreen.EditorItem editorItem2, HudEditorScreen.EditorItem editorItem, boolean toRight) {
       if (editorItem2.members().size() == 1
          && HudFusionManager.compactReadout(editorItem2.module())
          && !editorItem.members().stream().anyMatch(epsilonHudModule2 -> !HudFusionManager.compactReadout(epsilonHudModule2))) {
-         EpsilonHudModule epsilonHudModule = this.edgeMember(editorItem, var3);
-         float var5 = var3 ? epsilonHudModule.hudX(this.width) + epsilonHudModule.hudWidth(this.width) : epsilonHudModule.hudX(this.width) - editorItem2.module().hudWidth(this.width);
-         return new HudEditorScreen.CompactAttachment(var5, epsilonHudModule.hudY(this.height));
+         EpsilonHudModule epsilonHudModule = this.edgeMember(editorItem, toRight);
+         float attachX = toRight ? epsilonHudModule.hudX(this.width) + epsilonHudModule.hudWidth(this.width) : epsilonHudModule.hudX(this.width) - editorItem2.module().hudWidth(this.width);
+         return new HudEditorScreen.CompactAttachment(attachX, epsilonHudModule.hudY(this.height));
       } else {
          return null;
       }
    }
 
-   private EpsilonHudModule edgeMember(HudEditorScreen.EditorItem editorItem, boolean var2) {
+   private EpsilonHudModule edgeMember(HudEditorScreen.EditorItem editorItem, boolean pickRight) {
       if (editorItem.members().size() == 1) {
          return editorItem.module();
       }
 
       HudFusionManager.FusionSelection fusionSelection = HudFusionManager.selection(editorItem.module(), this.width, this.height);
       EpsilonHudModule epsilonHudModule2 = editorItem.members().getFirst();
-      float var5 = var2 ? fusionSelection.cellBounds(epsilonHudModule2).getRight() : fusionSelection.cellBounds(epsilonHudModule2).getLeft();
+      float left = pickRight ? fusionSelection.cellBounds(epsilonHudModule2).getRight() : fusionSelection.cellBounds(epsilonHudModule2).getLeft();
 
       for (int index = 1; index < editorItem.members().size(); index++) {
          EpsilonHudModule epsilonHudModule = editorItem.members().get(index);
          Rect rect = fusionSelection.cellBounds(epsilonHudModule);
-         float var9 = var2 ? rect.getRight() : rect.getLeft();
-         if (var2 && var9 > var5 || !var2 && var9 < var5) {
+         float left2 = pickRight ? rect.getRight() : rect.getLeft();
+         if (pickRight && left2 > left || !pickRight && left2 < left) {
             epsilonHudModule2 = epsilonHudModule;
-            var5 = var9;
+            left = left2;
          }
       }
 
@@ -1220,61 +1220,61 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
    private void detachGroup(HudEditorScreen.EditorItem editorItem) {
       ArrayList<EpsilonHudModule> list = new ArrayList<>(editorItem.members());
       HudFusionManager.FusionSelection fusionSelection = HudFusionManager.selection(editorItem.module(), this.width, this.height);
-      list.sort((var1x, var2x) -> Float.compare(fusionSelection.cellBounds(var1x).getLeft(), fusionSelection.cellBounds(var2x).getLeft()));
+      list.sort((firstModule, secondModule) -> Float.compare(fusionSelection.cellBounds(firstModule).getLeft(), fusionSelection.cellBounds(secondModule).getLeft()));
       float count = 10.0F * Math.max(0, list.size() - 1);
 
       for (EpsilonHudModule epsilonHudModule2 : list) {
          count += epsilonHudModule2.hudWidth(this.width);
       }
 
-      float var10 = HudRenderUtil.clamp(
+      float startX = HudRenderUtil.clamp(
          editorItem.x(), 6.0F, Math.max(6.0F, this.width - count - 6.0F)
       );
-      float var11 = HudRenderUtil.clamp(
+      float startY = HudRenderUtil.clamp(
          editorItem.y(), 6.0F, Math.max(6.0F, this.height - editorItem.height() - 6.0F)
       );
-      float var7 = var10;
+      float cursorX = startX;
 
       for (EpsilonHudModule epsilonHudModule : list) {
-         epsilonHudModule.moveTo(var7, var11, this.width, this.height);
-         var7 += epsilonHudModule.hudWidth(this.width) + 10.0F;
+         epsilonHudModule.moveTo(cursorX, startY, this.width, this.height);
+         cursorX += epsilonHudModule.hudWidth(this.width) + 10.0F;
       }
    }
 
-   private static boolean rangesOverlap(float var0, float var1, float var2, float var3) {
-      return var0 < var2 + var3 && var0 + var1 > var2;
+   private static boolean rangesOverlap(float startA, float lengthA, float startB, float lengthB) {
+      return startA < startB + lengthB && startA + lengthA > startB;
    }
 
    public boolean mouseReleased(MouseButtonEvent event) {
-      boolean var2 = this.dragging != null || this.draggingNumber != null || this.draggingColor != null;
+      boolean present = this.dragging != null || this.draggingNumber != null || this.draggingColor != null;
       this.dragging = null;
       this.draggingMembers = List.of();
       this.draggingNumber = null;
       this.draggingColor = null;
       this.draggingColorChannel = -1;
-      return var2 || super.mouseReleased(event);
+      return present || super.mouseReleased(event);
    }
 
-   public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
+   public boolean mouseScrolled(double mouseX2, double mouseY2, double horizontalAmount, double verticalAmount) {
       if (this.modulesOpen
-         && contains(var1, var3, 8.0F, 28.0F, 144.0F, this.moduleListHeight())
+         && contains(mouseX2, mouseY2, 8.0F, 28.0F, 144.0F, this.moduleListHeight())
          )
        {
          this.moduleScroll = HudRenderUtil.clamp(
-            this.moduleScroll - (float)var7 * 18.0F,
+            this.moduleScroll - (float)verticalAmount * 18.0F,
             0.0F,
             Math.max(0.0F, this.hudModules().size() * 18.0F - this.moduleListHeight())
          );
          return true;
       } else {
          List list = this.buildSlots();
-         float var10 = this.sidebarBodyHeight(list);
-         if (contains(var1, var3, this.sidebarX, this.sidebarY + 22.0F, 150.0F, var10)) {
-            this.sidebarScroll = this.sidebarScroll - (float)var7 * 20.0F;
+         float bodyHeight = this.sidebarBodyHeight(list);
+         if (contains(mouseX2, mouseY2, this.sidebarX, this.sidebarY + 22.0F, 150.0F, bodyHeight)) {
+            this.sidebarScroll = this.sidebarScroll - (float)verticalAmount * 20.0F;
             this.clampScroll(list);
             return true;
          } else {
-            return super.mouseScrolled(var1, var3, var5, var7);
+            return super.mouseScrolled(mouseX2, mouseY2, horizontalAmount, verticalAmount);
          }
       }
    }
@@ -1285,13 +1285,13 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
          return list;
       }
 
-      float var2 = 0.0F;
+      float offsetY = 0.0F;
 
       for (Setting setting : this.selectedModule.settings()) {
          if (!this.isHudPosition(this.selectedModule, setting) && setting.visible()) {
-            float var5 = settingHeight(setting);
-            list.add(new HudEditorScreen.Slot(setting, var2, var5));
-            var2 += var5;
+            float settingHeight2 = settingHeight(setting);
+            list.add(new HudEditorScreen.Slot(setting, offsetY, settingHeight2));
+            offsetY += settingHeight2;
          }
       }
 
@@ -1308,11 +1308,11 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
    }
 
    private float sidebarBodyHeight(List<HudEditorScreen.Slot> list) {
-      float var2 = contentHeight(list);
-      float var3 = Math.max(
+      float contentHeight2 = contentHeight(list);
+      float availableHeight = Math.max(
          0.0F, this.height - 22.0F - 5.0F - 12.0F
       );
-      return Math.min(var2, Math.min(280.0F, var3));
+      return Math.min(contentHeight2, Math.min(280.0F, availableHeight));
    }
 
    private static float settingHeight(Setting<?> setting) {
@@ -1326,8 +1326,8 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
    }
 
    private void clampScroll(List<HudEditorScreen.Slot> list) {
-      float var2 = Math.max(0.0F, contentHeight(list) - this.sidebarBodyHeight(list));
-      this.sidebarScroll = HudRenderUtil.clamp(this.sidebarScroll, 0.0F, var2);
+      float maxScroll = Math.max(0.0F, contentHeight(list) - this.sidebarBodyHeight(list));
+      this.sidebarScroll = HudRenderUtil.clamp(this.sidebarScroll, 0.0F, maxScroll);
    }
 
    private boolean isHudPosition(EpsilonHudModule epsilonHudModule, Setting<?> setting) {
@@ -1347,7 +1347,7 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                String text2 = fusionSelection.members()
                   .stream()
                   .map(HudEditorScreen::compactLabel)
-                  .reduce((text, var1x) -> text + " + " + var1x)
+                  .reduce((text, memberLabel) -> text + " + " + memberLabel)
                   .orElse(compactLabel(fusionSelection.owner()));
                list.add(
                   new HudEditorScreen.EditorItem(
@@ -1362,32 +1362,32 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
                   )
                );
             } else {
-               float var11 = epsilonHudModule.hudWidth(this.width);
-               float var12 = epsilonHudModule.hudHeight(this.height);
-               float var8 = epsilonHudModule.hudX(this.width);
-               float var9 = epsilonHudModule.hudY(this.height);
+               float moduleWidth = epsilonHudModule.hudWidth(this.width);
+               float moduleHeight = epsilonHudModule.hudHeight(this.height);
+               float moduleX = epsilonHudModule.hudX(this.width);
+               float moduleY = epsilonHudModule.hudY(this.height);
                if (epsilonHudModule instanceof Notifications notifications && !notifications.position.is(Notifications.Position.CUSTOM)) {
-                  var8 = switch ((Notifications.Position)notifications.position.get()) {
-                     case TOP_CENTER -> (this.width - var11) * 0.5F;
+                  moduleX = switch ((Notifications.Position)notifications.position.get()) {
+                     case TOP_CENTER -> (this.width - moduleWidth) * 0.5F;
                      case TOP_LEFT, BOTTOM_LEFT -> 6.0F;
-                     case TOP_RIGHT, BOTTOM_RIGHT -> this.width - var11 - 6.0F;
-                     case CUSTOM -> var8;
+                     case TOP_RIGHT, BOTTOM_RIGHT -> this.width - moduleWidth - 6.0F;
+                     case CUSTOM -> moduleX;
                   };
 
-                  var9 = switch ((Notifications.Position)notifications.position.get()) {
+                  moduleY = switch ((Notifications.Position)notifications.position.get()) {
                      case TOP_CENTER, TOP_LEFT, TOP_RIGHT -> 6.0F;
-                     case BOTTOM_LEFT, BOTTOM_RIGHT -> this.height - var12 - 6.0F;
-                     case CUSTOM -> var9;
+                     case BOTTOM_LEFT, BOTTOM_RIGHT -> this.height - moduleHeight - 6.0F;
+                     case CUSTOM -> moduleY;
                   };
                }
 
-               list.add(new HudEditorScreen.EditorItem(epsilonHudModule, List.of(epsilonHudModule), compactLabel(epsilonHudModule), var8, var9, var11, var12, epsilonHudModule.editorColor()));
+               list.add(new HudEditorScreen.EditorItem(epsilonHudModule, List.of(epsilonHudModule), compactLabel(epsilonHudModule), moduleX, moduleY, moduleWidth, moduleHeight, epsilonHudModule.editorColor()));
             }
          }
       }
 
       if (this.selectedModule != null) {
-         list.sort(Comparator.comparing(var1x -> var1x.members().contains(this.selectedModule)));
+         list.sort(Comparator.comparing(item -> item.members().contains(this.selectedModule)));
       }
 
       return list;
@@ -1435,8 +1435,8 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
       return text.substring(0, count);
    }
 
-   private static boolean contains(double var0, double var2, float var4, float var5, float var6, float var7) {
-      return var0 >= var4 && var0 < var4 + var6 && var2 >= var5 && var2 < var5 + var7;
+   private static boolean contains(double pointX, double pointY, float rectX, float rectY, float rectWidth, float rectHeight) {
+      return pointX >= rectX && pointX < rectX + rectWidth && pointY >= rectY && pointY < rectY + rectHeight;
    }
 
    public void onClose() {
@@ -1454,8 +1454,8 @@ public final class HudEditorScreen extends Screen implements SkijaScreen {
    }
 
    private record EditorItem(EpsilonHudModule module, List<EpsilonHudModule> members, String label, float x, float y, float width, float height, int color) {
-      boolean contains(double var1, double var3) {
-         return HudEditorScreen.contains(var1, var3, this.x, this.y, this.width, this.height);
+      boolean contains(double pointX, double pointY) {
+         return HudEditorScreen.contains(pointX, pointY, this.x, this.y, this.width, this.height);
       }
    }
 

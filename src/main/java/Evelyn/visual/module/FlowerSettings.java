@@ -23,8 +23,8 @@ final class FlowerSettings {
       Set set2 = Collections.newSetFromMap(new IdentityHashMap());
       List list = module.getSettings()
          .stream()
-         .filter(var0x -> var0x instanceof BooleanSetting var1x && var1x.hasParent())
-         .map(var0x -> (BooleanSetting)var0x)
+         .filter(streamSetting -> streamSetting instanceof BooleanSetting parentedSetting && parentedSetting.hasParent())
+         .map(mappedSetting -> (BooleanSetting)mappedSetting)
          .toList();
 
       for (Evelyn.client.mod.modules.settings.Setting setting2 : module.getSettings()) {
@@ -85,9 +85,9 @@ final class FlowerSettings {
             @Override
             public void set(Double double2) {
                if (double2 != null && Double.isFinite(double2)) {
-                  double var2 = sliderSetting.getIncrement();
-                  double var4 = var2 > 0.0 ? Math.round(double2 / var2) * var2 : double2;
-                  sliderSetting.setValue(Math.max(sliderSetting.getMin(), Math.min(sliderSetting.getMax(), var4)));
+                  double increment = sliderSetting.getIncrement();
+                  double snappedValue = increment > 0.0 ? Math.round(double2 / increment) * increment : double2;
+                  sliderSetting.setValue(Math.max(sliderSetting.getMin(), Math.min(sliderSetting.getMax(), snappedValue)));
                }
             }
          };
@@ -98,8 +98,8 @@ final class FlowerSettings {
             }
 
             @Override
-            public void set(Object value) {
-               enumSetting.setValue((Enum)value);
+            public void set(Object enumValue) {
+               enumSetting.setValue((Enum)enumValue);
             }
          };
       } else if (setting2 instanceof ColorSetting colorSetting) {

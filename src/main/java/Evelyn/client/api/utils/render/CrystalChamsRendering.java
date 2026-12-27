@@ -21,19 +21,19 @@ public final class CrystalChamsRendering {
    private CrystalChamsRendering() {
    }
 
-   private static VertexConsumer buffer(boolean var0, boolean var1) {
-      int var2 = (var0 ? 2 : 0) + (var1 ? 1 : 0);
-      if (BATCH[var2] == null) {
-         if (MEMORY[var2] == null) {
-            MEMORY[var2] = new ByteBufferBuilder(65536);
+   private static VertexConsumer buffer(boolean lines, boolean depth) {
+      int index = (lines ? 2 : 0) + (depth ? 1 : 0);
+      if (BATCH[index] == null) {
+         if (MEMORY[index] == null) {
+            MEMORY[index] = new ByteBufferBuilder(65536);
          }
 
-         BATCH[var2] = new BufferBuilder(
-            MEMORY[var2], var0 ? Mode.LINES : Mode.QUADS, var0 ? DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH : DefaultVertexFormat.POSITION_COLOR
+         BATCH[index] = new BufferBuilder(
+            MEMORY[index], lines ? Mode.LINES : Mode.QUADS, lines ? DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH : DefaultVertexFormat.POSITION_COLOR
          );
       }
 
-      return BATCH[var2];
+      return BATCH[index];
    }
 
    public static void flush() {
@@ -57,28 +57,28 @@ public final class CrystalChamsRendering {
    }
 
    public static void draw(EndCrystalModel endCrystalModel, EndCrystalRenderState endCrystalRenderState, PoseStack poseStack, CrystalChams crystalChams) {
-      int var4 = crystalChams.filledColor.getValue().getRGB();
-      int var5 = crystalChams.outlineColor.getValue().getRGB();
-      if (crystalChams.filled.getValue() && var4 >>> 24 > 0) {
+      int filledColor2 = crystalChams.filledColor.getValue().getRGB();
+      int outlineColor2 = crystalChams.outlineColor.getValue().getRGB();
+      if (crystalChams.filled.getValue() && filledColor2 >>> 24 > 0) {
          VertexConsumer vertexConsumer = buffer(false, crystalChams.fillDepth());
-         endCrystalModel.root().visit(poseStack, (var4x, var5x, var6x, var7x) -> {
-            int var8 = layer(var5x);
-            if (var8 >= 0 && crystalChams.fill(var8) && (var8 != 3 || endCrystalRenderState.showsBottom)) {
-               for (Polygon polygon : var7x.polygons) {
+         endCrystalModel.root().visit(poseStack, (fillPose, fillLayerName, fillCubeIndex, fillCube) -> {
+            int layer2 = layer(fillLayerName);
+            if (layer2 >= 0 && crystalChams.fill(layer2) && (layer2 != 3 || endCrystalRenderState.showsBottom)) {
+               for (Polygon polygon : fillCube.polygons) {
                   for (Vertex vertex : polygon.vertices()) {
-                     vertexConsumer.addVertex(var4x, vertex.worldX(), vertex.worldY(), vertex.worldZ()).setColor(var4);
+                     vertexConsumer.addVertex(fillPose, vertex.worldX(), vertex.worldY(), vertex.worldZ()).setColor(filledColor2);
                   }
                }
             }
          });
       }
 
-      if (crystalChams.outline.getValue() && var5 >>> 24 > 0) {
+      if (crystalChams.outline.getValue() && outlineColor2 >>> 24 > 0) {
          VertexConsumer vertexConsumer2 = buffer(true, crystalChams.lineDepth());
-         endCrystalModel.root().visit(poseStack, (var4x, var5x, var6x, var7x) -> {
-            int var8 = layer(var5x);
-            if (var8 >= 0 && crystalChams.line(var8) && (var8 != 3 || endCrystalRenderState.showsBottom)) {
-               edges(var4x, var7x, vertexConsumer2, var5, crystalChams.lineWidth.getValueFloat());
+         endCrystalModel.root().visit(poseStack, (outlinePose, outlineLayerName, outlineCubeIndex, outlineCube) -> {
+            int layer3 = layer(outlineLayerName);
+            if (layer3 >= 0 && crystalChams.line(layer3) && (layer3 != 3 || endCrystalRenderState.showsBottom)) {
+               edges(outlinePose, outlineCube, vertexConsumer2, outlineColor2, crystalChams.lineWidth.getValueFloat());
             }
          });
       }
@@ -96,51 +96,51 @@ public final class CrystalChamsRendering {
       }
    }
 
-   private static void edges(Pose pose2, Cube cube, VertexConsumer vertexConsumer, int var3, float var4) {
-      float var5 = cube.minX / 16.0F;
-      float var6 = cube.maxX / 16.0F;
-      float var7 = cube.minY / 16.0F;
-      float var8 = cube.maxY / 16.0F;
-      float var9 = cube.minZ / 16.0F;
-      float var10 = cube.maxZ / 16.0F;
+   private static void edges(Pose pose2, Cube cube, VertexConsumer vertexConsumer, int color, float lineWidth) {
+      float minX2 = cube.minX / 16.0F;
+      float maxX2 = cube.maxX / 16.0F;
+      float minY2 = cube.minY / 16.0F;
+      float maxY2 = cube.maxY / 16.0F;
+      float minZ2 = cube.minZ / 16.0F;
+      float maxZ2 = cube.maxZ / 16.0F;
 
       for (int index2 = 0; index2 < 2; index2++) {
          for (int index = 0; index < 2; index++) {
             WorldGeometry.line(
                pose2.pose(),
                vertexConsumer,
-               var5,
-               index2 == 0 ? var7 : var8,
-               index == 0 ? var9 : var10,
-               var6,
-               index2 == 0 ? var7 : var8,
-               index == 0 ? var9 : var10,
-               var3,
-               var4
+               minX2,
+               index2 == 0 ? minY2 : maxY2,
+               index == 0 ? minZ2 : maxZ2,
+               maxX2,
+               index2 == 0 ? minY2 : maxY2,
+               index == 0 ? minZ2 : maxZ2,
+               color,
+               lineWidth
             );
             WorldGeometry.line(
                pose2.pose(),
                vertexConsumer,
-               index2 == 0 ? var5 : var6,
-               var7,
-               index == 0 ? var9 : var10,
-               index2 == 0 ? var5 : var6,
-               var8,
-               index == 0 ? var9 : var10,
-               var3,
-               var4
+               index2 == 0 ? minX2 : maxX2,
+               minY2,
+               index == 0 ? minZ2 : maxZ2,
+               index2 == 0 ? minX2 : maxX2,
+               maxY2,
+               index == 0 ? minZ2 : maxZ2,
+               color,
+               lineWidth
             );
             WorldGeometry.line(
                pose2.pose(),
                vertexConsumer,
-               index2 == 0 ? var5 : var6,
-               index == 0 ? var7 : var8,
-               var9,
-               index2 == 0 ? var5 : var6,
-               index == 0 ? var7 : var8,
-               var10,
-               var3,
-               var4
+               index2 == 0 ? minX2 : maxX2,
+               index == 0 ? minY2 : maxY2,
+               minZ2,
+               index2 == 0 ? minX2 : maxX2,
+               index == 0 ? minY2 : maxY2,
+               maxZ2,
+               color,
+               lineWidth
             );
          }
       }

@@ -63,7 +63,7 @@ public class Nuker extends Module {
                }
             }
          } else {
-            BlockPos pos = this.a();
+            BlockPos pos = this.findMineTarget();
             if (pos != null && SpeedMine.INSTANCE != null && SpeedMine.INSTANCE.isOn()) {
                SpeedMine.INSTANCE.mine(pos);
             }
@@ -71,7 +71,7 @@ public class Nuker extends Module {
       }
    }
 
-   private BlockPos a() {
+   private BlockPos findMineTarget() {
       BlockPos down = null;
 
       for (BlockPos pos : BlockUtil.getSphere(this.range.getValueFloat(), mc.player.getEyePosition())) {

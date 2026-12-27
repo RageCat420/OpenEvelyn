@@ -19,8 +19,8 @@ import net.minecraft.world.effect.MobEffectInstance;
 
 public class PotionHud extends Module implements HudElement {
    public static PotionHud INSTANCE;
-   private int a = 2;
-   private int b = 130;
+   private int elementX = 2;
+   private int elementY = 130;
    private final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    private final BooleanSetting showIcon = this.add(new BooleanSetting("ShowIcon", true));
    private final SliderSetting textSize = this.add(
@@ -60,7 +60,7 @@ public class PotionHud extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private static String a(MobEffectInstance pe) {
+   private static String formatDuration(MobEffectInstance pe) {
       if (pe.isInfiniteDuration()) {
          return "∞";
       }
@@ -69,19 +69,19 @@ public class PotionHud extends Module implements HudElement {
       return String.format("%d:%02d", d / 1200, d % 1200 / 20);
    }
 
-   private FontRenderer a() {
+   private FontRenderer getFontRenderer() {
       return FontManager.get(this.textSize.getValueFloat());
    }
 
-   private float b() {
-      return this.a().getFontHeight();
+   private float getFontHeight() {
+      return this.getFontRenderer().getFontHeight();
    }
 
-   private int c() {
-      return Math.max((int)(this.b() * 0.8F), 8);
+   private int getIconSize() {
+      return Math.max((int)(this.getFontHeight() * 0.8F), 8);
    }
 
-   private List<PotionHud.PotionLine> d() {
+   private List<PotionHud.PotionLine> buildPotionLines() {
       List<PotionHud.PotionLine> lines = new ArrayList<>();
       if (mc.player == null) {
          return lines;
@@ -90,7 +90,7 @@ public class PotionHud extends Module implements HudElement {
       for (MobEffectInstance effect : mc.player.getActiveEffects()) {
          String name = ((MobEffect)effect.getEffect().value()).getDisplayName().getString();
          int amp = effect.getAmplifier() + 1;
-         String duration = a(effect);
+         String duration = formatDuration(effect);
          String text = name + " " + amp + " §f" + duration;
          lines.add(new PotionHud.PotionLine(effect, text));
       }
@@ -98,7 +98,7 @@ public class PotionHud extends Module implements HudElement {
       return lines;
    }
 
-   private boolean e() {
+   private boolean isOnRightSide() {
       return mc != null && mc.getWindow() != null ? this.getElementX() > mc.getWindow().getGuiScaledWidth() / 2 : false;
    }
 
@@ -114,29 +114,29 @@ public class PotionHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.a;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.a = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      List<PotionHud.PotionLine> lines = this.d();
-      FontRenderer font = this.a();
-      int iconPart = this.showIcon.getValue() ? this.c() + (int)this.spacing.getValue() : 0;
+      List<PotionHud.PotionLine> lines = this.buildPotionLines();
+      FontRenderer font = this.getFontRenderer();
+      int iconPart = this.showIcon.getValue() ? this.getIconSize() + (int)this.spacing.getValue() : 0;
       int max = 50;
 
       for (PotionHud.PotionLine line : lines) {
@@ -151,8 +151,8 @@ public class PotionHud extends Module implements HudElement {
 
    @Override
    public int getElementHeight() {
-      int count = Math.max(this.d().size(), 1);
-      return (int)((this.b() + 2.0F) * count);
+      int count = Math.max(this.buildPotionLines().size(), 1);
+      return (int)((this.getFontHeight() + 2.0F) * count);
    }
 
    @Override
@@ -163,26 +163,26 @@ public class PotionHud extends Module implements HudElement {
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
       if (mc.player != null) {
-         List<PotionHud.PotionLine> lines = this.d();
+         List<PotionHud.PotionLine> lines = this.buildPotionLines();
          if (!lines.isEmpty()) {
-            FontRenderer font = this.a();
+            FontRenderer font = this.getFontRenderer();
             float fontHeight = font.getFontHeight();
-            int iconSize = this.c();
+            int iconSize = this.getIconSize();
             float iconYOff = this.iconOffset.getValueFloat();
             int gap = (int)this.spacing.getValue();
-            boolean reverse = this.reverseOnRight.getValue() && this.e();
-            boolean alignRight = this.rightAlign.getValue() && this.e();
+            boolean reverse = this.reverseOnRight.getValue() && this.isOnRightSide();
+            boolean alignRight = this.rightAlign.getValue() && this.isOnRightSide();
             int totalWidth = this.getElementWidth() - 4;
-            float y = this.b;
+            float y = this.elementY;
 
             for (PotionHud.PotionLine line : lines) {
                int textWidth = (int)font.getWidth(line.text);
                int lineWidth = textWidth + (this.showIcon.getValue() ? iconSize + gap : 0);
                float baseX;
                if (alignRight) {
-                  baseX = this.a + totalWidth - lineWidth;
+                  baseX = this.elementX + totalWidth - lineWidth;
                } else {
-                  baseX = this.a;
+                  baseX = this.elementX;
                }
 
                float textX;

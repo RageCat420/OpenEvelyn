@@ -83,10 +83,10 @@ public final class WatermarkHUD extends EpsilonHudModule {
    protected void renderHud(Render2DEvent event) {
       if (!this.noPlayer()) {
          float scaleValue = this.scale.get().floatValue();
-         float var3 = 11.0F * scaleValue;
-         float var4 = var3 * 1.28F;
-         float var5 = 5.0F * scaleValue;
-         float var6 = 2.0F * scaleValue;
+         float fontSize = 11.0F * scaleValue;
+         float lineHeight = fontSize * 1.28F;
+         float paddingX = 5.0F * scaleValue;
+         float paddingY = 2.0F * scaleValue;
          String text = this.rename.get().trim();
          String text2 = text.isEmpty() ? "" : text + " 26.1";
          if (this.devName.get()) {
@@ -94,9 +94,9 @@ public final class WatermarkHUD extends EpsilonHudModule {
          }
 
          String text3 = text2;
-         boolean var10 = this.logo.get() && this.mc.screen instanceof PopClickGuiScreen;
+         boolean instance = this.logo.get() && this.mc.screen instanceof PopClickGuiScreen;
          SkijaRenderer.BorrowedImage borrowedImage = null;
-         if (this.logo.get() && !var10) {
+         if (this.logo.get() && !instance) {
             try {
                borrowedImage = SkijaRenderer.borrowTexture(LOGO_TEXTURE);
             } catch (Throwable error) {
@@ -104,34 +104,34 @@ public final class WatermarkHUD extends EpsilonHudModule {
          }
 
          try (SkijaRenderer.BorrowedImage borrowedImage2 = borrowedImage) {
-            boolean var13 = borrowedImage2 != null;
-            boolean var14 = var13 || var10;
-            float var15 = var4;
-            float var16 = 3.0F * scaleValue;
-            float var17 = var14 ? var15 + var16 : 0.0F;
-            float var18 = SkijaUi.textWidthWithFallback(text3, var3) + var5 * 2.0F + var17;
-            float var19 = var4 + var6 * 2.0F;
-            float var20 = this.renderX(event, var18);
-            float var21 = this.renderY(event, var19);
-            float var22 = var20 + var5 + var17;
-            Rect rect = Rect.makeXYWH(var20 + var5, var21 + var6, var15, var15);
-            int var24 = this.textColor.argb();
-            int var25 = ColorUtils.rainbow(2600L, var24 >>> 24 & 0xFF).getRGB();
-            boolean var26 = this.firstCharacterRainbow.get();
-            boolean var27 = this.logoAntiAlias.get();
-            float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, var19 * 0.5F);
-            this.updateBounds(var18, var19);
+            boolean present = borrowedImage2 != null;
+            boolean hasLogo = present || instance;
+            float logoSize = lineHeight;
+            float logoGap = 3.0F * scaleValue;
+            float logoOffset = hasLogo ? logoSize + logoGap : 0.0F;
+            float totalWidth = SkijaUi.textWidthWithFallback(text3, fontSize) + paddingX * 2.0F + logoOffset;
+            float totalHeight = lineHeight + paddingY * 2.0F;
+            float panelX = this.renderX(event, totalWidth);
+            float panelY = this.renderY(event, totalHeight);
+            float textX = panelX + paddingX + logoOffset;
+            Rect rect = Rect.makeXYWH(panelX + paddingX, panelY + paddingY, logoSize, logoSize);
+            int argb2 = this.textColor.argb();
+            int color = ColorUtils.rainbow(2600L, argb2 >>> 24 & 0xFF).getRGB();
+            boolean firstCharRainbow = this.firstCharacterRainbow.get();
+            boolean logoAntiAliasEnabled = this.logoAntiAlias.get();
+            float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, totalHeight * 0.5F);
+            this.updateBounds(totalWidth, totalHeight);
             if (this.background.get()) {
-               HudRenderUtil.coloredSurface(event.canvas(), var20, var21, var18, var19, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
+               HudRenderUtil.coloredSurface(event.canvas(), panelX, panelY, totalWidth, totalHeight, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
             }
 
             if (this.border.get()) {
                HudRenderUtil.border(
                   event.canvas(),
-                  var20,
-                  var21,
-                  var18,
-                  var19,
+                  panelX,
+                  panelY,
+                  totalWidth,
+                  totalHeight,
                   borderRadiusValue,
                   1.2F * scaleValue,
                   1.0F,
@@ -144,23 +144,23 @@ public final class WatermarkHUD extends EpsilonHudModule {
             }
 
             Runnable action = () -> {
-               if (var13) {
-                  drawLogo(event.canvas(), borrowedImage2.image(), rect, var27);
+               if (present) {
+                  drawLogo(event.canvas(), borrowedImage2.image(), rect, logoAntiAliasEnabled);
                }
 
-               drawWatermarkText(event.canvas(), text3, var22, var21 + var6, var4, var3, var24, var25, var26, false);
+               drawWatermarkText(event.canvas(), text3, textX, panelY + paddingY, lineHeight, fontSize, argb2, color, firstCharRainbow, false);
             };
             if (this.glow.get()) {
-               SkijaUi.glowLayer(event.canvas(), var20, var21, var18, var19, 4.0F * scaleValue, this.glowStrength.get(), action);
+               SkijaUi.glowLayer(event.canvas(), panelX, panelY, totalWidth, totalHeight, 4.0F * scaleValue, this.glowStrength.get(), action);
             }
 
             if (this.shadow.get()) {
-               if (var13) {
-                  drawLogoShadow(event.canvas(), borrowedImage2.image(), rect, scaleValue, var27);
-                  drawLogo(event.canvas(), borrowedImage2.image(), rect, var27);
+               if (present) {
+                  drawLogoShadow(event.canvas(), borrowedImage2.image(), rect, scaleValue, logoAntiAliasEnabled);
+                  drawLogo(event.canvas(), borrowedImage2.image(), rect, logoAntiAliasEnabled);
                }
 
-               drawWatermarkText(event.canvas(), text3, var22, var21 + var6, var4, var3, var24, var25, var26, true);
+               drawWatermarkText(event.canvas(), text3, textX, panelY + paddingY, lineHeight, fontSize, argb2, color, firstCharRainbow, true);
             } else {
                action.run();
             }
@@ -169,37 +169,37 @@ public final class WatermarkHUD extends EpsilonHudModule {
    }
 
    private static void drawWatermarkText(
-      Canvas canvas, String text, float var2, float var3, float var4, float var5, int var6, int var7, boolean var8, boolean var9
+      Canvas canvas, String text, float x, float y, float lineHeight, float fontSize, int mainColor, int firstCharColor, boolean firstCharRainbow, boolean shadow
    ) {
-      if (var8 && !text.isEmpty()) {
-         int var10 = text.offsetByCodePoints(0, 1);
-         String text3 = text.substring(0, var10);
-         String text2 = text.substring(var10);
-         if (var9) {
-            SkijaUi.textShadowWithFallback(canvas, text3, var2, var3, var4, var7, var5);
+      if (firstCharRainbow && !text.isEmpty()) {
+         int splitIndex = text.offsetByCodePoints(0, 1);
+         String text3 = text.substring(0, splitIndex);
+         String text2 = text.substring(splitIndex);
+         if (shadow) {
+            SkijaUi.textShadowWithFallback(canvas, text3, x, y, lineHeight, firstCharColor, fontSize);
          } else {
-            SkijaUi.textWithFallback(canvas, text3, var2, var3, var4, var7, var5);
+            SkijaUi.textWithFallback(canvas, text3, x, y, lineHeight, firstCharColor, fontSize);
          }
 
-         float var13 = var2 + SkijaUi.textWidthWithFallback(text3, var5);
-         if (var9) {
-            SkijaUi.textShadowWithFallback(canvas, text2, var13, var3, var4, var6, var5);
+         float restX = x + SkijaUi.textWidthWithFallback(text3, fontSize);
+         if (shadow) {
+            SkijaUi.textShadowWithFallback(canvas, text2, restX, y, lineHeight, mainColor, fontSize);
          } else {
-            SkijaUi.textWithFallback(canvas, text2, var13, var3, var4, var6, var5);
+            SkijaUi.textWithFallback(canvas, text2, restX, y, lineHeight, mainColor, fontSize);
          }
       } else {
-         if (var9) {
-            SkijaUi.textShadowWithFallback(canvas, text, var2, var3, var4, var6, var5);
+         if (shadow) {
+            SkijaUi.textShadowWithFallback(canvas, text, x, y, lineHeight, mainColor, fontSize);
          } else {
-            SkijaUi.textWithFallback(canvas, text, var2, var3, var4, var6, var5);
+            SkijaUi.textWithFallback(canvas, text, x, y, lineHeight, mainColor, fontSize);
          }
       }
    }
 
-   private static void drawLogo(Canvas canvas, Image image, Rect rect, boolean var3) {
+   private static void drawLogo(Canvas canvas, Image image, Rect rect, boolean antiAlias) {
       Rect rect2 = Rect.makeXYWH(0.0F, 0.0F, image.getWidth(), image.getHeight());
-      LOGO_PAINT.setAntiAlias(var3).setColor(-1).setAlpha(255);
-      if (!var3) {
+      LOGO_PAINT.setAntiAlias(antiAlias).setColor(-1).setAlpha(255);
+      if (!antiAlias) {
          LOGO_PAINT.setImageFilter(null);
          canvas.drawImageRect(image, rect2, rect, SamplingMode.DEFAULT, LOGO_PAINT, true);
       } else {
@@ -230,17 +230,17 @@ public final class WatermarkHUD extends EpsilonHudModule {
       }
    }
 
-   private static void drawLogoShadow(Canvas canvas, Image image, Rect rect, float var3, boolean var4) {
-      float var5 = Math.max(0.7F, var3);
-      float var6 = Math.max(0.35F, var3 * 0.45F);
+   private static void drawLogoShadow(Canvas canvas, Image image, Rect rect, float scaleFactor, boolean antiAlias) {
+      float shadowOffset = Math.max(0.7F, scaleFactor);
+      float shadowSigma = Math.max(0.35F, scaleFactor * 0.45F);
       Rect rect2 = Rect.makeXYWH(0.0F, 0.0F, image.getWidth(), image.getHeight());
 
       try {
-         ImageFilter imageFilter = ImageFilter.makeDropShadowOnly(var5, var5, var6, var6, -1610612736);
+         ImageFilter imageFilter = ImageFilter.makeDropShadowOnly(shadowOffset, shadowOffset, shadowSigma, shadowSigma, -1610612736);
 
          try {
-            LOGO_PAINT.setAntiAlias(var4).setImageFilter(imageFilter).setColor(-1).setAlpha(255);
-            canvas.drawImageRect(image, rect2, rect, var4 ? SamplingMode.MITCHELL : SamplingMode.DEFAULT, LOGO_PAINT, true);
+            LOGO_PAINT.setAntiAlias(antiAlias).setImageFilter(imageFilter).setColor(-1).setAlpha(255);
+            canvas.drawImageRect(image, rect2, rect, antiAlias ? SamplingMode.MITCHELL : SamplingMode.DEFAULT, LOGO_PAINT, true);
          } catch (Throwable error) {
             if (imageFilter != null) {
                try {

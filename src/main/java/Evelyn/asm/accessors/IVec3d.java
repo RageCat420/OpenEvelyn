@@ -9,13 +9,13 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface IVec3d {
    @Mutable
    @Accessor("x")
-   void setX(double var1);
+   void setX(double x2);
 
    @Mutable
    @Accessor("y")
-   void setY(double var1);
+   void setY(double y2);
 
    @Mutable
    @Accessor("z")
-   void setZ(double var1);
+   void setZ(double z2);
 }

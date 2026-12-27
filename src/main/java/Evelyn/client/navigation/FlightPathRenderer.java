@@ -16,31 +16,31 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public final class FlightPathRenderer {
-   public static int draw(PoseStack poseStack, List<NativeTerrain.Cell> list, int var2, Vec3 vec2, BlockPos pos, Color color2, Color color, float var7, boolean var8) {
+   public static int draw(PoseStack poseStack, List<NativeTerrain.Cell> list, int centerIndex, Vec3 vec2, BlockPos pos, Color color2, Color color, float lineWidth, boolean highlightTarget) {
       Minecraft client = Minecraft.getInstance();
       Vec3 vec3 = client.gameRenderer.getMainCamera().position();
       BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH);
-      int var12 = 0;
-      int var13 = Math.max(0, var2 - 3);
-      int count = Math.min(list.size() - 1, var13 + 128);
-      int var15 = var13;
+      int lineCount = 0;
+      int startIndex = Math.max(0, centerIndex - 3);
+      int count = Math.min(list.size() - 1, startIndex + 128);
+      int index = startIndex;
 
-      while (var15 < count) {
-         NativeTerrain.Cell cell2 = (NativeTerrain.Cell)list.get(var15);
-         NativeTerrain.Cell cell = (NativeTerrain.Cell)list.get(var15 + 1);
-         int var18 = var15 + 1;
-         int var19 = cell.x() - cell2.x();
-         int var20 = cell.y() - cell2.y();
-         int var21 = cell.z() - cell2.z();
+      while (index < count) {
+         NativeTerrain.Cell cell2 = (NativeTerrain.Cell)list.get(index);
+         NativeTerrain.Cell cell = (NativeTerrain.Cell)list.get(index + 1);
+         int endIndex = index + 1;
+         int stepX = cell.x() - cell2.x();
+         int stepY = cell.y() - cell2.y();
+         int stepZ = cell.z() - cell2.z();
 
-         while (var18 < count) {
-            NativeTerrain.Cell cell3 = (NativeTerrain.Cell)list.get(var18 + 1);
-            if (cell3.x() - cell.x() != var19 || cell3.y() - cell.y() != var20 || cell3.z() - cell.z() != var21) {
+         while (endIndex < count) {
+            NativeTerrain.Cell cell3 = (NativeTerrain.Cell)list.get(endIndex + 1);
+            if (cell3.x() - cell.x() != stepX || cell3.y() - cell.y() != stepY || cell3.z() - cell.z() != stepZ) {
                break;
             }
 
             cell = cell3;
-            var18++;
+            endIndex++;
          }
 
          Vec3 vec4 = new Vec3(
@@ -53,20 +53,20 @@ public final class FlightPathRenderer {
             cell.y() + 0.5,
             cell.z() + 0.5
          );
-         double var24 = Math.min(vec4.distanceTo(vec3), vec.distanceTo(vec3));
-         if (var24 < 128.0) {
-            int var26 = (int)(
+         double distance = Math.min(vec4.distanceTo(vec3), vec.distanceTo(vec3));
+         if (distance < 128.0) {
+            int fadeAlpha = (int)(
                color2.getAlpha()
                   * Math.max(
                      0.12,
-                     1.0 - var24 / 128.0
+                     1.0 - distance / 128.0
                   )
             );
-            line(poseStack, bufferBuilder, vec4, vec, vec3, new Color(color2.getRed(), color2.getGreen(), color2.getBlue(), var26).getRGB(), var7);
-            var12++;
+            line(poseStack, bufferBuilder, vec4, vec, vec3, new Color(color2.getRed(), color2.getGreen(), color2.getBlue(), fadeAlpha).getRGB(), lineWidth);
+            lineCount++;
          }
 
-         var15 = var18;
+         index = endIndex;
       }
 
       if (vec2 != null) {
@@ -77,21 +77,21 @@ public final class FlightPathRenderer {
             vec2,
             vec3,
             color.getRGB(),
-            var7 + 0.5F
+            lineWidth + 0.5F
          );
-         var12++;
+         lineCount++;
       }
 
-      if (var8 && pos != null && Vec3.atCenterOf(pos).distanceTo(vec3) < 128.0) {
-         WorldGeometry.outline(poseStack, bufferBuilder, new AABB(pos).move(vec3.reverse()), new Color(255, 207, 88, 220).getRGB(), var7);
-         var12 += 12;
+      if (highlightTarget && pos != null && Vec3.atCenterOf(pos).distanceTo(vec3) < 128.0) {
+         WorldGeometry.outline(poseStack, bufferBuilder, new AABB(pos).move(vec3.reverse()), new Color(255, 207, 88, 220).getRGB(), lineWidth);
+         lineCount += 12;
       }
 
       WorldDrawing.draw(bufferBuilder.build(), false);
-      return var12;
+      return lineCount;
    }
 
-   private static void line(PoseStack poseStack, VertexConsumer vertexConsumer, Vec3 vec, Vec3 vec3, Vec3 vec2, int var5, float var6) {
-      WorldGeometry.line(poseStack, vertexConsumer, vec.x - vec2.x, vec.y - vec2.y, vec.z - vec2.z, vec3.x - vec2.x, vec3.y - vec2.y, vec3.z - vec2.z, var5, var6);
+   private static void line(PoseStack poseStack, VertexConsumer vertexConsumer, Vec3 vec, Vec3 vec3, Vec3 vec2, int color, float lineWidth) {
+      WorldGeometry.line(poseStack, vertexConsumer, vec.x - vec2.x, vec.y - vec2.y, vec.z - vec2.z, vec3.x - vec2.x, vec3.y - vec2.y, vec3.z - vec2.z, color, lineWidth);
    }
 }

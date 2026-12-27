@@ -24,16 +24,16 @@ abstract class PrismContainerMixin {
    protected int imageHeight;
 
    @Inject(method = "extractContents", at = @At("HEAD"))
-   private void prism$frame(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
+   private void prism$frame(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
       if (MenuThemes.prismForScreen()) {
-         int var6 = this.leftPos;
-         int var7 = this.topPos;
-         int var8 = var6 + this.imageWidth;
-         int var9 = var7 + this.imageHeight;
-         graphics.fill(var6 - 2, var7 - 2, var8 + 2, var7 - 1, -5403697);
-         graphics.fill(var6 - 2, var9 + 1, var8 + 2, var9 + 2, -7349547);
-         graphics.fillGradient(var6 - 2, var7 - 1, var6 - 1, var9 + 1, -5403697, -7349547);
-         graphics.fillGradient(var8 + 1, var7 - 1, var8 + 2, var9 + 1, -5403697, -7349547);
+         int leftPos2 = this.leftPos;
+         int topPos2 = this.topPos;
+         int right = leftPos2 + this.imageWidth;
+         int bottom = topPos2 + this.imageHeight;
+         graphics.fill(leftPos2 - 2, topPos2 - 2, right + 2, topPos2 - 1, -5403697);
+         graphics.fill(leftPos2 - 2, bottom + 1, right + 2, bottom + 2, -7349547);
+         graphics.fillGradient(leftPos2 - 2, topPos2 - 1, leftPos2 - 1, bottom + 1, -5403697, -7349547);
+         graphics.fillGradient(right + 1, topPos2 - 1, right + 2, bottom + 1, -5403697, -7349547);
       }
    }
 }

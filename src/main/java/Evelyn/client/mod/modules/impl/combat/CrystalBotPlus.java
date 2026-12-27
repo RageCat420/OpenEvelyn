@@ -324,23 +324,23 @@ public class CrystalBotPlus extends Module {
    );
    private final BooleanSetting render = this.add(new BooleanSetting("Render", true, () -> this.page.is(CrystalBotPlus.Page.Render)));
    private final BooleanSetting renderDamage = this.add(new BooleanSetting("Debug-Damage", false, () -> this.page.is(CrystalBotPlus.Page.Render)));
-   private final Map<Integer, Long> ah = new HashMap<>();
-   private final Map<Integer, Integer> ai = new HashMap<>();
-   private final Map<BlockPos, Long> aj = new HashMap<>();
-   private final Map<UUID, Long> ak = new HashMap<>();
-   private final Deque<Long> al = new ArrayDeque<>();
-   private final ConcurrentLinkedQueue<CrystalBotPlus.Ack> am = new ConcurrentLinkedQueue<>();
-   private long an;
-   private long ao;
-   private long ap;
-   private long aq;
-   private long ar;
-   private int as;
+   private final Map<Integer, Long> attackSentTimes = new HashMap<>();
+   private final Map<Integer, Integer> attackCounts = new HashMap<>();
+   private final Map<BlockPos, Long> placeTimestamps = new HashMap<>();
+   private final Map<UUID, Long> totemTimes = new HashMap<>();
+   private final Deque<Long> latencySamples = new ArrayDeque<>();
+   private final ConcurrentLinkedQueue<CrystalBotPlus.Ack> pendingAcks = new ConcurrentLinkedQueue<>();
+   private long lastAttackTime;
+   private long lastPlaceTime;
+   private long lastSlotSwapTime;
+   private long lastNormalSwapTime;
+   private long lastLatencySampleTime;
+   private int maxCrystalEntityId;
    private Vec3 at;
-   private CrystalBotPlus.DamageData<EndCrystal> au;
-   private CrystalBotPlus.DamageData<BlockPos> av;
-   private BlockPos aw;
-   private float ax;
+   private CrystalBotPlus.DamageData<EndCrystal> bestBreak;
+   private CrystalBotPlus.DamageData<BlockPos> bestPlace;
+   private BlockPos renderPlacePos;
+   private float currentPlaceDamage;
 
    public CrystalBotPlus() {
       super("CrystalBot+", Module.Category.Combat);
@@ -350,27 +350,27 @@ public class CrystalBotPlus extends Module {
 
    @Override
    public void onEnable() {
-      this.a();
+      this.resetState();
    }
 
    @Override
    public void onDisable() {
-      this.a();
+      this.resetState();
    }
 
-   private void a() {
-      this.ah.clear();
-      this.ai.clear();
-      this.aj.clear();
-      this.al.clear();
-      this.am.clear();
-      this.ak.clear();
-      this.au = null;
-      this.av = null;
-      this.aw = null;
+   private void resetState() {
+      this.attackSentTimes.clear();
+      this.attackCounts.clear();
+      this.placeTimestamps.clear();
+      this.latencySamples.clear();
+      this.pendingAcks.clear();
+      this.totemTimes.clear();
+      this.bestBreak = null;
+      this.bestPlace = null;
+      this.renderPlacePos = null;
       this.at = null;
-      this.as = 0;
-      this.an = this.ao = this.ap = this.aq = this.ar = 0L;
+      this.maxCrystalEntityId = 0;
+      this.lastAttackTime = this.lastPlaceTime = this.lastSlotSwapTime = this.lastNormalSwapTime = this.lastLatencySampleTime = 0L;
    }
 
    @EventListener
@@ -379,52 +379,52 @@ public class CrystalBotPlus extends Module {
          if (this.disableDeath.getValue() && !mc.player.isAlive()) {
             this.disable();
          } else {
-            this.h();
-            this.i();
-            if (!mc.player.isSpectator() && (this.multitask.getValue() || !mc.player.isUsingItem()) && (this.whileMining.getValue() || !mc.gameMode.isDestroying()) && !this.l()) {
+            this.processAcks();
+            this.cleanupExpiredEntries();
+            if (!mc.player.isSpectator() && (this.multitask.getValue() || !mc.player.isUsingItem()) && (this.whileMining.getValue() || !mc.gameMode.isDestroying()) && !this.isSilentMiningActive()) {
                ArrayList<Entity> entities = new ArrayList<>();
                mc.level.entitiesForRendering().forEach(entities::add);
-               List<BlockPos> blocks = this.place.getValue() ? this.b() : List.of();
-               this.av = this.place.getValue() ? this.a(blocks, entities) : null;
-               this.au = this.a(entities);
-               if (this.au == null && this.av != null) {
-                  EndCrystal blocking = this.b(this.av.base());
+               List<BlockPos> blocks = this.place.getValue() ? this.collectPlacePositions() : List.of();
+               this.bestPlace = this.place.getValue() ? this.findBestPlace(blocks, entities) : null;
+               this.bestBreak = this.findBestBreak(entities);
+               if (this.bestBreak == null && this.bestPlace != null) {
+                  EndCrystal blocking = this.getCrystalAt(this.bestPlace.base());
                   if (blocking != null) {
-                     float self = this.a(mc.player, blocking.position(), this.selfExtrapolate.getValue());
-                     if (!this.a(self)) {
-                        this.au = new CrystalBotPlus.DamageData<>(blocking, this.av.target(), this.av.damage(), self, blocking.blockPosition().below(), false);
+                     float self = this.calcExplosionDamage(mc.player, blocking.position(), this.selfExtrapolate.getValue());
+                     if (!this.isSelfDamageDangerous(self)) {
+                        this.bestBreak = new CrystalBotPlus.DamageData<>(blocking, this.bestPlace.target(), this.bestPlace.damage(), self, blocking.blockPosition().below(), false);
                      }
                   }
                }
 
-               this.at = this.au != null
-                  ? this.au.value().position()
+               this.at = this.bestBreak != null
+                  ? this.bestBreak.value().position()
                   : (
-                     this.av != null
-                        ? Vec3.atCenterOf(this.av.base())
+                     this.bestPlace != null
+                        ? Vec3.atCenterOf(this.bestPlace.base())
                            .add(0.0, 0.5, 0.0)
                         : null
                   );
-               if (!this.rotate.getValue() || this.at == null || this.c(this.at)) {
+               if (!this.rotate.getValue() || this.at == null || this.rotateTo(this.at)) {
                   long now = System.currentTimeMillis();
-                  InteractionHand hand = this.e();
+                  InteractionHand hand = this.findCrystalHand();
                   long effectiveBreakDelay = this.attackDelay.getValue() > 0.0
                      ? (long)(
                         this.attackDelay.getValue()
                            * 50.0
                            / Math.max(1.0, this.attackFactor.getValue())
                      )
-                     : this.k();
-                  if (this.au != null && now - this.an >= effectiveBreakDelay) {
-                     this.a(this.au.value(), hand);
+                     : this.getBreakDelay();
+                  if (this.bestBreak != null && now - this.lastAttackTime >= effectiveBreakDelay) {
+                     this.attackCrystal(this.bestBreak.value(), hand);
                   }
 
-                  if (this.av != null && now - this.ao >= this.a(this.placeSpeed.getValue())) {
-                     this.a(this.av.base(), hand);
+                  if (this.bestPlace != null && now - this.lastPlaceTime >= this.speedToDelay(this.placeSpeed.getValue())) {
+                     this.placeCrystal(this.bestPlace.base(), hand);
                   }
 
-                  this.aw = this.av == null ? null : this.av.base();
-                  this.ax = this.av == null ? 0.0F : this.av.damage();
+                  this.renderPlacePos = this.bestPlace == null ? null : this.bestPlace.base();
+                  this.currentPlaceDamage = this.bestPlace == null ? 0.0F : this.bestPlace.damage();
                }
             }
          }
@@ -434,15 +434,15 @@ public class CrystalBotPlus extends Module {
    @EventListener
    public void onEntitySpawn(EntitySpawnedEvent event) {
       if (!nullCheck() && event.getEntity() instanceof EndCrystal crystal) {
-         this.as = Math.max(this.as, crystal.getId());
+         this.maxCrystalEntityId = Math.max(this.maxCrystalEntityId, crystal.getId());
          BlockPos pos = crystal.blockPosition().below();
-         Long submitted = this.aj.remove(pos);
+         Long submitted = this.placeTimestamps.remove(pos);
          if (this.instant.getValue() && submitted != null && crystal.isAlive()) {
-            if (System.currentTimeMillis() - submitted <= 2000L && !this.a(crystal.position())) {
-               this.a(crystal.getId(), this.e());
-               this.an = System.currentTimeMillis();
+            if (System.currentTimeMillis() - submitted <= 2000L && !this.isOutOfBreakRange(crystal.position())) {
+               this.sendAttackPacket(crystal.getId(), this.findCrystalHand());
+               this.lastAttackTime = System.currentTimeMillis();
                if (this.sequential.is(CrystalBotPlus.Sequential.NORMAL)) {
-                  this.c();
+                  this.placeBestCrystal();
                }
             }
          }
@@ -452,40 +452,40 @@ public class CrystalBotPlus extends Module {
    @EventListener
    public void onReceive(PacketEvent.Receive event) {
       if (event.getPacket() instanceof ClientboundRemoveEntitiesPacket destroy) {
-         this.am.add(new CrystalBotPlus.Ack(destroy.getEntityIds().toIntArray(), null));
+         this.pendingAcks.add(new CrystalBotPlus.Ack(destroy.getEntityIds().toIntArray(), null));
       } else if (event.getPacket() instanceof ClientboundExplodePacket explosion) {
-         this.am.add(new CrystalBotPlus.Ack(null, new Vec3(explosion.center().x, explosion.center().y, explosion.center().z)));
+         this.pendingAcks.add(new CrystalBotPlus.Ack(null, new Vec3(explosion.center().x, explosion.center().y, explosion.center().z)));
       }
    }
 
    @EventListener
    public void onSend(PacketEvent.Send event) {
       if (event.getPacket() instanceof ServerboundSetCarriedItemPacket) {
-         this.ap = System.currentTimeMillis();
+         this.lastSlotSwapTime = System.currentTimeMillis();
       }
    }
 
    @EventListener
    public void onTotem(TotemEvent event) {
       if (event.getPlayer() != null) {
-         this.ak.put(event.getPlayer().getUUID(), System.currentTimeMillis());
+         this.totemTimes.put(event.getPlayer().getUUID(), System.currentTimeMillis());
       }
    }
 
    @Override
    public void onRender3D(PoseStack matrices) {
-      if (this.render.getValue() && this.aw != null) {
-         Render3DUtil.drawBox(matrices, new AABB(this.aw), new Color(180, 100, 255, 220));
-         Render3DUtil.drawFill(matrices, new AABB(this.aw), new Color(180, 100, 255, 65));
+      if (this.render.getValue() && this.renderPlacePos != null) {
+         Render3DUtil.drawBox(matrices, new AABB(this.renderPlacePos), new Color(180, 100, 255, 220));
+         Render3DUtil.drawFill(matrices, new AABB(this.renderPlacePos), new Color(180, 100, 255, 65));
       }
    }
 
    @Override
    public String getInfo() {
-      return !this.debug.getValue() ? null : String.format("P %.1f B %.1f L %d", this.ax, this.au == null ? 0.0F : this.au.damage(), this.j());
+      return !this.debug.getValue() ? null : String.format("P %.1f B %.1f L %d", this.currentPlaceDamage, this.bestBreak == null ? 0.0F : this.bestBreak.damage(), this.getAverageLatency());
    }
 
-   private List<BlockPos> b() {
+   private List<BlockPos> collectPlacePositions() {
       Vec3 center = this.placeRangeEye.getValue() ? mc.player.getEyePosition() : mc.player.position();
       int radius = (int)Math.ceil(this.placeRange.getValue() + 1.0);
       BlockPos origin = BlockPos.containing(center);
@@ -506,7 +506,7 @@ public class CrystalBotPlus extends Module {
       return result;
    }
 
-   private CrystalBotPlus.DamageData<EndCrystal> a(List<Entity> entities) {
+   private CrystalBotPlus.DamageData<EndCrystal> findBestBreak(List<Entity> entities) {
       CrystalBotPlus.DamageData<EndCrystal> best = null;
       CrystalBotPlus.DamageData<EndCrystal> antiSurroundBest = null;
 
@@ -514,24 +514,24 @@ public class CrystalBotPlus extends Module {
          if (entity instanceof EndCrystal crystal
             && crystal.isAlive()
             && crystal.tickCount >= this.ticksExisted.getValueInt()
-            && !this.a(crystal.position())
-            && (!this.inhibit.getValue() || !this.b(crystal.getId()))
-            && !(this.ai.getOrDefault(crystal.getId(), 0).intValue() > this.attackLimit.getValue() * 10.0)) {
-            float self = this.a(mc.player, crystal.position(), this.selfExtrapolate.getValue());
-            boolean dangerous = this.a(self);
+            && !this.isOutOfBreakRange(crystal.position())
+            && (!this.inhibit.getValue() || !this.isInhibited(crystal.getId()))
+            && !(this.attackCounts.getOrDefault(crystal.getId(), 0).intValue() > this.attackLimit.getValue() * 10.0)) {
+            float self = this.calcExplosionDamage(mc.player, crystal.position(), this.selfExtrapolate.getValue());
+            boolean dangerous = this.isSelfDamageDangerous(self);
             if (!dangerous || this.safetyOverride.getValue()) {
                for (Entity candidate : entities) {
                   if (candidate instanceof LivingEntity target
-                     && this.a(target)
+                     && this.isValidTarget(target)
                      && !(candidate.distanceToSqr(crystal) > 144.0)
                      && !(mc.player.distanceToSqr(candidate) > this.targetRange.getValue() * this.targetRange.getValue())) {
-                     float dealt = this.a(target, crystal.position(), true);
-                     if (!dangerous || !(dealt < this.b(target) + 0.5)) {
-                        boolean mined = this.booleanSetting2.getValue() && this.a(target, crystal.blockPosition().below());
+                     float dealt = this.calcExplosionDamage(target, crystal.position(), true);
+                     if (!dangerous || !(dealt < this.getTotalHealth(target) + 0.5)) {
+                        boolean mined = this.booleanSetting2.getValue() && this.isTargetMiningBase(target, crystal.blockPosition().below());
                         CrystalBotPlus.DamageData<EndCrystal> data = new CrystalBotPlus.DamageData<>(
                            crystal, target, dealt, self, crystal.blockPosition().below(), mined
                         );
-                        if (dealt >= this.a(target, dealt)
+                        if (dealt >= this.getDamageThreshold(target, dealt)
                            && (
                               best == null
                                  || TargetPriority.compare(target, best.target()) < 0
@@ -556,33 +556,33 @@ public class CrystalBotPlus extends Module {
          }
       }
 
-      return best != null && best.damage() >= this.a(best.target(), best.damage()) ? best : antiSurroundBest;
+      return best != null && best.damage() >= this.getDamageThreshold(best.target(), best.damage()) ? best : antiSurroundBest;
    }
 
-   private CrystalBotPlus.DamageData<BlockPos> a(List<BlockPos> blocks, List<Entity> entities) {
+   private CrystalBotPlus.DamageData<BlockPos> findBestPlace(List<BlockPos> blocks, List<Entity> entities) {
       CrystalBotPlus.DamageData<BlockPos> best = null;
       CrystalBotPlus.DamageData<BlockPos> antiSurroundBest = null;
 
       for (BlockPos base : blocks) {
-         if (this.canPlaceCrystal(base) && !this.a(base)) {
+         if (this.canPlaceCrystal(base) && !this.isOutOfPlaceRange(base)) {
             Vec3 explosion = new Vec3(
                base.getX() + 0.5,
                base.getY() + 1.0,
                base.getZ() + 0.5
             );
-            float self = this.a(mc.player, explosion, this.selfExtrapolate.getValue());
-            boolean dangerous = this.a(self);
+            float self = this.calcExplosionDamage(mc.player, explosion, this.selfExtrapolate.getValue());
+            boolean dangerous = this.isSelfDamageDangerous(self);
             if (!dangerous || this.safetyOverride.getValue()) {
                for (Entity candidate : entities) {
                   if (candidate instanceof LivingEntity target
-                     && this.a(target)
+                     && this.isValidTarget(target)
                      && !(candidate.distanceToSqr(Vec3.atCenterOf(base)) > 144.0)
                      && !(mc.player.distanceToSqr(candidate) > this.targetRange.getValue() * this.targetRange.getValue())) {
-                     float dealt = this.a(target, explosion, true);
-                     if (!dangerous || !(dealt < this.b(target) + 0.5)) {
-                        boolean mined = this.booleanSetting2.getValue() && this.a(target, base);
+                     float dealt = this.calcExplosionDamage(target, explosion, true);
+                     if (!dangerous || !(dealt < this.getTotalHealth(target) + 0.5)) {
+                        boolean mined = this.booleanSetting2.getValue() && this.isTargetMiningBase(target, base);
                         CrystalBotPlus.DamageData<BlockPos> data = new CrystalBotPlus.DamageData<>(base, target, dealt, self, base, mined);
-                        if (dealt >= this.a(target, dealt)
+                        if (dealt >= this.getDamageThreshold(target, dealt)
                            && (
                               best == null
                                  || TargetPriority.compare(target, best.target()) < 0
@@ -607,10 +607,10 @@ public class CrystalBotPlus extends Module {
          }
       }
 
-      return best != null && best.damage() >= this.a(best.target(), best.damage()) ? best : antiSurroundBest;
+      return best != null && best.damage() >= this.getDamageThreshold(best.target(), best.damage()) ? best : antiSurroundBest;
    }
 
-   private boolean a(LivingEntity entity) {
+   private boolean isValidTarget(LivingEntity entity) {
       if (entity == mc.player || !entity.isAlive()) {
          return false;
       } else if (entity instanceof Player player) {
@@ -622,7 +622,7 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private float a(LivingEntity target, Vec3 explosion, boolean predict) {
+   private float calcExplosionDamage(LivingEntity target, Vec3 explosion, boolean predict) {
       int ticks = predict ? this.extrapolateTicks.getValueInt() : 0;
       Vec3 predicted = target.position().add(target.getDeltaMovement().scale(ticks));
       AABB box = target.getBoundingBox().move(predicted.subtract(target.position()));
@@ -640,35 +640,35 @@ public class CrystalBotPlus extends Module {
       return result;
    }
 
-   private float b(LivingEntity entity) {
+   private float getTotalHealth(LivingEntity entity) {
       return entity.getHealth() + entity.getAbsorptionAmount();
    }
 
-   private boolean a(float selfDamage) {
+   private boolean isSelfDamageDangerous(float selfDamage) {
       return mc.player.isCreative()
          ? false
-         : selfDamage > this.maxLocalDamage.getValue() || this.safety.getValue() && selfDamage >= this.b(mc.player) + 0.5F;
+         : selfDamage > this.maxLocalDamage.getValue() || this.safety.getValue() && selfDamage >= this.getTotalHealth(mc.player) + 0.5F;
    }
 
-   private float a(LivingEntity target, float dealt) {
+   private float getDamageThreshold(LivingEntity target, float dealt) {
       if (target == null) {
          return this.minDamage.getValueFloat();
       } else {
-         return this.b(target, dealt) ? 2.0F : this.minDamage.getValueFloat();
+         return this.isLethal(target, dealt) ? 2.0F : this.minDamage.getValueFloat();
       }
    }
 
-   private boolean b(LivingEntity target, float dealt) {
-      if (this.lethalDamageTick.getValue() && System.currentTimeMillis() - this.an >= 500L) {
+   private boolean isLethal(LivingEntity target, float dealt) {
+      if (this.lethalDamageTick.getValue() && System.currentTimeMillis() - this.lastAttackTime >= 500L) {
          return true;
       } else if (this.antiTotem.getValue()
          && target instanceof Player player
-         && this.b(player) <= 2.0F
-         && this.b(player) - dealt < 0.5F
-         && System.currentTimeMillis() - this.ak.getOrDefault(player.getUUID(), 0L) <= 500L) {
+         && this.getTotalHealth(player) <= 2.0F
+         && this.getTotalHealth(player) - dealt < 0.5F
+         && System.currentTimeMillis() - this.totemTimes.getOrDefault(player.getUUID(), 0L) <= 500L) {
          return true;
       } else {
-         if (dealt * (1.0 + this.lethalMultiplier.getValue()) >= this.b(target) + 0.5F) {
+         if (dealt * (1.0 + this.lethalMultiplier.getValue()) >= this.getTotalHealth(target) + 0.5F) {
             return true;
          }
 
@@ -696,7 +696,7 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private boolean a(LivingEntity target, BlockPos base) {
+   private boolean isTargetMiningBase(LivingEntity target, BlockPos base) {
       if (!(target instanceof Player)) {
          return false;
       }
@@ -717,15 +717,15 @@ public class CrystalBotPlus extends Module {
       return false;
    }
 
-   private boolean a(Vec3 pos) {
+   private boolean isOutOfBreakRange(Vec3 pos) {
       Vec3 eye = mc.player.getEyePosition();
       double distanceSq = eye.distanceToSqr(pos);
       return !(distanceSq > this.breakRange.getValue() * this.breakRange.getValue()) && !(Math.abs(pos.y - mc.player.getY()) > this.maxYOffset.getValue())
-         ? !this.b(pos) && distanceSq > this.breakWallRange.getValue() * this.breakWallRange.getValue()
+         ? !this.hasClearLineOfSight(pos) && distanceSq > this.breakWallRange.getValue() * this.breakWallRange.getValue()
          : true;
    }
 
-   private boolean a(BlockPos base) {
+   private boolean isOutOfPlaceRange(BlockPos base) {
       Vec3 origin = this.placeRangeEye.getValue() ? mc.player.getEyePosition() : mc.player.position();
       Vec3 destination = this.placeRangeCenter.getValue() ? Vec3.atCenterOf(base) : Vec3.atLowerCornerOf(base);
       double distanceSq = origin.distanceToSqr(destination);
@@ -733,13 +733,13 @@ public class CrystalBotPlus extends Module {
          return true;
       }
 
-      boolean blocked = !this.b(Vec3.atCenterOf(base.above()));
+      boolean blocked = !this.hasClearLineOfSight(Vec3.atCenterOf(base.above()));
       return !blocked || this.raytrace.getValue() && !(distanceSq > this.placeWallRange.getValue() * this.placeWallRange.getValue())
          ? this.strict.getValue() && distanceSq > (blocked ? this.breakWallRange.getValue() * this.breakWallRange.getValue() : this.breakRange.getValue() * this.breakRange.getValue())
          : true;
    }
 
-   private boolean b(Vec3 pos) {
+   private boolean hasClearLineOfSight(Vec3 pos) {
       BlockHitResult hit = mc.level.clip(new ClipContext(mc.player.getEyePosition(), pos, Block.COLLIDER, Fluid.NONE, mc.player));
       return hit.getType() == Type.MISS;
    }
@@ -764,8 +764,8 @@ public class CrystalBotPlus extends Module {
          for (Entity entity : mc.level.getEntities((Entity)null, box)) {
             if (entity.isAlive() && !(entity instanceof ExperienceOrb)) {
                if (entity instanceof EndCrystal crystal) {
-                  if (this.a(crystal.position())
-                     || this.ai.getOrDefault(crystal.getId(), 0).intValue() > this.attackLimit.getValue() * 10.0) {
+                  if (this.isOutOfBreakRange(crystal.position())
+                     || this.attackCounts.getOrDefault(crystal.getId(), 0).intValue() > this.attackLimit.getValue() * 10.0) {
                      return false;
                   }
                } else if (!(entity instanceof ItemEntity) || this.preventReplace.is(CrystalBotPlus.ForcePlace.NONE) || entity.tickCount > 10) {
@@ -780,7 +780,7 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private EndCrystal b(BlockPos base) {
+   private EndCrystal getCrystalAt(BlockPos base) {
       for (Entity entity : mc.level.getEntities((Entity)null, new AABB(base.above()))) {
          if (entity instanceof EndCrystal crystal && crystal.isAlive()) {
             return crystal;
@@ -790,12 +790,12 @@ public class CrystalBotPlus extends Module {
       return null;
    }
 
-   private boolean c(Vec3 target) {
+   private boolean rotateTo(Vec3 target) {
       if (FlowerClient.ROTATION == null) {
          return true;
       }
 
-      if (!this.yawStep.is(CrystalBotPlus.Rotate.OFF) && (!this.yawStep.is(CrystalBotPlus.Rotate.SEMI) || this.au != null)) {
+      if (!this.yawStep.is(CrystalBotPlus.Rotate.OFF) && (!this.yawStep.is(CrystalBotPlus.Rotate.SEMI) || this.bestBreak != null)) {
          float[] desired = RotationManager.getRotation(target);
          float serverYaw = FlowerClient.ROTATION.lastYaw;
          float diff = Mth.wrapDegrees(desired[0] - serverYaw);
@@ -813,10 +813,10 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private boolean a(EndCrystal crystal, InteractionHand hand) {
-      if (crystal != null && crystal.isAlive() && !this.a(crystal.position())) {
+   private boolean attackCrystal(EndCrystal crystal, InteractionHand hand) {
+      if (crystal != null && crystal.isAlive() && !this.isOutOfBreakRange(crystal.position())) {
          long now = System.currentTimeMillis();
-         if (now - this.ap < this.swapPenalty.getValue() * 25.0) {
+         if (now - this.lastSlotSwapTime < this.swapPenalty.getValue() * 25.0) {
             return false;
          }
 
@@ -833,21 +833,21 @@ public class CrystalBotPlus extends Module {
                !mc.player.hasEffect(MobEffects.STRENGTH)
                   || mc.player.getEffect(MobEffects.WEAKNESS).getAmplifier() > mc.player.getEffect(MobEffects.STRENGTH).getAmplifier()
             );
-         int weapon = weak && !this.antiWeakness.is(CrystalBotPlus.Swap.OFF) ? this.g() : -1;
+         int weapon = weak && !this.antiWeakness.is(CrystalBotPlus.Swap.OFF) ? this.findWeaponSlot() : -1;
          int oldSlot = mc.player.getInventory().getSelectedSlot();
-         boolean swapped = weapon >= 0 && weapon != oldSlot && (this.antiWeakness.getValue() != CrystalBotPlus.Swap.NORMAL || now - this.aq >= 500L);
+         boolean swapped = weapon >= 0 && weapon != oldSlot && (this.antiWeakness.getValue() != CrystalBotPlus.Swap.NORMAL || now - this.lastNormalSwapTime >= 500L);
          if (swapped) {
-            this.a(weapon, this.antiWeakness.getValue(), oldSlot);
+            this.swapToSlot(weapon, this.antiWeakness.getValue(), oldSlot);
          }
 
-         this.a(crystal.getId(), weak && weapon >= 0 ? InteractionHand.MAIN_HAND : hand);
+         this.sendAttackPacket(crystal.getId(), weak && weapon >= 0 ? InteractionHand.MAIN_HAND : hand);
          if (swapped) {
-            this.b(weapon, this.antiWeakness.getValue(), oldSlot);
+            this.restoreSlot(weapon, this.antiWeakness.getValue(), oldSlot);
          }
 
-         this.an = now;
+         this.lastAttackTime = now;
          if (this.sequential.is(CrystalBotPlus.Sequential.STRICT)) {
-            this.c();
+            this.placeBestCrystal();
          }
 
          return true;
@@ -856,28 +856,28 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private void a(int id, InteractionHand hand) {
+   private void sendAttackPacket(int id, InteractionHand hand) {
       EndCrystal dummy = new EndCrystal(mc.level, 0.0, 0.0, 0.0);
       dummy.setId(id);
       mc.getConnection().send(EntityPackets.attack(dummy, mc.player.isShiftKeyDown()));
-      this.a(hand == null ? InteractionHand.MAIN_HAND : hand);
-      this.ah.put(id, System.currentTimeMillis());
-      this.ai.merge(id, 1, Integer::sum);
+      this.swingHand(hand == null ? InteractionHand.MAIN_HAND : hand);
+      this.attackSentTimes.put(id, System.currentTimeMillis());
+      this.attackCounts.merge(id, 1, Integer::sum);
    }
 
-   private void c() {
-      if (this.av != null && this.place.getValue()) {
-         this.a(this.av.base(), this.e());
+   private void placeBestCrystal() {
+      if (this.bestPlace != null && this.place.getValue()) {
+         this.placeCrystal(this.bestPlace.base(), this.findCrystalHand());
       }
    }
 
-   private boolean a(BlockPos base, InteractionHand hand) {
+   private boolean placeCrystal(BlockPos base, InteractionHand hand) {
       if (base != null
          && this.canPlaceCrystal(base)
-         && !this.a(base)
+         && !this.isOutOfPlaceRange(base)
          && (this.whileMining.getValue() || !mc.gameMode.isDestroying())
          && (this.multitask.getValue() || !mc.player.isUsingItem())) {
-         Direction side = this.c(base);
+         Direction side = this.getPlaceDirection(base);
          Vec3 hit = Vec3.atCenterOf(base).add(0.0, 0.5, 0.0);
          BlockHitResult result = new BlockHitResult(hit, side, base, false);
          int oldSlot = mc.player.getInventory().getSelectedSlot();
@@ -889,14 +889,14 @@ public class CrystalBotPlus extends Module {
                return false;
             }
 
-            crystalSlot = this.f();
-            if (crystalSlot < 0 || this.autoSwap.is(CrystalBotPlus.Swap.NORMAL) && System.currentTimeMillis() - this.aq < 500L) {
+            crystalSlot = this.findCrystalSlot();
+            if (crystalSlot < 0 || this.autoSwap.is(CrystalBotPlus.Swap.NORMAL) && System.currentTimeMillis() - this.lastNormalSwapTime < 500L) {
                return false;
             }
 
             swapped = crystalSlot != oldSlot;
             if (swapped) {
-               this.a(crystalSlot, this.autoSwap.getValue(), oldSlot);
+               this.swapToSlot(crystalSlot, this.autoSwap.getValue(), oldSlot);
             }
 
             useHand = InteractionHand.MAIN_HAND;
@@ -904,16 +904,16 @@ public class CrystalBotPlus extends Module {
 
          InteractionHand packetHand = useHand;
          Module.sendSequencedPacket(id -> new ServerboundUseItemOnPacket(packetHand, result, id));
-         this.a(packetHand);
+         this.swingHand(packetHand);
          long now = System.currentTimeMillis();
-         this.aj.put(base.immutable(), now);
-         this.ao = now;
+         this.placeTimestamps.put(base.immutable(), now);
+         this.lastPlaceTime = now;
          if (swapped) {
-            this.b(crystalSlot, this.autoSwap.getValue(), oldSlot);
+            this.restoreSlot(crystalSlot, this.autoSwap.getValue(), oldSlot);
          }
 
          if (this.idPredict.getValue()) {
-            this.d();
+            this.predictAttack();
          }
 
          return true;
@@ -922,7 +922,7 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private Direction c(BlockPos base) {
+   private Direction getPlaceDirection(BlockPos base) {
       if (this.strictDirection.getValue() && !(mc.player.getY() >= base.getY())) {
          BlockHitResult result = mc.level.clip(new ClipContext(mc.player.getEyePosition(), Vec3.atCenterOf(base), Block.OUTLINE, Fluid.NONE, mc.player));
          return result.getType() == Type.BLOCK && result.getBlockPos().equals(base) ? result.getDirection() : Direction.UP;
@@ -931,16 +931,16 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private void d() {
-      if (this.as > 0) {
-         int id = this.as + 1;
-         if (!this.ah.containsKey(id) && mc.level.getEntity(id) == null) {
-            this.a(id, InteractionHand.MAIN_HAND);
+   private void predictAttack() {
+      if (this.maxCrystalEntityId > 0) {
+         int id = this.maxCrystalEntityId + 1;
+         if (!this.attackSentTimes.containsKey(id) && mc.level.getEntity(id) == null) {
+            this.sendAttackPacket(id, InteractionHand.MAIN_HAND);
          }
       }
    }
 
-   private void a(InteractionHand hand) {
+   private void swingHand(InteractionHand hand) {
       if (this.booleanSetting.getValue()) {
          mc.player.swing(hand);
       } else {
@@ -948,7 +948,7 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private InteractionHand e() {
+   private InteractionHand findCrystalHand() {
       if (mc.player.getOffhandItem().is(Items.END_CRYSTAL)) {
          return InteractionHand.OFF_HAND;
       } else {
@@ -956,7 +956,7 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private int f() {
+   private int findCrystalSlot() {
       for (int i = 0; i < 9; i++) {
          if (mc.player.getInventory().getItem(i).is(Items.END_CRYSTAL)) {
             return i;
@@ -966,7 +966,7 @@ public class CrystalBotPlus extends Module {
       return -1;
    }
 
-   private int g() {
+   private int findWeaponSlot() {
       for (int i = 0; i < 9; i++) {
          ItemStack stack = mc.player.getInventory().getItem(i);
          if (stack.getItem().builtInRegistryHolder().is(ItemTags.SWORDS)
@@ -979,18 +979,18 @@ public class CrystalBotPlus extends Module {
       return -1;
    }
 
-   private void a(int slot, CrystalBotPlus.Swap mode, int oldSlot) {
+   private void swapToSlot(int slot, CrystalBotPlus.Swap mode, int oldSlot) {
       if (mode == CrystalBotPlus.Swap.SILENT_ALT) {
          mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, slot + 36, oldSlot, ContainerInput.SWAP, mc.player);
       } else if (mode == CrystalBotPlus.Swap.SILENT) {
          mc.getConnection().send(new ServerboundSetCarriedItemPacket(slot));
       } else if (mode == CrystalBotPlus.Swap.NORMAL) {
          InventoryUtil.switchToSlot(slot);
-         this.aq = System.currentTimeMillis();
+         this.lastNormalSwapTime = System.currentTimeMillis();
       }
    }
 
-   private void b(int slot, CrystalBotPlus.Swap mode, int oldSlot) {
+   private void restoreSlot(int slot, CrystalBotPlus.Swap mode, int oldSlot) {
       if (mode == CrystalBotPlus.Swap.SILENT_ALT) {
          mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, slot + 36, oldSlot, ContainerInput.SWAP, mc.player);
       } else if (mode == CrystalBotPlus.Swap.SILENT) {
@@ -998,12 +998,12 @@ public class CrystalBotPlus extends Module {
       }
    }
 
-   private void h() {
+   private void processAcks() {
       CrystalBotPlus.Ack ack;
-      while ((ack = this.am.poll()) != null) {
+      while ((ack = this.pendingAcks.poll()) != null) {
          if (ack.ids() != null) {
             for (int id : ack.ids()) {
-               this.a(id);
+               this.recordCrystalRemoved(id);
             }
          }
 
@@ -1012,71 +1012,71 @@ public class CrystalBotPlus extends Module {
 
             for (Entity entity : mc.level.entitiesForRendering()) {
                if (entity instanceof EndCrystal && entity.distanceToSqr(center) < 144.0) {
-                  this.a(entity.getId());
+                  this.recordCrystalRemoved(entity.getId());
                }
             }
          }
       }
    }
 
-   private void a(int id) {
-      Long sent = this.ah.remove(id);
-      this.ai.remove(id);
+   private void recordCrystalRemoved(int id) {
+      Long sent = this.attackSentTimes.remove(id);
+      this.attackCounts.remove(id);
       if (sent != null) {
          long duration = Math.max(0L, System.currentTimeMillis() - sent);
-         this.al.addLast(duration);
+         this.latencySamples.addLast(duration);
 
-         while (this.al.size() > 20) {
-            this.al.removeFirst();
+         while (this.latencySamples.size() > 20) {
+            this.latencySamples.removeFirst();
          }
 
-         this.ar = System.currentTimeMillis();
+         this.lastLatencySampleTime = System.currentTimeMillis();
       }
    }
 
-   private boolean b(int id) {
-      Long sent = this.ah.get(id);
-      return sent != null && System.currentTimeMillis() - sent < Math.max(100L, this.k() + 100L);
+   private boolean isInhibited(int id) {
+      Long sent = this.attackSentTimes.get(id);
+      return sent != null && System.currentTimeMillis() - sent < Math.max(100L, this.getBreakDelay() + 100L);
    }
 
-   private void i() {
+   private void cleanupExpiredEntries() {
       long now = System.currentTimeMillis();
-      this.ah.entrySet().removeIf(entry -> now - entry.getValue() > 3000L);
-      this.aj.entrySet().removeIf(entry -> now - entry.getValue() > 3000L);
-      this.ak.entrySet().removeIf(entry -> now - entry.getValue() > 1000L);
-      if (this.ai.size() > 512) {
-         this.ai.clear();
+      this.attackSentTimes.entrySet().removeIf(entry -> now - entry.getValue() > 3000L);
+      this.placeTimestamps.entrySet().removeIf(entry -> now - entry.getValue() > 3000L);
+      this.totemTimes.entrySet().removeIf(entry -> now - entry.getValue() > 1000L);
+      if (this.attackCounts.size() > 512) {
+         this.attackCounts.clear();
       }
    }
 
-   private int j() {
-      if (this.al.isEmpty()) {
+   private int getAverageLatency() {
+      if (this.latencySamples.isEmpty()) {
          return 0;
       }
 
       long sum = 0L;
 
-      for (long latency : this.al) {
+      for (long latency : this.latencySamples) {
          sum += latency;
       }
 
-      return (int)(sum / this.al.size());
+      return (int)(sum / this.latencySamples.size());
    }
 
-   private long k() {
+   private long getBreakDelay() {
       return !this.latencyBreakDelay.getValue()
-         ? this.a(this.breakSpeed.getValue())
+         ? this.speedToDelay(this.breakSpeed.getValue())
          : Math.max(
             (long)(this.minTimeout.getValue() * 50.0),
-            (long)(this.j() + this.breakTimeout.getValue() * 50.0)
+            (long)(this.getAverageLatency() + this.breakTimeout.getValue() * 50.0)
          );
    }
 
-   private long a(double speed) {
+   private long speedToDelay(double speed) {
       return Math.max(0L, (long)(1000.0 - speed * 50.0));
    }
 
-   private boolean l() {
+   private boolean isSilentMiningActive() {
       return (this.autoSwap.is(CrystalBotPlus.Swap.SILENT) || this.autoSwap.is(CrystalBotPlus.Swap.SILENT_ALT))
          && SpeedMine.INSTANCE != null
          && SpeedMine.INSTANCE.isOn()
@@ -1084,19 +1084,19 @@ public class CrystalBotPlus extends Module {
    }
 
    public BlockPos getPlacePos() {
-      return this.av == null ? null : this.av.base().above();
+      return this.bestPlace == null ? null : this.bestPlace.base().above();
    }
 
    public float getCurrentDamage() {
-      return this.ax;
+      return this.currentPlaceDamage;
    }
 
    public void resetBreakTimer() {
-      this.an = System.currentTimeMillis();
+      this.lastAttackTime = System.currentTimeMillis();
    }
 
    public void setTick() {
-      this.an = 0L;
+      this.lastAttackTime = 0L;
    }
 
    public boolean shouldPreForcePlace() {

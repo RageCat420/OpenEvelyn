@@ -202,35 +202,35 @@ public class Chams extends Module {
    @EventListener
    public void onRender3D(Render3DEvent event) {
       if (this.shouldRenderCustomCrystal()) {
-         List<EndCrystal> crystals = this.a();
+         List<EndCrystal> crystals = this.collectVisibleCrystals();
          if (!crystals.isEmpty()) {
             try (ScreenEffectBounds bounds = ScreenEffectBounds.entities(crystals, 128)) {
                if (this.waveGlass.getValue() && FlowerClient.SHADER != null && !FlowerClient.SHADER.fullNullCheck()) {
                   if (this.crystalMode.getValue().drawsFill() && this.waveFace.getValue()) {
-                     this.b(event, crystals);
+                     this.renderWaveFace(event, crystals);
                   }
 
                   if (this.crystalMode.getValue().drawsLine()
                      && this.waveGlow.getValue()
                      && this.waveGlowColor.getValue().getAlpha() > 0
                      && this.glowStrength.getValue() > 0.0) {
-                     this.c(event, crystals);
+                     this.renderWaveGlow(event, crystals);
                   }
 
                   if (this.crystalMode.getValue().drawsLine() && this.waveOutline.getValue()) {
-                     this.d(event, crystals);
+                     this.renderWaveCore(event, crystals);
                   }
                } else if (this.shader.getValue() && FlowerClient.SHADER != null && !FlowerClient.SHADER.fullNullCheck()) {
-                  FlowerClient.SHADER.applyShader(() -> this.a(event, crystals, this.lineWidth.getValueFloat()), this.shaderMode.getValue());
+                  FlowerClient.SHADER.applyShader(() -> this.renderShaderCrystals(event, crystals, this.lineWidth.getValueFloat()), this.shaderMode.getValue());
                } else {
-                  this.a(event, crystals);
+                  this.renderDefaultCrystals(event, crystals);
                }
             }
          }
       }
    }
 
-   private float a(double distance) {
+   private float computeGlowRadius(double distance) {
       float baseRadius = this.glowRadius.getValueFloat();
       float farDistance = Math.max(this.range.getValueFloat(), 4.0F);
       float distanceProgress = (float)(
@@ -244,7 +244,7 @@ public class Chams extends Module {
       return Math.max(1.0F, Math.min(attenuated, farPixelCap));
    }
 
-   private List<EndCrystal> a() {
+   private List<EndCrystal> collectVisibleCrystals() {
       this.list.clear();
       if (mc.level != null && mc.player != null) {
          double renderRange = this.range.getValue();
@@ -265,7 +265,7 @@ public class Chams extends Module {
       }
    }
 
-   private void a(Render3DEvent event, List<EndCrystal> crystals) {
+   private void renderDefaultCrystals(Render3DEvent event, List<EndCrystal> crystals) {
       CrystalRenderer.renderCrystals(
          event,
          crystals,
@@ -278,7 +278,7 @@ public class Chams extends Module {
       );
    }
 
-   private void b(Render3DEvent event, List<EndCrystal> crystals) {
+   private void renderWaveFace(Render3DEvent event, List<EndCrystal> crystals) {
       CrystalRenderer.renderCrystals(
          event,
          crystals,
@@ -291,13 +291,13 @@ public class Chams extends Module {
       );
    }
 
-   private void c(Render3DEvent event, List<EndCrystal> crystals) {
+   private void renderWaveGlow(Render3DEvent event, List<EndCrystal> crystals) {
       if (mc.player != null && FlowerClient.SHADER != null && !crystals.isEmpty()) {
          float radius = 1.0F;
 
          for (EndCrystal crystal : crystals) {
             double distSq = mc.player.distanceToSqr(crystal.position());
-            radius = Math.max(radius, this.a(Math.sqrt(distSq)));
+            radius = Math.max(radius, this.computeGlowRadius(Math.sqrt(distSq)));
          }
 
          float batchedRadius = Math.min(16.0F, radius * 1.2F);
@@ -311,7 +311,7 @@ public class Chams extends Module {
       }
    }
 
-   private void d(Render3DEvent event, List<EndCrystal> crystals) {
+   private void renderWaveCore(Render3DEvent event, List<EndCrystal> crystals) {
       CrystalRenderer.renderCrystals(
          event,
          crystals,
@@ -324,7 +324,7 @@ public class Chams extends Module {
       );
    }
 
-   private void a(Render3DEvent event, List<EndCrystal> crystals, float lineWidth) {
+   private void renderShaderCrystals(Render3DEvent event, List<EndCrystal> crystals, float lineWidth) {
       CrystalRenderer.renderCrystals(
          event,
          crystals,

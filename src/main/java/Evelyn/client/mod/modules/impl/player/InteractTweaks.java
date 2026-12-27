@@ -49,18 +49,18 @@ public class InteractTweaks extends Module {
    private final SliderSetting gappleTimeout;
    private final SliderSetting effectWait;
    public boolean isActive;
-   private boolean m;
-   private int n;
-   private boolean o;
-   private boolean p;
-   private int q;
-   private boolean r;
-   private int s;
-   private int t;
-   private int u;
-   private boolean v;
-   private float w;
-   private int x;
+   private boolean pickaxeSwitched;
+   private int pickaxeSavedSlot;
+   private boolean eatingGapple;
+   private boolean waitingForEffect;
+   private int gappleSavedSlot;
+   private boolean useKeyWasDown;
+   private int cooldownTicks;
+   private int eatingTicks;
+   private int effectWaitTicks;
+   private boolean hadAbsorptionBefore;
+   private float absorptionBefore;
+   private int gappleCountBefore;
 
    public InteractTweaks() {
       super("InteractTweaks", Module.Category.Player);
@@ -140,18 +140,18 @@ public class InteractTweaks extends Module {
             )
             .setSuffix("tick")
       );
-      this.m = false;
-      this.n = 0;
-      this.o = false;
-      this.p = false;
-      this.q = -1;
-      this.r = false;
-      this.s = 0;
-      this.t = 0;
-      this.u = 0;
-      this.v = false;
-      this.w = 0.0F;
-      this.x = -1;
+      this.pickaxeSwitched = false;
+      this.pickaxeSavedSlot = 0;
+      this.eatingGapple = false;
+      this.waitingForEffect = false;
+      this.gappleSavedSlot = -1;
+      this.useKeyWasDown = false;
+      this.cooldownTicks = 0;
+      this.eatingTicks = 0;
+      this.effectWaitTicks = 0;
+      this.hadAbsorptionBefore = false;
+      this.absorptionBefore = 0.0F;
+      this.gappleCountBefore = -1;
       this.setChinese("交互调整");
       INSTANCE = this;
    }
@@ -159,8 +159,8 @@ public class InteractTweaks extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
-         if (this.s > 0) {
-            this.s--;
+         if (this.cooldownTicks > 0) {
+            this.cooldownTicks--;
          }
 
          if (this.respawn.getValue()
@@ -174,99 +174,99 @@ public class InteractTweaks extends Module {
             mc.rightClickDelay = 0;
          }
 
-         if (!this.a()) {
-            this.h();
+         if (!this.handleAutoGapple()) {
+            this.handleSwitchEat();
          }
       }
    }
 
-   private boolean a() {
+   private boolean handleAutoGapple() {
       if (this.autoGapple.getValue()) {
-         if (this.p) {
-            this.u++;
-            if (this.u >= this.effectWait.getValueInt()) {
-               this.a(true);
+         if (this.waitingForEffect) {
+            this.effectWaitTicks++;
+            if (this.effectWaitTicks >= this.effectWait.getValueInt()) {
+               this.stopAutoGapple(true);
                return false;
             } else {
                return true;
             }
          } else {
-            if (this.o) {
-               this.c();
+            if (this.eatingGapple) {
+               this.continueEatingGapple();
                return true;
             }
 
-            if (this.s > 0) {
+            if (this.cooldownTicks > 0) {
                return true;
             }
 
             float health = mc.player.getHealth() + mc.player.getAbsorptionAmount();
-            return health <= this.gappleHealth.getValue() && this.g() ? this.b() : false;
+            return health <= this.gappleHealth.getValue() && this.hasGappleAvailable() ? this.startEatingGapple() : false;
          }
       } else {
-         if (this.o || this.p) {
-            this.a(false);
+         if (this.eatingGapple || this.waitingForEffect) {
+            this.stopAutoGapple(false);
          }
 
          return false;
       }
    }
 
-   private boolean b() {
-      this.v = mc.player.hasEffect(MobEffects.ABSORPTION);
-      this.w = mc.player.getAbsorptionAmount();
-      this.x = this.e();
-      this.r = mc.options.keyUse.isDown();
-      this.t = 0;
-      if (this.gappleOffhand.getValue() && this.a(mc.player.getOffhandItem().getItem())) {
-         this.o = true;
-         this.q = -1;
+   private boolean startEatingGapple() {
+      this.hadAbsorptionBefore = mc.player.hasEffect(MobEffects.ABSORPTION);
+      this.absorptionBefore = mc.player.getAbsorptionAmount();
+      this.gappleCountBefore = this.countGapples();
+      this.useKeyWasDown = mc.options.keyUse.isDown();
+      this.eatingTicks = 0;
+      if (this.gappleOffhand.getValue() && this.isGappleItem(mc.player.getOffhandItem().getItem())) {
+         this.eatingGapple = true;
+         this.gappleSavedSlot = -1;
          mc.options.keyUse.setDown(true);
          mc.gameMode.useItem(mc.player, InteractionHand.OFF_HAND);
          return true;
       }
 
-      if (this.a(mc.player.getMainHandItem().getItem())) {
-         this.o = true;
-         this.q = -1;
+      if (this.isGappleItem(mc.player.getMainHandItem().getItem())) {
+         this.eatingGapple = true;
+         this.gappleSavedSlot = -1;
          mc.options.keyUse.setDown(true);
          mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
          return true;
       }
 
-      int gappleSlot = this.f();
+      int gappleSlot = this.findGappleSlot();
       if (gappleSlot == -1) {
          return false;
       }
 
-      this.q = mc.player.getInventory().getSelectedSlot();
+      this.gappleSavedSlot = mc.player.getInventory().getSelectedSlot();
       InventoryUtil.switchToSlot(gappleSlot);
-      this.o = true;
+      this.eatingGapple = true;
       mc.options.keyUse.setDown(true);
       mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
       return true;
    }
 
-   private void c() {
-      this.t++;
-      if (this.d()) {
-         this.o = false;
-         this.p = true;
-         this.u = 0;
+   private void continueEatingGapple() {
+      this.eatingTicks++;
+      if (this.isGappleEatingComplete()) {
+         this.eatingGapple = false;
+         this.waitingForEffect = true;
+         this.effectWaitTicks = 0;
          mc.options.keyUse.setDown(false);
-         if (this.q != -1 && this.q != mc.player.getInventory().getSelectedSlot()) {
-            InventoryUtil.switchToSlot(this.q);
-            this.q = -1;
+         if (this.gappleSavedSlot != -1 && this.gappleSavedSlot != mc.player.getInventory().getSelectedSlot()) {
+            InventoryUtil.switchToSlot(this.gappleSavedSlot);
+            this.gappleSavedSlot = -1;
          }
-      } else if (this.t >= this.gappleTimeout.getValueInt()) {
-         this.a(true);
+      } else if (this.eatingTicks >= this.gappleTimeout.getValueInt()) {
+         this.stopAutoGapple(true);
       } else {
-         boolean mainHandGapple = this.a(mc.player.getMainHandItem().getItem());
-         boolean offHandGapple = this.gappleOffhand.getValue() && this.a(mc.player.getOffhandItem().getItem());
+         boolean mainHandGapple = this.isGappleItem(mc.player.getMainHandItem().getItem());
+         boolean offHandGapple = this.gappleOffhand.getValue() && this.isGappleItem(mc.player.getOffhandItem().getItem());
          if (!mainHandGapple && !offHandGapple) {
-            int gappleSlot = this.f();
+            int gappleSlot = this.findGappleSlot();
             if (gappleSlot == -1) {
-               this.a(false);
+               this.stopAutoGapple(false);
                return;
             }
 
@@ -281,50 +281,50 @@ public class InteractTweaks extends Module {
       }
    }
 
-   private boolean d() {
-      if (this.t < 10) {
+   private boolean isGappleEatingComplete() {
+      if (this.eatingTicks < 10) {
          return false;
-      } else if (this.x >= 0 && this.e() < this.x) {
+      } else if (this.gappleCountBefore >= 0 && this.countGapples() < this.gappleCountBefore) {
          return true;
-      } else if (this.t >= 28 && !mc.player.isUsingItem()) {
+      } else if (this.eatingTicks >= 28 && !mc.player.isUsingItem()) {
          boolean hasAbsorption = mc.player.hasEffect(MobEffects.ABSORPTION);
          float currentAbsorption = mc.player.getAbsorptionAmount();
-         return !this.v && hasAbsorption ? true : this.v && hasAbsorption && currentAbsorption > this.w;
+         return !this.hadAbsorptionBefore && hasAbsorption ? true : this.hadAbsorptionBefore && hasAbsorption && currentAbsorption > this.absorptionBefore;
       } else {
          return false;
       }
    }
 
-   private void a(boolean setCooldown) {
+   private void stopAutoGapple(boolean setCooldown) {
       if (setCooldown) {
-         this.s = this.gappleCooldown.getValueInt();
+         this.cooldownTicks = this.gappleCooldown.getValueInt();
       }
 
-      if (this.q != -1 && mc.player != null && this.q != mc.player.getInventory().getSelectedSlot()) {
-         InventoryUtil.switchToSlot(this.q);
+      if (this.gappleSavedSlot != -1 && mc.player != null && this.gappleSavedSlot != mc.player.getInventory().getSelectedSlot()) {
+         InventoryUtil.switchToSlot(this.gappleSavedSlot);
       }
 
-      if (!this.r) {
+      if (!this.useKeyWasDown) {
          mc.options.keyUse.setDown(false);
       }
 
-      this.o = false;
-      this.p = false;
-      this.q = -1;
-      this.r = false;
-      this.t = 0;
-      this.u = 0;
-      this.v = false;
-      this.w = 0.0F;
-      this.x = -1;
+      this.eatingGapple = false;
+      this.waitingForEffect = false;
+      this.gappleSavedSlot = -1;
+      this.useKeyWasDown = false;
+      this.eatingTicks = 0;
+      this.effectWaitTicks = 0;
+      this.hadAbsorptionBefore = false;
+      this.absorptionBefore = 0.0F;
+      this.gappleCountBefore = -1;
    }
 
-   private int e() {
+   private int countGapples() {
       int count = 0;
 
       for (int i = 0; i < mc.player.getInventory().getContainerSize(); i++) {
          ItemStack stack = mc.player.getInventory().getItem(i);
-         if (this.a(stack.getItem())) {
+         if (this.isGappleItem(stack.getItem())) {
             count += stack.getCount();
          }
       }
@@ -332,7 +332,7 @@ public class InteractTweaks extends Module {
       return count;
    }
 
-   private int f() {
+   private int findGappleSlot() {
       int slot = InventoryUtil.findItem(Items.ENCHANTED_GOLDEN_APPLE);
       if (slot == -1) {
          slot = InventoryUtil.findItem(Items.GOLDEN_APPLE);
@@ -341,38 +341,38 @@ public class InteractTweaks extends Module {
       return slot;
    }
 
-   private boolean a(Item item) {
+   private boolean isGappleItem(Item item) {
       return item == Items.ENCHANTED_GOLDEN_APPLE || item == Items.GOLDEN_APPLE;
    }
 
-   private boolean g() {
-      if (this.gappleOffhand.getValue() && this.a(mc.player.getOffhandItem().getItem())) {
+   private boolean hasGappleAvailable() {
+      if (this.gappleOffhand.getValue() && this.isGappleItem(mc.player.getOffhandItem().getItem())) {
          return true;
       } else {
-         return this.a(mc.player.getMainHandItem().getItem()) ? true : this.f() != -1;
+         return this.isGappleItem(mc.player.getMainHandItem().getItem()) ? true : this.findGappleSlot() != -1;
       }
    }
 
-   private void h() {
+   private void handleSwitchEat() {
       if (!this.pickaxeSwitch.getValue()) {
-         if (this.m) {
-            InventoryUtil.switchToSlot(this.n);
-            this.m = false;
+         if (this.pickaxeSwitched) {
+            InventoryUtil.switchToSlot(this.pickaxeSavedSlot);
+            this.pickaxeSwitched = false;
          }
-      } else if (this.m) {
+      } else if (this.pickaxeSwitched) {
          if (mc.options.keyUse.isDown()) {
-            if (!this.a(mc.player.getMainHandItem().getItem())) {
-               int gappleSlot = this.f();
+            if (!this.isGappleItem(mc.player.getMainHandItem().getItem())) {
+               int gappleSlot = this.findGappleSlot();
                if (gappleSlot != -1) {
                   InventoryUtil.switchToSlot(gappleSlot);
                } else {
-                  InventoryUtil.switchToSlot(this.n);
-                  this.m = false;
+                  InventoryUtil.switchToSlot(this.pickaxeSavedSlot);
+                  this.pickaxeSwitched = false;
                }
             }
          } else {
-            InventoryUtil.switchToSlot(this.n);
-            this.m = false;
+            InventoryUtil.switchToSlot(this.pickaxeSavedSlot);
+            this.pickaxeSwitched = false;
          }
       } else {
          Item mainItem = mc.player.getMainHandItem().getItem();
@@ -384,11 +384,11 @@ public class InteractTweaks extends Module {
             mainItem
          );
          if (canSwitch && mc.options.keyUse.isDown()) {
-            if (!this.a(mc.player.getOffhandItem().getItem())) {
-               int gappleSlot = this.f();
+            if (!this.isGappleItem(mc.player.getOffhandItem().getItem())) {
+               int gappleSlot = this.findGappleSlot();
                if (gappleSlot != -1) {
-                  this.n = mc.player.getInventory().getSelectedSlot();
-                  this.m = true;
+                  this.pickaxeSavedSlot = mc.player.getInventory().getSelectedSlot();
+                  this.pickaxeSwitched = true;
                   InventoryUtil.switchToSlot(gappleSlot);
                }
             }
@@ -411,26 +411,26 @@ public class InteractTweaks extends Module {
    @Override
    public void onDisable() {
       this.isActive = false;
-      if (this.o || this.p) {
-         this.a(false);
+      if (this.eatingGapple || this.waitingForEffect) {
+         this.stopAutoGapple(false);
       }
 
-      if (this.m && mc.player != null) {
-         InventoryUtil.switchToSlot(this.n);
-         this.m = false;
+      if (this.pickaxeSwitched && mc.player != null) {
+         InventoryUtil.switchToSlot(this.pickaxeSavedSlot);
+         this.pickaxeSwitched = false;
       }
 
-      this.s = 0;
+      this.cooldownTicks = 0;
    }
 
    @Override
    public String getInfo() {
-      if (this.o) {
-         return "Eating " + this.t + "t";
-      } else if (this.p) {
-         return "Wait " + this.u + "/" + this.effectWait.getValueInt();
+      if (this.eatingGapple) {
+         return "Eating " + this.eatingTicks + "t";
+      } else if (this.waitingForEffect) {
+         return "Wait " + this.effectWaitTicks + "/" + this.effectWait.getValueInt();
       } else {
-         return this.s > 0 ? "CD:" + this.s : null;
+         return this.cooldownTicks > 0 ? "CD:" + this.cooldownTicks : null;
       }
    }
 
@@ -439,17 +439,17 @@ public class InteractTweaks extends Module {
          return false;
       }
 
-      boolean autoGapplePause = this.autoGapple.getValue() && (this.o || this.p);
-      boolean switchEatPause = this.pickaxeSwitch.getValue() && this.m;
+      boolean autoGapplePause = this.autoGapple.getValue() && (this.eatingGapple || this.waitingForEffect);
+      boolean switchEatPause = this.pickaxeSwitch.getValue() && this.pickaxeSwitched;
       return autoGapplePause || switchEatPause;
    }
 
    public boolean isAutoEating() {
-      return this.o || this.p;
+      return this.eatingGapple || this.waitingForEffect;
    }
 
    public int getCooldownTicks() {
-      return this.s;
+      return this.cooldownTicks;
    }
 
    public boolean reach() {

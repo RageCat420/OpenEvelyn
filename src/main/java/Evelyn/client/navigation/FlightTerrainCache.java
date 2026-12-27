@@ -15,33 +15,33 @@ public final class FlightTerrainCache {
    private long nextToken;
    private long contentRevision;
 
-   public FlightTerrainCache(int var1) {
-      if (var1 >= 2 && var1 <= 128) {
-         this.height = var1;
+   public FlightTerrainCache(int slotId) {
+      if (slotId >= 2 && slotId <= 128) {
+         this.height = slotId;
       } else {
          throw new IllegalArgumentException("Invalid flight snapshot height");
       }
    }
 
-   public long stage(int var1, int var2, boolean[] array) {
+   public long stage(int chunkX, int chunkZ, boolean[] array) {
       if (array.length != 256 * this.height) {
          throw new IllegalArgumentException("Invalid flight snapshot length");
       }
 
-      long var4 = LocalFlightWindow.chunkKey(var1, var2);
-      long var6 = ++this.nextToken;
-      this.completed.remove(var4);
-      this.pending.put(var4, new FlightTerrainCache.Pending(var6, (boolean[])array.clone()));
-      return var6;
+      long key = LocalFlightWindow.chunkKey(chunkX, chunkZ);
+      long token = ++this.nextToken;
+      this.completed.remove(key);
+      this.pending.put(key, new FlightTerrainCache.Pending(token, (boolean[])array.clone()));
+      return token;
    }
 
-   public boolean commit(int var1, int var2, long var3) {
-      long var5 = LocalFlightWindow.chunkKey(var1, var2);
-      FlightTerrainCache.Pending pending2 = this.pending.get(var5);
-      if (pending2 != null && pending2.token == var3) {
-         this.pending.remove(var5);
-         this.completed.put(var5, pending2.solid);
-         boolean[] array = this.lastCommitted.put(var5, pending2.solid);
+   public boolean commit(int chunkX, int chunkZ, long expectedToken) {
+      long key = LocalFlightWindow.chunkKey(chunkX, chunkZ);
+      FlightTerrainCache.Pending pending2 = this.pending.get(key);
+      if (pending2 != null && pending2.token == expectedToken) {
+         this.pending.remove(key);
+         this.completed.put(key, pending2.solid);
+         boolean[] array = this.lastCommitted.put(key, pending2.solid);
          if (array == null || !Arrays.equals(array, pending2.solid)) {
             this.contentRevision++;
          }
@@ -56,15 +56,15 @@ public final class FlightTerrainCache {
       return this.contentRevision;
    }
 
-   public void dirty(int var1, int var2) {
-      long var3 = LocalFlightWindow.chunkKey(var1, var2);
-      this.completed.remove(var3);
-      this.pending.remove(var3);
+   public void dirty(int chunkX, int chunkZ) {
+      long key = LocalFlightWindow.chunkKey(chunkX, chunkZ);
+      this.completed.remove(key);
+      this.pending.remove(key);
    }
 
-   public void unload(int var1, int var2) {
-      this.dirty(var1, var2);
-      this.lastCommitted.remove(LocalFlightWindow.chunkKey(var1, var2));
+   public void unload(int chunkX, int chunkZ) {
+      this.dirty(chunkX, chunkZ);
+      this.lastCommitted.remove(LocalFlightWindow.chunkKey(chunkX, chunkZ));
    }
 
    public void clearAll() {
@@ -73,12 +73,12 @@ public final class FlightTerrainCache {
       this.lastCommitted.clear();
    }
 
-   public boolean contains(int var1, int var2) {
-      return this.completed.containsKey(LocalFlightWindow.chunkKey(var1, var2));
+   public boolean contains(int chunkX, int chunkZ) {
+      return this.completed.containsKey(LocalFlightWindow.chunkKey(chunkX, chunkZ));
    }
 
-   public boolean pending(int var1, int var2) {
-      return this.pending.containsKey(LocalFlightWindow.chunkKey(var1, var2));
+   public boolean pending(int chunkX, int chunkZ) {
+      return this.pending.containsKey(LocalFlightWindow.chunkKey(chunkX, chunkZ));
    }
 
    public Set<Long> completed() {
@@ -88,9 +88,9 @@ public final class FlightTerrainCache {
    public Set<Long> completed(LocalFlightWindow.Window window) {
       HashSet set = new HashSet();
 
-      for (long var4 : this.completed.keySet()) {
-         if (window.containsChunk((int)(var4 >> 32), (int)var4)) {
-            set.add(var4);
+      for (long key : this.completed.keySet()) {
+         if (window.containsChunk((int)(key >> 32), (int)key)) {
+            set.add(key);
          }
       }
 
@@ -98,15 +98,15 @@ public final class FlightTerrainCache {
    }
 
    public void discardOutside(LocalFlightWindow.Window window, LocalFlightWindow.Window window2) {
-      this.completed.keySet().removeIf(var2x -> outside(var2x, window, window2));
-      this.pending.keySet().removeIf(var2x -> outside(var2x, window, window2));
-      this.lastCommitted.keySet().removeIf(var2x -> outside(var2x, window, window2));
+      this.completed.keySet().removeIf(completedKey -> outside(completedKey, window, window2));
+      this.pending.keySet().removeIf(pendingKey -> outside(pendingKey, window, window2));
+      this.lastCommitted.keySet().removeIf(lastCommittedKey -> outside(lastCommittedKey, window, window2));
    }
 
-   private static boolean outside(long var0, LocalFlightWindow.Window window2, LocalFlightWindow.Window window) {
-      int var4 = (int)(var0 >> 32);
-      int var5 = (int)var0;
-      return !window2.containsChunk(var4, var5) && (window == null || !window.containsChunk(var4, var5));
+   private static boolean outside(long key, LocalFlightWindow.Window window2, LocalFlightWindow.Window window) {
+      int chunkX = (int)(key >> 32);
+      int chunkZ = (int)key;
+      return !window2.containsChunk(chunkX, chunkZ) && (window == null || !window.containsChunk(chunkX, chunkZ));
    }
 
    public boolean waitingFor(FlightPlanner.Box box, LongPredicate longPredicate) {
@@ -125,33 +125,33 @@ public final class FlightTerrainCache {
          && !(box.x1() > 2147483519.0)
          && !(box.z0() < -2.14748352e+09)
          && !(box.z1() > 2147483519.0)) {
-         int var3 = (int)Math.floor(box.x0() + 1e-09);
-         int var4 = (int)Math.ceil(box.x1() - 1e-09);
-         int var5 = (int)Math.floor(box.y0() + 1e-09);
-         int var6 = (int)Math.ceil(box.y1() - 1e-09);
-         int var7 = (int)Math.floor(box.z0() + 1e-09);
-         int var8 = (int)Math.ceil(box.z1() - 1e-09);
-         long var9 = (long)var4 - var3;
-         long var11 = (long)var8 - var7;
-         if (var9 >= 0L && var11 >= 0L && var9 <= 128L && var11 <= 128L && var9 * var11 * Math.max(1, var6 - var5) <= 131072L) {
-            boolean var13 = false;
-            boolean var14 = false;
+         int minX = (int)Math.floor(box.x0() + 1e-09);
+         int maxX = (int)Math.ceil(box.x1() - 1e-09);
+         int minY = (int)Math.floor(box.y0() + 1e-09);
+         int maxY = (int)Math.ceil(box.y1() - 1e-09);
+         int minZ = (int)Math.floor(box.z0() + 1e-09);
+         int maxZ = (int)Math.ceil(box.z1() - 1e-09);
+         long sizeX = (long)maxX - minX;
+         long sizeZ = (long)maxZ - minZ;
+         if (sizeX >= 0L && sizeZ >= 0L && sizeX <= 128L && sizeZ <= 128L && sizeX * sizeZ * Math.max(1, maxY - minY) <= 131072L) {
+            boolean hasWaiting = false;
+            boolean hasMissing = false;
 
-            for (int index2 = var3; index2 < var4; index2++) {
-               for (int index = var7; index < var8; index++) {
-                  long var17 = LocalFlightWindow.chunkKey(index2 >> 4, index >> 4);
-                  boolean[] array = this.completed.get(var17);
+            for (int index2 = minX; index2 < maxX; index2++) {
+               for (int index = minZ; index < maxZ; index++) {
+                  long key = LocalFlightWindow.chunkKey(index2 >> 4, index >> 4);
+                  boolean[] array = this.completed.get(key);
                   if (array == null) {
-                     if (!this.pending.containsKey(var17) && !longPredicate.test(var17)) {
-                        var14 = true;
+                     if (!this.pending.containsKey(key) && !longPredicate.test(key)) {
+                        hasMissing = true;
                      } else {
-                        var13 = true;
+                        hasWaiting = true;
                      }
                   } else {
-                     int var20 = (index & 15) << 4 | index2 & 15;
+                     int columnIndex = (index & 15) << 4 | index2 & 15;
 
-                     for (int index3 = var5; index3 < var6; index3++) {
-                        if (array[index3 << 8 | var20]) {
+                     for (int index3 = minY; index3 < maxY; index3++) {
+                        if (array[index3 << 8 | columnIndex]) {
                            return false;
                         }
                      }
@@ -159,7 +159,7 @@ public final class FlightTerrainCache {
                }
             }
 
-            return var13 && !var14;
+            return hasWaiting && !hasMissing;
          } else {
             return false;
          }
@@ -168,19 +168,19 @@ public final class FlightTerrainCache {
       }
    }
 
-   public boolean pointFree(LocalFlightWindow.Point point, double var2, double var4, double var6) {
-      if (Double.isFinite(var2)
-         && Double.isFinite(var4)
-         && Double.isFinite(var6)
-         && !(var2 <= 0.0)
-         && !(var4 <= 0.0)
-         && !(var6 < 0.0)) {
-         double var8 = point.x() + 0.5;
-         double var10 = FlightPlanner.feetY(point.y(), var6);
-         double var12 = point.z() + 0.5;
-         double var14 = var2 / 2.0;
+   public boolean pointFree(LocalFlightWindow.Point point, double width, double height, double margin) {
+      if (Double.isFinite(width)
+         && Double.isFinite(height)
+         && Double.isFinite(margin)
+         && !(width <= 0.0)
+         && !(height <= 0.0)
+         && !(margin < 0.0)) {
+         double centerX = point.x() + 0.5;
+         double footY = FlightPlanner.feetY(point.y(), margin);
+         double centerZ = point.z() + 0.5;
+         double halfWidth = width / 2.0;
          return this.clear(
-            new FlightPlanner.Box(var8 - var14 - var6, var10 - var6, var12 - var14 - var6, var8 + var14 + var6, var10 + var4 + var6, var12 + var14 + var6)
+            new FlightPlanner.Box(centerX - halfWidth - margin, footY - margin, centerZ - halfWidth - margin, centerX + halfWidth + margin, footY + height + margin, centerZ + halfWidth + margin)
          );
       } else {
          return false;
@@ -203,26 +203,26 @@ public final class FlightTerrainCache {
          && !(box.x1() > 2147483519.0)
          && !(box.z0() < -2.14748352e+09)
          && !(box.z1() > 2147483519.0)) {
-         int var2 = (int)Math.floor(box.x0() + 1e-09);
-         int var3 = (int)Math.ceil(box.x1() - 1e-09);
-         int var4 = (int)Math.floor(box.y0() + 1e-09);
-         int var5 = (int)Math.ceil(box.y1() - 1e-09);
-         int var6 = (int)Math.floor(box.z0() + 1e-09);
-         int var7 = (int)Math.ceil(box.z1() - 1e-09);
-         long var8 = (long)var3 - var2;
-         long var10 = (long)var7 - var6;
-         if (var8 >= 0L && var10 >= 0L && var8 <= 128L && var10 <= 128L && var8 * var10 * Math.max(1, var5 - var4) <= 131072L) {
-            for (int index3 = var2; index3 < var3; index3++) {
-               for (int index2 = var6; index2 < var7; index2++) {
+         int minX = (int)Math.floor(box.x0() + 1e-09);
+         int maxX = (int)Math.ceil(box.x1() - 1e-09);
+         int minY = (int)Math.floor(box.y0() + 1e-09);
+         int maxY = (int)Math.ceil(box.y1() - 1e-09);
+         int minZ = (int)Math.floor(box.z0() + 1e-09);
+         int maxZ = (int)Math.ceil(box.z1() - 1e-09);
+         long sizeX = (long)maxX - minX;
+         long sizeZ = (long)maxZ - minZ;
+         if (sizeX >= 0L && sizeZ >= 0L && sizeX <= 128L && sizeZ <= 128L && sizeX * sizeZ * Math.max(1, maxY - minY) <= 131072L) {
+            for (int index3 = minX; index3 < maxX; index3++) {
+               for (int index2 = minZ; index2 < maxZ; index2++) {
                   boolean[] array = this.completed.get(LocalFlightWindow.chunkKey(index3 >> 4, index2 >> 4));
                   if (array == null) {
                      return false;
                   }
 
-                  int var15 = (index2 & 15) << 4 | index3 & 15;
+                  int columnIndex = (index2 & 15) << 4 | index3 & 15;
 
-                  for (int index = var4; index < var5; index++) {
-                     if (array[index << 8 | var15]) {
+                  for (int index = minY; index < maxY; index++) {
+                     if (array[index << 8 | columnIndex]) {
                         return false;
                      }
                   }

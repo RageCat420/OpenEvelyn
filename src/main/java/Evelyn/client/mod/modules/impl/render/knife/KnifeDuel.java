@@ -40,40 +40,40 @@ public final class KnifeDuel {
       this.strike = null;
    }
 
-   public void placed(double var1) {
-      this.placed = var1;
+   public void placed(double time) {
+      this.placed = time;
    }
 
-   public void hit(double var1) {
-      this.hit = var1;
+   public void hit(double time) {
+      this.hit = time;
       this.hitWaits = true;
    }
 
-   KnifeDuel.Swing swing(boolean var1, double var2) {
-      if (this.hitWaits && (var1 || var2 - this.hit > 0.1)) {
+   KnifeDuel.Swing swing(boolean attackStarted, double time) {
+      if (this.hitWaits && (attackStarted || time - this.hit > 0.1)) {
          this.hitWaits = false;
-         if (var2 - this.hit < 0.5) {
+         if (time - this.hit < 0.5) {
             return KnifeDuel.Swing.Slash;
          }
       }
 
-      if (!var1) {
+      if (!attackStarted) {
          return KnifeDuel.Swing.None;
-      } else if (var2 - this.digSwing < 0.4) {
+      } else if (time - this.digSwing < 0.4) {
          return KnifeDuel.Swing.None;
       } else {
-         return var2 - this.placed < 0.15 ? KnifeDuel.Swing.Nudge : KnifeDuel.Swing.Slash;
+         return time - this.placed < 0.15 ? KnifeDuel.Swing.Nudge : KnifeDuel.Swing.Slash;
       }
    }
 
-   public void dug(double var1) {
-      this.dug = var1;
-      this.digSwing = var1;
-      this.busy = var1;
+   public void dug(double time) {
+      this.dug = time;
+      this.digSwing = time;
+      this.busy = time;
    }
 
-   public void digs(double var1) {
-      this.digSwing = var1;
+   public void digs(double time) {
+      this.digSwing = time;
    }
 
    public void stopDigging() {
@@ -81,61 +81,61 @@ public final class KnifeDuel {
       this.digSwing = Double.NEGATIVE_INFINITY;
    }
 
-   public void ate(double var1) {
-      this.ate = var1;
-      this.busy = var1;
+   public void ate(double time) {
+      this.ate = time;
+      this.busy = time;
    }
 
-   boolean occupied(double var1) {
-      return var1 - this.dug < 0.4 || var1 - this.ate < 0.25;
+   boolean occupied(double time) {
+      return time - this.dug < 0.4 || time - this.ate < 0.25;
    }
 
-   boolean lately(double var1) {
-      return var1 - this.busy < 1.75;
+   boolean lately(double time) {
+      return time - this.busy < 1.75;
    }
 
-   public void broke(int var1, double var2) {
+   public void broke(int entityId, double time) {
       if (this.crystals.size() > 64) {
-         this.crystals.values().removeIf(var2x -> var2 - var2x > 1.5);
+         this.crystals.values().removeIf(breakTime -> time - breakTime > 1.5);
       }
 
-      this.crystals.put(var1, var2);
+      this.crystals.put(entityId, time);
    }
 
-   public void gone(int var1, double var2) {
-      Double double2 = this.crystals.remove(var1);
-      if (double2 != null && var2 - double2 <= 1.5) {
-         this.blast = var2;
+   public void gone(int entityId, double time) {
+      Double double2 = this.crystals.remove(entityId);
+      if (double2 != null && time - double2 <= 1.5) {
+         this.blast = time;
       }
    }
 
-   boolean takeBlast(double var1) {
-      boolean var3 = var1 - this.blast < 0.2;
+   boolean takeBlast(double time) {
+      boolean isBlastRecent = time - this.blast < 0.2;
       this.blast = Double.NEGATIVE_INFINITY;
-      return var3;
+      return isBlastRecent;
    }
 
-   public void damaged(int var1, boolean var2, double var3) {
-      (var2 ? this.mine : this.others).put(var1, var3);
+   public void damaged(int entityId, boolean fromSelf, double time) {
+      (fromSelf ? this.mine : this.others).put(entityId, time);
    }
 
-   public void struck(int var1, double var2) {
-      this.struck.put(var1, var2);
+   public void struck(int entityId, double time) {
+      this.struck.put(entityId, time);
    }
 
-   private boolean isMine(int var1, double var2, double var4, double var6) {
-      Double double3 = this.mine.get(var1);
-      Double double4 = this.others.get(var1);
-      if (double3 != null && var6 - double3 <= var2) {
+   private boolean isMine(int entityId, double mineWindow, double struckWindow, double time) {
+      Double double3 = this.mine.get(entityId);
+      Double double4 = this.others.get(entityId);
+      if (double3 != null && time - double3 <= mineWindow) {
          return double4 == null || double4 <= double3;
       }
 
-      Double double2 = this.struck.get(var1);
-      return (double4 == null || var6 - double4 > var2) && double2 != null && var6 - double2 <= var4;
+      Double double2 = this.struck.get(entityId);
+      return (double4 == null || time - double4 > mineWindow) && double2 != null && time - double2 <= struckWindow;
    }
 
-   public boolean popped(int var1, double var2) {
-      if (!this.isMine(var1, 1.0, 0.5, var2)) {
+   public boolean popped(int entityId, double time) {
+      if (!this.isMine(entityId, 1.0, 0.5, time)) {
          return false;
       }
 
@@ -146,16 +146,16 @@ public final class KnifeDuel {
       return true;
    }
 
-   public boolean died(int var1, double var2) {
-      boolean var4 = this.isMine(var1, 8.0, 1.0, var2);
-      this.mine.remove(var1);
-      this.others.remove(var1);
-      this.struck.remove(var1);
-      if (var4) {
+   public boolean died(int entityId, double time) {
+      boolean wasMine = this.isMine(entityId, 8.0, 1.0, time);
+      this.mine.remove(entityId);
+      this.others.remove(entityId);
+      this.struck.remove(entityId);
+      if (wasMine) {
          this.strike = KnifeDuel.Mood.Kill;
       }
 
-      return var4;
+      return wasMine;
    }
 
    KnifeDuel.Mood takeStrike() {

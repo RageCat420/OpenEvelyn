@@ -450,6 +450,6 @@ public class CustomSkyRenderer {
 
    @FunctionalInterface
    interface BufferFunction {
-      BufferBuilder make(Tesselator tesselator, float var2, float var3, int var4, long var5);
+      BufferBuilder make(Tesselator tesselator, float minSize, float maxSize, int count, long seed);
    }
 }

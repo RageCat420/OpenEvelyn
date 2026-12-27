@@ -1317,7 +1317,7 @@ public class TimerSpear extends Module {
                      this.ownsCharge = mc.player.isUsingItem()
                         && mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND
                         && SpearFix.isSpear(mc.player.getUseItem());
-                     int var6 = this.chargeSlot = this.ownsCharge ? slot : -1;
+                     int chargeSlot2 = this.chargeSlot = this.ownsCharge ? slot : -1;
                   }
 
                   if (this.ownsCharge) {

@@ -61,18 +61,18 @@ public class Trajectories extends Module {
          if (this.pearl.booleanValue || this.arrow.booleanValue || this.xp.booleanValue) {
             for (Entity en : (FlowerClient.THREAD != null ? FlowerClient.THREAD.getEntities() : mc.level.entitiesForRendering())) {
                if (en instanceof ThrownEnderpearl pearl && this.pearl.booleanValue) {
-                  this.a(pearl, this.pearl.getValue());
+                  this.drawEntityTrajectory(pearl, this.pearl.getValue());
                   if (this.pearlName.getValue() && pearl.getOwner() instanceof Player owner) {
                      Render3DUtil.drawText3D(owner.getName().getString(), pearl.position(), new Color(255, 255, 255));
                   }
                }
 
                if (en instanceof Arrow && this.arrow.booleanValue) {
-                  this.a(en, this.arrow.getValue());
+                  this.drawEntityTrajectory(en, this.arrow.getValue());
                }
 
                if (en instanceof ThrownExperienceBottle && this.xp.booleanValue) {
-                  this.a(en, this.xp.getValue());
+                  this.drawEntityTrajectory(en, this.xp.getValue());
                }
             }
          }
@@ -87,9 +87,9 @@ public class Trajectories extends Module {
             InteractionHand hand;
             if (!(mainHand.getItem() instanceof BowItem)
                && !(mainHand.getItem() instanceof CrossbowItem)
-               && !this.a(mainHand.getItem())
+               && !this.isThrowableItem(mainHand.getItem())
                && (Evelyn.client.mod.modules.impl.player.AutoPearl.INSTANCE == null || !Evelyn.client.mod.modules.impl.player.AutoPearl.INSTANCE.isOn())) {
-               if (!(offHand.getItem() instanceof BowItem) && !(offHand.getItem() instanceof CrossbowItem) && !this.a(offHand.getItem())) {
+               if (!(offHand.getItem() instanceof BowItem) && !(offHand.getItem() instanceof CrossbowItem) && !this.isThrowableItem(offHand.getItem())) {
                   return;
                }
 
@@ -113,15 +113,15 @@ public class Trajectories extends Module {
                         (Holder)mc.level.registryAccess().lookupOrThrow(Enchantments.MULTISHOT.registryKey()).get(Enchantments.MULTISHOT).get(), mainHand
                      )
                      != 0) {
-               this.a(
+               this.drawItemTrajectory(
                   hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot() - 10.0F, x, y, z
                );
-               this.a(hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot(), x, y, z);
-               this.a(
+               this.drawItemTrajectory(hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot(), x, y, z);
+               this.drawItemTrajectory(
                   hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot() + 10.0F, x, y, z
                );
             } else {
-               this.a(hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot(), x, y, z);
+               this.drawItemTrajectory(hand == InteractionHand.OFF_HAND ? offHand.getItem() : mainHand.getItem(), mc.player.getYRot(), x, y, z);
             }
 
             mc.options.bobView().set(prev_bob);
@@ -129,7 +129,7 @@ public class Trajectories extends Module {
       }
    }
 
-   private void a(Entity e, Color color) {
+   private void drawEntityTrajectory(Entity e, Color color) {
       double motionX = e.getDeltaMovement().x;
       double motionY = e.getDeltaMovement().y;
       double motionZ = e.getDeltaMovement().z;
@@ -177,7 +177,7 @@ public class Trajectories extends Module {
       }
    }
 
-   private void a(Item item, float yaw, double x, double y, double z) {
+   private void drawItemTrajectory(Item item, float yaw, double x, double y, double z) {
       y = y + mc.player.getEyeHeight(mc.player.getPose()) - 0.1000000014901161;
       if (item == mc.player.getMainHandItem().getItem()) {
          x -= Mth.cos(yaw / 180.0F * 3.1415927F) * 0.16F;
@@ -187,11 +187,11 @@ public class Trajectories extends Module {
          z += Mth.sin(yaw / 180.0F * 3.1415927F) * 0.16F;
       }
 
-      float maxDist = this.b(item);
+      float maxDist = this.getInitialVelocity(item);
       double motionX = -Mth.sin(yaw / 180.0F * 3.1415927F)
          * Mth.cos(mc.player.getXRot() / 180.0F * 3.1415927F)
          * maxDist;
-      double motionY = -Mth.sin((mc.player.getXRot() - this.d(item)) / 180.0F * 3.141593F) * maxDist;
+      double motionY = -Mth.sin((mc.player.getXRot() - this.getPitchOffset(item)) / 180.0F * 3.141593F) * maxDist;
       double motionZ = Mth.cos(yaw / 180.0F * 3.1415927F)
          * Mth.cos(mc.player.getXRot() / 180.0F * 3.1415927F)
          * maxDist;
@@ -210,7 +210,7 @@ public class Trajectories extends Module {
                ? power * 2.0F
                : (item instanceof CrossbowItem ? 2.2F : 1.0F)
          )
-         * this.c(item);
+         * this.getVelocityMultiplier(item);
       motionX *= pow;
       motionY *= pow;
       motionZ *= pow;
@@ -278,7 +278,7 @@ public class Trajectories extends Module {
       }
    }
 
-   private boolean a(Item item) {
+   private boolean isThrowableItem(Item item) {
       return item instanceof EnderpearlItem
          || item instanceof TridentItem
          || item instanceof ExperienceBottleItem
@@ -288,11 +288,11 @@ public class Trajectories extends Module {
          || item instanceof LingeringPotionItem;
    }
 
-   private float b(Item item) {
+   private float getInitialVelocity(Item item) {
       return item instanceof BowItem ? 1.0F : 0.4F;
    }
 
-   private float c(Item item) {
+   private float getVelocityMultiplier(Item item) {
       if (item instanceof SplashPotionItem || item instanceof LingeringPotionItem) {
          return 0.5F;
       } else if (item instanceof ExperienceBottleItem) {
@@ -302,7 +302,7 @@ public class Trajectories extends Module {
       }
    }
 
-   private int d(Item item) {
+   private int getPitchOffset(Item item) {
       return !(item instanceof SplashPotionItem) && !(item instanceof LingeringPotionItem) && !(item instanceof ExperienceBottleItem) ? 0 : 20;
    }
 

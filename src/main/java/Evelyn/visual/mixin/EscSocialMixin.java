@@ -20,7 +20,7 @@ abstract class EscSocialMixin {
       ),
       require = 1
    )
-   private boolean evelyn$socialSheet(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7) {
+   private boolean evelyn$socialSheet(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height) {
       return !EscPages.active();
    }
 }

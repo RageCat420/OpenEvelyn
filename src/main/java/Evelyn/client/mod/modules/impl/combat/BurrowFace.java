@@ -39,12 +39,12 @@ public final class BurrowFace {
    private BurrowFace() {
    }
 
-   static List<BlockPos> columns(AABB box2, int var1) {
+   static List<BlockPos> columns(AABB box2, int y) {
       ArrayList list = new ArrayList(4);
 
       for (int index2 = Mth.floor(box2.minX + 1.0E-4); index2 <= Mth.floor(box2.maxX - 1.0E-4); index2++) {
          for (int index = Mth.floor(box2.minZ + 1.0E-4); index <= Mth.floor(box2.maxZ - 1.0E-4); index++) {
-            list.add(new BlockPos(index2, var1, index));
+            list.add(new BlockPos(index2, y, index));
          }
       }
 
@@ -55,13 +55,13 @@ public final class BurrowFace {
       return Mth.floor(vec.y + 0.5);
    }
 
-   static AABB box(Vec3 vec, double var1) {
-      return new AABB(vec.x - 0.3, vec.y, vec.z - 0.3, vec.x + 0.3, vec.y + var1, vec.z + 0.3);
+   static AABB box(Vec3 vec, double height) {
+      return new AABB(vec.x - 0.3, vec.y, vec.z - 0.3, vec.x + 0.3, vec.y + height, vec.z + 0.3);
    }
 
-   static Set<BlockPos> touched(Vec3 vec, double var1) {
+   static Set<BlockPos> touched(Vec3 vec, double height) {
       HashSet set = new HashSet();
-      AABB box2 = box(vec, var1);
+      AABB box2 = box(vec, height);
 
       for (int index3 = Mth.floor(box2.minX + 1.0E-4); index3 <= Mth.floor(box2.maxX - 1.0E-4); index3++) {
          for (int index = Mth.floor(box2.minY + 1.0E-4); index <= Mth.floor(box2.maxY - 1.0E-4); index++) {
@@ -74,8 +74,8 @@ public final class BurrowFace {
       return set;
    }
 
-   static boolean passes(Vec3 vec, double var1, BurrowFace.Cells cells, Set<BlockPos> set) {
-      for (BlockPos pos : touched(vec, var1)) {
+   static boolean passes(Vec3 vec, double height, BurrowFace.Cells cells, Set<BlockPos> set) {
+      for (BlockPos pos : touched(vec, height)) {
          if (!set.contains(pos) && !cells.free(pos)) {
             return false;
          }
@@ -84,12 +84,12 @@ public final class BurrowFace {
       return true;
    }
 
-   static boolean overlaps(Vec3 vec, double var1, BlockPos pos) {
-      return box(vec, var1).deflate(1.0E-4).intersects(new AABB(pos));
+   static boolean overlaps(Vec3 vec, double height, BlockPos pos) {
+      return box(vec, height).deflate(1.0E-4).intersects(new AABB(pos));
    }
 
-   public static int eyeLayer(Vec3 vec, double var1) {
-      return Mth.floor(vec.y + var1) - feetY(vec);
+   public static int eyeLayer(Vec3 vec, double eyeHeight) {
+      return Mth.floor(vec.y + eyeHeight) - feetY(vec);
    }
 
    public static boolean cramped(LocalPlayer player, BurrowFace.Cells cells) {
@@ -112,37 +112,37 @@ public final class BurrowFace {
       return false;
    }
 
-   public static int missing(Vec3 vec, AABB box2, int var2, BurrowFace.Cells cells) {
-      int var4 = 0;
+   public static int missing(Vec3 vec, AABB box2, int layer, BurrowFace.Cells cells) {
+      int missingCount = 0;
 
       for (BlockPos pos : columns(box2, feetY(vec))) {
-         if (!cells.solid(pos.above(var2))) {
-            var4++;
+         if (!cells.solid(pos.above(layer))) {
+            missingCount++;
          }
       }
 
-      return var4;
+      return missingCount;
    }
 
    public static BurrowFace.Plan plan(
-      Vec3 vec, AABB box2, double var2, int var4, BurrowFace.Cells cells, BurrowFace.Steps steps, int var7, int var8, boolean var9
+      Vec3 vec, AABB box2, double eyeHeight, int layers, BurrowFace.Cells cells, BurrowFace.Steps steps, int maxTargets, int attempt, boolean fastMode
    ) {
-      double var10 = box2.getYsize();
+      double ysize = box2.getYsize();
       List<BlockPos> list3 = columns(box2, feetY(vec));
       ArrayList<List<BlockPos>> list2 = new ArrayList<>(3);
-      int var14 = 0;
-      int var15 = 0;
+      int missingCount = 0;
+      int placeableCount = 0;
 
-      for (int index3 = 0; index3 < var4; index3++) {
+      for (int index3 = 0; index3 < layers; index3++) {
          ArrayList list8 = new ArrayList(4);
 
          for (BlockPos pos2 : list3) {
             BlockPos pos3 = pos2.above(index3);
             if (!cells.solid(pos3)) {
-               var14++;
+               missingCount++;
                if (cells.placeable(pos3)) {
                   list8.add(pos3);
-                  var15++;
+                  placeableCount++;
                }
             }
          }
@@ -150,84 +150,84 @@ public final class BurrowFace {
          list2.add(list8);
       }
 
-      if (var14 == 0) {
+      if (missingCount == 0) {
          return new BurrowFace.Plan(List.of(), List.of(), false, true, null);
       }
 
-      if (var15 == 0) {
+      if (placeableCount == 0) {
          return new BurrowFace.Plan(List.of(), List.of(), false, false, "位置被实体占着，或正在被挖");
       }
 
-      Set set = touched(vec, var10);
-      if (!((List)list2.get(0)).isEmpty() && var8 < 2) {
+      Set set = touched(vec, ysize);
+      if (!((List)list2.get(0)).isEmpty() && attempt < 2) {
          ArrayList list9 = new ArrayList(JUMP.length);
-         boolean var41 = true;
+         boolean jumpClear = true;
 
-         for (double var22 : JUMP) {
-            Vec3 vec2 = new Vec3(vec.x, vec.y + var22, vec.z);
-            if (!passes(vec2, var10, cells, set)) {
-               var41 = false;
+         for (double jumpOffset : JUMP) {
+            Vec3 vec2 = new Vec3(vec.x, vec.y + jumpOffset, vec.z);
+            if (!passes(vec2, ysize, cells, set)) {
+               jumpClear = false;
                break;
             }
 
             list9.add(vec2);
          }
 
-         if (var41) {
-            List list7 = targets(list2, 1, (Vec3)list9.getLast(), var10, var2, cells, var7);
+         if (jumpClear) {
+            List list7 = targets(list2, 1, (Vec3)list9.getLast(), ysize, eyeHeight, cells, maxTargets);
             if (!list7.isEmpty()) {
-               BurrowFace.Plan plan3 = var9 && var8 == 0 ? combined(vec, var10, var2, list3, list2, var4, cells, steps, var7, set, list9, list7) : null;
+               BurrowFace.Plan plan3 = fastMode && attempt == 0 ? combined(vec, ysize, eyeHeight, list3, list2, layers, cells, steps, maxTargets, set, list9, list7) : null;
                return plan3 != null ? plan3 : new BurrowFace.Plan(list9, list7, true, false, null);
             }
          }
       }
 
       BurrowFace.Plan plan2 = null;
-      double var42 = 0.0;
-      List list4 = targets(list2, var4, vec, var10, var2, cells, var7);
-      double var49 = score(list4);
-      if (var49 > 0.0) {
+      double bestScore = 0.0;
+      List list4 = targets(list2, layers, vec, ysize, eyeHeight, cells, maxTargets);
+      double score2 = score(list4);
+      if (score2 > 0.0) {
          plan2 = new BurrowFace.Plan(List.of(), list4, false, false, null);
-         var42 = var49;
+         bestScore = score2;
       }
 
-      int var47 = Integer.MAX_VALUE;
-      int var50 = Integer.MIN_VALUE;
-      int var51 = Integer.MAX_VALUE;
-      int var23 = Integer.MIN_VALUE;
+      int minX = Integer.MAX_VALUE;
+      int maxX = Integer.MIN_VALUE;
+      int minZ = Integer.MAX_VALUE;
+      int maxZ = Integer.MIN_VALUE;
 
       for (BlockPos pos : list3) {
-         var47 = Math.min(var47, pos.getX());
-         var50 = Math.max(var50, pos.getX());
-         var51 = Math.min(var51, pos.getZ());
-         var23 = Math.max(var23, pos.getZ());
+         minX = Math.min(minX, pos.getX());
+         maxX = Math.max(maxX, pos.getX());
+         minZ = Math.min(minZ, pos.getZ());
+         maxZ = Math.max(maxZ, pos.getZ());
       }
 
-      for (int index5 = var47 - 1; index5 <= var50 + 1; index5++) {
-         for (int index = var51 - 1; index <= var23 + 1; index++) {
-            boolean var26 = index5 >= var47 && index5 <= var50;
-            boolean var27 = index >= var51 && index <= var23;
-            boolean var28 = var26 && var27;
-            if ((var26 || var27) && (!var28 || list3.size() != 1)) {
+      for (int index5 = minX - 1; index5 <= maxX + 1; index5++) {
+         for (int index = minZ - 1; index <= maxZ + 1; index++) {
+            boolean inXRange = index5 >= minX && index5 <= maxX;
+            boolean inZRange = index >= minZ && index <= maxZ;
+            boolean insideFootprint = inXRange && inZRange;
+            if ((inXRange || inZRange) && (!insideFootprint || list3.size() != 1)) {
                for (int index6 = 0; index6 < 3; index6++) {
-                  boolean var30 = (index6 + var8) % 2 == 1;
-                  List list = index6 == 2 ? slide(vec, index5 + 0.5, index + 0.5, LONG, false) : slide(vec, index5 + 0.5, index + 0.5, steps, var30);
+                  boolean shortSlide = (index6 + attempt) % 2 == 1;
+                  List list = index6 == 2 ? slide(vec, index5 + 0.5, index + 0.5, LONG, false) : slide(vec, index5 + 0.5, index + 0.5, steps, shortSlide);
 
-                  for (int index4 = 0; index4 < (var28 ? 1 : 2); index4++) {
-                     List list10 = index4 == 0 ? ground(list, var10, cells, set) : arc(vec, list, var10, cells, set, steps.lift());
+                  for (int index4 = 0; index4 < (insideFootprint ? 1 : 2); index4++) {
+                     List list10 = index4 == 0 ? ground(list, ysize, cells, set) : arc(vec, list, ysize, cells, set, steps.lift());
 
                      for (int index2 = 1; index2 <= list10.size(); index2++) {
-                        List list5 = targets(list2, var4, (Vec3)list10.get(index2 - 1), var10, var2, cells, var7);
-                        double var36 = score(list5);
-                        if (!(var36 <= 0.0)) {
-                           if (var28 && var8 < 2 && ((BurrowFace.Target)list5.getFirst()).layer() < 2) {
-                              var36 += 5000.0;
+                        List list5 = targets(list2, layers, (Vec3)list10.get(index2 - 1), ysize, eyeHeight, cells, maxTargets);
+                        double score3 = score(list5);
+                        if (!(score3 <= 0.0)) {
+                           if (insideFootprint && attempt < 2 && ((BurrowFace.Target)list5.getFirst()).layer() < 2) {
+                              score3 += 5000.0;
                            }
 
-                           var36 -= index2 * 2 + index6 * 25 + index4 * 20;
-                           if (var36 > var42) {
+                           score3 -= index2 * 2 + index6 * 25 + index4 * 20;
+                           if (score3 > bestScore) {
                               plan2 = new BurrowFace.Plan(List.copyOf(list10.subList(0, index2)), list5, false, false, null);
-                              var42 = var36;
+                              bestScore = score3;
                            }
                         }
                      }
@@ -256,19 +256,19 @@ public final class BurrowFace {
 
    static BurrowFace.Plan combined(
       Vec3 vec2,
-      double var1,
-      double var3,
+      double boxHeight,
+      double eyeHeight,
       List<BlockPos> list,
       List<List<BlockPos>> list8,
-      int var7,
+      int maxLayers,
       BurrowFace.Cells cells,
       BurrowFace.Steps steps,
-      int var10,
+      int maxTargets,
       Set<BlockPos> set2,
       List<Vec3> list5,
       List<BurrowFace.Target> list3
    ) {
-      if (list3.size() >= ((List)list8.get(0)).size() && list3.size() < var10) {
+      if (list3.size() >= ((List)list8.get(0)).size() && list3.size() < maxTargets) {
          HashSet set4 = new HashSet();
 
          for (BurrowFace.Target target : list3) {
@@ -278,7 +278,7 @@ public final class BurrowFace {
          ArrayList list9 = new ArrayList(list8);
          list9.set(0, List.of());
          BurrowFace.Plan plan2 = null;
-         double var17 = 0.0;
+         double bestScore = 0.0;
          int count = list5.size();
          HashSet<BlockPos> set3 = new HashSet<>();
 
@@ -303,15 +303,15 @@ public final class BurrowFace {
 
                   for (int index3 = 0; index3 < TAILS[index2].length && index3 < list7.size(); index3++) {
                      Vec3 vec = new Vec3(((Vec3)list7.get(index3)).x, vec2.y + TAILS[index2][index3], ((Vec3)list7.get(index3)).z);
-                     if (!passes(vec, var1, cells, set2)) {
+                     if (!passes(vec, boxHeight, cells, set2)) {
                         break;
                      }
 
                      list2.add(vec);
-                     List<BurrowFace.Target> list6 = targets(list9, var7, vec, var1, var3, cells, var10 - list3.size(), set4);
+                     List<BurrowFace.Target> list6 = targets(list9, maxLayers, vec, boxHeight, eyeHeight, cells, maxTargets - list3.size(), set4);
                      if (!list6.isEmpty() && ((BurrowFace.Target)list6.getFirst()).layer() == 1) {
-                        double var30 = score(list6) - index3 * 2 - index * 25 - index2 * 20;
-                        if (!(var30 <= var17)) {
+                        double score2 = score(list6) - index3 * 2 - index * 25 - index2 * 20;
+                        if (!(score2 <= bestScore)) {
                            ArrayList list4 = new ArrayList(4);
 
                            for (BurrowFace.Target target3 : list3) {
@@ -323,7 +323,7 @@ public final class BurrowFace {
                            }
 
                            plan2 = new BurrowFace.Plan(List.copyOf(list2), list4, false, false, null);
-                           var17 = var30;
+                           bestScore = score2;
                         }
                      }
                   }
@@ -338,34 +338,34 @@ public final class BurrowFace {
    }
 
    static double score(List<BurrowFace.Target> list) {
-      double var1 = 0.0;
+      double total = 0.0;
 
       for (BurrowFace.Target target : list) {
-         var1 += target.layer() == 0 ? 1000.0 : (target.layer() == 1 ? 300.0 : 40.0);
+         total += target.layer() == 0 ? 1000.0 : (target.layer() == 1 ? 300.0 : 40.0);
       }
 
-      return var1;
+      return total;
    }
 
-   static List<BurrowFace.Target> targets(List<List<BlockPos>> list, int var1, Vec3 vec, double var3, double var5, BurrowFace.Cells cells, int var8) {
-      return targets(list, var1, vec, var3, var5, cells, var8, Set.of());
+   static List<BurrowFace.Target> targets(List<List<BlockPos>> list, int maxLayers, Vec3 vec, double boxHeight, double eyeHeight, BurrowFace.Cells cells, int maxTargets) {
+      return targets(list, maxLayers, vec, boxHeight, eyeHeight, cells, maxTargets, Set.of());
    }
 
    static List<BurrowFace.Target> targets(
-      List<List<BlockPos>> list2, int var1, Vec3 vec2, double var3, double var5, BurrowFace.Cells cells, int var8, Set<BlockPos> set
+      List<List<BlockPos>> list2, int maxLayers, Vec3 vec2, double boxHeight, double eyeHeight, BurrowFace.Cells cells, int maxTargets, Set<BlockPos> set
    ) {
       ArrayList list = new ArrayList(4);
       HashSet set2 = new HashSet(set);
-      Vec3 vec = vec2.add(0.0, var5, 0.0);
+      Vec3 vec = vec2.add(0.0, eyeHeight, 0.0);
 
-      for (int index2 = 0; index2 < var1 && index2 < list2.size(); index2++) {
+      for (int index2 = 0; index2 < maxLayers && index2 < list2.size(); index2++) {
          for (int index = 0; index < 2; index++) {
             for (BlockPos pos : (List<BlockPos>)list2.get(index2)) {
-               if (list.size() >= var8) {
+               if (list.size() >= maxTargets) {
                   return list;
                }
 
-               if (!set2.contains(pos) && !overlaps(vec2, var3, pos)) {
+               if (!set2.contains(pos) && !overlaps(vec2, boxHeight, pos)) {
                   Direction direction = support(pos, cells, set2, vec);
                   if (direction != null) {
                      BlockPos pos2 = pos.relative(direction);
@@ -399,16 +399,16 @@ public final class BurrowFace {
       return direction;
    }
 
-   static List<Vec3> slide(Vec3 vec, double var1, double var3, BurrowFace.Steps steps, boolean var6) {
+   static List<Vec3> slide(Vec3 vec, double targetX, double targetZ, BurrowFace.Steps steps, boolean shortSlide) {
       ArrayList list = new ArrayList();
       double[] array4 = new double[]{vec.x, vec.z};
-      double[] array3 = new double[]{var1, var3};
-      double var10 = steps.dis() > 0.0 ? steps.dis() : 0.25;
-      if (var6) {
-         var10 = Math.min(var10, 0.25);
+      double[] array3 = new double[]{targetX, targetZ};
+      double stepSize = steps.dis() > 0.0 ? steps.dis() : 0.25;
+      if (shortSlide) {
+         stepSize = Math.min(stepSize, 0.25);
       }
 
-      double[][] array2 = var6 ? new double[][]{{var10, 1.0}} : new double[][]{{steps.pre(), 0.0}, {var10, 1.0}, {steps.dis2(), 1.0}, {steps.correct(), 0.0}};
+      double[][] array2 = shortSlide ? new double[][]{{stepSize, 1.0}} : new double[][]{{steps.pre(), 0.0}, {stepSize, 1.0}, {steps.dis2(), 1.0}, {steps.correct(), 0.0}};
 
       for (double[] array : array2) {
          for (int index = 0; index < 2; index++) {
@@ -427,11 +427,11 @@ public final class BurrowFace {
       return list;
    }
 
-   static List<Vec3> ground(List<Vec3> list, double var1, BurrowFace.Cells cells, Set<BlockPos> set) {
+   static List<Vec3> ground(List<Vec3> list, double boxHeight, BurrowFace.Cells cells, Set<BlockPos> set) {
       ArrayList list2 = new ArrayList();
 
       for (Vec3 vec : list) {
-         if (!passes(vec, var1, cells, set)) {
+         if (!passes(vec, boxHeight, cells, set)) {
             break;
          }
 
@@ -441,25 +441,25 @@ public final class BurrowFace {
       return list2;
    }
 
-   static List<Vec3> arc(Vec3 vec3, List<Vec3> list, double var2, BurrowFace.Cells cells, Set<BlockPos> set, double var6) {
+   static List<Vec3> arc(Vec3 vec3, List<Vec3> list, double boxHeight, BurrowFace.Cells cells, Set<BlockPos> set, double lift) {
       ArrayList list2 = new ArrayList();
-      double var9 = vec3.x;
-      double var11 = vec3.z;
-      int var13 = 0;
+      double currentX = vec3.x;
+      double currentZ = vec3.z;
+      int pathIndex = 0;
 
-      for (double var17 : ARC) {
-         Vec3 vec2 = new Vec3(var9, vec3.y + var17, var11);
-         if (var13 < list.size()) {
-            Vec3 vec = new Vec3(((Vec3)list.get(var13)).x, vec3.y + var17, ((Vec3)list.get(var13)).z);
-            if (var17 >= 1.0 && passes(vec, var2, cells, set)) {
+      for (double heightOffset : ARC) {
+         Vec3 vec2 = new Vec3(currentX, vec3.y + heightOffset, currentZ);
+         if (pathIndex < list.size()) {
+            Vec3 vec = new Vec3(((Vec3)list.get(pathIndex)).x, vec3.y + heightOffset, ((Vec3)list.get(pathIndex)).z);
+            if (heightOffset >= 1.0 && passes(vec, boxHeight, cells, set)) {
                vec2 = vec;
-               var13++;
-               var9 = vec2.x;
-               var11 = vec2.z;
+               pathIndex++;
+               currentX = vec2.x;
+               currentZ = vec2.z;
             }
          }
 
-         if (!passes(vec2, var2, cells, set)) {
+         if (!passes(vec2, boxHeight, cells, set)) {
             break;
          }
 
@@ -469,28 +469,28 @@ public final class BurrowFace {
       return list2;
    }
 
-   public static boolean axisVisible(BlockPos pos, Direction direction, Vec3 vec, boolean var3) {
-      double var4 = vec.x - pos.getX() - 0.5;
-      double var6 = vec.y - pos.getY() - 0.5;
-      double var8 = vec.z - pos.getZ() - 0.5;
+   public static boolean axisVisible(BlockPos pos, Direction direction, Vec3 vec, boolean upDirectionLimit) {
+      double x2 = vec.x - pos.getX() - 0.5;
+      double y2 = vec.y - pos.getY() - 0.5;
+      double z2 = vec.z - pos.getZ() - 0.5;
 
       return switch (direction) {
-         case UP -> var6 > (var3 ? 0.5 : -0.5);
-         case DOWN -> var6 < -0.5;
-         case EAST -> var4 > 0.5;
-         case WEST -> var4 < -0.5;
-         case SOUTH -> var8 > 0.5;
-         case NORTH -> var8 < -0.5;
+         case UP -> y2 > (upDirectionLimit ? 0.5 : -0.5);
+         case DOWN -> y2 < -0.5;
+         case EAST -> x2 > 0.5;
+         case WEST -> x2 < -0.5;
+         case SOUTH -> z2 > 0.5;
+         case NORTH -> z2 < -0.5;
          default -> throw new MatchException(null, null);
       };
    }
 
-   public static String report(Vec3 vec, AABB box2, int var2, BurrowFace.Cells cells, String text) {
+   public static String report(Vec3 vec, AABB box2, int layers, BurrowFace.Cells cells, String text) {
       StringBuilder builder = new StringBuilder();
       StringBuilder builder4 = new StringBuilder();
       String[] array = new String[]{"脚下", "脸部", "头顶"};
 
-      for (int index = 0; index < var2; index++) {
+      for (int index = 0; index < layers; index++) {
          StringBuilder builder2 = missing(vec, box2, index, cells) == 0 ? builder : builder4;
          if (builder2.length() > 0) {
             builder2.append("、");
@@ -503,7 +503,7 @@ public final class BurrowFace {
          return null;
       }
 
-      StringBuilder builder3 = new StringBuilder(var2 == 1 ? "Burrow：" : "面部卡位：");
+      StringBuilder builder3 = new StringBuilder(layers == 1 ? "Burrow：" : "面部卡位：");
       if (builder.length() > 0) {
          builder3.append(builder).append("已卡好，");
       }
@@ -516,8 +516,8 @@ public final class BurrowFace {
       return builder3.toString();
    }
 
-   public static long timeout(int var0) {
-      return Math.max(350L, Math.min(1000L, var0 * 2L + 250L));
+   public static long timeout(int ping) {
+      return Math.max(350L, Math.min(1000L, ping * 2L + 250L));
    }
 
    public static int ping(LocalPlayer player) {
@@ -594,17 +594,17 @@ public final class BurrowFace {
          return this.released;
       }
 
-      public void answered(long var1) {
+      public void answered(long now) {
          if (this.waiting && this.answeredAt == 0L) {
-            this.answeredAt = var1;
+            this.answeredAt = now;
          }
       }
 
-      public boolean fast(long var1) {
-         return var1 >= this.skipUntil;
+      public boolean fast(long now) {
+         return now >= this.skipUntil;
       }
 
-      private void learn(BurrowFace.Cells cells, long var2) {
+      private void learn(BurrowFace.Cells cells, long now) {
          if (this.whole) {
             this.whole = false;
             if (cells.solid(this.expect.getLast())) {
@@ -612,21 +612,21 @@ public final class BurrowFace {
             } else {
                if (cells.solid(this.expect.getFirst()) && ++this.wholeMisses >= 2) {
                   this.wholeMisses = 0;
-                  this.skipUntil = var2 + 120000L;
+                  this.skipUntil = now + 120000L;
                }
             }
          }
       }
 
-      public boolean frozen(long var1) {
-         return this.active && var1 - this.startedAt < 1500L;
+      public boolean frozen(long now) {
+         return this.active && now - this.startedAt < 1500L;
       }
 
-      public void sent(List<BurrowFace.Target> list, Vec3 vec, long var3) {
+      public void sent(List<BurrowFace.Target> list, Vec3 vec, long now) {
          if (!this.active) {
             this.active = true;
             this.origin = vec;
-            this.startedAt = var3;
+            this.startedAt = now;
             this.attempt = 0;
             this.stages = 0;
          }
@@ -638,7 +638,7 @@ public final class BurrowFace {
          }
 
          this.expect = list2;
-         this.sentAt = var3;
+         this.sentAt = now;
          this.confirmedAt = 0L;
          this.answeredAt = 0L;
          this.waiting = true;
@@ -646,67 +646,67 @@ public final class BurrowFace {
          this.whole = ((BurrowFace.Target)list.getFirst()).layer() == 0 && ((BurrowFace.Target)list.getLast()).layer() > 0;
       }
 
-      public int poll(BurrowFace.Cells cells, Vec3 vec, long var3, long var5, boolean var7, int var8) {
+      public int poll(BurrowFace.Cells cells, Vec3 vec, long now, long timeout, boolean complete, int ping) {
          if (!this.active) {
             return 1;
          }
 
-         double var9 = vec.x - this.origin.x;
-         double var11 = vec.z - this.origin.z;
-         if (var9 * var9 + var11 * var11 > 1.0 || Math.abs(vec.y - this.origin.y) > 1.3) {
+         double dx = vec.x - this.origin.x;
+         double dz = vec.z - this.origin.z;
+         if (dx * dx + dz * dz > 1.0 || Math.abs(vec.y - this.origin.y) > 1.3) {
             return 3;
          }
 
-         if (var7) {
-            this.learn(cells, var3);
+         if (complete) {
+            this.learn(cells, now);
             return 1;
          }
 
          if (this.waiting) {
-            if (this.answeredAt != 0L && this.answeredAt - this.sentAt < var8 * 7L / 10L) {
+            if (this.answeredAt != 0L && this.answeredAt - this.sentAt < ping * 7L / 10L) {
                this.answeredAt = 0L;
             }
 
-            int var13 = 0;
+            int solidCount = 0;
 
             for (BlockPos pos : this.expect) {
                if (cells.solid(pos)) {
-                  var13++;
+                  solidCount++;
                }
             }
 
-            if (var13 == this.expect.size()) {
+            if (solidCount == this.expect.size()) {
                if (this.confirmedAt == 0L) {
-                  this.confirmedAt = var3;
+                  this.confirmedAt = now;
                }
 
-               if (this.answeredAt == 0L && var3 - this.confirmedAt < 100L) {
+               if (this.answeredAt == 0L && now - this.confirmedAt < 100L) {
                   return 0;
                }
 
                this.attempt = 0;
             } else {
-               if (var3 - this.sentAt < var5 && (this.answeredAt == 0L || var3 - this.answeredAt < 45L)) {
+               if (now - this.sentAt < timeout && (this.answeredAt == 0L || now - this.answeredAt < 45L)) {
                   return 0;
                }
 
-               this.attempt = var13 > 0 ? 0 : this.attempt + 1;
+               this.attempt = solidCount > 0 ? 0 : this.attempt + 1;
             }
 
             this.waiting = false;
-            this.learn(cells, var3);
+            this.learn(cells, now);
          }
 
          return this.attempt < 4 && this.stages < 10 ? 1 : 2;
       }
 
-      public boolean say(String text, long var2) {
-         if (text.equals(this.said) && var2 - this.saidAt < 3000L) {
+      public boolean say(String text, long now) {
+         if (text.equals(this.said) && now - this.saidAt < 3000L) {
             return false;
          }
 
          this.said = text;
-         this.saidAt = var2;
+         this.saidAt = now;
          return true;
       }
    }
@@ -715,8 +715,8 @@ public final class BurrowFace {
    }
 
    public record Target(BlockPos pos, Direction side, boolean sneak, int layer, int after) {
-      BurrowFace.Target at(int var1) {
-         return new BurrowFace.Target(this.pos, this.side, this.sneak, this.layer, var1);
+      BurrowFace.Target at(int after) {
+         return new BurrowFace.Target(this.pos, this.side, this.sneak, this.layer, after);
       }
 
       public Vec3 hit() {
@@ -732,12 +732,12 @@ public final class BurrowFace {
       final boolean noSelfPos;
       final BlockPos selfPos;
 
-      public WorldCells(LocalPlayer player, BlockPos pos, boolean var3, boolean var4, boolean var5) {
+      public WorldCells(LocalPlayer player, BlockPos pos, boolean shouldBreakCrystal, boolean shouldDetectMine, boolean open) {
          this.self = player;
          this.selfPos = pos;
-         this.breakCrystal = var3;
-         this.detectMine = var4;
-         this.noSelfPos = var5;
+         this.breakCrystal = shouldBreakCrystal;
+         this.detectMine = shouldDetectMine;
+         this.noSelfPos = open;
       }
 
       @Override

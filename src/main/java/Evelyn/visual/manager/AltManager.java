@@ -68,7 +68,7 @@ public final class AltManager {
          return false;
       }
 
-      if (this.alts.stream().anyMatch(var1x -> var1x.getUsername().equalsIgnoreCase(text))) {
+      if (this.alts.stream().anyMatch(existingAlt -> existingAlt.getUsername().equalsIgnoreCase(text))) {
          return false;
       }
 
@@ -81,7 +81,7 @@ public final class AltManager {
    public synchronized void removeAlt(Alt alt) {
       this.load();
       if (alt != null) {
-         this.alts.removeIf(var1x -> var1x.getUsername().equalsIgnoreCase(alt.getUsername()));
+         this.alts.removeIf(existingAlt -> existingAlt.getUsername().equalsIgnoreCase(alt.getUsername()));
          if (this.lastAlt != null && this.lastAlt.getUsername().equalsIgnoreCase(alt.getUsername())) {
             this.lastAlt = null;
          }
@@ -94,7 +94,7 @@ public final class AltManager {
       this.loginWithRefresh(alt, loginCallback, true);
    }
 
-   public void loginWithRefresh(Alt alt, MicrosoftAuthService.LoginCallback loginCallback2, final boolean var3) {
+   public void loginWithRefresh(Alt alt, MicrosoftAuthService.LoginCallback loginCallback2, final boolean loginNow) {
       final MicrosoftAuthService.LoginCallback loginCallback = loginCallback2 == null ? MicrosoftAuthService.LoginCallback.NOOP : loginCallback2;
       if (alt == null) {
          loginCallback.onFailed(new IOException("Account is missing"));
@@ -102,7 +102,7 @@ public final class AltManager {
          if (alt.isMicrosoft() && alt.isExpired()) {
             loginCallback.onFailed(new IOException("Minecraft token expired. Add a fresh token."));
          } else {
-            if (var3) {
+            if (loginNow) {
                this.login(alt);
             }
 
@@ -118,7 +118,7 @@ public final class AltManager {
             @Override
             public void onSucceed(Alt alt) {
                AltManager.this.saveMicrosoftAlt(alt);
-               if (var3) {
+               if (loginNow) {
                   AltManager.this.login(alt);
                }
 
@@ -137,7 +137,7 @@ public final class AltManager {
       this.startMicrosoftDeviceLogin(loginCallback, true);
    }
 
-   public void startMicrosoftDeviceLogin(MicrosoftAuthService.LoginCallback loginCallback2, final boolean var2) {
+   public void startMicrosoftDeviceLogin(MicrosoftAuthService.LoginCallback loginCallback2, final boolean loginNow) {
       final MicrosoftAuthService.LoginCallback loginCallback = loginCallback2 == null ? MicrosoftAuthService.LoginCallback.NOOP : loginCallback2;
       this.microsoftAuthService.loginDeviceCode(new MicrosoftAuthService.LoginCallback() {
          @Override
@@ -148,7 +148,7 @@ public final class AltManager {
          @Override
          public void onSucceed(Alt alt) {
             AltManager.this.saveMicrosoftAlt(alt);
-            if (var2) {
+            if (loginNow) {
                AltManager.this.login(alt);
             }
 
@@ -166,7 +166,7 @@ public final class AltManager {
       this.loginWithMinecraftToken(text, loginCallback, true);
    }
 
-   public void loginWithMinecraftToken(String text, MicrosoftAuthService.LoginCallback loginCallback2, final boolean var3) {
+   public void loginWithMinecraftToken(String text, MicrosoftAuthService.LoginCallback loginCallback2, final boolean loginNow) {
       final MicrosoftAuthService.LoginCallback loginCallback = loginCallback2 == null ? MicrosoftAuthService.LoginCallback.NOOP : loginCallback2;
       this.microsoftAuthService.loginMinecraftToken(text, new MicrosoftAuthService.LoginCallback() {
          @Override
@@ -177,7 +177,7 @@ public final class AltManager {
          @Override
          public void onSucceed(Alt alt) {
             AltManager.this.saveMicrosoftAlt(alt);
-            if (var3) {
+            if (loginNow) {
                AltManager.this.login(alt);
             }
 
@@ -207,7 +207,7 @@ public final class AltManager {
    }
 
    private void addLoadedAlt(Alt alt) {
-      if (this.alts.stream().noneMatch(var1x -> var1x.getUsername().equalsIgnoreCase(alt.getUsername()))) {
+      if (this.alts.stream().noneMatch(existingAlt -> existingAlt.getUsername().equalsIgnoreCase(alt.getUsername()))) {
          this.alts.add(alt);
       }
 
@@ -218,8 +218,8 @@ public final class AltManager {
       this.load();
       this.alts
          .removeIf(
-            var1x -> var1x.getUsername().equalsIgnoreCase(alt.getUsername())
-               || !var1x.getUserUUID().isBlank() && var1x.getUserUUID().equalsIgnoreCase(alt.getUserUUID())
+            existingAlt -> existingAlt.getUsername().equalsIgnoreCase(alt.getUsername())
+               || !existingAlt.getUserUUID().isBlank() && existingAlt.getUserUUID().equalsIgnoreCase(alt.getUserUUID())
          );
       this.alts.add(alt);
       this.sortAlts();

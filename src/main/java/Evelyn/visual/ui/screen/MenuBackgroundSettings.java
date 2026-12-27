@@ -20,9 +20,9 @@ public final class MenuBackgroundSettings {
          try {
             ScreenBackdrop.importMainMenuBackground(Path.of(text));
             return true;
-         } catch (IOException | RuntimeException var3) {
-            Setsuna.LOGGER.warn("Unable to import menu background {}", text, var3);
-            showError(var3.getMessage());
+         } catch (IOException | RuntimeException error) {
+            Setsuna.LOGGER.warn("Unable to import menu background {}", text, error);
+            showError(error.getMessage());
             return false;
          }
       } else {
@@ -50,7 +50,7 @@ public final class MenuBackgroundSettings {
       TinyFileDialogs.tinyfd_messageBox("Setsuna background", text2, "ok", "error", 1);
    }
 
-   public static boolean prismImage(Canvas canvas, float var1, float var2, float var3, float var4) {
-      return ScreenBackdrop.prismImage(canvas, var1, var2, var3, var4);
+   public static boolean prismImage(Canvas canvas, float width, float height, float mouseX, float mouseY) {
+      return ScreenBackdrop.prismImage(canvas, width, height, mouseX, mouseY);
    }
 }

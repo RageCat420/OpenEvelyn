@@ -237,8 +237,8 @@ public class AiCommand extends Command {
       return output;
    }
 
-   private static String normalizeForRepeatCheck(String value) {
-      return value == null ? "" : value.replaceAll("\\s+", " ").trim();
+   private static String normalizeForRepeatCheck(String text) {
+      return text == null ? "" : text.replaceAll("\\s+", " ").trim();
    }
 
    private static String extractString(String json, String key) {
@@ -259,7 +259,7 @@ public class AiCommand extends Command {
             return null;
          }
 
-         StringBuilder value = new StringBuilder();
+         StringBuilder result = new StringBuilder();
          boolean escaped = false;
 
          for (int i = start + 1; i < json.length(); i++) {
@@ -267,16 +267,16 @@ public class AiCommand extends Command {
             if (escaped) {
                switch (c) {
                   case 'n':
-                     value.append('\n');
+                     result.append('\n');
                      break;
                   case 'r':
-                     value.append('\r');
+                     result.append('\r');
                      break;
                   case 't':
-                     value.append('\t');
+                     result.append('\t');
                      break;
                   default:
-                     value.append(c);
+                     result.append(c);
                }
 
                escaped = false;
@@ -287,11 +287,11 @@ public class AiCommand extends Command {
                   break;
                }
 
-               value.append(c);
+               result.append(c);
             }
          }
 
-         return value.toString();
+         return result.toString();
       } else {
          return null;
       }

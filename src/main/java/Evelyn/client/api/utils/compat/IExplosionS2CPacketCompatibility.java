@@ -8,16 +8,16 @@ public interface IExplosionS2CPacketCompatibility {
 
    void flower$setKnockback(Optional<Vec3> optional);
 
-   default void setVelocityX(float value) {
-      this.flower$setKnockback(this.flower$getKnockback().map(v -> new Vec3(value, v.y, v.z)));
+   default void setVelocityX(float velocityX) {
+      this.flower$setKnockback(this.flower$getKnockback().map(v -> new Vec3(velocityX, v.y, v.z)));
    }
 
-   default void setVelocityY(float value) {
-      this.flower$setKnockback(this.flower$getKnockback().map(v -> new Vec3(v.x, value, v.z)));
+   default void setVelocityY(float velocityY) {
+      this.flower$setKnockback(this.flower$getKnockback().map(v -> new Vec3(v.x, velocityY, v.z)));
    }
 
-   default void setVelocityZ(float value) {
-      this.flower$setKnockback(this.flower$getKnockback().map(v -> new Vec3(v.x, v.y, value)));
+   default void setVelocityZ(float velocityZ) {
+      this.flower$setKnockback(this.flower$getKnockback().map(v -> new Vec3(v.x, v.y, velocityZ)));
    }
 
    default float getX() {

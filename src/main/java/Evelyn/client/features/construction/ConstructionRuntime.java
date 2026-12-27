@@ -65,7 +65,7 @@ public final class ConstructionRuntime {
       start(constructionModule, false);
    }
 
-   private static void start(ConstructionModule constructionModule, boolean var1) {
+   private static void start(ConstructionModule constructionModule, boolean resuming) {
       if (task(constructionModule) == null) {
          throw new IllegalArgumentException("请先预览任务");
       }
@@ -82,7 +82,7 @@ public final class ConstructionRuntime {
          throw new IllegalArgumentException("客户端授权不可用");
       }
 
-      if (!var1 && fingerprint != null && !fingerprint.equals(constructionModule.planFingerprint())) {
+      if (!resuming && fingerprint != null && !fingerprint.equals(constructionModule.planFingerprint())) {
          throw new IllegalArgumentException("施工范围或模式已改变，请重新预览；继续旧任务请使用继续记录");
       }
 
@@ -191,21 +191,21 @@ public final class ConstructionRuntime {
          }
 
          ConstructionTask constructionTask = task;
-         long var3 = constructionTask.receiveTicket();
+         long receiveTicket2 = constructionTask.receiveTicket();
          if (packet instanceof ClientboundBlockUpdatePacket clientboundBlockUpdatePacket) {
             BlockPos pos = clientboundBlockUpdatePacket.getPos().immutable();
             BlockState state2 = clientboundBlockUpdatePacket.getBlockState();
             Minecraft.getInstance().execute(() -> {
                if (constructionTask == task) {
-                  constructionTask.acknowledge(var3, pos, state2);
+                  constructionTask.acknowledge(receiveTicket2, pos, state2);
                }
             });
          } else if (packet instanceof ClientboundSectionBlocksUpdatePacket clientboundSectionBlocksUpdatePacket) {
-            clientboundSectionBlocksUpdatePacket.runUpdates((var3x, state3) -> {
-               BlockPos var5x = var3x.immutable();
+            clientboundSectionBlocksUpdatePacket.runUpdates((relativePos, state3) -> {
+               BlockPos immutablePos = relativePos.immutable();
                Minecraft.getInstance().execute(() -> {
                   if (constructionTask == task) {
-                     constructionTask.acknowledge(var3, var5x, state3);
+                     constructionTask.acknowledge(receiveTicket2, immutablePos, state3);
                   }
                });
             });

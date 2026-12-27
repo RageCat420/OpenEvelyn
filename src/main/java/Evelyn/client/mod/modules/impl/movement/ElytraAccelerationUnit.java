@@ -10,11 +10,11 @@ enum ElytraAccelerationUnit {
       this.milliseconds = milliseconds;
    }
 
-   double perMillisecond(double value) {
-      return value / this.milliseconds;
+   double perMillisecond(double rate) {
+      return rate / this.milliseconds;
    }
 
-   double convert(double value, ElytraAccelerationUnit destination) {
-      return this.perMillisecond(value) * destination.milliseconds;
+   double convert(double rate, ElytraAccelerationUnit destination) {
+      return this.perMillisecond(rate) * destination.milliseconds;
    }
 }

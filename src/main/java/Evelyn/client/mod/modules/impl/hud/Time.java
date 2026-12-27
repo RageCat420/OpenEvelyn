@@ -15,11 +15,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class Time extends Module implements HudElement {
    public static Time INSTANCE;
-   private int a = 2;
-   private int b = 98;
-   private boolean c = false;
-   private boolean d = false;
-   private int e = 2;
+   private int elementX = 2;
+   private int elementY = 98;
+   private boolean rightAligned = false;
+   private boolean pendingXApply = false;
+   private int pendingX = 2;
    private final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    private final ColorSetting color = this.add(new ColorSetting("Color", new Color(208, 0, 0)));
 
@@ -29,7 +29,7 @@ public class Time extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private String a() {
+   private String buildTimeText() {
       return "Time §f" + new SimpleDateFormat("h:mm a", Locale.ENGLISH).format(new Date());
    }
 
@@ -45,42 +45,42 @@ public class Time extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.c ? this.a - this.getElementWidth() : this.a;
+      return this.rightAligned ? this.elementX - this.getElementWidth() : this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
       if (mc != null && mc.getWindow() != null) {
-         this.d = false;
+         this.pendingXApply = false;
          int screenWidth = mc.getWindow().getGuiScaledWidth();
          int hudCenterX = x + this.getElementWidth() / 2;
          if (hudCenterX > screenWidth / 2) {
-            this.c = true;
-            this.a = x + this.getElementWidth();
+            this.rightAligned = true;
+            this.elementX = x + this.getElementWidth();
          } else {
-            this.c = false;
-            this.a = x;
+            this.rightAligned = false;
+            this.elementX = x;
          }
       } else {
-         this.e = x;
-         this.a = x;
-         this.d = true;
+         this.pendingX = x;
+         this.elementX = x;
+         this.pendingXApply = true;
       }
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      return (int)FontManager.getWidth(this.a()) + 4;
+      return (int)FontManager.getWidth(this.buildTimeText()) + 4;
    }
 
    @Override
@@ -95,11 +95,11 @@ public class Time extends Module implements HudElement {
 
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
-      if (this.d) {
-         this.setElementX(this.e);
+      if (this.pendingXApply) {
+         this.setElementX(this.pendingX);
       }
 
-      TextUtil.drawString(context, this.a(), this.getElementX(), this.b, this.color.getValue().getRGB(), this.shadow.getValue());
+      TextUtil.drawString(context, this.buildTimeText(), this.getElementX(), this.elementY, this.color.getValue().getRGB(), this.shadow.getValue());
    }
 
    @Override

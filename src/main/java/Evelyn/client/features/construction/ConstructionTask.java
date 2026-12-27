@@ -53,37 +53,37 @@ public final class ConstructionTask {
       ConstructionTask.Kind kind2,
       BuildArea buildArea,
       Map<BlockPos, BlockState> map,
-      boolean var4,
-      int var5,
-      boolean var6,
-      boolean var7,
-      boolean var8,
-      boolean var9
+      boolean flattenGround,
+      int simulation,
+      boolean step,
+      boolean autoWalkEnabled,
+      boolean scaffoldEnabled,
+      boolean removeScaffoldEnabled
    ) {
       this.kind = Objects.requireNonNull(kind2);
       this.area = Objects.requireNonNull(buildArea);
-      this.flatten = var4;
-      this.groundY = var5;
-      this.clearFirst = var6;
-      this.autoWalk = var7;
-      this.useScaffold = var8;
-      this.removeScaffold = var9;
+      this.flatten = flattenGround;
+      this.groundY = simulation;
+      this.clearFirst = step;
+      this.autoWalk = autoWalkEnabled;
+      this.useScaffold = scaffoldEnabled;
+      this.removeScaffold = removeScaffoldEnabled;
       if (map.size() > 8192) {
          throw new IllegalArgumentException("第一版投影最多 8192 个非空气方块");
       } else {
          LinkedHashMap map2 = new LinkedHashMap();
-         map.forEach((var2x, var3x) -> {
-            if (buildArea.contains(var2x) && var3x != null && !var3x.isAir()) {
-               map2.put(var2x.immutable(), var3x);
+         map.forEach((blueprintPos, blueprintState) -> {
+            if (buildArea.contains(blueprintPos) && blueprintState != null && !blueprintState.isAir()) {
+               map2.put(blueprintPos.immutable(), blueprintState);
             } else {
                throw new IllegalArgumentException("蓝图方块范围无效");
             }
          });
          this.blueprint = Collections.unmodifiableMap(map2);
-         this.stage = kind2 != ConstructionTask.Kind.Clear && !var6 ? ConstructionTask.Stage.Building : ConstructionTask.Stage.Clearing;
+         this.stage = kind2 != ConstructionTask.Kind.Clear && !step ? ConstructionTask.Stage.Building : ConstructionTask.Stage.Clearing;
          if (kind2 == ConstructionTask.Kind.Build && map.isEmpty()) {
             throw new IllegalArgumentException("选区内没有投影方块");
-         } else if (var4 && (var5 < buildArea.min().getY() - 1 || var5 > buildArea.max().getY())) {
+         } else if (flattenGround && (simulation < buildArea.min().getY() - 1 || simulation > buildArea.max().getY())) {
             throw new IllegalArgumentException("保留地面 Y 必须位于选区内或紧邻底部");
          }
       }
@@ -125,8 +125,8 @@ public final class ConstructionTask {
       return this.phase == ConstructionTask.Phase.Running || this.phase == ConstructionTask.Phase.Moving || this.phase == ConstructionTask.Phase.Waiting;
    }
 
-   public void restorePaused(ConstructionTask.Stage stage2, int var2, Map<BlockPos, BlockState> map) {
-      if (var2 >= 0 && var2 <= 65536 && map.size() <= 256) {
+   public void restorePaused(ConstructionTask.Stage stage2, int completedCount, Map<BlockPos, BlockState> map) {
+      if (completedCount >= 0 && completedCount <= 65536 && map.size() <= 256) {
          for (Entry entry : map.entrySet()) {
             if (!this.area.withinWorkMargin((BlockPos)entry.getKey()) || ((BlockState)entry.getValue()).isAir()) {
                throw new IllegalArgumentException("临时平台范围无效");
@@ -134,7 +134,7 @@ public final class ConstructionTask {
          }
 
          this.stage = stage2;
-         this.completed = var2;
+         this.completed = completedCount;
          this.temporary.putAll(map);
          this.phase = ConstructionTask.Phase.Paused;
          this.reason = "已加载施工记录；继续前重新核对世界";
@@ -229,9 +229,9 @@ public final class ConstructionTask {
       this.observeTemporary(this.receiveTicket(), pos, state2);
    }
 
-   public void observeTemporary(long var1, BlockPos pos, BlockState state3) {
+   public void observeTemporary(long revision, BlockPos pos, BlockState state3) {
       BlockState state2 = this.uncertainTemporary.get(pos);
-      if (state2 != null && var1 >= this.uncertainRevision.getOrDefault(pos, Long.MAX_VALUE)) {
+      if (state2 != null && revision >= this.uncertainRevision.getOrDefault(pos, Long.MAX_VALUE)) {
          if (state2.equals(state3)) {
             this.temporary.put(pos.immutable(), state2);
             this.uncertainTemporary.remove(pos);
@@ -243,12 +243,12 @@ public final class ConstructionTask {
       }
    }
 
-   public void acknowledge(long var1, BlockPos pos, BlockState state2) {
-      if (var1 != 0L && var1 == this.ticket && this.phase == ConstructionTask.Phase.Waiting && this.pending != null && this.pending.equals(pos)) {
+   public void acknowledge(long revision, BlockPos pos, BlockState state2) {
+      if (revision != 0L && revision == this.ticket && this.phase == ConstructionTask.Phase.Waiting && this.pending != null && this.pending.equals(pos)) {
          this.acknowledged = this.matches(state2);
       }
 
-      this.observeTemporary(var1, pos, state2);
+      this.observeTemporary(revision, pos, state2);
    }
 
    public void tick(ConstructionTask.Port port) {
@@ -317,7 +317,7 @@ public final class ConstructionTask {
                   if (!this.autoWalk) {
                      this.pause(port, "目标超出触及范围，请靠近 " + coordinates(this.target));
                   } else {
-                     List list = GroundRoute.find(port.feet(), port, var2x -> port.canActFrom(var2x, this.target), this.area::withinWorkMargin);
+                     List list = GroundRoute.find(port.feet(), port, standPos -> port.canActFrom(standPos, this.target), this.area::withinWorkMargin);
                      if (list != null && !list.isEmpty()) {
                         this.move((BlockPos)list.get(0), port);
                      } else if (!this.useScaffold || !this.assistedStep(port, this.target)) {
@@ -340,12 +340,12 @@ public final class ConstructionTask {
                         return;
                      }
 
-                     int var8 = this.attempts.merge(this.target, 1, Integer::sum);
-                     if (var8 > 3) {
+                     int attempts2 = this.attempts.merge(this.target, 1, Integer::sum);
+                     if (attempts2 > 3) {
                         this.pause(port, "同一方块连续失败超过三次，需检查后重新预览：" + coordinates(this.target));
                      } else {
-                        boolean var5 = this.stage == ConstructionTask.Stage.Building ? port.place(this.target, state2, false) : port.startBreak(this.target);
-                        if (!var5) {
+                        boolean submitted = this.stage == ConstructionTask.Stage.Building ? port.place(this.target, state2, false) : port.startBreak(this.target);
+                        if (!submitted) {
                            this.pause(port, "目标无法提交，请检查工具、支撑或手动挖掘：" + coordinates(this.target));
                         } else {
                            this.waitFor(this.target, state2, false);
@@ -415,7 +415,7 @@ public final class ConstructionTask {
          comparator = comparator.reversed();
       }
 
-      list.sort(comparator.thenComparingDouble(var1x -> var1x.distSqr(port.feet())));
+      list.sort(comparator.thenComparingDouble(candidatePos -> candidatePos.distSqr(port.feet())));
       return list.isEmpty() ? null : (BlockPos)list.get(0);
    }
 
@@ -434,7 +434,7 @@ public final class ConstructionTask {
          List list2 = GroundRoute.find(
             pos2,
             port,
-            var2x -> var2x.getY() >= pos2.getY() && Math.abs(var2x.getX() - pos5.getX()) + Math.abs(var2x.getZ() - pos5.getZ()) <= 2,
+            routePos -> routePos.getY() >= pos2.getY() && Math.abs(routePos.getX() - pos5.getX()) + Math.abs(routePos.getZ() - pos5.getZ()) <= 2,
             this.area::withinWorkMargin
          );
          if (list2 != null && !list2.isEmpty()) {
@@ -450,7 +450,7 @@ public final class ConstructionTask {
       BlockState state2 = port.scaffoldState();
       if (state2 != null && port.hasMaterial(state2)) {
          ArrayList<int[]> list = new ArrayList<>(List.of(new int[]{1, 0}, new int[]{-1, 0}, new int[]{0, 1}, new int[]{0, -1}));
-         list.sort(Comparator.comparingInt(var2x -> Math.abs(pos2.getX() + var2x[0] - pos5.getX()) + Math.abs(pos2.getZ() + var2x[1] - pos5.getZ())));
+         list.sort(Comparator.comparingInt(stepOffset -> Math.abs(pos2.getX() + stepOffset[0] - pos5.getX()) + Math.abs(pos2.getZ() + stepOffset[1] - pos5.getZ())));
 
          for (int[] array : list) {
             BlockPos pos6 = pos2.offset(array[0], 1, array[1]);
@@ -507,16 +507,16 @@ public final class ConstructionTask {
       }
    }
 
-   private void waitFor(BlockPos pos, BlockState state2, boolean var3) {
+   private void waitFor(BlockPos pos, BlockState state2, boolean temporary) {
       this.pending = pos.immutable();
       this.expected = state2;
       this.ticket++;
-      if (var3) {
+      if (temporary) {
          this.uncertainTemporary.put(this.pending, state2);
          this.uncertainRevision.put(this.pending, this.ticket);
       }
 
-      this.pendingTemporary = var3;
+      this.pendingTemporary = temporary;
       this.acknowledged = false;
       this.sentAt = this.ticks;
       this.phase = ConstructionTask.Phase.Waiting;
@@ -567,7 +567,7 @@ public final class ConstructionTask {
 
       boolean startBreak(BlockPos pos);
 
-      boolean place(BlockPos pos, BlockState state2, boolean var3);
+      boolean place(BlockPos pos, BlockState state2, boolean skipProjection);
 
       boolean hasMaterial(BlockState state2);
 

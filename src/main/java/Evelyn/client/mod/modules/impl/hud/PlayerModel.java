@@ -13,8 +13,8 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
 public class PlayerModel extends Module implements HudElement {
    public static PlayerModel INSTANCE;
-   private int a = 560;
-   private int b = 240;
+   private int elementX = 560;
+   private int elementY = 240;
    private final SliderSetting modelSize = this.add(
       new SliderSetting(
          "ModelSize",
@@ -44,22 +44,22 @@ public class PlayerModel extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.a;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.a = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
@@ -82,7 +82,7 @@ public class PlayerModel extends Module implements HudElement {
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
       if (this.isOn() && mc.player != null && !mc.options.hideGui) {
-         this.a(context);
+         this.renderPlayerModel(context);
       }
    }
 
@@ -90,15 +90,15 @@ public class PlayerModel extends Module implements HudElement {
    public void onRender2D(Render2DEvent event) {
       if (FlowerPortRuntime.shouldRenderLegacyHud(this)) {
          if (this.isOn() && mc.player != null && !mc.options.hideGui) {
-            this.a(event.drawContext);
+            this.renderPlayerModel(event.drawContext);
          }
       }
    }
 
-   private void a(GuiGraphicsExtractor context) {
+   private void renderPlayerModel(GuiGraphicsExtractor context) {
       int size = (int)this.modelSize.getValueFloat();
-      int left = this.a;
-      int top = this.b;
+      int left = this.elementX;
+      int top = this.elementY;
       int right = left + this.getElementWidth();
       int bottom = top + this.getElementHeight();
       float centerX = (left + right) / 2.0F;

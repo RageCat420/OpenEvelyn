@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(value = Entity.class, remap = false)
 abstract class PistonMouseMixin {
    @Inject(method = "turn", at = @At("HEAD"), cancellable = true, remap = false)
-   private void evelyn$pistonMouse(double var1, double var3, CallbackInfo callbackInfo) {
-      if (PistonLook.mouseTurn((Entity)(Object)this, var1, var3)) {
+   private void evelyn$pistonMouse(double yawDelta, double pitchDelta, CallbackInfo callbackInfo) {
+      if (PistonLook.mouseTurn((Entity)(Object)this, yawDelta, pitchDelta)) {
          callbackInfo.cancel();
       }
    }

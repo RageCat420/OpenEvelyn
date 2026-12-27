@@ -16,8 +16,8 @@ abstract class PrismLegacyWindowMixin {
       at = @At(value = "INVOKE", target = "LEvelyn/client/api/utils/render/Render2DUtil;drawRect(Lorg/joml/Matrix3x2fc;FFFFI)V"),
       require = 1
    )
-   private void prism$paint0(Matrix3x2fc matrix3x2fc, float var2, float var3, float var4, float var5, int var6) {
-      Render2DUtil.drawRect(matrix3x2fc, var2, var3, var4, var5, MenuThemes.prismForScreen() ? PrismNative.materialColor(var6) : var6);
+   private void prism$paint0(Matrix3x2fc matrix3x2fc, float x, float y, float width, float height, int color) {
+      Render2DUtil.drawRect(matrix3x2fc, x, y, width, height, MenuThemes.prismForScreen() ? PrismNative.materialColor(color) : color);
    }
 
    @Redirect(
@@ -25,8 +25,8 @@ abstract class PrismLegacyWindowMixin {
       at = @At(value = "INVOKE", target = "LEvelyn/client/api/utils/render/Render2DUtil;drawRect(Lorg/joml/Matrix3x2fc;FFFFLjava/awt/Color;)V"),
       require = 1
    )
-   private void prism$paint1(Matrix3x2fc matrix3x2fc, float var2, float var3, float var4, float var5, Color color) {
-      Render2DUtil.drawRect(matrix3x2fc, var2, var3, var4, var5, MenuThemes.prismForScreen() ? new Color(PrismNative.materialColor(color.getRGB()), true) : color);
+   private void prism$paint1(Matrix3x2fc matrix3x2fc, float x, float y, float width, float height, Color color) {
+      Render2DUtil.drawRect(matrix3x2fc, x, y, width, height, MenuThemes.prismForScreen() ? new Color(PrismNative.materialColor(color.getRGB()), true) : color);
    }
 
    @Redirect(
@@ -37,13 +37,13 @@ abstract class PrismLegacyWindowMixin {
       ),
       require = 1
    )
-   private void prism$paint2(Matrix3x2fc matrix3x2fc, float var2, float var3, float var4, float var5, Color color, Color color2) {
+   private void prism$paint2(Matrix3x2fc matrix3x2fc, float x, float y, float width, float height, Color color, Color color2) {
       Render2DUtil.drawRectWithOutline(
          matrix3x2fc,
-         var2,
-         var3,
-         var4,
-         var5,
+         x,
+         y,
+         width,
+         height,
          MenuThemes.prismForScreen() ? new Color(PrismNative.materialColor(color.getRGB()), true) : color,
          MenuThemes.prismForScreen() ? new Color(color2.getRGB() & 0xFF000000 | 8942495, true) : color2
       );

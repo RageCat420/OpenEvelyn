@@ -117,7 +117,7 @@ public class BetterHurt extends Module {
          if (event.getPlayer() == mc.player) {
             BetterHurt.TriggerMode mode = this.triggerMode.getValue();
             if (mode == BetterHurt.TriggerMode.ON_DEATH || mode == BetterHurt.TriggerMode.BOTH) {
-               this.a("死亡");
+               this.triggerShock("死亡");
             }
          }
       }
@@ -129,13 +129,13 @@ public class BetterHurt extends Module {
          if (event.getPlayer() == mc.player) {
             BetterHurt.TriggerMode mode = this.triggerMode.getValue();
             if (mode == BetterHurt.TriggerMode.ON_POP || mode == BetterHurt.TriggerMode.BOTH) {
-               this.a("爆图腾");
+               this.triggerShock("爆图腾");
             }
          }
       }
    }
 
-   private void a(String reason) {
+   private void triggerShock(String reason) {
       if (this.server != null && this.server.isConnected()) {
          int currentA = (int)(this.aStrength.getValue() + this.aIncrease.getValue());
          int currentB = (int)(this.bStrength.getValue() + this.bIncrease.getValue());

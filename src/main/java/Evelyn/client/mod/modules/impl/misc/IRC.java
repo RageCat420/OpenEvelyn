@@ -8,8 +8,8 @@ import Evelyn.client.mod.modules.settings.impl.BooleanSetting;
 
 public class IRC extends Module {
    public static IRC INSTANCE;
-   private static final long a = 15000L;
-   private static long b = 0L;
+   private static final long COOLDOWN_MS = 15000L;
+   private static long cooldownUntil = 0L;
    public final BooleanSetting ircFriend = this.add(new BooleanSetting("IrcFriend", true));
    private final BooleanSetting hideAdmin = this.add(new BooleanSetting("HideAdmin", false, () -> ChatClient.isAdmin()));
    private final BooleanSetting chatHide = this.add(new BooleanSetting("ChatHide", false, () -> ChatClient.isAdmin()));
@@ -21,7 +21,7 @@ public class IRC extends Module {
       this.state = true;
       this.ircFriend.injectTask(() -> {
          if (!this.ircFriend.getValue()) {
-            a("disabled IrcFriend");
+            notifyCooldown("disabled IrcFriend");
          } else {
             CommandManager.sendMessage("§a[IRC] IrcFriend enabled");
          }
@@ -49,11 +49,11 @@ public class IRC extends Module {
    }
 
    public static boolean isIrcFriendCooldownActive() {
-      return System.currentTimeMillis() < b;
+      return System.currentTimeMillis() < cooldownUntil;
    }
 
    public static long ircFriendCooldownRemainingMs() {
-      return Math.max(0L, b - System.currentTimeMillis());
+      return Math.max(0L, cooldownUntil - System.currentTimeMillis());
    }
 
    public static boolean shouldProtectIrcUser(String text) {
@@ -73,8 +73,8 @@ public class IRC extends Module {
       return text5 + text2 + ChatClient.getIrcColorCode(text3) + "[" + text6 + "] §r";
    }
 
-   private static void a(String text) {
-      b = Math.max(b, System.currentTimeMillis() + 15000L);
+   private static void notifyCooldown(String text) {
+      cooldownUntil = Math.max(cooldownUntil, System.currentTimeMillis() + 15000L);
       String text2 = "[IRC] " + text + "; IrcFriend protection cooldown: 15s";
       CommandManager.sendMessage("§e" + text2);
       ChatClient.send(text2);
@@ -91,7 +91,7 @@ public class IRC extends Module {
    @Override
    public void toggle() {
       if (this.isOn()) {
-         a("disabled IRC");
+         notifyCooldown("disabled IRC");
       }
 
       super.toggle();

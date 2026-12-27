@@ -9,9 +9,9 @@ public interface EntityRenderMetadata {
 
    boolean flowerProne();
 
-   void flowerProne(boolean var1);
+   void flowerProne(boolean prone);
 
    float flowerOpacity();
 
-   void flowerOpacity(float var1);
+   void flowerOpacity(float opacity);
 }

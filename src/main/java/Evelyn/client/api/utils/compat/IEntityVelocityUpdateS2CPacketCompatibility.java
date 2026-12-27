@@ -7,19 +7,19 @@ public interface IEntityVelocityUpdateS2CPacketCompatibility {
 
    void flower$setMovement(Vec3 vec);
 
-   default void setX(int value) {
+   default void setX(int velocityX) {
       Vec3 v = this.flower$getMovement();
-      this.flower$setMovement(new Vec3(value / 8000.0, v.y, v.z));
+      this.flower$setMovement(new Vec3(velocityX / 8000.0, v.y, v.z));
    }
 
-   default void setY(int value) {
+   default void setY(int velocityY) {
       Vec3 v = this.flower$getMovement();
-      this.flower$setMovement(new Vec3(v.x, value / 8000.0, v.z));
+      this.flower$setMovement(new Vec3(v.x, velocityY / 8000.0, v.z));
    }
 
-   default void setZ(int value) {
+   default void setZ(int velocityZ) {
       Vec3 v = this.flower$getMovement();
-      this.flower$setMovement(new Vec3(v.x, v.y, value / 8000.0));
+      this.flower$setMovement(new Vec3(v.x, v.y, velocityZ / 8000.0));
    }
 
    default int getX() {

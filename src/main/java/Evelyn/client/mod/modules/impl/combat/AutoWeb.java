@@ -204,7 +204,7 @@ public class AutoWeb extends Module {
             && this.getWebSlot() != -1
             && (!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue())
             && (!this.usingPause.getValue() || !mc.player.isUsingItem())) {
-            label160:
+            targetLoop:
             for (Player player : CombatUtil.getEnemies(this.targetRange.getValue())) {
                double dx = player.getX() - player.xo;
                double dz = player.getZ() - player.zo;
@@ -243,14 +243,14 @@ public class AutoWeb extends Module {
                   if (!(webs >= this.maxWebs.getValueFloat()) || ignore) {
                      boolean skip = false;
                      if (this.feetExtend.getValue()) {
-                        label134:
+                        feetLoop:
                         for (float x : new float[]{0.0F, this.offset.getValueFloat(), -this.offset.getValueFloat()}) {
                            for (float z : new float[]{0.0F, this.offset.getValueFloat(), -this.offset.getValueFloat()}) {
                               BlockPosX pos = new BlockPosX(playerPos.x() + x, playerPos.y(), playerPos.z() + z);
                               if (this.isTargetHere(pos, player) && this.placeWeb(pos)) {
                                  if (++webs >= this.maxWebs.getValueFloat()) {
                                     skip = true;
-                                    break label134;
+                                    break feetLoop;
                                  }
                               }
                            }
@@ -265,7 +265,7 @@ public class AutoWeb extends Module {
                               );
                               if (this.isTargetHere(pos, player) && this.placeWeb(pos)) {
                                  if (++webs >= this.maxWebs.getValueFloat()) {
-                                    continue label160;
+                                    continue targetLoop;
                                  }
                               }
                            }

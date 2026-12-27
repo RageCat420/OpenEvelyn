@@ -117,13 +117,13 @@ public class AutoCev extends Module {
 
    private Player findTarget() {
       Player targetPlayer = null;
-      double var2 = Double.MAX_VALUE;
+      double bestDistance = Double.MAX_VALUE;
 
       for (Player targetPlayer2 : CombatUtil.getEnemies(this.targetRange.getValue())) {
          if (!this.onlyHole.getValue() || this.inHole(EntityUtil.getEntityPos(targetPlayer2, true))) {
-            double var6 = mc.player.distanceToSqr(targetPlayer2);
-            if (var6 < var2) {
-               var2 = var6;
+            double distanceSq = mc.player.distanceToSqr(targetPlayer2);
+            if (distanceSq < bestDistance) {
+               bestDistance = distanceSq;
                targetPlayer = targetPlayer2;
             }
          }
@@ -179,8 +179,8 @@ public class AutoCev extends Module {
 
    private boolean choose(BlockPos pos3) {
       BlockPos pos = pos3.above(2);
-      boolean var3 = this.cevBlock != null && this.cevBlock.getY() == pos3.getY() + 1 && this.cevBlock.distManhattan(pos3.above()) == 1;
-      if (this.cevBlock != null && (this.cevBlock.equals(pos) || var3) && this.usable(this.cevBlock, this.crystalPos)) {
+      boolean adjacentCevBlock = this.cevBlock != null && this.cevBlock.getY() == pos3.getY() + 1 && this.cevBlock.distManhattan(pos3.above()) == 1;
+      if (this.cevBlock != null && (this.cevBlock.equals(pos) || adjacentCevBlock) && this.usable(this.cevBlock, this.crystalPos)) {
          return true;
       }
 
@@ -238,8 +238,8 @@ public class AutoCev extends Module {
       EndCrystal crystal = this.crystalAt(this.crystalPos);
       if (crystal != null && mc.level.getBlockState(this.cevBlock).canBeReplaced()) {
          Vec3 vec = crystal.position();
-         float var3 = AutoCrystalDamage.calculate(mc.level, mc.player, mc.player.getBoundingBox(), vec, null, false);
-         if (!(var3 > this.maxSelfDamage.getValue()) && (!this.antiSuicide.getValue() || !(var3 >= EntityUtil.getHealth(mc.player)))) {
+         float selfDamage = AutoCrystalDamage.calculate(mc.level, mc.player, mc.player.getBoundingBox(), vec, null, false);
+         if (!(selfDamage > this.maxSelfDamage.getValue()) && (!this.antiSuicide.getValue() || !(selfDamage >= EntityUtil.getHealth(mc.player)))) {
             if (this.usingPause.getValue() && mc.player.isUsingItem()) {
                return false;
             }
@@ -267,10 +267,10 @@ public class AutoCev extends Module {
          if (BlockUtil.canPlace(pos)) {
             int inventoryValue = this.inventory.getValue() ? InventoryUtil.findBlockInventorySlot(Blocks.OBSIDIAN) : InventoryUtil.findBlock(Blocks.OBSIDIAN);
             if (inventoryValue >= 0) {
-               int var3 = mc.player.getInventory().getSelectedSlot();
+               int selectedSlot = mc.player.getInventory().getSelectedSlot();
                this.swap(inventoryValue);
                BlockUtil.placeBlock(pos, this.rotate.getValue());
-               this.swapBack(inventoryValue, var3);
+               this.swapBack(inventoryValue, selectedSlot);
                this.lastPlace = System.currentTimeMillis();
             }
          }
@@ -305,37 +305,37 @@ public class AutoCev extends Module {
 
    private void placeCrystal() {
       if (this.selfSafe(this.crystalPos, this.cevBlock)) {
-         boolean var1 = mc.player.getOffhandItem().getItem() == Items.END_CRYSTAL;
-         if (var1) {
+         boolean hasOffhandCrystal = mc.player.getOffhandItem().getItem() == Items.END_CRYSTAL;
+         if (hasOffhandCrystal) {
             BlockUtil.placeCrystal(this.crystalPos, this.rotate.getValue());
             this.lastPlace = System.currentTimeMillis();
          } else {
             int inventoryValue = this.inventory.getValue() ? InventoryUtil.findItemInventorySlot(Items.END_CRYSTAL) : InventoryUtil.findItem(Items.END_CRYSTAL);
             if (inventoryValue >= 0) {
-               int var3 = mc.player.getInventory().getSelectedSlot();
+               int selectedSlot = mc.player.getInventory().getSelectedSlot();
                this.swap(inventoryValue);
                BlockUtil.placeCrystal(this.crystalPos, this.rotate.getValue());
-               this.swapBack(inventoryValue, var3);
+               this.swapBack(inventoryValue, selectedSlot);
                this.lastPlace = System.currentTimeMillis();
             }
          }
       }
    }
 
-   private void swap(int var1) {
+   private void swap(int slot) {
       if (this.inventory.getValue()) {
-         InventoryUtil.inventorySwap(var1, mc.player.getInventory().getSelectedSlot());
+         InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
-         InventoryUtil.switchToSlot(var1);
+         InventoryUtil.switchToSlot(slot);
       }
    }
 
-   private void swapBack(int var1, int var2) {
+   private void swapBack(int inventorySlot, int selectedSlot) {
       if (this.inventory.getValue()) {
-         InventoryUtil.inventorySwap(var1, mc.player.getInventory().getSelectedSlot());
+         InventoryUtil.inventorySwap(inventorySlot, mc.player.getInventory().getSelectedSlot());
          EntityUtil.syncInventory();
       } else {
-         InventoryUtil.switchToSlot(var2);
+         InventoryUtil.switchToSlot(selectedSlot);
       }
    }
 
@@ -355,8 +355,8 @@ public class AutoCev extends Module {
    }
 
    private boolean selfSafe(BlockPos pos2, BlockPos pos) {
-      float var3 = this.damage(mc.player, pos2, pos);
-      return var3 <= this.maxSelfDamage.getValue() && (!this.antiSuicide.getValue() || !(var3 >= EntityUtil.getHealth(mc.player)));
+      float selfDamage = this.damage(mc.player, pos2, pos);
+      return selfDamage <= this.maxSelfDamage.getValue() && (!this.antiSuicide.getValue() || !(selfDamage >= EntityUtil.getHealth(mc.player)));
    }
 
    @Override
@@ -378,9 +378,9 @@ public class AutoCev extends Module {
       private final AutoCev owner;
       private final boolean broken;
 
-      Task(AutoCev autoCev, boolean var2) {
+      Task(AutoCev autoCev, boolean isBroken) {
          this.owner = autoCev;
-         this.broken = var2;
+         this.broken = isBroken;
       }
 
       @Override

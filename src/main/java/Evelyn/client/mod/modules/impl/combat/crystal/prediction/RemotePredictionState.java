@@ -164,8 +164,8 @@ public final class RemotePredictionState {
       }
    }
 
-   private static boolean finite(Vec3 value) {
-      return value != null && Double.isFinite(value.x) && Double.isFinite(value.y) && Double.isFinite(value.z);
+   private static boolean finite(Vec3 position) {
+      return position != null && Double.isFinite(position.x) && Double.isFinite(position.y) && Double.isFinite(position.z);
    }
 
    private static double sanitizeFactor(double factor) {

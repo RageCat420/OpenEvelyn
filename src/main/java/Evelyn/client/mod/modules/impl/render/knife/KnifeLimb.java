@@ -25,10 +25,10 @@ final class KnifeLimb {
    private KnifeLimb() {
    }
 
-   static void bend(ModelPart modelPart, float var1, Quaternionf quaternionf) {
+   static void bend(ModelPart modelPart, float splitY, Quaternionf quaternionf) {
       KnifeLimb knifeLimb = LIMBS.get(modelPart);
       if (knifeLimb == null) {
-         knifeLimb = make(modelPart, var1);
+         knifeLimb = make(modelPart, splitY);
          LIMBS.put(modelPart, knifeLimb);
       }
 
@@ -38,9 +38,9 @@ final class KnifeLimb {
          modelPart.skipDraw = true;
 
          for (KnifeLimb.Layer layer : knifeLimb.layers) {
-            boolean var7 = !layer.child || layer.from.visible;
-            layer.upper.visible = var7;
-            layer.lower.visible = var7;
+            boolean layerVisible = !layer.child || layer.from.visible;
+            layer.upper.visible = layerVisible;
+            layer.lower.visible = layerVisible;
             layer.lower.setRotation(vector3f.x, vector3f.y, vector3f.z);
             if (layer.child) {
                layer.from.visible = false;
@@ -71,7 +71,7 @@ final class KnifeLimb {
       }
    }
 
-   private static KnifeLimb make(ModelPart modelPart2, float var1) {
+   private static KnifeLimb make(ModelPart modelPart2, float splitY) {
       KnifeLimb knifeLimb = new KnifeLimb();
       KnifePart knifePart = (KnifePart)(Object)modelPart2;
       List list3 = knifePart.evelyn$cubes();
@@ -80,8 +80,8 @@ final class KnifeLimb {
       }
 
       Cube cube2 = (Cube)list3.getFirst();
-      float var6 = (cube2.minX + cube2.maxX) / 2.0F;
-      float var7 = (cube2.minZ + cube2.maxZ) / 2.0F;
+      float centerX = (cube2.minX + cube2.maxX) / 2.0F;
+      float centerZ = (cube2.minZ + cube2.maxZ) / 2.0F;
       ArrayList<ModelPart> list4 = new ArrayList<>();
       list4.add(modelPart2);
       list4.addAll(knifePart.evelyn$children().values());
@@ -91,7 +91,7 @@ final class KnifeLimb {
          ArrayList list2 = new ArrayList();
 
          for (Cube cube : ((KnifePart)(Object)modelPart).evelyn$cubes()) {
-            if (!cut(cube, var1, var6, var7, list, list2)) {
+            if (!cut(cube, splitY, centerX, centerZ, list, list2)) {
                if (modelPart == modelPart2) {
                   return new KnifeLimb();
                }
@@ -105,7 +105,7 @@ final class KnifeLimb {
          if (!list.isEmpty() && !list2.isEmpty()) {
             ModelPart modelPart3 = new ModelPart(list, new HashMap());
             ModelPart modelPart4 = new ModelPart(list2, new HashMap());
-            modelPart4.setPos(var6, var1, var7);
+            modelPart4.setPos(centerX, splitY, centerZ);
             knifeLimb.layers.add(new KnifeLimb.Layer(modelPart, modelPart != modelPart2, modelPart3, modelPart4));
          }
       }
@@ -118,19 +118,19 @@ final class KnifeLimb {
       return knifeLimb;
    }
 
-   private static boolean cut(Cube cube, float var1, float var2, float var3, List<Cube> list, List<Cube> list2) {
-      float var6 = cube.maxX - cube.minX;
-      float var7 = cube.maxY - cube.minY;
-      float var8 = cube.maxZ - cube.minZ;
-      int var9 = Math.round(var1 - cube.minY);
-      if (cube.polygons.length == 6 && !(var6 <= 0.0F) && !(var8 <= 0.0F) && var9 > 0 && !(var9 >= var7)) {
-         float var10 = Float.MAX_VALUE;
-         float var11 = -Float.MAX_VALUE;
-         float var12 = Float.MAX_VALUE;
-         float var13 = -Float.MAX_VALUE;
-         float var14 = Float.MAX_VALUE;
-         float var15 = Float.MAX_VALUE;
-         float var16 = Float.MAX_VALUE;
+   private static boolean cut(Cube cube, float splitY, float centerX, float centerZ, List<Cube> list, List<Cube> list2) {
+      float width = cube.maxX - cube.minX;
+      float height = cube.maxY - cube.minY;
+      float depth = cube.maxZ - cube.minZ;
+      int minY2 = Math.round(splitY - cube.minY);
+      if (cube.polygons.length == 6 && !(width <= 0.0F) && !(depth <= 0.0F) && minY2 > 0 && !(minY2 >= height)) {
+         float minU = Float.MAX_VALUE;
+         float maxU = -Float.MAX_VALUE;
+         float minV = Float.MAX_VALUE;
+         float maxV = -Float.MAX_VALUE;
+         float minVertexX = Float.MAX_VALUE;
+         float minVertexY = Float.MAX_VALUE;
+         float minVertexZ = Float.MAX_VALUE;
 
          for (Polygon polygon : cube.polygons) {
             if (polygon == null) {
@@ -138,89 +138,89 @@ final class KnifeLimb {
             }
 
             for (Vertex vertex : polygon.vertices()) {
-               var10 = Math.min(var10, vertex.u());
-               var11 = Math.max(var11, vertex.u());
-               var12 = Math.min(var12, vertex.v());
-               var13 = Math.max(var13, vertex.v());
-               var14 = Math.min(var14, vertex.x());
-               var15 = Math.min(var15, vertex.y());
-               var16 = Math.min(var16, vertex.z());
+               minU = Math.min(minU, vertex.u());
+               maxU = Math.max(maxU, vertex.u());
+               minV = Math.min(minV, vertex.v());
+               maxV = Math.max(maxV, vertex.v());
+               minVertexX = Math.min(minVertexX, vertex.x());
+               minVertexY = Math.min(minVertexY, vertex.y());
+               minVertexZ = Math.min(minVertexZ, vertex.z());
             }
          }
 
-         if (!(var11 <= var10) && !(var13 <= var12)) {
-            float var27 = 2.0F * (var6 + var8) / (var11 - var10);
-            float var28 = (var7 + var8) / (var13 - var12);
-            int var29 = Math.round(var10 * var27);
-            int var30 = Math.round(var12 * var28);
-            float var31 = cube.minX - var14;
-            float var32 = cube.minY - var15;
-            float var33 = cube.minZ - var16;
+         if (!(maxU <= minU) && !(maxV <= minV)) {
+            float uScale = 2.0F * (width + depth) / (maxU - minU);
+            float vScale = (height + depth) / (maxV - minV);
+            int textureU = Math.round(minU * uScale);
+            int textureV = Math.round(minV * vScale);
+            float minX2 = cube.minX - minVertexX;
+            float minY3 = cube.minY - minVertexY;
+            float minZ2 = cube.minZ - minVertexZ;
             Cube cube2 = new Cube(
-               var29, var30, cube.minX, cube.minY, cube.minZ, var6, var7, var8, var31, var32, var33, false, var27, var28, EnumSet.allOf(Direction.class)
+               textureU, textureV, cube.minX, cube.minY, cube.minZ, width, height, depth, minX2, minY3, minZ2, false, uScale, vScale, EnumSet.allOf(Direction.class)
             );
-            boolean var25 = Math.abs(cube2.polygons[0].vertices()[0].x() - cube.polygons[0].vertices()[0].x()) > 0.001F;
-            float var26 = var7 - var9;
+            boolean mirrored = Math.abs(cube2.polygons[0].vertices()[0].x() - cube.polygons[0].vertices()[0].x()) > 0.001F;
+            float lowerHeight = height - minY2;
             list.add(
                new Cube(
-                  var29,
-                  var30,
+                  textureU,
+                  textureV,
                   cube.minX,
-                  cube.minY - var32 / 2.0F,
+                  cube.minY - minY3 / 2.0F,
                   cube.minZ,
-                  var6,
-                  var9,
-                  var8,
-                  var31,
-                  var32 / 2.0F,
-                  var33,
-                  var25,
-                  var27,
-                  var28,
+                  width,
+                  minY2,
+                  depth,
+                  minX2,
+                  minY3 / 2.0F,
+                  minZ2,
+                  mirrored,
+                  uScale,
+                  vScale,
                   sides(Direction.DOWN)
                )
             );
-            list.add(new Cube(var29, var30, cube.minX, var1, cube.minZ, var6, 0.0F, var8, var31, 0.0F, var33, var25, var27, var28, EnumSet.of(Direction.DOWN)));
+            list.add(new Cube(textureU, textureV, cube.minX, splitY, cube.minZ, width, 0.0F, depth, minX2, 0.0F, minZ2, mirrored, uScale, vScale, EnumSet.of(Direction.DOWN)));
             list2.add(
                new Cube(
-                  var29,
-                  var30 + var9,
-                  cube.minX - var2,
-                  var32 / 2.0F,
-                  cube.minZ - var3,
-                  var6,
-                  var26,
-                  var8,
-                  var31,
-                  var32 / 2.0F,
-                  var33,
-                  var25,
-                  var27,
-                  var28,
+                  textureU,
+                  textureV + minY2,
+                  cube.minX - centerX,
+                  minY3 / 2.0F,
+                  cube.minZ - centerZ,
+                  width,
+                  lowerHeight,
+                  depth,
+                  minX2,
+                  minY3 / 2.0F,
+                  minZ2,
+                  mirrored,
+                  uScale,
+                  vScale,
                   SIDES
                )
             );
             list2.add(
                new Cube(
-                  var29, var30, cube.minX - var2, 0.0F, cube.minZ - var3, var6, 0.0F, var8, var31, 0.0F, var33, var25, var27, var28, EnumSet.of(Direction.DOWN)
+                  textureU, textureV, cube.minX - centerX, 0.0F, cube.minZ - centerZ, width, 0.0F, depth, minX2, 0.0F, minZ2, mirrored, uScale, vScale, EnumSet.of(Direction.DOWN)
                )
             );
             list2.add(
                new Cube(
-                  var29,
-                  var30,
-                  cube.minX - var2,
-                  var26 + var32,
-                  cube.minZ - var3,
-                  var6,
+                  textureU,
+                  textureV,
+                  cube.minX - centerX,
+                  lowerHeight + minY3,
+                  cube.minZ - centerZ,
+                  width,
                   0.0F,
-                  var8,
-                  var31,
+                  depth,
+                  minX2,
                   0.0F,
-                  var33,
-                  var25,
-                  var27,
-                  var28,
+                  minZ2,
+                  mirrored,
+                  uScale,
+                  vScale,
                   EnumSet.of(Direction.UP)
                )
             );

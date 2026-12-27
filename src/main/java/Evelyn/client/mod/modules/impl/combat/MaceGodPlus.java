@@ -77,7 +77,7 @@ public class MaceGodPlus extends Module {
          )
          .setSuffix("m")
    );
-   private final BooleanSetting twoStageDrop = this.add(new BooleanSetting("TwoStageDrop", true, this::a));
+   private final BooleanSetting twoStageDrop = this.add(new BooleanSetting("TwoStageDrop", true, this::supportsTwoStageDrop));
    private final SliderSetting firstDrop = this.add(
       new SliderSetting(
             "FirstDrop",
@@ -85,7 +85,7 @@ public class MaceGodPlus extends Module {
             1.0,
             500.0,
             1.0,
-            () -> this.twoStageDrop.getValue() && this.a()
+            () -> this.twoStageDrop.getValue() && this.supportsTwoStageDrop()
          )
          .setSuffix("m")
    );
@@ -96,7 +96,7 @@ public class MaceGodPlus extends Module {
             1.0,
             500.0,
             1.0,
-            () -> this.twoStageDrop.getValue() && this.a()
+            () -> this.twoStageDrop.getValue() && this.supportsTwoStageDrop()
          )
          .setSuffix("m")
    );
@@ -125,8 +125,8 @@ public class MaceGodPlus extends Module {
    private final EnumSetting<MaceGodPlus.HeightTable> heightTable = this.add(
       new EnumSetting<>("HeightTable", MaceGodPlus.HeightTable.NoTurtle, () -> this.mode.is(MaceGodPlus.Mode.HealthBands))
    );
-   private final SliderSetting[] array2 = this.a(MaceGodPlus.HeightTable.NoTurtle);
-   private final SliderSetting[] array3 = this.a(MaceGodPlus.HeightTable.Turtle);
+   private final SliderSetting[] array2 = this.createFlowerBandSettings(MaceGodPlus.HeightTable.NoTurtle);
+   private final SliderSetting[] array3 = this.createFlowerBandSettings(MaceGodPlus.HeightTable.Turtle);
    private final BooleanSetting turtleAbsorptionOverride = this.add(
       new BooleanSetting("TurtleAbsorptionOverride", false, () -> this.mode.is(MaceGodPlus.Mode.HealthBands) && this.heightTable.is(MaceGodPlus.HeightTable.Turtle))
    );
@@ -241,11 +241,11 @@ public class MaceGodPlus extends Module {
          )
          .setSuffix("HP")
    );
-   private final MaceGodPlus.AutoPageSettings[] array4 = this.b();
+   private final MaceGodPlus.AutoPageSettings[] array4 = this.createAutoPageSettings();
    private VoidMaceHeight.Decision decision;
-   private int z;
-   private int A;
-   private int B;
+   private int armorPageIndex;
+   private int protectionPieceCount;
+   private int protectionLevelSum;
    private final SliderSetting apt = this.add(
       new SliderSetting(
          "APT",
@@ -274,27 +274,27 @@ public class MaceGodPlus extends Module {
    private final BooleanSetting booleanSetting2;
    private final BooleanSetting booleanSetting3;
    private final BooleanSetting debug;
-   private int M;
-   private boolean N;
-   private boolean O;
-   private boolean P;
-   private boolean Q;
+   private int previousHotbarSlot;
+   private boolean hotbarSlotSaved;
+   private boolean interactTweaksDisabled;
+   private boolean crystalBotDisabled;
+   private boolean autoWebDisabled;
    private final Timer timer;
-   private boolean S;
-   private long T;
-   private int U;
-   private static final long V = 1200L;
+   private boolean attackedBefore;
+   private long lastAttackTime;
+   private int debugSequence;
+   private static final long DEBUG_WINDOW_MS = 1200L;
    private volatile MaceGodPlus.DebugAttempt debugAttempt2;
    private UUID uUID2;
-   private boolean Y;
-   private boolean Z;
-   private Entity aa;
+   private boolean targetAttackedOnce;
+   private boolean targetHasTurtle;
+   private Entity renderTarget;
    private final EnumSetting<MaceGodPlus.BandLayout> bandLayout;
-   private final SliderSetting[] ac;
-   private final SliderSetting[] ad;
+   private final SliderSetting[] legacyBandSettingsNoTurtle;
+   private final SliderSetting[] legacyBandSettingsTurtle;
 
    public Entity getRenderTarget() {
-      return this.isOn() ? this.aa : null;
+      return this.isOn() ? this.renderTarget : null;
    }
 
    public MaceGodPlus() {
@@ -308,25 +308,25 @@ public class MaceGodPlus extends Module {
       this.booleanSetting2 = this.add(new BooleanSetting("DisableCrystal", false));
       this.booleanSetting3 = this.add(new BooleanSetting("DisableWeb", false));
       this.debug = this.add(new BooleanSetting("Debug", false));
-      this.M = -1;
-      this.N = false;
-      this.O = false;
-      this.P = false;
-      this.Q = false;
+      this.previousHotbarSlot = -1;
+      this.hotbarSlotSaved = false;
+      this.interactTweaksDisabled = false;
+      this.crystalBotDisabled = false;
+      this.autoWebDisabled = false;
       this.timer = new Timer();
-      this.S = false;
+      this.attackedBefore = false;
       this.bandLayout = this.add(new EnumSetting<>("BandLayout", MaceGodPlus.BandLayout.Flower8, () -> this.mode.is(MaceGodPlus.Mode.HealthBands)));
-      this.ac = this.b(MaceGodPlus.HeightTable.NoTurtle);
-      this.ad = this.b(MaceGodPlus.HeightTable.Turtle);
+      this.legacyBandSettingsNoTurtle = this.createLegacyBandSettings(MaceGodPlus.HeightTable.NoTurtle);
+      this.legacyBandSettingsTurtle = this.createLegacyBandSettings(MaceGodPlus.HeightTable.Turtle);
       this.setChinese("重锤神+");
       INSTANCE = this;
    }
 
-   private boolean a() {
+   private boolean supportsTwoStageDrop() {
       return !this.mode.is(MaceGodPlus.Mode.Absorption) && !this.mode.is(MaceGodPlus.Mode.HealthBands) && !this.mode.is(MaceGodPlus.Mode.Auto);
    }
 
-   private MaceGodPlus.AutoPageSettings[] b() {
+   private MaceGodPlus.AutoPageSettings[] createAutoPageSettings() {
       MaceGodPlus.AutoPageSettings[] array = new MaceGodPlus.AutoPageSettings[5];
 
       for (int index = 0; index < array.length; index++) {
@@ -336,37 +336,37 @@ public class MaceGodPlus extends Module {
       return array;
    }
 
-   private VoidMaceHeight.Decision a(Entity entity) {
-      int var2 = 0;
-      int var3 = 0;
+   private VoidMaceHeight.Decision evaluateAutoDecision(Entity entity) {
+      int protectionPieces = 0;
+      int protectionLevels = 0;
       if (entity instanceof LivingEntity target2) {
          for (EquipmentSlot equipmentSlot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
-            int var9 = 0;
+            int slotProtectionLevel = 0;
 
             for (Entry entry : target2.getItemBySlot(equipmentSlot).getEnchantments().entrySet()) {
                if (((Holder)entry.getKey()).is(Enchantments.PROTECTION)) {
-                  var9 = Math.max(var9, entry.getIntValue());
+                  slotProtectionLevel = Math.max(slotProtectionLevel, entry.getIntValue());
                }
             }
 
-            if (var9 > 0) {
-               var2++;
-               var3 += var9;
+            if (slotProtectionLevel > 0) {
+               protectionPieces++;
+               protectionLevels += slotProtectionLevel;
             }
          }
       }
 
-      this.A = var2;
-      this.B = var3;
-      this.z = this.autoPage.getValue() ? var2 : this.autoArmorPage.getValue().ordinal();
-      double var12 = entity instanceof LivingEntity target ? target.getHealth() + target.getAbsorptionAmount() : 0.0;
+      this.protectionPieceCount = protectionPieces;
+      this.protectionLevelSum = protectionLevels;
+      this.armorPageIndex = this.autoPage.getValue() ? protectionPieces : this.autoArmorPage.getValue().ordinal();
+      double targetHealth = entity instanceof LivingEntity target ? target.getHealth() + target.getAbsorptionAmount() : 0.0;
       VoidMaceHeight.Server server = new VoidMaceHeight.Server(
          this.minServerFall.getValue(), this.keepHP.getValue(), this.autoDamageBase.getValue(), this.autoDamagePerBlock.getValue(), this.protectionPerLevel.getValue(), this.finisherHP.getValue(), this.deepKillMinHP.getValue(), this.deepKillMaxHP.getValue()
       );
-      return VoidMaceHeight.pick(var12, var3, server, this.array4[this.z].snapshot());
+      return VoidMaceHeight.pick(targetHealth, protectionLevels, server, this.array4[this.armorPageIndex].snapshot());
    }
 
-   private SliderSetting[] a(MaceGodPlus.HeightTable heightTable2) {
+   private SliderSetting[] createFlowerBandSettings(MaceGodPlus.HeightTable heightTable2) {
       SliderSetting[] array = new SliderSetting[8];
 
       for (int index = 0; index < array.length; index++) {
@@ -388,46 +388,46 @@ public class MaceGodPlus extends Module {
 
    @Override
    public void onEnable() {
-      this.aa = null;
+      this.renderTarget = null;
       this.decision = null;
-      this.N = false;
-      this.M = -1;
-      this.S = false;
-      this.T = 0L;
+      this.hotbarSlotSaved = false;
+      this.previousHotbarSlot = -1;
+      this.attackedBefore = false;
+      this.lastAttackTime = 0L;
       this.debugAttempt2 = null;
-      this.e();
-      this.P = false;
-      this.Q = false;
-      this.d();
+      this.resetTargetCache();
+      this.crystalBotDisabled = false;
+      this.autoWebDisabled = false;
+      this.disableConflictingModules();
       if (MaceTempo.disableInteract(this.booleanSetting.getValue())
          && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE != null
          && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.isOn()) {
          Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.disable();
-         this.O = true;
+         this.interactTweaksDisabled = true;
       }
 
       if (this.inventorySwap.getValue()) {
-         MainHandPacketGuard.run(this::c);
+         MainHandPacketGuard.run(this::performAttack);
       }
    }
 
    @Override
    public void onDisable() {
-      this.aa = null;
+      this.renderTarget = null;
       this.decision = null;
-      this.f();
-      this.e();
-      if (this.O && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE != null && !Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.isOn()) {
+      this.flushDebugReport();
+      this.resetTargetCache();
+      if (this.interactTweaksDisabled && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE != null && !Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.isOn()) {
          Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.enable();
       }
 
-      this.O = false;
-      boolean P2 = this.P;
-      boolean Q2 = this.Q;
-      this.P = false;
-      this.Q = false;
+      this.interactTweaksDisabled = false;
+      boolean P2 = this.crystalBotDisabled;
+      boolean Q2 = this.autoWebDisabled;
+      this.crystalBotDisabled = false;
+      this.autoWebDisabled = false;
       MainHandPacketGuard.run(() -> {
-         this.h();
+         this.restoreHotbarSlot();
          if (P2 && CrystalBot.INSTANCE != null && !CrystalBot.INSTANCE.isOn()) {
             CrystalBot.INSTANCE.enable();
          }
@@ -446,11 +446,11 @@ public class MaceGodPlus extends Module {
          } else {
             MaceGodPlus.DebugAttempt debugAttempt = this.debugAttempt2;
             if (debugAttempt != null && System.currentTimeMillis() - debugAttempt.sentAt >= 1200L) {
-               this.f();
+               this.flushDebugReport();
             }
          }
       } else {
-         MainHandPacketGuard.run(this::c);
+         MainHandPacketGuard.run(this::performAttack);
       }
    }
 
@@ -458,40 +458,40 @@ public class MaceGodPlus extends Module {
    public void onReceive(PacketEvent.Receive receive) {
       if (this.debug.getValue()) {
          MaceGodPlus.DebugAttempt debugAttempt = this.debugAttempt2;
-         long var3 = System.currentTimeMillis();
-         long var5 = debugAttempt == null ? -1L : var3 - debugAttempt.sentAt;
-         boolean var7 = debugAttempt != null && var5 >= 0L && var5 <= 1200L;
+         long now = System.currentTimeMillis();
+         long elapsedMs = debugAttempt == null ? -1L : now - debugAttempt.sentAt;
+         boolean withinWindow = debugAttempt != null && elapsedMs >= 0L && elapsedMs <= 1200L;
          if (receive.getPacket() instanceof ClientboundDamageEventPacket clientboundDamageEventPacket) {
-            int var18 = debugAttempt != null ? debugAttempt.attackerId : (mc.player == null ? -1 : mc.player.getId());
-            if (var18 < 0 || clientboundDamageEventPacket.sourceCauseId() != var18 && clientboundDamageEventPacket.sourceDirectId() != var18) {
+            int attackerEntityId = debugAttempt != null ? debugAttempt.attackerId : (mc.player == null ? -1 : mc.player.getId());
+            if (attackerEntityId < 0 || clientboundDamageEventPacket.sourceCauseId() != attackerEntityId && clientboundDamageEventPacket.sourceDirectId() != attackerEntityId) {
                return;
             }
 
             String text = clientboundDamageEventPacket.sourceType().is(DamageTypes.MACE_SMASH) ? "Smash" : (clientboundDamageEventPacket.sourceType().is(DamageTypes.PLAYER_ATTACK) ? "普通" : "其他");
-            boolean var11 = false;
-            boolean var12 = false;
+            boolean isCurrentAttempt = false;
+            boolean attributed = false;
             if (debugAttempt != null) {
                synchronized (debugAttempt) {
-                  var11 = this.debugAttempt2 == debugAttempt;
-                  var12 = var11 && var7 && clientboundDamageEventPacket.entityId() == debugAttempt.targetId;
-                  if (var12) {
+                  isCurrentAttempt = this.debugAttempt2 == debugAttempt;
+                  attributed = isCurrentAttempt && withinWindow && clientboundDamageEventPacket.entityId() == debugAttempt.targetId;
+                  if (attributed) {
                      debugAttempt.damagePackets.incrementAndGet();
-                     debugAttempt.firstDamageMs.compareAndSet(-1L, var5);
+                     debugAttempt.firstDamageMs.compareAndSet(-1L, elapsedMs);
                      if (clientboundDamageEventPacket.sourceType().is(DamageTypes.MACE_SMASH)) {
                         debugAttempt.smashPackets.incrementAndGet();
-                        debugAttempt.firstSmashMs.compareAndSet(-1L, var5);
+                        debugAttempt.firstSmashMs.compareAndSet(-1L, elapsedMs);
                      } else if (clientboundDamageEventPacket.sourceType().is(DamageTypes.PLAYER_ATTACK)) {
                         debugAttempt.normalPackets.incrementAndGet();
-                        debugAttempt.firstNormalMs.compareAndSet(-1L, var5);
+                        debugAttempt.firstNormalMs.compareAndSet(-1L, elapsedMs);
                      } else {
                         debugAttempt.otherDamagePackets.incrementAndGet();
-                        debugAttempt.firstOtherDamageMs.compareAndSet(-1L, var5);
+                        debugAttempt.firstOtherDamageMs.compareAndSet(-1L, elapsedMs);
                      }
                   }
                }
             }
 
-            String text2 = var12 ? "记录时当前窗候选（可能迟到或重叠）" : (debugAttempt == null ? "无活动窗，未归因" : (!var11 ? "观察窗已关闭或替换，未归因" : (!var7 ? "窗口外或时钟回拨，未归因" : "目标不匹配，未归因")));
+            String text2 = attributed ? "记录时当前窗候选（可能迟到或重叠）" : (debugAttempt == null ? "无活动窗，未归因" : (!isCurrentAttempt ? "观察窗已关闭或替换，未归因" : (!withinWindow ? "窗口外或时钟回拨，未归因" : "目标不匹配，未归因")));
             this.sendMessage(
                "§7[MG+ #"
                   + (debugAttempt == null ? "-" : debugAttempt.sequence)
@@ -506,225 +506,225 @@ public class MaceGodPlus extends Module {
                   + " direct="
                   + clientboundDamageEventPacket.sourceDirectId()
                   + " recvAt="
-                  + var3
+                  + now
                   + " elapsed="
-                  + (debugAttempt == null ? "无" : var5 + "ms")
+                  + (debugAttempt == null ? "无" : elapsedMs + "ms")
                   + " 归因="
                   + text2
             );
-         } else if (var7 && receive.getPacket() instanceof ClientboundPlayerPositionPacket) {
+         } else if (withinWindow && receive.getPacket() instanceof ClientboundPlayerPositionPacket) {
             synchronized (debugAttempt) {
                if (this.debugAttempt2 == debugAttempt) {
                   debugAttempt.corrections.incrementAndGet();
-                  debugAttempt.firstCorrectionMs.compareAndSet(-1L, var5);
+                  debugAttempt.firstCorrectionMs.compareAndSet(-1L, elapsedMs);
                }
             }
          }
       }
    }
 
-   private void c() {
+   private void performAttack() {
       if (MaceExecute.active(this.isOn())) {
-         this.d();
+         this.disableConflictingModules();
          if (!nullCheck() && mc.getConnection() != null) {
             if (this.inventorySwap.getValue()) {
-               this.h();
+               this.restoreHotbarSlot();
             }
 
-            Entity entity = MaceExecute.target(this.j());
-            this.aa = entity;
+            Entity entity = MaceExecute.target(this.findTarget());
+            this.renderTarget = entity;
             if (entity == null) {
                this.decision = null;
-               this.h();
+               this.restoreHotbarSlot();
             } else {
-               this.decision = this.mode.is(MaceGodPlus.Mode.Auto) ? this.a(entity) : null;
-               boolean var2 = !this.mode.is(MaceGodPlus.Mode.Absorption)
+               this.decision = this.mode.is(MaceGodPlus.Mode.Auto) ? this.evaluateAutoDecision(entity) : null;
+               boolean instance = !this.mode.is(MaceGodPlus.Mode.Absorption)
                   && !this.mode.is(MaceGodPlus.Mode.Auto)
                   && entity instanceof Player targetPlayer
                   && FlowerClient.POTION != null
                   && FlowerClient.POTION.isTurtle(targetPlayer);
-               this.a(entity, var2);
-               if ((!MaceTempo.gate(this.S) || MaceTempo.ready(this.timer, this.cooldown.getValue() * 1000.0, this.inventorySwap.getValue()))
+               this.updateTargetCache(entity, instance);
+               if ((!MaceTempo.gate(this.attackedBefore) || MaceTempo.ready(this.timer, this.cooldown.getValue() * 1000.0, this.inventorySwap.getValue()))
                   && (!this.mode.is(MaceGodPlus.Mode.Auto) || this.decision != null && this.decision.allowed())) {
-                  double var5 = this.b(entity, var2);
+                  double dropY = this.computeDropY(entity, instance);
                   if (this.mode.is(MaceGodPlus.Mode.Auto) && this.decision.branch() == VoidMaceHeight.Branch.FINISH) {
                      if (!mc.player.getMainHandItem().is(Items.MACE)
                         || mc.player.getAttackStrengthScale(0.0F) <= 0.9F) {
                         return;
                      }
 
-                     this.a(entity, mc.player.getInventory().getSelectedSlot(), "收尾/不换手", var5, false);
-                     this.b(entity);
+                     this.logAttackDebug(entity, mc.player.getInventory().getSelectedSlot(), "收尾/不换手", dropY, false);
+                     this.sendAttackPacket(entity);
                   } else if (this.inventorySwap.getValue()) {
-                     if (!this.a(entity, var5, var2)) {
+                     if (!this.attackWithInventorySwap(entity, dropY, instance)) {
                         return;
                      }
                   } else {
                      if (this.autoMace.getValue()) {
-                        this.g();
+                        this.switchToMaceSlot();
                      }
 
                      if (this.mode.is(MaceGodPlus.Mode.Auto) && !mc.player.getMainHandItem().is(Items.MACE)) {
                         return;
                      }
 
-                     this.a(entity, mc.player.getInventory().getSelectedSlot(), "热栏", var5, var2);
-                     this.a(entity, var5);
+                     this.logAttackDebug(entity, mc.player.getInventory().getSelectedSlot(), "热栏", dropY, instance);
+                     this.performDropAttacks(entity, dropY);
                   }
 
                   if (this.mode.is(MaceGodPlus.Mode.Auto)) {
                      mc.player.resetAttackStrengthTicker();
                   }
 
-                  this.T = System.currentTimeMillis();
+                  this.lastAttackTime = System.currentTimeMillis();
                   this.timer.reset();
-                  this.S = true;
-                  this.Y = true;
+                  this.attackedBefore = true;
+                  this.targetAttackedOnce = true;
                }
             }
          } else {
-            this.aa = null;
+            this.renderTarget = null;
          }
       }
 
       MaceExecute.after();
    }
 
-   private void d() {
+   private void disableConflictingModules() {
       if (MaceTempo.disableCrystal(this.booleanSetting2.getValue()) && CrystalBot.INSTANCE != null && CrystalBot.INSTANCE.isOn()) {
-         this.P = true;
+         this.crystalBotDisabled = true;
          CrystalBot.INSTANCE.disable();
       }
 
       if (MaceExecute.disableWeb(this.booleanSetting3.getValue()) && AutoWeb.INSTANCE != null && AutoWeb.INSTANCE.isOn()) {
-         this.Q = true;
+         this.autoWebDisabled = true;
          AutoWeb.INSTANCE.disable();
       }
    }
 
-   private void e() {
+   private void resetTargetCache() {
       this.uUID2 = null;
-      this.Y = false;
-      this.Z = false;
+      this.targetAttackedOnce = false;
+      this.targetHasTurtle = false;
    }
 
-   private void a(Entity entity, boolean var2) {
+   private void updateTargetCache(Entity entity, boolean hasTurtle) {
       UUID uUID = entity.getUUID();
-      if (!uUID.equals(this.uUID2) || var2 != this.Z) {
+      if (!uUID.equals(this.uUID2) || hasTurtle != this.targetHasTurtle) {
          this.uUID2 = uUID;
-         this.Y = false;
-         this.Z = var2;
+         this.targetAttackedOnce = false;
+         this.targetHasTurtle = hasTurtle;
       }
    }
 
-   private double b(Entity entity, boolean var2) {
-      double var3 = mc.player.getY();
+   private double computeDropY(Entity entity, boolean hasTurtle) {
+      double y = mc.player.getY();
       if (this.mode.is(MaceGodPlus.Mode.Auto)) {
-         return var3 - (this.decision == null ? 0.0 : this.decision.height());
+         return y - (this.decision == null ? 0.0 : this.decision.height());
       }
 
       if (this.mode.is(MaceGodPlus.Mode.HealthBands)) {
-         if (this.c(entity, var2)) {
-            return var3 - this.turtleAbsorptionHeight.getValue();
+         if (this.shouldUseTurtleAbsorption(entity, hasTurtle)) {
+            return y - this.turtleAbsorptionHeight.getValue();
          } else {
-            double var8 = entity instanceof LivingEntity target2 ? target2.getHealth() + target2.getAbsorptionAmount() : 0.0;
-            SliderSetting[] array = var2 ? this.array3 : this.array2;
+            double targetHealth = entity instanceof LivingEntity target2 ? target2.getHealth() + target2.getAbsorptionAmount() : 0.0;
+            SliderSetting[] array = hasTurtle ? this.array3 : this.array2;
             if (this.bandLayout.is(MaceGodPlus.BandLayout.Legacy7)) {
-               array = var2 ? this.ad : this.ac;
-               return var3 - array[LegacyMaceHealthBands.index(var8)].getValue();
+               array = hasTurtle ? this.legacyBandSettingsTurtle : this.legacyBandSettingsNoTurtle;
+               return y - array[LegacyMaceHealthBands.index(targetHealth)].getValue();
             } else {
-               return var3 - array[MaceHealthBands.index(var8)].getValue();
+               return y - array[MaceHealthBands.index(targetHealth)].getValue();
             }
          }
       } else if (this.mode.is(MaceGodPlus.Mode.Absorption)) {
-         float var5 = entity instanceof LivingEntity target ? target.getHealth() + target.getAbsorptionAmount() : 0.0F;
-         return var3 - (var5 > 30.0F ? this.absorptionDrop.getValue() : this.noAbsorptionDrop.getValue());
+         float totalHealth = entity instanceof LivingEntity target ? target.getHealth() + target.getAbsorptionAmount() : 0.0F;
+         return y - (totalHealth > 30.0F ? this.absorptionDrop.getValue() : this.noAbsorptionDrop.getValue());
       } else if (!this.twoStageDrop.getValue()) {
-         return this.mode.is(MaceGodPlus.Mode.Distance) ? var3 - this.distance.getValue() : this.voidY.getValue();
+         return this.mode.is(MaceGodPlus.Mode.Distance) ? y - this.distance.getValue() : this.voidY.getValue();
       } else {
-         return var3 - (var2 && this.Y ? this.nextDrop.getValue() : this.firstDrop.getValue());
+         return y - (hasTurtle && this.targetAttackedOnce ? this.nextDrop.getValue() : this.firstDrop.getValue());
       }
    }
 
-   private boolean c(Entity entity, boolean var2) {
+   private boolean shouldUseTurtleAbsorption(Entity entity, boolean hasTurtle) {
       return this.mode.is(MaceGodPlus.Mode.HealthBands)
-         && var2
+         && hasTurtle
          && this.turtleAbsorptionOverride.getValue()
          && entity instanceof LivingEntity target
          && Float.isFinite(target.getAbsorptionAmount())
          && target.getAbsorptionAmount() > this.turtleAbsorptionThreshold.getValue();
    }
 
-   private boolean a(Entity entity, double var2, boolean var4) {
-      int var5 = mc.player.getInventory().getSelectedSlot();
-      int var6 = MaceExecute.pick(mc.player.getMainHandItem().is(Items.MACE) ? var5 : MaceTempo.slot(this.i()));
-      if (var6 == -1) {
+   private boolean attackWithInventorySwap(Entity entity, double dropY, boolean hasTurtle) {
+      int selectedSlot = mc.player.getInventory().getSelectedSlot();
+      int maceSlot = MaceExecute.pick(mc.player.getMainHandItem().is(Items.MACE) ? selectedSlot : MaceTempo.slot(this.findMaceHotbarSlot()));
+      if (maceSlot == -1) {
          if (mc.player.containerMenu != mc.player.inventoryMenu) {
             return false;
          }
 
          for (int index = 9; index < 36; index++) {
             if (mc.player.getInventory().getItem(index).is(Items.MACE)) {
-               var6 = index;
+               maceSlot = index;
                break;
             }
          }
       }
 
-      if (var6 == -1) {
+      if (maceSlot == -1) {
          return false;
       }
 
-      boolean var34 = var6 >= 9;
-      int var8 = var6;
-      int var9 = mc.player.inventoryMenu.containerId;
-      boolean var10 = false;
+      boolean inInventory = maceSlot >= 9;
+      int swapSlot = maceSlot;
+      int inventoryContainerId = mc.player.inventoryMenu.containerId;
+      boolean swapped = false;
 
       try {
-         if (var34) {
-            mc.gameMode.handleContainerInput(var9, var8, var5, ContainerInput.SWAP, mc.player);
-            var10 = true;
+         if (inInventory) {
+            mc.gameMode.handleContainerInput(inventoryContainerId, swapSlot, selectedSlot, ContainerInput.SWAP, mc.player);
+            swapped = true;
             mc.player.getInventory().tick();
             if (!mc.player.getMainHandItem().is(Items.MACE)) {
                return false;
             }
          }
 
-         mc.getConnection().send(new ServerboundSetCarriedItemPacket(var34 ? var5 : var8));
-         this.a(entity, var8, var34 ? "背包" : "热栏", var2, var4);
-         this.a(entity, var2);
+         mc.getConnection().send(new ServerboundSetCarriedItemPacket(inInventory ? selectedSlot : swapSlot));
+         this.logAttackDebug(entity, swapSlot, inInventory ? "背包" : "热栏", dropY, hasTurtle);
+         this.performDropAttacks(entity, dropY);
          return true;
       } finally {
          try {
-            if (var10) {
-               mc.gameMode.handleContainerInput(var9, var8, var5, ContainerInput.SWAP, mc.player);
+            if (swapped) {
+               mc.gameMode.handleContainerInput(inventoryContainerId, swapSlot, selectedSlot, ContainerInput.SWAP, mc.player);
                mc.player.getInventory().tick();
             }
          } finally {
-            mc.getConnection().send(new ServerboundSetCarriedItemPacket(var5));
+            mc.getConnection().send(new ServerboundSetCarriedItemPacket(selectedSlot));
          }
       }
    }
 
-   private void a(Entity entity, double var2) {
-      MaceTempo.batch(var2);
-      double var4 = mc.player.getX();
-      double var6 = mc.player.getY();
-      double var8 = mc.player.getZ();
-      double var10 = var2;
+   private void performDropAttacks(Entity entity, double dropY) {
+      MaceTempo.batch(dropY);
+      double x = mc.player.getX();
+      double y = mc.player.getY();
+      double z2 = mc.player.getZ();
+      double attackY = dropY;
       int aptValue = this.mode.is(MaceGodPlus.Mode.Auto) ? 1 : (int)this.apt.getValue();
 
       try {
          for (int index = 0; index < aptValue; index++) {
-            this.a(var4, var10, var8);
-            this.b(entity);
+            this.sendPositionPacket(x, attackY, z2);
+            this.sendAttackPacket(entity);
          }
       } finally {
-         this.a(var4, var6, var8);
+         this.sendPositionPacket(x, y, z2);
       }
    }
 
-   private void b(Entity entity) {
+   private void sendAttackPacket(Entity entity) {
       MaceTempo.sent(entity);
       mc.getConnection().send(EntityPackets.attack(entity, mc.player.isShiftKeyDown()));
       MaceGodPlus.DebugAttempt debugAttempt = this.debugAttempt2;
@@ -735,22 +735,22 @@ public class MaceGodPlus extends Module {
       mc.getConnection().send(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
    }
 
-   private void a(Entity entity, int var2, String text, double var4, boolean var6) {
+   private void logAttackDebug(Entity entity, int slot, String text, double dropY, boolean hasTurtle) {
       if (!this.debug.getValue()) {
          this.debugAttempt2 = null;
       } else {
-         this.f();
-         long var7 = System.currentTimeMillis();
-         float var9 = entity instanceof LivingEntity target5 ? target5.getHealth() + target5.getAbsorptionAmount() : Float.NaN;
-         MaceGodPlus.DebugAttempt debugAttempt = new MaceGodPlus.DebugAttempt(++this.U, entity.getId(), mc.player.getId(), var7, var9);
+         this.flushDebugReport();
+         long now = System.currentTimeMillis();
+         float totalHealth = entity instanceof LivingEntity target5 ? target5.getHealth() + target5.getAbsorptionAmount() : Float.NaN;
+         MaceGodPlus.DebugAttempt debugAttempt = new MaceGodPlus.DebugAttempt(++this.debugSequence, entity.getId(), mc.player.getId(), now, totalHealth);
          this.debugAttempt2 = debugAttempt;
-         double var11 = mc.player.getY();
-         double var13 = var4;
-         int var15 = entity instanceof LivingEntity target2 ? target2.hurtTime : -1;
-         int var22 = entity instanceof LivingEntity target3 ? target3.getArmorValue() : -1;
-         float var23 = entity instanceof LivingEntity target4 ? target4.getAbsorptionAmount() : 0.0F;
-         boolean var24 = entity instanceof LivingEntity target && target.isBlocking();
-         String text2 = this.T == 0L ? "首次" : var7 - this.T + "ms";
+         double y = mc.player.getY();
+         double dropTargetY = dropY;
+         int targetHurtTime = entity instanceof LivingEntity target2 ? target2.hurtTime : -1;
+         int targetArmorValue = entity instanceof LivingEntity target3 ? target3.getArmorValue() : -1;
+         float targetAbsorption = entity instanceof LivingEntity target4 ? target4.getAbsorptionAmount() : 0.0F;
+         boolean instance = entity instanceof LivingEntity target && target.isBlocking();
+         String text2 = this.lastAttackTime == 0L ? "首次" : now - this.lastAttackTime + "ms";
          this.sendMessage(
             String.format(
                Locale.ROOT,
@@ -758,7 +758,7 @@ public class MaceGodPlus extends Module {
                debugAttempt.sequence,
                entity.getName().getString(),
                mc.player.distanceTo(entity),
-               var2,
+               slot,
                text,
                mc.player.getMainHandItem().is(Items.MACE),
                mc.player.getAttackStrengthScale(0.0F),
@@ -770,15 +770,15 @@ public class MaceGodPlus extends Module {
                Locale.ROOT,
                "§7[MG+ #%d] §fY=%.1f→%.1f 落差=%.1f APT=%d 本地落距=%.1f 目标hurt=%d 护甲=%d 吸收=%.1f 举盾=%s",
                debugAttempt.sequence,
-               var11,
-               var13,
-               var11 - var13,
+               y,
+               dropTargetY,
+               y - dropTargetY,
                this.mode.is(MaceGodPlus.Mode.Auto) ? 1 : this.apt.getValueInt(),
                mc.player.fallDistance,
-               var15,
-               var22,
-               var23,
-               var24
+               targetHurtTime,
+               targetArmorValue,
+               targetAbsorption,
+               instance
             )
          );
          if (this.mode.is(MaceGodPlus.Mode.Auto) && this.decision != null) {
@@ -787,9 +787,9 @@ public class MaceGodPlus extends Module {
                   Locale.ROOT,
                   "§7[MG+ #%d] §fAuto Armor%d Protection件数=%d 等级=%d 分支=%s 落差=%.2f 预测伤害=%.2f（本地估算）",
                   debugAttempt.sequence,
-                  this.z,
-                  this.A,
-                  this.B,
+                  this.armorPageIndex,
+                  this.protectionPieceCount,
+                  this.protectionLevelSum,
                   this.decision.branch(),
                   this.decision.height(),
                   this.decision.predictedDamage()
@@ -801,15 +801,15 @@ public class MaceGodPlus extends Module {
                   Locale.ROOT,
                   "§7[MG+ #%d] §f血量分档 总血量=%.2f（含黄心） 档位=%s 高度表=%s 本次下沉=%.1f",
                   debugAttempt.sequence,
-                  var9,
-                  this.a(var9),
-                  this.c(entity, var6) ? "神龟黄心覆盖" : (var6 ? "有神龟" : "无神龟"),
-                  var11 - var13
+                  totalHealth,
+                  this.getHealthBandLabel(totalHealth),
+                  this.shouldUseTurtleAbsorption(entity, hasTurtle) ? "神龟黄心覆盖" : (hasTurtle ? "有神龟" : "无神龟"),
+                  y - dropTargetY
                )
             );
-            if (var6 && this.turtleAbsorptionOverride.getValue()) {
+            if (hasTurtle && this.turtleAbsorptionOverride.getValue()) {
                this.sendMessage(
-                  String.format(Locale.ROOT, "§7[MG+ #%d] §f黄心=%.2f 阈值=%.2f 条件=严格大于 覆盖=%s", debugAttempt.sequence, var23, this.turtleAbsorptionThreshold.getValue(), this.c(entity, true))
+                  String.format(Locale.ROOT, "§7[MG+ #%d] §f黄心=%.2f 阈值=%.2f 条件=严格大于 覆盖=%s", debugAttempt.sequence, targetAbsorption, this.turtleAbsorptionThreshold.getValue(), this.shouldUseTurtleAbsorption(entity, true))
                );
             }
          } else if (this.mode.is(MaceGodPlus.Mode.Absorption)) {
@@ -818,13 +818,13 @@ public class MaceGodPlus extends Module {
                   Locale.ROOT,
                   "§7[MG+ #%d] §f血量模式 总血量=%.1f（含黄心） 分支=%s 本次下沉=%.1f",
                   debugAttempt.sequence,
-                  var9,
-                  var9 > 30.0F ? ">30" : "<=30",
-                  var11 - var13
+                  totalHealth,
+                  totalHealth > 30.0F ? ">30" : "<=30",
+                  y - dropTargetY
                )
             );
          } else if (this.twoStageDrop.getValue()) {
-            this.sendMessage("§7[MG+ #" + debugAttempt.sequence + "] §f阶段=" + (var6 ? (this.Y ? "神龟后续" : "神龟首次") : "无神龟") + " 本次下沉=" + (var11 - var13));
+            this.sendMessage("§7[MG+ #" + debugAttempt.sequence + "] §f阶段=" + (hasTurtle ? (this.targetAttackedOnce ? "神龟后续" : "神龟首次") : "无神龟") + " 本次下沉=" + (y - dropTargetY));
          }
 
          if (!this.mode.is(MaceGodPlus.Mode.Absorption) && entity instanceof Player targetPlayer && FlowerClient.POTION != null) {
@@ -834,21 +834,21 @@ public class MaceGodPlus extends Module {
                   + "] §f神龟检测="
                   + (FlowerClient.POTION.isTurtle(targetPlayer) ? "已检出" : "未检出")
                   + " 抗性="
-                  + a(FlowerClient.POTION.getEffect(targetPlayer, MobEffects.RESISTANCE))
+                  + formatEffectInfo(FlowerClient.POTION.getEffect(targetPlayer, MobEffects.RESISTANCE))
                   + " 缓慢="
-                  + a(FlowerClient.POTION.getEffect(targetPlayer, MobEffects.SLOWNESS))
+                  + formatEffectInfo(FlowerClient.POTION.getEffect(targetPlayer, MobEffects.SLOWNESS))
             );
          }
       }
    }
 
-   private static String a(PotionManager.EffectInfo effectInfo) {
+   private static String formatEffectInfo(PotionManager.EffectInfo effectInfo) {
       return effectInfo == null
          ? "无"
          : (effectInfo.amplifier < 0 ? "等级未知" : effectInfo.amplifier + 1 + "级") + "/" + (effectInfo.remaining < 0 ? "时长未知" : effectInfo.remaining + "tick") + "/" + effectInfo.source;
    }
 
-   private void f() {
+   private void flushDebugReport() {
       MaceGodPlus.DebugAttempt debugAttempt = this.debugAttempt2;
       if (debugAttempt != null) {
          String text3;
@@ -870,32 +870,32 @@ public class MaceGodPlus extends Module {
                + " 伤害确认="
                + debugAttempt.damagePackets.get()
                + "@"
-               + a(debugAttempt.firstDamageMs.get())
+               + formatElapsedMs(debugAttempt.firstDamageMs.get())
                + " 位置修正="
                + debugAttempt.corrections.get()
                + "@"
-               + a(debugAttempt.firstCorrectionMs.get());
+               + formatElapsedMs(debugAttempt.firstCorrectionMs.get());
             text = "§7[MG+ #"
                + debugAttempt.sequence
                + "] §f伤害类型 Smash="
                + debugAttempt.smashPackets.get()
                + "@"
-               + a(debugAttempt.firstSmashMs.get())
+               + formatElapsedMs(debugAttempt.firstSmashMs.get())
                + " 普通="
                + debugAttempt.normalPackets.get()
                + "@"
-               + a(debugAttempt.firstNormalMs.get())
+               + formatElapsedMs(debugAttempt.firstNormalMs.get())
                + " 其他="
                + debugAttempt.otherDamagePackets.get()
                + "@"
-               + a(debugAttempt.firstOtherDamageMs.get())
+               + formatElapsedMs(debugAttempt.firstOtherDamageMs.get())
                + " §8(仅观察窗匹配，不保证唯一归属；Smash 不能证明数值满伤)";
          }
 
          String text2 = "未同步";
          if (mc.level != null && Float.isFinite(debugAttempt.targetHealthBefore) && mc.level.getEntity(debugAttempt.targetId) instanceof LivingEntity target) {
-            float var8 = target.getHealth() + target.getAbsorptionAmount();
-            text2 = String.format(Locale.ROOT, "%.1f", debugAttempt.targetHealthBefore - var8);
+            float absorptionAmount = target.getHealth() + target.getAbsorptionAmount();
+            text2 = String.format(Locale.ROOT, "%.1f", debugAttempt.targetHealthBefore - absorptionAmount);
          }
 
          this.sendMessage(text3);
@@ -904,40 +904,40 @@ public class MaceGodPlus extends Module {
       }
    }
 
-   private static String a(long var0) {
-      return var0 < 0L ? "无" : var0 + "ms";
+   private static String formatElapsedMs(long elapsedMs) {
+      return elapsedMs < 0L ? "无" : elapsedMs + "ms";
    }
 
-   private void a(double var1, double var3, double var5) {
-      mc.getConnection().send(new Pos(var1, var3, var5, false, MovementPackets.horizontalCollision()));
+   private void sendPositionPacket(double x, double y, double z) {
+      mc.getConnection().send(new Pos(x, y, z, false, MovementPackets.horizontalCollision()));
    }
 
-   private void g() {
-      int var1 = this.i();
-      if (var1 != -1) {
-         if (!this.N) {
-            this.M = mc.player.getInventory().getSelectedSlot();
-            this.N = true;
+   private void switchToMaceSlot() {
+      int maceSlot = this.findMaceHotbarSlot();
+      if (maceSlot != -1) {
+         if (!this.hotbarSlotSaved) {
+            this.previousHotbarSlot = mc.player.getInventory().getSelectedSlot();
+            this.hotbarSlotSaved = true;
          }
 
-         if (mc.player.getInventory().getSelectedSlot() != var1) {
-            mc.player.getInventory().setSelectedSlot(var1);
-            mc.getConnection().send(new ServerboundSetCarriedItemPacket(var1));
+         if (mc.player.getInventory().getSelectedSlot() != maceSlot) {
+            mc.player.getInventory().setSelectedSlot(maceSlot);
+            mc.getConnection().send(new ServerboundSetCarriedItemPacket(maceSlot));
          }
       }
    }
 
-   private void h() {
-      if (this.N && this.M != -1 && mc.player != null && mc.getConnection() != null && mc.player.getInventory().getSelectedSlot() != this.M) {
-         mc.player.getInventory().setSelectedSlot(this.M);
-         mc.getConnection().send(new ServerboundSetCarriedItemPacket(this.M));
+   private void restoreHotbarSlot() {
+      if (this.hotbarSlotSaved && this.previousHotbarSlot != -1 && mc.player != null && mc.getConnection() != null && mc.player.getInventory().getSelectedSlot() != this.previousHotbarSlot) {
+         mc.player.getInventory().setSelectedSlot(this.previousHotbarSlot);
+         mc.getConnection().send(new ServerboundSetCarriedItemPacket(this.previousHotbarSlot));
       }
 
-      this.N = false;
-      this.M = -1;
+      this.hotbarSlotSaved = false;
+      this.previousHotbarSlot = -1;
    }
 
-   private int i() {
+   private int findMaceHotbarSlot() {
       for (int index = 0; index < 9; index++) {
          if (mc.player.getInventory().getItem(index).getItem() == Items.MACE) {
             return index;
@@ -947,15 +947,15 @@ public class MaceGodPlus extends Module {
       return -1;
    }
 
-   private Entity j() {
+   private Entity findTarget() {
       double attackRangeValue = this.attackRange.getValue();
-      double var3 = attackRangeValue * attackRangeValue;
+      double rangeSqr = attackRangeValue * attackRangeValue;
       Player targetPlayer2 = null;
 
       for (Player targetPlayer : mc.level.players()) {
          if (targetPlayer != mc.player && targetPlayer.isAlive() && !targetPlayer.isDeadOrDying() && !FlowerClient.FRIEND.isFriend(targetPlayer)) {
-            double var8 = mc.player.distanceToSqr(targetPlayer);
-            if (var8 <= var3 && this.a(targetPlayer, targetPlayer2)) {
+            double distanceSqr = mc.player.distanceToSqr(targetPlayer);
+            if (distanceSqr <= rangeSqr && this.isBetterTarget(targetPlayer, targetPlayer2)) {
                targetPlayer2 = targetPlayer;
             }
          }
@@ -973,8 +973,8 @@ public class MaceGodPlus extends Module {
 
       for (Entity entity : mc.level.entitiesForRendering()) {
          if (entity instanceof Mob mob && !(entity instanceof Animal) && mob.isAlive() && !mob.isDeadOrDying()) {
-            double var10 = mc.player.distanceToSqr(entity);
-            if (var10 <= var3 && this.a(entity, entity2)) {
+            double mobDistanceSqr = mc.player.distanceToSqr(entity);
+            if (mobDistanceSqr <= rangeSqr && this.isBetterTarget(entity, entity2)) {
                entity2 = entity;
             }
          }
@@ -983,15 +983,15 @@ public class MaceGodPlus extends Module {
       return entity2;
    }
 
-   private boolean a(Entity entity, Entity entity2) {
+   private boolean isBetterTarget(Entity entity, Entity entity2) {
       if (entity2 == null) {
          return true;
       }
 
-      float var3 = entity instanceof LivingEntity target ? target.getHealth() + target.getAbsorptionAmount() : 3.4028235e+38F;
-      float var6 = entity2 instanceof LivingEntity target2 ? target2.getHealth() + target2.getAbsorptionAmount() : 3.4028235e+38F;
+      float entityHealth = entity instanceof LivingEntity target ? target.getHealth() + target.getAbsorptionAmount() : 3.4028235e+38F;
+      float entity2Health = entity2 instanceof LivingEntity target2 ? target2.getHealth() + target2.getAbsorptionAmount() : 3.4028235e+38F;
       return MaceTargetOrder.prefer(
-         this.lowestHealth.getValue(), var3, var6, TargetPriority.compare(entity, entity2), mc.player.distanceToSqr(entity), mc.player.distanceToSqr(entity2)
+         this.lowestHealth.getValue(), entityHealth, entity2Health, TargetPriority.compare(entity, entity2), mc.player.distanceToSqr(entity), mc.player.distanceToSqr(entity2)
       );
    }
 
@@ -1000,18 +1000,18 @@ public class MaceGodPlus extends Module {
       return !this.mode.is(MaceGodPlus.Mode.Auto)
          ? MaceTempo.info(null)
          : MaceTempo.info(
-            this.decision == null ? this.autoArmorPage.getValue().name() : "Armor" + this.z + " (" + this.A + "/4) " + (this.decision.allowed() ? this.decision.branch() : "INVALID")
+            this.decision == null ? this.autoArmorPage.getValue().name() : "Armor" + this.armorPageIndex + " (" + this.protectionPieceCount + "/4) " + (this.decision.allowed() ? this.decision.branch() : "INVALID")
          );
    }
 
    @Override
    public void onLogout() {
-      this.aa = null;
+      this.renderTarget = null;
       this.decision = null;
-      this.e();
+      this.resetTargetCache();
    }
 
-   private SliderSetting[] b(MaceGodPlus.HeightTable heightTable2) {
+   private SliderSetting[] createLegacyBandSettings(MaceGodPlus.HeightTable heightTable2) {
       SliderSetting[] array = new SliderSetting[7];
 
       for (int index = 0; index < array.length; index++) {
@@ -1031,10 +1031,10 @@ public class MaceGodPlus extends Module {
       return array;
    }
 
-   private String a(double var1) {
+   private String getHealthBandLabel(double angleIn) {
       return this.bandLayout.is(MaceGodPlus.BandLayout.Legacy7)
-         ? LegacyMaceHealthBands.label(LegacyMaceHealthBands.index(var1))
-         : MaceHealthBands.label(MaceHealthBands.index(var1));
+         ? LegacyMaceHealthBands.label(LegacyMaceHealthBands.index(angleIn))
+         : MaceHealthBands.label(MaceHealthBands.index(angleIn));
    }
 
    @Override
@@ -1216,12 +1216,12 @@ public class MaceGodPlus extends Module {
       final AtomicLong firstCorrectionMs = new AtomicLong(-1L);
       int attackPackets;
 
-      DebugAttempt(int var1, int var2, int var3, long var4, float var6) {
-         this.sequence = var1;
-         this.targetId = var2;
-         this.attackerId = var3;
-         this.sentAt = var4;
-         this.targetHealthBefore = var6;
+      DebugAttempt(int sequenceNumber, int targetEntityId, int x, long sentTime, float healthBefore) {
+         this.sequence = sequenceNumber;
+         this.targetId = targetEntityId;
+         this.attackerId = x;
+         this.sentAt = sentTime;
+         this.targetHealthBefore = healthBefore;
       }
    }
 

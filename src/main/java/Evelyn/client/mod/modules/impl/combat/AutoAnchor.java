@@ -345,7 +345,7 @@ public class AutoAnchor extends Module {
    private final Timer timer = new Timer();
    private final Timer timer2 = new Timer();
    private final Timer timer3 = new Timer();
-   private final Timer aa = new Timer();
+   private final Timer assistDelayTimer = new Timer();
    public Vec3 directionVec = null;
    public Player displayTarget;
    public BlockPos currentPos;
@@ -387,7 +387,7 @@ public class AutoAnchor extends Module {
 
    @EventListener
    public void onRotate(RotationEvent event) {
-      if (this.currentPos != null && this.booleanSetting2.getValue() && this.a() && this.directionVec != null) {
+      if (this.currentPos != null && this.booleanSetting2.getValue() && this.shouldYawStep() && this.directionVec != null) {
          event.setTarget(this.directionVec, this.steps.getValueFloat(), this.priority.getValueFloat());
       }
    }
@@ -439,12 +439,12 @@ public class AutoAnchor extends Module {
                return;
             }
 
-            this.b();
+            this.updateTargetPos();
          }
       }
    }
 
-   private boolean a() {
+   private boolean shouldYawStep() {
       return this.whenElytra.getValue() || !mc.player.isFallFlying() && (!ElytraFlight.INSTANCE.isOn() || !ElytraFlight.INSTANCE.isFallFlying())
          ? this.yawStep.getValue() && !Velocity.INSTANCE.noRotation()
          : false;
@@ -478,7 +478,7 @@ public class AutoAnchor extends Module {
                }
 
                if (!this.thread.getValue()) {
-                  this.b();
+                  this.updateTargetPos();
                }
 
                BlockPos pos = this.currentPos;
@@ -507,7 +507,7 @@ public class AutoAnchor extends Module {
                      this.chargeList.remove(pos);
                      this.clickBlock(pos, BlockUtil.getClickSide(pos), this.booleanSetting2.getValue(), unBlock);
                      if (this.spamPlace.getValue() && this.inSpam.getValue()) {
-                        if (this.a() && this.checkFov.getValue()) {
+                        if (this.shouldYawStep() && this.checkFov.getValue()) {
                            Direction side = BlockUtil.getClickSide(pos);
                            Vec3 directionVec = new Vec3(
                               pos.getX() + 0.5 + side.getStepX() * 0.5,
@@ -552,7 +552,7 @@ public class AutoAnchor extends Module {
                         this.chargeList.remove(pos);
                         this.clickBlock(pos, BlockUtil.getClickSide(pos), this.booleanSetting2.getValue(), unBlock);
                         if (this.spamPlace.getValue()) {
-                           if (this.a() && this.checkFov.getValue()) {
+                           if (this.shouldYawStep() && this.checkFov.getValue()) {
                               Direction side = BlockUtil.getClickSide(pos);
                               Vec3 directionVec = new Vec3(
                                  pos.getX() + 0.5 + side.getStepX() * 0.5,
@@ -576,7 +576,7 @@ public class AutoAnchor extends Module {
                   }
 
                   if (!this.booleanSetting.getValue()) {
-                     this.a(old);
+                     this.switchInventorySlot(old);
                   }
                }
             }
@@ -584,7 +584,7 @@ public class AutoAnchor extends Module {
       }
    }
 
-   private void b() {
+   private void updateTargetPos() {
       if (!nullCheck()) {
          if (this.timer2.passed((long)this.updateDelay.getValueFloat())) {
             this.timer2.reset();
@@ -740,22 +740,22 @@ public class AutoAnchor extends Module {
             pos.getZ() + 0.5 + side.getStepZ() * 0.5
          );
          if (!rotate || this.faceVector(directionVec)) {
-            this.a(slot);
+            this.switchInventorySlot(slot);
             EntityUtil.swingHand(InteractionHand.MAIN_HAND, this.swingMode.getValue());
             BlockHitResult result = new BlockHitResult(directionVec, side, pos, false);
             Module.sendSequencedPacket(id -> new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, result, id));
             if (this.booleanSetting.getValue()) {
-               this.a(slot);
+               this.switchInventorySlot(slot);
             }
 
-            if (rotate && !this.a()) {
+            if (rotate && !this.shouldYawStep()) {
                FlowerClient.ROTATION.snapBack();
             }
          }
       }
    }
 
-   private void a(int slot) {
+   private void switchInventorySlot(int slot) {
       if (this.booleanSetting.getValue()) {
          InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
@@ -764,7 +764,7 @@ public class AutoAnchor extends Module {
    }
 
    public boolean faceVector(Vec3 directionVec) {
-      if (!this.a()) {
+      if (!this.shouldYawStep()) {
          FlowerClient.ROTATION.lookAt(directionVec);
          return true;
       } else {
@@ -790,8 +790,8 @@ public class AutoAnchor extends Module {
             if (!mc.player.isShiftKeyDown()) {
                if (!this.usingPause.getValue() || !mc.player.isUsingItem()) {
                   if (!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue()) {
-                     if (this.aa.passed((long)(this.delay.getValueFloat() * 1000.0F))) {
-                        this.aa.reset();
+                     if (this.assistDelayTimer.passed((long)(this.delay.getValueFloat() * 1000.0F))) {
+                        this.assistDelayTimer.reset();
                         ArrayList<PlayerEntityPredict> list = new ArrayList<>();
 
                         for (Player player : CombatUtil.getEnemies(this.assistRange.getValue())) {
@@ -839,12 +839,12 @@ public class AutoAnchor extends Module {
                         if (this.assistPos != null
                            && BlockUtil.getPlaceSide(this.assistPos, this.range.getValue()) == null
                            && (placePos = this.getHelper(this.assistPos)) != null) {
-                           this.a(anchor);
+                           this.switchInventorySlot(anchor);
                            BlockUtil.placeBlock(placePos, this.booleanSetting2.getValue());
                            if (this.booleanSetting.getValue()) {
-                              this.a(anchor);
+                              this.switchInventorySlot(anchor);
                            } else {
-                              this.a(old);
+                              this.switchInventorySlot(old);
                            }
                         }
                      }

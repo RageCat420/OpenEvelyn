@@ -79,8 +79,8 @@ public class PlayerTrail extends Module {
       )
    );
    private final List<PlayerTrail.PlayerTrailData> list = new CopyOnWriteArrayList<>();
-   private int m = 0;
-   private float n = 0.0F;
+   private int updateTickCounter = 0;
+   private float rainbowHue = 0.0F;
 
    public PlayerTrail() {
       super("PlayerTrail", "Displays continuous trail line behind players", Module.Category.Render);
@@ -91,8 +91,8 @@ public class PlayerTrail extends Module {
    public void onEnable() {
       super.onEnable();
       this.list.clear();
-      this.m = 0;
-      this.n = 0.0F;
+      this.updateTickCounter = 0;
+      this.rainbowHue = 0.0F;
    }
 
    @Override
@@ -106,24 +106,24 @@ public class PlayerTrail extends Module {
       if (this.isOn()) {
          if (Wrapper.mc.level != null && Wrapper.mc.player != null) {
             if (this.cuteMode.getValue()) {
-               this.n = this.n + this.rainbowSpeed.getValueFloat() * 0.5F;
-               if (this.n > 360.0F) {
-                  this.n = this.n - 360.0F;
+               this.rainbowHue = this.rainbowHue + this.rainbowSpeed.getValueFloat() * 0.5F;
+               if (this.rainbowHue > 360.0F) {
+                  this.rainbowHue = this.rainbowHue - 360.0F;
                }
             }
 
-            this.m++;
-            if (!(this.m < this.updateInterval.getValue())) {
-               this.m = 0;
+            this.updateTickCounter++;
+            if (!(this.updateTickCounter < this.updateInterval.getValue())) {
+               this.updateTickCounter = 0;
 
                for (Player player : Wrapper.mc.level.players()) {
                   if ((!this.onlySelf.getValue() || player == Wrapper.mc.player) && !player.isSpectator()) {
-                     PlayerTrail.PlayerTrailData trailData = this.a(player);
+                     PlayerTrail.PlayerTrailData trailData = this.getOrCreateTrailData(player);
                      float heightOffset = this.yOffset.getValueFloat();
                      Vec3 currentPos = new Vec3(player.getX(), player.getY() + player.getEyeHeight(player.getPose()) * heightOffset, player.getZ());
                      if (trailData.points.isEmpty()
                         || trailData.points.get(trailData.points.size() - 1).position.distanceTo(currentPos) >= this.minStep.getValueFloat()) {
-                        Color pointColor = this.a();
+                        Color pointColor = this.getCurrentTrailColor();
                         trailData.points.add(new PlayerTrail.TrailPoint(currentPos, pointColor, (int)this.trailLength.getValue()));
 
                         while (trailData.points.size() > this.trailLength.getValue()) {
@@ -147,30 +147,30 @@ public class PlayerTrail extends Module {
                Camera camera = Wrapper.mc.gameRenderer.getMainCamera();
                Vec3 camPos = camera.position();
                if (this.cuteMode.getValue()) {
-                  this.b(matrixStack, camPos);
+                  this.renderCuteTrails(matrixStack, camPos);
                } else {
-                  this.a(matrixStack, camPos);
+                  this.renderTrails(matrixStack, camPos);
                }
             }
          }
       }
    }
 
-   private Color a() {
+   private Color getCurrentTrailColor() {
       if (this.cuteMode.getValue()) {
-         float hue = this.n / 360.0F;
+         float hue = this.rainbowHue / 360.0F;
          return Color.getHSBColor(hue, 0.8F, 1.0F);
       } else {
          return this.trailColor.getValue();
       }
    }
 
-   private Color a(Color c, float alpha) {
+   private Color withAlpha(Color c, float alpha) {
       int a = Mth.clamp((int)(c.getAlpha() * alpha), 0, 255);
       return new Color(c.getRed(), c.getGreen(), c.getBlue(), a);
    }
 
-   private void a(PoseStack matrixStack, Vec3 camPos) {
+   private void renderTrails(PoseStack matrixStack, Vec3 camPos) {
       BufferBuilder buffer = Tesselator.getInstance().begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
       Matrix4f matrix = matrixStack.last().pose();
       float width = this.lineWidth.getValueFloat();
@@ -181,7 +181,7 @@ public class PlayerTrail extends Module {
             for (PlayerTrail.TrailPoint point : trailData.points) {
                Vec3 relativePos = point.position.subtract(camPos);
                float alpha = point.getAlpha();
-               Color c = this.a(point.color, alpha);
+               Color c = this.withAlpha(point.color, alpha);
                buffer.addVertex(matrix, (float)relativePos.x, (float)relativePos.y, (float)relativePos.z)
                   .setColor(
                      c.getRed() / 255.0F,
@@ -203,7 +203,7 @@ public class PlayerTrail extends Module {
       WorldDrawing.draw(buffer.build(), false);
    }
 
-   private void b(PoseStack matrixStack, Vec3 camPos) {
+   private void renderCuteTrails(PoseStack matrixStack, Vec3 camPos) {
       Color[] colors = new Color[]{
          new Color(69, 221, 255, 180),
          new Color(248, 139, 160, 180),
@@ -214,11 +214,11 @@ public class PlayerTrail extends Module {
       float step = this.cuteStep.getValueFloat();
 
       for (int layer = 0; layer < 5; layer++) {
-         this.a(matrixStack, camPos, colors[layer], layer * step, step);
+         this.renderTrailLayer(matrixStack, camPos, colors[layer], layer * step, step);
       }
    }
 
-   private void a(PoseStack matrixStack, Vec3 camPos, Color color, float layerYOffset, float layerHeight) {
+   private void renderTrailLayer(PoseStack matrixStack, Vec3 camPos, Color color, float layerYOffset, float layerHeight) {
       boolean hasData = false;
 
       for (PlayerTrail.PlayerTrailData trailData : this.list) {
@@ -239,7 +239,7 @@ public class PlayerTrail extends Module {
                   PlayerTrail.TrailPoint point = trailData.points.get(i);
                   Vec3 relativePos = point.position.subtract(camPos);
                   float alpha = point.getAlpha();
-                  Color c = this.a(color, alpha * 0.8F);
+                  Color c = this.withAlpha(color, alpha * 0.8F);
                   buffer.addVertex(matrix, (float)relativePos.x, (float)(relativePos.y + layerYOffset), (float)relativePos.z)
                      .setColor(
                         c.getRed() / 255.0F,
@@ -268,7 +268,7 @@ public class PlayerTrail extends Module {
       }
    }
 
-   private PlayerTrail.PlayerTrailData a(Player player) {
+   private PlayerTrail.PlayerTrailData getOrCreateTrailData(Player player) {
       for (PlayerTrail.PlayerTrailData data : this.list) {
          if (data.player == player) {
             return data;

@@ -30,7 +30,7 @@ public final class PlayerNotify extends Module {
    private final BooleanSetting dogSound = this.add(new BooleanSetting("DogSound", true));
    private final Map<UUID, String> map = new HashMap<>();
    private ClientPacketListener clientPacketListener;
-   private volatile long g;
+   private volatile long generation;
 
    public PlayerNotify() {
       super("PlayerNotify", Module.Category.Misc);
@@ -40,7 +40,7 @@ public final class PlayerNotify extends Module {
    @Override
    public void onEnable() {
       this.reset();
-      this.a();
+      this.loadOnlinePlayers();
    }
 
    @Override
@@ -49,12 +49,12 @@ public final class PlayerNotify extends Module {
    }
 
    private void reset() {
-      this.g++;
+      this.generation++;
       this.map.clear();
       this.clientPacketListener = null;
    }
 
-   private void a() {
+   private void loadOnlinePlayers() {
       if (mc.level != null && mc.getConnection() != null) {
          this.clientPacketListener = mc.getConnection();
 
@@ -70,7 +70,7 @@ public final class PlayerNotify extends Module {
       if (!event.isPost()) {
          if (mc.level == null || mc.getConnection() != this.clientPacketListener) {
             this.reset();
-            this.a();
+            this.loadOnlinePlayers();
          }
       }
    }
@@ -89,7 +89,7 @@ public final class PlayerNotify extends Module {
 
    private void observeRoster(PacketEvent event) {
       ClientPacketListener receivedOn = mc.getConnection();
-      long receivedGeneration = this.g;
+      long receivedGeneration = this.generation;
       if (receivedOn != null && mc.level != null) {
          if (event.getPacket() instanceof ClientboundPlayerInfoUpdatePacket packet && packet.actions().contains(Action.ADD_PLAYER)) {
             Map<UUID, String> added = new LinkedHashMap<>();
@@ -104,7 +104,7 @@ public final class PlayerNotify extends Module {
                if (this.accept(receivedOn, receivedGeneration)) {
                   added.forEach((id, name) -> {
                      if (this.map.put(id, name) == null && !id.equals(mc.player.getUUID())) {
-                        this.a(name, true);
+                        this.handlePlayerChange(name, true);
                      }
                   });
                }
@@ -116,7 +116,7 @@ public final class PlayerNotify extends Module {
                   for (UUID id : removed) {
                      String name = this.map.remove(id);
                      if (name != null && !id.equals(mc.player.getUUID())) {
-                        this.a(name, false);
+                        this.handlePlayerChange(name, false);
                      }
                   }
                }
@@ -126,10 +126,10 @@ public final class PlayerNotify extends Module {
    }
 
    private boolean accept(ClientPacketListener receivedOn, long receivedGeneration) {
-      return this.isOn() && mc.player != null && mc.level != null && mc.getConnection() == receivedOn && this.clientPacketListener == receivedOn && this.g == receivedGeneration;
+      return this.isOn() && mc.player != null && mc.level != null && mc.getConnection() == receivedOn && this.clientPacketListener == receivedOn && this.generation == receivedGeneration;
    }
 
-   private void a(String name, boolean entering) {
+   private void handlePlayerChange(String name, boolean entering) {
       boolean cn = ClientSetting.INSTANCE.chinese.getValue();
       boolean friend = FlowerClient.FRIEND.contains(name) || FlowerClient.FRIEND.isFriend(name);
       boolean dog = FlowerClient.DOG.contains(name);

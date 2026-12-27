@@ -44,9 +44,9 @@ public final class FontModule extends Module {
          EventQueue.invokeLater(() -> {
             try {
                FileDialog fileDialog = new FileDialog((Frame)null, "Import Setsuna font", 0);
-               fileDialog.setFilenameFilter((file2, var1x) -> {
-                  String var2x = var1x.toLowerCase(Locale.ROOT);
-                  return var2x.endsWith(".ttf") || var2x.endsWith(".otf") || var2x.endsWith(".ttc");
+               fileDialog.setFilenameFilter((file2, fileName) -> {
+                  String lowerName = fileName.toLowerCase(Locale.ROOT);
+                  return lowerName.endsWith(".ttf") || lowerName.endsWith(".otf") || lowerName.endsWith(".ttc");
                });
                fileDialog.setVisible(true);
                String text2 = fileDialog.getFile();
@@ -74,9 +74,9 @@ public final class FontModule extends Module {
                      .redirectErrorStream(true)
                      .start();
                   String text2 = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-                  int var3 = process.waitFor();
-                  if (var3 != 0) {
-                     throw new IOException("Font picker exited with code " + var3);
+                  int waitFor2 = process.waitFor();
+                  if (waitFor2 != 0) {
+                     throw new IOException("Font picker exited with code " + waitFor2);
                   } else {
                      return text2.isBlank() ? null : Path.of(text2);
                   }
@@ -105,8 +105,8 @@ public final class FontModule extends Module {
          String text = SkijaUi.importFont(path);
          this.font.set(text);
          notifyResult(NotificationType.SUCCESS, "Imported " + text);
-      } catch (IOException | RuntimeException var3) {
-         Setsuna.LOGGER.warn("Could not import font from {}", path, var3);
+      } catch (IOException | RuntimeException error) {
+         Setsuna.LOGGER.warn("Could not import font from {}", path, error);
          notifyResult(NotificationType.ERROR, "Invalid or unreadable font file");
       }
    }
@@ -131,8 +131,8 @@ public final class FontModule extends Module {
          }
 
          Desktop.getDesktop().open(path.toFile());
-      } catch (IOException | RuntimeException var2) {
-         Setsuna.LOGGER.warn("Could not open the font directory", var2);
+      } catch (IOException | RuntimeException error) {
+         Setsuna.LOGGER.warn("Could not open the font directory", error);
          notifyResult(NotificationType.ERROR, "Could not open font folder");
       }
    }

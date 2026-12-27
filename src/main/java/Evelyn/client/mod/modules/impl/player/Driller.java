@@ -40,7 +40,7 @@ public class Driller extends Module {
       )
       .setSuffix(" hp");
    private final StringSetting offsetY = this.add(new StringSetting("OffsetY", "-70"));
-   private boolean d = false;
+   private boolean jumpStarted = false;
 
    public Driller() {
       super("Driller", Module.Category.Player);
@@ -49,18 +49,18 @@ public class Driller extends Module {
 
    @Override
    public void onDisable() {
-      this.d = false;
+      this.jumpStarted = false;
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (mc.player != null && mc.level != null && mc.getConnection() != null) {
          if (mc.player.getY() < -64.0) {
-            this.d = false;
-         } else if (this.d) {
+            this.jumpStarted = false;
+         } else if (this.jumpStarted) {
             if (!mc.player.onGround()) {
-               this.d = false;
-               this.b();
+               this.jumpStarted = false;
+               this.startElytraDescent();
             }
          } else if (CombatUtil.getClosestEnemy(this.range.getValue()) != null) {
             int totemCount = InventoryUtil.getItemCount(Items.TOTEM_OF_UNDYING);
@@ -73,24 +73,24 @@ public class Driller extends Module {
                   }
                }
 
-               this.a();
+               this.startDrill();
             }
          }
       }
    }
 
-   private void a() {
+   private void startDrill() {
       if (mc.player.onGround()) {
          mc.player.jumpFromGround();
-         this.d = true;
+         this.jumpStarted = true;
       } else {
-         this.b();
+         this.startElytraDescent();
       }
    }
 
-   private void b() {
-      double targetY = this.d();
-      this.c();
+   private void startElytraDescent() {
+      double targetY = this.parseOffsetY();
+      this.equipElytra();
       mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, Action.START_FALL_FLYING));
       mc.player.startFallFlying();
       double x = mc.player.getX();
@@ -99,7 +99,7 @@ public class Driller extends Module {
       mc.getConnection().send(new Pos(x, targetY, z, false, MovementPackets.horizontalCollision()));
    }
 
-   private void c() {
+   private void equipElytra() {
       for (ItemStack is : InventoryView.armor(mc.player)) {
          if (is.getItem() == Items.ELYTRA) {
             return;
@@ -119,7 +119,7 @@ public class Driller extends Module {
       }
    }
 
-   private double d() {
+   private double parseOffsetY() {
       try {
          return Double.parseDouble(this.offsetY.getValue().trim());
       } catch (NumberFormatException e) {

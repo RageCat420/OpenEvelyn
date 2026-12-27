@@ -71,7 +71,7 @@ public class AutoMine extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue()) {
-         if (this.priorityOwn.getValue() && this.a()) {
+         if (this.priorityOwn.getValue() && this.shouldPauseForManualTarget()) {
             return;
          }
 
@@ -81,16 +81,16 @@ public class AutoMine extends Module {
                return;
             }
 
-            this.a(player);
+            this.mineTarget(player);
          }
       }
    }
 
-   private boolean a() {
+   private boolean shouldPauseForManualTarget() {
       return SpeedMine.INSTANCE != null && SpeedMine.INSTANCE.shouldPauseForManualTarget();
    }
 
-   private void a(Player player) {
+   private void mineTarget(Player player) {
       if (!MineHold.wait(player)) {
          BlockPos pos = EntityUtil.getEntityPos(player, true);
          if (SpeedMine.getBreakPos() == null
@@ -108,7 +108,7 @@ public class AutoMine extends Module {
                   for (double x : xzOffset) {
                      for (double z : xzOffset) {
                         BlockPos offsetPos = new BlockPosX(entity.getX() + x, entity.getY() + y, entity.getZ() + z);
-                        if (this.c(offsetPos) && offsetPos.equals(SpeedMine.getBreakPos())) {
+                        if (this.shouldMine(offsetPos) && offsetPos.equals(SpeedMine.getBreakPos())) {
                            return;
                         }
                      }
@@ -141,7 +141,7 @@ public class AutoMine extends Module {
 
                for (double offset : xzOffset) {
                   BlockPos offsetPos = new BlockPosX(player.getX() + offset, player.getY() + y, player.getZ() + offset);
-                  if (this.c(offsetPos)) {
+                  if (this.shouldMine(offsetPos)) {
                      SpeedMine.INSTANCE.mine(offsetPos);
                      return;
                   }
@@ -156,7 +156,7 @@ public class AutoMine extends Module {
                for (double offsetx : xzOffset) {
                   for (double offset2 : xzOffset) {
                      BlockPos offsetPos = new BlockPosX(player.getX() + offset2, player.getY() + y, player.getZ() + offsetx);
-                     if (this.c(offsetPos)) {
+                     if (this.shouldMine(offsetPos)) {
                         SpeedMine.INSTANCE.mine(offsetPos);
                         return;
                      }
@@ -182,9 +182,9 @@ public class AutoMine extends Module {
                   if (ix != Direction.UP
                      && ix != Direction.DOWN
                      && !(Math.sqrt(mc.player.getEyePosition().distanceToSqr(pos.relative(ix).getCenter())) > this.range.getValue())
-                     && this.c(pos.relative(ix))
+                     && this.shouldMine(pos.relative(ix))
                      && this.canPlaceCrystal(pos.relative(ix), true)
-                     && !this.a(pos.relative(ix))) {
+                     && !this.isBesidePlayer(pos.relative(ix))) {
                      list.add(pos.relative(ix));
                   }
                }
@@ -196,7 +196,7 @@ public class AutoMine extends Module {
                      if (ixx != Direction.UP
                         && ixx != Direction.DOWN
                         && !(Math.sqrt(mc.player.getEyePosition().distanceToSqr(pos.relative(ixx).getCenter())) > this.range.getValue())
-                        && this.c(pos.relative(ixx))
+                        && this.shouldMine(pos.relative(ixx))
                         && this.canPlaceCrystal(pos.relative(ixx), false)) {
                         list.add(pos.relative(ixx));
                      }
@@ -211,7 +211,7 @@ public class AutoMine extends Module {
       }
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean isBesidePlayer(BlockPos pos) {
       for (Direction i : Direction.values()) {
          if (i != Direction.UP && i != Direction.DOWN) {
             BlockPos self = EntityUtil.getPlayerPos(true);
@@ -232,17 +232,17 @@ public class AutoMine extends Module {
          && BlockUtil.noEntityBlockCrystal(boost.above(), true, true);
    }
 
-   private boolean b(BlockPos pos) {
+   private boolean isMineable(BlockPos pos) {
       return mc.player.getEyePosition().distanceTo(pos.getCenter()) <= SpeedMine.INSTANCE.range.getValue()
          && hard.contains(BlockUtil.getBlock(pos))
          && BlockUtil.getClickSideStrict(pos) != null;
    }
 
-   private boolean c(BlockPos pos) {
+   private boolean shouldMine(BlockPos pos) {
       BlockState state = mc.level.getBlockState(pos);
       return state.getBlock() instanceof TrapDoorBlock && pos.equals(SpeedMine.getBreakPos())
          ? false
-         : this.b(pos)
+         : this.isMineable(pos)
             && (BlockUtil.getClickSideStrict(pos) != null || pos.equals(SpeedMine.getBreakPos()))
             && (
                !pos.equals(SpeedMine.secondPos)

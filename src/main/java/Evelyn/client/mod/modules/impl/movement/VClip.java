@@ -78,10 +78,10 @@ public class VClip extends Module {
          )
       )
       .setSuffix(" ticks");
-   private int g = 0;
-   private boolean h = false;
-   private boolean i = false;
-   private int j = -1;
+   private int autoDelayCounter = 0;
+   private boolean autoClipActive = false;
+   private boolean initialClipTriggered = false;
+   private int windChargeCountdown = -1;
 
    public VClip() {
       super("VClip", Module.Category.Movement);
@@ -91,40 +91,40 @@ public class VClip extends Module {
    @EventListener
    public void onTick(TickEvent event) {
       if (event.isPre() && mc.player != null) {
-         if (this.j > 0) {
-            this.j--;
-            if (this.j == 0) {
-               this.d();
-               this.j = -1;
+         if (this.windChargeCountdown > 0) {
+            this.windChargeCountdown--;
+            if (this.windChargeCountdown == 0) {
+               this.finishClip();
+               this.windChargeCountdown = -1;
             }
-         } else if (this.j == 0) {
-            this.d();
-            this.j = -1;
+         } else if (this.windChargeCountdown == 0) {
+            this.finishClip();
+            this.windChargeCountdown = -1;
          } else {
             if (this.auto.getValue() && this.isOn()) {
-               if (this.g++ < this.autoDelay.getValueInt()) {
+               if (this.autoDelayCounter++ < this.autoDelay.getValueInt()) {
                   return;
                }
 
-               this.g = 0;
-               boolean shouldClip = this.a();
-               if (shouldClip && !this.h) {
-                  this.b();
+               this.autoDelayCounter = 0;
+               boolean shouldClip = this.shouldAutoClip();
+               if (shouldClip && !this.autoClipActive) {
+                  this.triggerClip();
                }
 
-               this.h = shouldClip;
+               this.autoClipActive = shouldClip;
             }
          }
       }
    }
 
-   private boolean a() {
+   private boolean shouldAutoClip() {
       if (mc.level != null && mc.player != null) {
          BlockPos playerPos = new BlockPos((int)Math.floor(mc.player.getX()), (int)Math.floor(mc.player.getY()), (int)Math.floor(mc.player.getZ()));
          int checkRange = (int)this.autoCheckRange.getValue();
          BlockPos firstBlockPos = playerPos.above(2);
          BlockState firstBlockState = mc.level.getBlockState(firstBlockPos);
-         if (!this.b(firstBlockState, firstBlockPos)) {
+         if (!this.isObstacleBlock(firstBlockState, firstBlockPos)) {
             return false;
          }
 
@@ -133,7 +133,7 @@ public class VClip extends Module {
          for (int i = 1; i <= checkRange; i++) {
             BlockPos checkPos = playerPos.above(i);
             BlockState state = mc.level.getBlockState(checkPos);
-            if (this.b(state, checkPos)) {
+            if (this.isObstacleBlock(state, checkPos)) {
                hasBlocksInRange = true;
                break;
             }
@@ -146,7 +146,7 @@ public class VClip extends Module {
          for (int i = checkRange + 1; i <= checkRange + 2; i++) {
             BlockPos checkPos = playerPos.above(i);
             BlockState state = mc.level.getBlockState(checkPos);
-            if (!this.a(state, checkPos)) {
+            if (!this.isPassableBlock(state, checkPos)) {
                return false;
             }
          }
@@ -157,7 +157,7 @@ public class VClip extends Module {
       }
    }
 
-   private boolean a(BlockState state, BlockPos pos) {
+   private boolean isPassableBlock(BlockState state, BlockPos pos) {
       if (state.isAir()) {
          return true;
       } else if (state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.LAVA || !state.getFluidState().isEmpty()) {
@@ -182,7 +182,7 @@ public class VClip extends Module {
       }
    }
 
-   private boolean b(BlockState state, BlockPos pos) {
+   private boolean isObstacleBlock(BlockState state, BlockPos pos) {
       if (state.isAir()) {
          return false;
       } else if (state.getBlock() == Blocks.WATER || state.getBlock() == Blocks.LAVA || !state.getFluidState().isEmpty()) {
@@ -202,25 +202,25 @@ public class VClip extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (mc.player != null && mc.getConnection() != null) {
-         if (!this.auto.getValue() && this.isOn() && !this.i) {
-            this.i = true;
-            this.b();
+         if (!this.auto.getValue() && this.isOn() && !this.initialClipTriggered) {
+            this.initialClipTriggered = true;
+            this.triggerClip();
          }
       }
    }
 
-   private void b() {
-      if (this.useWindCharge.getValue() && this.c()) {
-         this.j = this.windChargeDelay.getValueInt();
-         if (this.j <= 0) {
-            this.d();
+   private void triggerClip() {
+      if (this.useWindCharge.getValue() && this.throwWindCharge()) {
+         this.windChargeCountdown = this.windChargeDelay.getValueInt();
+         if (this.windChargeCountdown <= 0) {
+            this.finishClip();
          }
       } else {
-         this.d();
+         this.finishClip();
       }
    }
 
-   private boolean c() {
+   private boolean throwWindCharge() {
       if (mc.player == null) {
          return false;
       }
@@ -262,8 +262,8 @@ public class VClip extends Module {
       return true;
    }
 
-   private void d() {
-      this.e();
+   private void finishClip() {
+      this.executeClip();
       if (!this.auto.getValue()) {
          new Thread(() -> {
             try {
@@ -279,28 +279,28 @@ public class VClip extends Module {
       }
    }
 
-   private void e() {
+   private void executeClip() {
       if (mc.player != null && mc.getConnection() != null) {
          switch ((VClip.Mode)this.mode.getValue()) {
             case Glitch:
-               this.f();
+               this.glitchClip();
                break;
             case Teleport:
-               this.g();
+               this.teleportClip();
                break;
             case Jump:
-               this.h();
+               this.jumpClip();
                break;
             case SameCommand:
-               this.i();
+               this.sameCommandClip();
                break;
             case Tne:
-               this.j();
+               this.tneClip();
          }
       }
    }
 
-   private void f() {
+   private void glitchClip() {
       double posX = mc.player.getX();
       double posY = Math.round(mc.player.getY());
       double posZ = mc.player.getZ();
@@ -315,12 +315,12 @@ public class VClip extends Module {
       mc.getConnection().send(new Pos(posX, posY, posZ, onGround, MovementPackets.horizontalCollision()));
    }
 
-   private void g() {
+   private void teleportClip() {
       mc.player.setPos(mc.player.getX(), mc.player.getY() + 3.0, mc.player.getZ());
       mc.getConnection().send(new Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), true, MovementPackets.horizontalCollision()));
    }
 
-   private void h() {
+   private void jumpClip() {
       mc.getConnection()
          .send(
             new Pos(
@@ -345,7 +345,7 @@ public class VClip extends Module {
       mc.getConnection().send(new Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), true, MovementPackets.horizontalCollision()));
    }
 
-   private void i() {
+   private void sameCommandClip() {
       double currentX = mc.player.getX();
       double currentY = mc.player.getY();
       double currentZ = mc.player.getZ();
@@ -355,7 +355,7 @@ public class VClip extends Module {
       mc.player.setPos(targetPos.x, targetPos.y, targetPos.z);
    }
 
-   private void j() {
+   private void tneClip() {
       BlockPos playerPos = mc.player.blockPosition();
       BlockPos headPos = playerPos.above(2);
       List<BlockPos> candidatePositions = new ArrayList<>();
@@ -364,32 +364,32 @@ public class VClip extends Module {
          for (int z = -1; z <= 1; z++) {
             if (x != 0 || z != 0) {
                BlockPos checkPos = headPos.offset(x, 0, z);
-               if (this.a(checkPos)) {
+               if (this.isBlockOccupied(checkPos)) {
                   candidatePositions.add(checkPos.above());
                }
             }
          }
       }
 
-      if (this.a(headPos)) {
+      if (this.isBlockOccupied(headPos)) {
          candidatePositions.add(headPos.above());
       }
 
       for (BlockPos pos : candidatePositions) {
-         if (!this.a(pos) && !this.a(pos.above()) && !this.a(pos.above(2))) {
-            this.b(pos);
+         if (!this.isBlockOccupied(pos) && !this.isBlockOccupied(pos.above()) && !this.isBlockOccupied(pos.above(2))) {
+            this.teleportTo(pos);
             this.disable();
             return;
          }
       }
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean isBlockOccupied(BlockPos pos) {
       return !mc.level.isEmptyBlock(pos);
    }
 
-   private void b(BlockPos pos) {
-      if (!this.a(pos) && !this.a(pos.above()) && !this.a(pos.above(2))) {
+   private void teleportTo(BlockPos pos) {
+      if (!this.isBlockOccupied(pos) && !this.isBlockOccupied(pos.above()) && !this.isBlockOccupied(pos.above(2))) {
          double x = pos.getX() + 0.5;
          double y = pos.getY();
          double z = pos.getZ() + 0.5;
@@ -400,10 +400,10 @@ public class VClip extends Module {
 
    @Override
    public void onEnable() {
-      this.g = 0;
-      this.h = false;
-      this.i = false;
-      this.j = -1;
+      this.autoDelayCounter = 0;
+      this.autoClipActive = false;
+      this.initialClipTriggered = false;
+      this.windChargeCountdown = -1;
       if (!this.auto.getValue()) {
          ;
       }
@@ -411,9 +411,9 @@ public class VClip extends Module {
 
    @Override
    public void onDisable() {
-      this.h = false;
-      this.i = false;
-      this.j = -1;
+      this.autoClipActive = false;
+      this.initialClipTriggered = false;
+      this.windChargeCountdown = -1;
    }
 
    @Override

@@ -9,9 +9,9 @@ import java.util.Locale;
 public class ColorSetting extends Setting<Color> {
    private final boolean allowAlpha;
 
-   public ColorSetting(String text, Color color, boolean var3) {
-      super(text, var3 ? color : opaque(color));
-      this.allowAlpha = var3;
+   public ColorSetting(String text, Color color, boolean arg2) {
+      super(text, arg2 ? color : opaque(color));
+      this.allowAlpha = arg2;
    }
 
    public ColorSetting(String text, Color color) {
@@ -46,8 +46,8 @@ public class ColorSetting extends Setting<Color> {
 
       if (text2.length() == 6 || this.allowAlpha && text2.length() == 8) {
          try {
-            long var3 = Long.parseLong(text2, 16);
-            return text2.length() == 8 ? new Color((int)var3, true) : new Color((int)var3 | 0xFF000000, true);
+            long parsed = Long.parseLong(text2, 16);
+            return text2.length() == 8 ? new Color((int)parsed, true) : new Color((int)parsed | 0xFF000000, true);
          } catch (NumberFormatException error) {
             return null;
          }

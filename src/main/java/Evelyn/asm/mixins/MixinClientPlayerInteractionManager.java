@@ -35,8 +35,8 @@ public class MixinClientPlayerInteractionManager {
    }
 
    @ModifyConstant(method = "continueDestroyBlock", constant = @Constant(intValue = 5))
-   private int MiningCooldownFix(int value) {
-      return InteractTweaks.INSTANCE != null && InteractTweaks.INSTANCE.noDelay() ? 0 : value;
+   private int MiningCooldownFix(int cooldown) {
+      return InteractTweaks.INSTANCE != null && InteractTweaks.INSTANCE.noDelay() ? 0 : cooldown;
    }
 
    @Inject(method = "useItem", at = @At("HEAD"), cancellable = true)

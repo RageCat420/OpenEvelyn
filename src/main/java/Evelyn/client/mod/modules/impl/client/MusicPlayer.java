@@ -20,7 +20,7 @@ import net.minecraft.resources.Identifier;
 public final class MusicPlayer extends Module {
    public static final MusicPlayerService SERVICE = new MusicPlayerService();
    public static final MusicPlayerConfig CFG = MusicPlayerConfig.load();
-   public final EnumSetting<MusicPlayer.Source> source = this.add(new EnumSetting<>("Source", a()).injectTask(this::b));
+   public final EnumSetting<MusicPlayer.Source> source = this.add(new EnumSetting<>("Source", getConfiguredSource()).injectTask(this::applyAndSaveConfig));
    public final SliderSetting bitrate = this.add(
       new SliderSetting(
             "Bitrate",
@@ -29,7 +29,7 @@ public final class MusicPlayer extends Module {
             999.0,
             1.0
          )
-         .injectTask(this::b)
+         .injectTask(this::applyAndSaveConfig)
    );
    public final SliderSetting lyricOffsetY = this.add(new SliderSetting("LyricOffsetY", 0, -200, 200));
    public final SliderSetting hudX = this.add(new SliderSetting("HudX", 10, 0, 800));
@@ -44,16 +44,16 @@ public final class MusicPlayer extends Module {
       )
    );
    private final MusicPlayer.MusicHudRenderer musicHudRenderer = new MusicPlayer.MusicHudRenderer();
-   private boolean b = false;
+   private boolean hudRendererSubscribed = false;
 
    public MusicPlayer() {
       super("MusicPlayer", Module.Category.Client);
       this.setChinese("音乐播放器");
       SERVICE.setVolume01(CFG.volume01);
-      this.b();
+      this.applyAndSaveConfig();
    }
 
-   private static MusicPlayer.Source a() {
+   private static MusicPlayer.Source getConfiguredSource() {
       if (CFG != null && CFG.gdSource != null) {
          try {
             return MusicPlayer.Source.valueOf(CFG.gdSource.trim().toLowerCase());
@@ -65,7 +65,7 @@ public final class MusicPlayer extends Module {
       }
    }
 
-   private void b() {
+   private void applyAndSaveConfig() {
       int requested = this.bitrate == null ? CFG.gdBitrate : this.bitrate.getValueInt();
       int br = requested >= 870 ? 999 : (requested >= 530 ? 740 : (requested >= 256 ? 320 : (requested >= 160 ? 192 : 128)));
       SERVICE.api().setGdSource(this.source == null ? CFG.gdSource : this.source.getValue().name());
@@ -81,12 +81,12 @@ public final class MusicPlayer extends Module {
          this.state = false;
          FlowerClient.EVENT_BUS.unsubscribe(this);
       } else {
-         if (!this.b) {
+         if (!this.hudRendererSubscribed) {
             FlowerClient.EVENT_BUS.subscribe(this.musicHudRenderer);
-            this.b = true;
+            this.hudRendererSubscribed = true;
          }
 
-         this.b();
+         this.applyAndSaveConfig();
          mc.setScreen(new MusicPlayerScreen(SERVICE, CFG));
          this.state = false;
          FlowerClient.EVENT_BUS.unsubscribe(this);

@@ -53,7 +53,7 @@ public class Flatten extends Module {
          && this.timer.passed(this.delay.getValueInt())) {
          int oldSlot = mc.player.getInventory().getSelectedSlot();
          int block;
-         if ((block = this.a()) != -1 && EntityUtil.isInsideBlock()) {
+         if ((block = this.findObsidianSlot()) != -1 && EntityUtil.isInsideBlock()) {
             BlockPos pos1 = new BlockPosX(
                   mc.player.getX() + 0.5,
                   mc.player.getY() + 0.5,
@@ -78,29 +78,29 @@ public class Flatten extends Module {
                   mc.player.getZ() - 0.5
                )
                .below();
-            if (this.a(pos1) || this.a(pos2) || this.a(pos3) || this.a(pos4)) {
+            if (this.canPlaceAt(pos1) || this.canPlaceAt(pos2) || this.canPlaceAt(pos3) || this.canPlaceAt(pos4)) {
                CombatUtil.attackCrystal(pos1, this.booleanSetting.getValue(), this.usingPause.getValue());
                CombatUtil.attackCrystal(pos2, this.booleanSetting.getValue(), this.usingPause.getValue());
                CombatUtil.attackCrystal(pos3, this.booleanSetting.getValue(), this.usingPause.getValue());
                CombatUtil.attackCrystal(pos4, this.booleanSetting.getValue(), this.usingPause.getValue());
-               this.a(block);
-               this.a(pos1, this.booleanSetting.getValue());
-               this.a(pos2, this.booleanSetting.getValue());
-               this.a(pos3, this.booleanSetting.getValue());
-               this.a(pos4, this.booleanSetting.getValue());
+               this.selectSlot(block);
+               this.tryPlaceBlock(pos1, this.booleanSetting.getValue());
+               this.tryPlaceBlock(pos2, this.booleanSetting.getValue());
+               this.tryPlaceBlock(pos3, this.booleanSetting.getValue());
+               this.tryPlaceBlock(pos4, this.booleanSetting.getValue());
                if (this.inventory.getValue()) {
-                  this.a(block);
+                  this.selectSlot(block);
                   EntityUtil.syncInventory();
                } else {
-                  this.a(oldSlot);
+                  this.selectSlot(oldSlot);
                }
             }
          }
       }
    }
 
-   private void a(BlockPos pos, boolean rotate) {
-      if (this.a(pos)) {
+   private void tryPlaceBlock(BlockPos pos, boolean rotate) {
+      if (this.canPlaceAt(pos)) {
          if (!(this.progress < this.blocksPer.getValue())) {
             return;
          }
@@ -117,7 +117,7 @@ public class Flatten extends Module {
       }
    }
 
-   private void a(int slot) {
+   private void selectSlot(int slot) {
       if (this.inventory.getValue()) {
          InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
@@ -125,7 +125,7 @@ public class Flatten extends Module {
       }
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean canPlaceAt(BlockPos pos) {
       if (this.checkMine.getValue() && FlowerClient.BREAK.isMining(pos)) {
          return false;
       } else if (this.cover.getValue() && mc.level.isEmptyBlock(pos.above())) {
@@ -133,11 +133,11 @@ public class Flatten extends Module {
       } else if (BlockUtil.getPlaceSide(pos) == null) {
          return false;
       } else {
-         return !BlockUtil.canReplace(pos) ? false : !this.b(pos);
+         return !BlockUtil.canReplace(pos) ? false : !this.hasBlockingEntity(pos);
       }
    }
 
-   private boolean b(BlockPos pos) {
+   private boolean hasBlockingEntity(BlockPos pos) {
       for (Entity entity : BlockUtil.getEntities(new AABB(pos))) {
          if (entity != mc.player
             && entity.isAlive()
@@ -153,7 +153,7 @@ public class Flatten extends Module {
       return false;
    }
 
-   private int a() {
+   private int findObsidianSlot() {
       return this.inventory.getValue() ? InventoryUtil.findBlockInventorySlot(Blocks.OBSIDIAN) : InventoryUtil.findBlock(Blocks.OBSIDIAN);
    }
 

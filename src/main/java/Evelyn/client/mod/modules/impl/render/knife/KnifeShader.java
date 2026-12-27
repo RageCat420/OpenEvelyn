@@ -30,7 +30,7 @@ final class KnifeShader {
    private KnifeShader() {
    }
 
-   private static RenderPipeline pipeline(String text, boolean var1, boolean var2) {
+   private static RenderPipeline pipeline(String text, boolean isFlow, boolean isGlass) {
       Identifier id = Identifier.fromNamespaceAndPath("flower", "core/knife");
       Builder builder2 = RenderPipeline.builder(new Snippet[0])
          .withLocation(Identifier.fromNamespaceAndPath("flower", "pipeline/" + text))
@@ -43,14 +43,14 @@ final class KnifeShader {
          .withSampler("Sampler2")
          .withSampler("SurfaceSampler")
          .withSampler("NormalSampler")
-         .withShaderDefine("CUTOUT", var2 ? 0.01F : 0.1F)
+         .withShaderDefine("CUTOUT", isGlass ? 0.01F : 0.1F)
          .withVertexFormat(DefaultVertexFormat.ENTITY, Mode.QUADS)
          .withCull(false);
-      if (var1) {
+      if (isFlow) {
          builder2.withShaderDefine("FLOW").withSampler("MaskSampler").withSampler("PatternSampler");
       }
 
-      if (var2) {
+      if (isGlass) {
          builder2.withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, false));
       } else {
@@ -68,7 +68,7 @@ final class KnifeShader {
             works = RenderSystem.getDevice().precompilePipeline(SOLID).isValid()
                && RenderSystem.getDevice().precompilePipeline(FLOW).isValid()
                && RenderSystem.getDevice().precompilePipeline(GLASS).isValid();
-         } catch (ReflectiveOperationException | RuntimeException | LinkageError var1) {
+         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             works = false;
          }
       }
@@ -92,14 +92,14 @@ final class KnifeShader {
       }
    }
 
-   static RenderType type(Identifier id4, Identifier id5, Identifier id3, Identifier id, Identifier id2, boolean var5) {
-      boolean var6 = id != null && id2 != null && !var5;
-      RenderSetupBuilder renderSetupBuilder = RenderSetup.builder(var5 ? GLASS : (var6 ? FLOW : SOLID))
+   static RenderType type(Identifier id4, Identifier id5, Identifier id3, Identifier id, Identifier id2, boolean isGlass) {
+      boolean hasFlowTextures = id != null && id2 != null && !isGlass;
+      RenderSetupBuilder renderSetupBuilder = RenderSetup.builder(isGlass ? GLASS : (hasFlowTextures ? FLOW : SOLID))
          .withTexture("Sampler0", id4)
          .withTexture("SurfaceSampler", id5)
          .withTexture("NormalSampler", id3)
          .useLightmap();
-      if (var6) {
+      if (hasFlowTextures) {
          renderSetupBuilder.withTexture("MaskSampler", id).withTexture("PatternSampler", id2);
       }
 
@@ -116,7 +116,7 @@ final class KnifeShader {
          packInUse = type2.getMethod("isShaderPackInUse");
          shadowPass = type2.getMethod("isRenderingShadowPass");
          iris = type2.getMethod("getInstance").invoke(null);
-      } catch (ReflectiveOperationException | LinkageError var1) {
+      } catch (ReflectiveOperationException | LinkageError error2) {
          iris = null;
       }
    }

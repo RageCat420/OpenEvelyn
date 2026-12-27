@@ -20,11 +20,11 @@ abstract class PrismScrollMixin {
       ),
       require = 1
    )
-   private void prism$part0(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7) {
+   private void prism$part0(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height);
       } else {
-         PrismNative.track(graphics, var4, var5, var6, var7, false, false, 142);
+         PrismNative.track(graphics, x, y, width, height, false, false, 142);
       }
    }
 
@@ -37,11 +37,11 @@ abstract class PrismScrollMixin {
       ),
       require = 1
    )
-   private void prism$part1(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7) {
+   private void prism$part1(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height);
       } else {
-         PrismNative.track(graphics, var4, var5, var6, var7, true, false, 142);
+         PrismNative.track(graphics, x, y, width, height, true, false, 142);
       }
    }
 
@@ -54,11 +54,11 @@ abstract class PrismScrollMixin {
       ),
       require = 1
    )
-   private void prism$part2(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7) {
+   private void prism$part2(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height);
       } else {
-         PrismNative.track(graphics, var4, var5, var6, var7, false, true, 228);
+         PrismNative.track(graphics, x, y, width, height, false, true, 228);
       }
    }
 
@@ -71,11 +71,11 @@ abstract class PrismScrollMixin {
       ),
       require = 1
    )
-   private void prism$part3(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7) {
+   private void prism$part3(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height);
       } else {
-         PrismNative.track(graphics, var4, var5, var6, var7, true, true, 228);
+         PrismNative.track(graphics, x, y, width, height, true, true, 228);
       }
    }
 }

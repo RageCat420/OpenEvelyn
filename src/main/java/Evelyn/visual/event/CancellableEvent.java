@@ -7,8 +7,8 @@ public abstract class CancellableEvent extends Event {
       this.cancelled = true;
    }
 
-   public void setCancelled(boolean var1) {
-      this.cancelled = var1;
+   public void setCancelled(boolean cancel2) {
+      this.cancelled = cancel2;
    }
 
    public boolean isCancelled() {

@@ -213,10 +213,10 @@ public class ShaderModule extends Module {
    private final BooleanSetting dead = this.target("Dead", false);
    private final EnumMap<ShaderModule.Mode, NativePostEffect> enumMap = new EnumMap<>(ShaderModule.Mode.class);
    private final List<Entity> targets = new ArrayList<>();
-   private final long G = System.nanoTime();
+   private final long startTimeNanos = System.nanoTime();
    private RenderTarget renderTarget;
    private PoseStack poseStack;
-   private boolean J;
+   private boolean capturing;
 
    public ShaderModule() {
       super("Shader", Module.Category.Render);
@@ -235,7 +235,7 @@ public class ShaderModule extends Module {
    }
 
    public boolean isCapturing() {
-      return this.J;
+      return this.capturing;
    }
 
    public boolean shouldRender(Entity entity) {
@@ -290,7 +290,7 @@ public class ShaderModule extends Module {
          this.targets.clear();
 
          for (Entity entity : mc.level.entitiesForRendering()) {
-            if (this.shouldRender(entity) && ScreenEffectBounds.visible(entity, this.a())) {
+            if (this.shouldRender(entity) && ScreenEffectBounds.visible(entity, this.computePixelPadding())) {
                this.targets.add(entity);
             }
          }
@@ -298,12 +298,12 @@ public class ShaderModule extends Module {
          if (!this.targets.isEmpty()) {
             Vec3 cameraPos = mc.gameRenderer.getMainCamera().position();
             this.targets.sort(Comparator.comparingDouble(entityx -> cameraPos.distanceToSqr(entityx.position())));
-            this.a(() -> this.a(matrices, cameraPos), false);
+            this.renderWithEffect(() -> this.renderTargets(matrices, cameraPos), false);
          }
       }
    }
 
-   private void a(PoseStack matrices, Vec3 cameraPos) {
+   private void renderTargets(PoseStack matrices, Vec3 cameraPos) {
       float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
 
       for (Entity entity : this.targets) {
@@ -318,7 +318,7 @@ public class ShaderModule extends Module {
       PoseStack matrices = this.poseStack;
       this.poseStack = null;
       if (this.isOn() && this.hands.getValue() && (this.handsFill.getValue() || this.handsOutline.getValue()) && matrices != null && !nullCheck()) {
-         this.a(
+         this.renderWithEffect(
             () -> ((IGameRenderer)mc.gameRenderer)
                .IRenderHand(
                   mc.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState,
@@ -330,7 +330,7 @@ public class ShaderModule extends Module {
       }
    }
 
-   private void a(Runnable renderer, boolean handPass) {
+   private void renderWithEffect(Runnable renderer, boolean handPass) {
       NativePostEffect effect = this.enumMap
          .computeIfAbsent(this.mode.getValue(), selected -> NativePostEffect.of("mio_" + selected.name().toLowerCase(Locale.ROOT)));
       RenderTarget main = mc.getMainRenderTarget();
@@ -341,11 +341,11 @@ public class ShaderModule extends Module {
       }
 
       mc.renderBuffers().bufferSource().endBatch();
-      this.a(effect, handPass);
+      this.applyUniforms(effect, handPass);
       RenderSystem.getDevice()
          .createCommandEncoder()
          .clearColorAndDepthTextures(this.renderTarget.getColorTexture(), 0, this.renderTarget.getDepthTexture(), 1.0);
-      this.J = true;
+      this.capturing = true;
 
       try {
          try (RenderTargetScope capture = new RenderTargetScope(this.renderTarget)) {
@@ -354,18 +354,18 @@ public class ShaderModule extends Module {
             mc.renderBuffers().bufferSource().endBatch();
          }
 
-         int var20 = this.a();
+         int pixelPadding = this.computePixelPadding();
 
-         try (ScreenEffectBounds bounds = handPass ? ScreenEffectBounds.full() : ScreenEffectBounds.entities(this.targets, var20)) {
+         try (ScreenEffectBounds bounds = handPass ? ScreenEffectBounds.full() : ScreenEffectBounds.entities(this.targets, pixelPadding)) {
             RenderTarget output = effect.process(this.renderTarget);
             NativeCompositor.overlay(output, RenderTargetScope.color(), false);
          }
       } finally {
-         this.J = false;
+         this.capturing = false;
       }
    }
 
-   private int a() {
+   private int computePixelPadding() {
       return (int)Math.max(
          128.0,
          Math.ceil(
@@ -377,11 +377,11 @@ public class ShaderModule extends Module {
       );
    }
 
-   private void a(NativePostEffect shader, boolean handPass) {
+   private void applyUniforms(NativePostEffect shader, boolean handPass) {
       boolean drawFill = !handPass || this.handsFill.getValue();
       boolean drawOutline = !handPass || this.handsOutline.getValue();
       int width = drawOutline ? this.lineWidth.getValueInt() : 0;
-      float time = (float)(System.nanoTime() - this.G) / 1e+09F;
+      float time = (float)(System.nanoTime() - this.startTimeNanos) / 1e+09F;
       shader.setUniformValue("u_Image", this.image.getValue() ? 1.0F : 0.0F);
       shader.setUniformValue("u_OverlayAlpha", this.overlayAlpha.getValueFloat());
       shader.setUniformValue("u_Width", width);
@@ -393,12 +393,12 @@ public class ShaderModule extends Module {
       shader.setUniformValue("u_Dots", this.decorator.getValue().ordinal());
       shader.setUniformValue("u_DotsRadius", this.decoratorRadius.getValueInt());
       shader.setUniformValue("u_DotsAlpha", this.decoratorAlpha.getValueFloat());
-      a(shader, "u_FillColor", this.fill.getValue(), drawFill);
-      a(shader, "u_FillColor2", this.fillSecond.getValue(), drawFill);
-      a(shader, "u_OutlineColor", this.outline.getValue(), drawOutline);
-      a(shader, "u_OutlineColor2", this.outlineSecond.getValue(), drawOutline);
-      a(shader, "u_Fill", this.fill.getValue(), drawFill);
-      a(shader, "u_Outline", this.outline.getValue(), drawOutline);
+      setColorUniform(shader, "u_FillColor", this.fill.getValue(), drawFill);
+      setColorUniform(shader, "u_FillColor2", this.fillSecond.getValue(), drawFill);
+      setColorUniform(shader, "u_OutlineColor", this.outline.getValue(), drawOutline);
+      setColorUniform(shader, "u_OutlineColor2", this.outlineSecond.getValue(), drawOutline);
+      setColorUniform(shader, "u_Fill", this.fill.getValue(), drawFill);
+      setColorUniform(shader, "u_Outline", this.outline.getValue(), drawOutline);
       shader.setUniformValue("u_Time", time * this.speed.getValueFloat());
       shader.setUniformValue("u_Step", this.step.getValueFloat());
       shader.setUniformValue("u_Fill_Offset", time * 0.1F * this.fillSpeed.getValueFloat());
@@ -408,7 +408,7 @@ public class ShaderModule extends Module {
       RenderPorts.shaderUniforms(shader);
    }
 
-   private static void a(NativePostEffect shader, String uniform, Color color, boolean enabled) {
+   private static void setColorUniform(NativePostEffect shader, String uniform, Color color, boolean enabled) {
       shader.setUniformValue(
          uniform,
          color.getRed() / 255.0F,

@@ -61,7 +61,7 @@ public class FastWeb extends Module {
          () -> this.mode.getValue() == FastWeb.Mode.Vanilla || this.mode.getValue() == FastWeb.Mode.Strict
       )
    );
-   private boolean b = false;
+   private boolean accelerating = false;
    private final BooleanSetting noLag = this.add(new BooleanSetting("NoLag", false).setParent());
    private final SliderSetting lagCount = this.add(
       new SliderSetting(
@@ -90,21 +90,21 @@ public class FastWeb extends Module {
       super("FastWeb", "So you don't need to keep timer on keybind", Module.Category.Movement);
       this.setChinese("蜘蛛网加速");
       INSTANCE = this;
-      this.noLag.injectTask(this::a);
+      this.noLag.injectTask(this::resetState);
    }
 
    @Override
    public void onEnable() {
-      this.a();
+      this.resetState();
    }
 
    @Override
    public void onDisable() {
-      this.a();
+      this.resetState();
    }
 
-   private void a() {
-      this.b = false;
+   private void resetState() {
+      this.accelerating = false;
       this.lagPauseCounter.reset();
    }
 
@@ -141,10 +141,10 @@ public class FastWeb extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!this.canAccelerate()) {
-         this.b = false;
+         this.accelerating = false;
       } else {
-         this.b = !mc.player.onGround() && (mc.options.keyShift.isDown() || !this.onlySneak.getValue()) && FlowerClient.PLAYER.isInWeb(mc.player);
-         if (this.b && this.mode.is(FastWeb.Mode.Vanilla)) {
+         this.accelerating = !mc.player.onGround() && (mc.options.keyShift.isDown() || !this.onlySneak.getValue()) && FlowerClient.PLAYER.isInWeb(mc.player);
+         if (this.accelerating && this.mode.is(FastWeb.Mode.Vanilla)) {
             MovementUtil.setMotionY(-this.fastSpeed.getValue());
          }
 
@@ -162,7 +162,7 @@ public class FastWeb extends Module {
 
    @EventListener(priority = -100)
    public void onTimer(TimerEvent event) {
-      if (this.canAccelerate() && this.b && this.mode.getValue() == FastWeb.Mode.Strict) {
+      if (this.canAccelerate() && this.accelerating && this.mode.getValue() == FastWeb.Mode.Strict) {
          event.set(this.fastSpeed.getValueFloat());
       }
    }

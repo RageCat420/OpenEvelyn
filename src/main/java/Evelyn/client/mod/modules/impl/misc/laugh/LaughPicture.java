@@ -56,37 +56,37 @@ final class LaughPicture {
       }
    }
 
-   private static NativeImage shrink(ByteBuffer byteBuffer, int var1, int var2) {
-      double var3 = Math.min(1.0, 1280.0 / Math.max(var1, var2));
-      int var5 = Math.max(1, (int)Math.round(var1 * var3));
-      int var6 = Math.max(1, (int)Math.round(var2 * var3));
-      NativeImage nativeImage = new NativeImage(var5, var6, false);
+   private static NativeImage shrink(ByteBuffer byteBuffer, int srcWidth, int srcHeight) {
+      double scale = Math.min(1.0, 1280.0 / Math.max(srcWidth, srcHeight));
+      int dstWidth = Math.max(1, (int)Math.round(srcWidth * scale));
+      int dstHeight = Math.max(1, (int)Math.round(srcHeight * scale));
+      NativeImage nativeImage = new NativeImage(dstWidth, dstHeight, false);
 
-      for (int index4 = 0; index4 < var6; index4++) {
-         int var9 = (int)((long)index4 * var2 / var6);
-         int var10 = Math.max(var9 + 1, (int)((long)(index4 + 1) * var2 / var6));
+      for (int index4 = 0; index4 < dstHeight; index4++) {
+         int srcY0 = (int)((long)index4 * srcHeight / dstHeight);
+         int srcY1 = Math.max(srcY0 + 1, (int)((long)(index4 + 1) * srcHeight / dstHeight));
 
-         for (int index2 = 0; index2 < var5; index2++) {
-            int var12 = (int)((long)index2 * var1 / var5);
-            int var13 = Math.max(var12 + 1, (int)((long)(index2 + 1) * var1 / var5));
-            int var14 = 0;
-            int var15 = 0;
-            int var16 = 0;
-            int var17 = 0;
+         for (int index2 = 0; index2 < dstWidth; index2++) {
+            int srcX0 = (int)((long)index2 * srcWidth / dstWidth);
+            int srcX1 = Math.max(srcX0 + 1, (int)((long)(index2 + 1) * srcWidth / dstWidth));
+            int redSum = 0;
+            int greenSum = 0;
+            int blueSum = 0;
+            int alphaSum = 0;
 
-            for (int index3 = var9; index3 < var10; index3++) {
-               for (int index = var12; index < var13; index++) {
-                  int var20 = (index3 * var1 + index) * 4;
-                  int var21 = byteBuffer.get(var20 + 3) & 255;
-                  var14 += (byteBuffer.get(var20) & 255) * var21;
-                  var15 += (byteBuffer.get(var20 + 1) & 255) * var21;
-                  var16 += (byteBuffer.get(var20 + 2) & 255) * var21;
-                  var17 += var21;
+            for (int index3 = srcY0; index3 < srcY1; index3++) {
+               for (int index = srcX0; index < srcX1; index++) {
+                  int pixelOffset = (index3 * srcWidth + index) * 4;
+                  int alpha = byteBuffer.get(pixelOffset + 3) & 255;
+                  redSum += (byteBuffer.get(pixelOffset) & 255) * alpha;
+                  greenSum += (byteBuffer.get(pixelOffset + 1) & 255) * alpha;
+                  blueSum += (byteBuffer.get(pixelOffset + 2) & 255) * alpha;
+                  alphaSum += alpha;
                }
             }
 
-            int var22 = (var10 - var9) * (var13 - var12);
-            nativeImage.setPixelABGR(index2, index4, var17 == 0 ? 0 : var17 / var22 << 24 | var16 / var17 << 16 | var15 / var17 << 8 | var14 / var17);
+            int sampleCount = (srcY1 - srcY0) * (srcX1 - srcX0);
+            nativeImage.setPixelABGR(index2, index4, alphaSum == 0 ? 0 : alphaSum / sampleCount << 24 | blueSum / alphaSum << 16 | greenSum / alphaSum << 8 | redSum / alphaSum);
          }
       }
 

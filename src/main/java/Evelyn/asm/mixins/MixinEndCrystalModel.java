@@ -43,25 +43,25 @@ public class MixinEndCrystalModel {
       method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/EndCrystalRenderState;)V",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EndCrystalRenderer;getY(F)F")
    )
-   private float bobHeight(float var1) {
+   private float bobHeight(float age) {
       CrystalChams crystalChams = CrystalChams.INSTANCE;
       if (crystalChams != null && crystalChams.applies(this.evelyn$current)) {
-         return crystalChams.bobY(var1);
+         return crystalChams.bobY(age);
       }
 
       CrystalModel crystalModel = CrystalModel.INSTANCE;
-      return crystalModel != null && crystalModel.isOn() ? crystalModel.getYOffset(var1) : EndCrystalRenderer.getY(var1);
+      return crystalModel != null && crystalModel.isOn() ? crystalModel.getYOffset(age) : EndCrystalRenderer.getY(age);
    }
 
    @ModifyVariable(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/EndCrystalRenderState;)V", at = @At("STORE"), ordinal = 0)
-   private float crystalRotation(float var1) {
+   private float crystalRotation(float degrees) {
       CrystalChams crystalChams = CrystalChams.INSTANCE;
       if (crystalChams != null && crystalChams.applies(this.evelyn$current)) {
-         return crystalChams.spin.getValue() ? var1 * crystalChams.spinSpeed.getValueFloat() : var1;
+         return crystalChams.spin.getValue() ? degrees * crystalChams.spinSpeed.getValueFloat() : degrees;
       }
 
       CrystalModel crystalModel = CrystalModel.INSTANCE;
-      return crystalModel != null && crystalModel.isOn() ? crystalModel.transformRotation(var1) : var1;
+      return crystalModel != null && crystalModel.isOn() ? crystalModel.transformRotation(degrees) : degrees;
    }
 
    @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/EndCrystalRenderState;)V", at = @At("HEAD"))
@@ -71,11 +71,11 @@ public class MixinEndCrystalModel {
 
          for (int index = 0; index < array.length; index++) {
             ModelPart modelPart = array[index];
-            int var6 = index * 4;
-            modelPart.xScale = this.evelyn$before[var6];
-            modelPart.yScale = this.evelyn$before[var6 + 1];
-            modelPart.zScale = this.evelyn$before[var6 + 2];
-            modelPart.y = this.evelyn$before[var6 + 3];
+            int offset = index * 4;
+            modelPart.xScale = this.evelyn$before[offset];
+            modelPart.yScale = this.evelyn$before[offset + 1];
+            modelPart.zScale = this.evelyn$before[offset + 2];
+            modelPart.y = this.evelyn$before[offset + 3];
             modelPart.skipDraw = this.evelyn$drawBefore[index];
          }
 
@@ -98,19 +98,19 @@ public class MixinEndCrystalModel {
 
          for (int index2 = 0; index2 < array.length; index2++) {
             ModelPart modelPart = array[index2];
-            int var7 = index2 * 4;
-            this.evelyn$before[var7] = modelPart.xScale;
-            this.evelyn$before[var7 + 1] = modelPart.yScale;
-            this.evelyn$before[var7 + 2] = modelPart.zScale;
-            this.evelyn$before[var7 + 3] = modelPart.y;
+            int offset = index2 * 4;
+            this.evelyn$before[offset] = modelPart.xScale;
+            this.evelyn$before[offset + 1] = modelPart.yScale;
+            this.evelyn$before[offset + 2] = modelPart.zScale;
+            this.evelyn$before[offset + 3] = modelPart.y;
             this.evelyn$drawBefore[index2] = modelPart.skipDraw;
          }
 
          this.evelyn$owned = true;
-         float var11 = crystalChams.transformScale(0);
-         float var12 = crystalChams.transformScale(1);
-         float var13 = crystalChams.transformScale(2);
-         float[] array2 = new float[]{var11, var12 / var11, var13 / var12, crystalChams.transformScale(3)};
+         float outerScale = crystalChams.transformScale(0);
+         float innerScale = crystalChams.transformScale(1);
+         float coreScale = crystalChams.transformScale(2);
+         float[] array2 = new float[]{outerScale, innerScale / outerScale, coreScale / innerScale, crystalChams.transformScale(3)};
 
          for (int index = 0; index < array.length; index++) {
             ModelPart modelPart2 = array[index];

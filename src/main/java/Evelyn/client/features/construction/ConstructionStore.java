@@ -102,9 +102,9 @@ public final class ConstructionStore {
 
    private static JsonArray states(Map<BlockPos, BlockState> map) {
       JsonArray array = new JsonArray();
-      map.forEach((var1x, state2) -> {
+      map.forEach((blockPos, state2) -> {
          JsonObject json2 = new JsonObject();
-         json2.addProperty("pos", ConstructionTask.coordinates(var1x));
+         json2.addProperty("pos", ConstructionTask.coordinates(blockPos));
          json2.addProperty("block", BuiltInRegistries.BLOCK.getKey(state2.getBlock()).toString());
          JsonObject json = new JsonObject();
 

@@ -3,34 +3,34 @@ package Evelyn.visual.ui.clickgui;
 record ClickGuiLayout(float x, float y, float width, float height, float railWidth, float moduleWidth) {
    static final float OUTER_MARGIN = 8.0F;
 
-   static ClickGuiLayout of(int var0, int var1, float var2) {
-      float var3 = Math.min(
-         8.0F, Math.max(4.0F, Math.min(var0, var1) * 0.025F)
+   static ClickGuiLayout of(int viewportWidth, int viewportHeight, float guiScale) {
+      float outerMargin = Math.min(
+         8.0F, Math.max(4.0F, Math.min(viewportWidth, viewportHeight) * 0.025F)
       );
-      float var4 = Math.max(1.0F, var0 - var3 * 2.0F);
-      float var5 = Math.max(1.0F, var1 - var3 * 2.0F);
-      float var6 = clamp(var2, 0.65F, 1.25F);
-      float var7 = clamp(
-         var0 * 0.56F * var6,
-         Math.min(var0 * 0.36F, var4),
-         Math.min(var0 * 0.78F, var4)
+      float innerWidth = Math.max(1.0F, viewportWidth - outerMargin * 2.0F);
+      float innerHeight = Math.max(1.0F, viewportHeight - outerMargin * 2.0F);
+      float clamped = clamp(guiScale, 0.65F, 1.25F);
+      float clamped2 = clamp(
+         viewportWidth * 0.56F * clamped,
+         Math.min(viewportWidth * 0.36F, innerWidth),
+         Math.min(viewportWidth * 0.78F, innerWidth)
       );
-      float var8 = clamp(
-         var1 * 0.62F * var6,
-         Math.min(var1 * 0.4F, var5),
-         Math.min(var1 * 0.84F, var5)
+      float clamped3 = clamp(
+         viewportHeight * 0.62F * clamped,
+         Math.min(viewportHeight * 0.4F, innerHeight),
+         Math.min(viewportHeight * 0.84F, innerHeight)
       );
-      float var9 = Math.min(46.0F, var7 * 0.14F);
-      float var10 = Math.min(56.0F, var7);
-      float var11 = Math.min(112.0F, var7 * 0.31F);
-      float var12 = Math.min(150.0F, var7 * 0.49F);
-      float var13 = clamp(var7 * 0.09F, var9, var10);
-      float var14 = clamp(var7 * 0.28F, var11, Math.min(210.0F, var7 - var13));
-      if (var7 - var13 - var14 < var12) {
-         var14 = Math.max(1.0F, var7 - var13 - var12);
+      float minRailWidth = Math.min(46.0F, clamped2 * 0.14F);
+      float maxRailWidth = Math.min(56.0F, clamped2);
+      float minModuleWidth = Math.min(112.0F, clamped2 * 0.31F);
+      float minDetailWidth = Math.min(150.0F, clamped2 * 0.49F);
+      float clamped4 = clamp(clamped2 * 0.09F, minRailWidth, maxRailWidth);
+      float clamped5 = clamp(clamped2 * 0.28F, minModuleWidth, Math.min(210.0F, clamped2 - clamped4));
+      if (clamped2 - clamped4 - clamped5 < minDetailWidth) {
+         clamped5 = Math.max(1.0F, clamped2 - clamped4 - minDetailWidth);
       }
 
-      return new ClickGuiLayout((var0 - var7) * 0.5F, (var1 - var8) * 0.5F, var7, var8, var13, var14);
+      return new ClickGuiLayout((viewportWidth - clamped2) * 0.5F, (viewportHeight - clamped3) * 0.5F, clamped2, clamped3, clamped4, clamped5);
    }
 
    float moduleX() {
@@ -82,8 +82,8 @@ record ClickGuiLayout(float x, float y, float width, float height, float railWid
    }
 
    float moduleListOffset() {
-      float var1 = this.bodyHeight() >= 54.0F ? 29.0F : 5.0F;
-      return Math.min(this.height, this.headerHeight() + var1);
+      float offset = this.bodyHeight() >= 54.0F ? 29.0F : 5.0F;
+      return Math.min(this.height, this.headerHeight() + offset);
    }
 
    float detailHeaderHeight() {
@@ -96,15 +96,15 @@ record ClickGuiLayout(float x, float y, float width, float height, float railWid
       );
    }
 
-   boolean contains(double var1, double var3) {
-      return contains(var1, var3, this.x, this.y, this.width, this.height);
+   boolean contains(double mouseX, double mouseY) {
+      return contains(mouseX, mouseY, this.x, this.y, this.width, this.height);
    }
 
-   static boolean contains(double var0, double var2, float var4, float var5, float var6, float var7) {
-      return var0 >= var4 && var0 < var4 + var6 && var2 >= var5 && var2 < var5 + var7;
+   static boolean contains(double pointX, double pointY, float rectX, float rectY, float rectWidth, float rectHeight) {
+      return pointX >= rectX && pointX < rectX + rectWidth && pointY >= rectY && pointY < rectY + rectHeight;
    }
 
-   static float clamp(float var0, float var1, float var2) {
-      return Math.max(var1, Math.min(var2, var0));
+   static float clamp(float num, float min2, float max2) {
+      return Math.max(min2, Math.min(max2, num));
    }
 }

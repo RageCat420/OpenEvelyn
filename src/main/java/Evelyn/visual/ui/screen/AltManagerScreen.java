@@ -21,7 +21,7 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
    private static final float CARD_GAP = 8.0F;
    private final Screen parent;
    private final UiControls.TextInput offlineName = new UiControls.TextInput(
-      16, false, var0 -> var0 == 95 || var0 >= 48 && var0 <= 57 || var0 >= 65 && var0 <= 90 || var0 >= 97 && var0 <= 122
+      16, false, value -> value == 95 || value >= 48 && value <= 57 || value >= 65 && value <= 90 || value >= 97 && value <= 122
    );
    private final UiControls.TextInput minecraftToken = new UiControls.TextInput(4096, true);
    private List<Alt> accounts = List.of();
@@ -63,14 +63,14 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
    }
 
    private void drawTopBar(Canvas canvas, AltManagerScreen.Layout layout2) {
-      float var3 = layout2.topBar.x() + 14.0F;
+      float titleX = layout2.topBar.x() + 14.0F;
       String text2 = MenuThemes.prismForScreen() ? "账号管理" : "ALT MANAGER";
-      UiControls.brand(canvas, text2, var3, layout2.topBar.y() + 8.0F, 20.0F, -854792, 13.0F, 1.4F);
-      float var5 = UiControls.brandWidth(text2, 13.0F, 1.4F);
+      UiControls.brand(canvas, text2, titleX, layout2.topBar.y() + 8.0F, 20.0F, -854792, 13.0F, 1.4F);
+      float titleWidth = UiControls.brandWidth(text2, 13.0F, 1.4F);
       SkijaUi.text(
          canvas,
          this.accounts.size() + (MenuThemes.prismForScreen() ? " 个账号" : " accounts"),
-         var3 + var5 + 12.0F,
+         titleX + titleWidth + 12.0F,
          layout2.topBar.y() + 12.0F,
          12.0F,
          -10722190,
@@ -94,47 +94,47 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
          );
       } else {
          Alt alt2 = AltManager.INSTANCE.getLastAlt().orElse(null);
-         int var5 = UiTheme.accent();
-         int var6 = this.visibleCards(layout2);
+         int accent2 = UiTheme.accent();
+         int visibleCount = this.visibleCards(layout2);
 
-         for (int index = 0; index < var6 && this.firstVisible + index < this.accounts.size(); index++) {
+         for (int index = 0; index < visibleCount && this.firstVisible + index < this.accounts.size(); index++) {
             Alt alt = this.accounts.get(this.firstVisible + index);
             UiControls.Box box = this.cardBox(layout2, index);
-            boolean var10 = sameAccount(alt, this.selected);
-            boolean var11 = sameAccount(alt, alt2) || alt.getUsername().equalsIgnoreCase(AltManager.INSTANCE.getCurrentUsername());
-            boolean var12 = box.contains(this.mouseX, this.mouseY);
-            UiControls.card(canvas, box, var12, var10);
-            float var13 = Math.min(26.0F, Math.max(0.0F, box.height() - 4.0F));
-            float var14 = box.x() + 8.0F;
-            float var15 = box.y() + (box.height() - var13) * 0.5F;
-            int var16;
-            int var17;
-            if (var10) {
-               var16 = var5;
-               var17 = UiControls.onAccent(var5);
-            } else if (var11) {
-               var16 = UiTheme.withAlpha(var5, 150);
-               var17 = -854792;
+            boolean isSelected = sameAccount(alt, this.selected);
+            boolean matches = sameAccount(alt, alt2) || alt.getUsername().equalsIgnoreCase(AltManager.INSTANCE.getCurrentUsername());
+            boolean contains2 = box.contains(this.mouseX, this.mouseY);
+            UiControls.card(canvas, box, contains2, isSelected);
+            float avatarSize = Math.min(26.0F, Math.max(0.0F, box.height() - 4.0F));
+            float avatarX = box.x() + 8.0F;
+            float avatarY = box.y() + (box.height() - avatarSize) * 0.5F;
+            int discColor;
+            int letterColor;
+            if (isSelected) {
+               discColor = accent2;
+               letterColor = UiControls.onAccent(accent2);
+            } else if (matches) {
+               discColor = UiTheme.withAlpha(accent2, 150);
+               letterColor = -854792;
             } else {
-               var16 = -937680335;
-               var17 = -6643024;
+               discColor = -937680335;
+               letterColor = -6643024;
             }
 
-            UiControls.disc(canvas, var14, var15, var13, var16);
-            UiControls.centeredText(canvas, firstLetter(alt.getUsername()), new UiControls.Box(var14, var15, var13, var13), var17, true);
+            UiControls.disc(canvas, avatarX, avatarY, avatarSize, discColor);
+            UiControls.centeredText(canvas, firstLetter(alt.getUsername()), new UiControls.Box(avatarX, avatarY, avatarSize, avatarSize), letterColor, true);
             if (box.height() < 31.0F) {
                if (box.height() > 9.0F) {
                   SkijaUi.boldText(
-                     canvas, UiControls.ellipsize(alt.getUsername(), box.width() - var13 - 25.0F), var14 + var13 + 5.0F, box.y(), box.height(), -854792, 8.0F
+                     canvas, UiControls.ellipsize(alt.getUsername(), box.width() - avatarSize - 25.0F), avatarX + avatarSize + 5.0F, box.y(), box.height(), -854792, 8.0F
                   );
                }
             } else {
-               float var18 = var14 + var13 + 10.0F;
-               float var19 = box.x() + box.width() - var18 - 10.0F;
-               SkijaUi.boldText(canvas, UiControls.ellipsize(alt.getUsername(), var19, true), var18, box.y() + 9.0F, 15.0F, -854792);
-               SkijaUi.text(canvas, UiControls.ellipsize(accountType(alt), var19), var18, box.y() + 25.0F, 12.0F, var11 ? var5 : -10722190);
-               if (var11) {
-                  UiControls.disc(canvas, box.x() + box.width() - 13.0F, box.y() + 8.0F, 5.0F, var5);
+               float textX = avatarX + avatarSize + 10.0F;
+               float textWidth = box.x() + box.width() - textX - 10.0F;
+               SkijaUi.boldText(canvas, UiControls.ellipsize(alt.getUsername(), textWidth, true), textX, box.y() + 9.0F, 15.0F, -854792);
+               SkijaUi.text(canvas, UiControls.ellipsize(accountType(alt), textWidth), textX, box.y() + 25.0F, 12.0F, matches ? accent2 : -10722190);
+               if (matches) {
+                  UiControls.disc(canvas, box.x() + box.width() - 13.0F, box.y() + 8.0F, 5.0F, accent2);
                }
             }
          }
@@ -195,33 +195,33 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
 
    private void drawStatusBar(Canvas canvas, AltManagerScreen.Layout layout2) {
       SkijaUi.fill(canvas, layout2.statusBar.x(), layout2.statusBar.y(), layout2.statusBar.width(), layout2.statusBar.height(), UiTheme.argb(150, 8, 12, 14));
-      int var3 = this.statusError ? UiTheme.DANGER : (this.loginRunning ? UiTheme.INFO : UiTheme.TEXT_MUTED);
-      SkijaUi.rounded(canvas, layout2.statusBar.x() + 10.0F, layout2.statusBar.y() + 9.0F, 5.0F, 5.0F, 2.5F, var3);
+      int statusError2 = this.statusError ? UiTheme.DANGER : (this.loginRunning ? UiTheme.INFO : UiTheme.TEXT_MUTED);
+      SkijaUi.rounded(canvas, layout2.statusBar.x() + 10.0F, layout2.statusBar.y() + 9.0F, 5.0F, 5.0F, 2.5F, statusError2);
       SkijaUi.text(
          canvas,
          UiControls.ellipsize(MenuThemes.prismForScreen() && this.status.equals("Select an account") ? "请选择账号" : this.status, layout2.statusBar.width() - 80.0F),
          layout2.statusBar.x() + 21.0F,
          layout2.statusBar.y() + 4.0F,
          layout2.statusBar.height() - 4.0F,
-         var3,
+         statusError2,
          8.0F
       );
       String text2 = MenuThemes.prismForScreen()
          ? (this.loginRunning ? "连接中" : (this.statusError ? "失败" : "就绪"))
          : (this.loginRunning ? "WORKING" : (this.statusError ? "FAILED" : "READY"));
-      float var5 = SkijaUi.boldTextWidth(text2, 7.0F);
+      float labelWidth = SkijaUi.boldTextWidth(text2, 7.0F);
       SkijaUi.boldText(
-         canvas, text2, layout2.statusBar.x() + layout2.statusBar.width() - var5 - 10.0F, layout2.statusBar.y() + 4.0F, layout2.statusBar.height() - 4.0F, var3, 7.0F
+         canvas, text2, layout2.statusBar.x() + layout2.statusBar.width() - labelWidth - 10.0F, layout2.statusBar.y() + 4.0F, layout2.statusBar.height() - 4.0F, statusError2, 7.0F
       );
    }
 
-   public boolean mouseClicked(MouseButtonEvent event, boolean var2) {
+   public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
       AltManagerScreen.Layout layout2 = this.layout();
       this.updateInputBounds(layout2);
       if (event.button() == 0) {
-         boolean var4 = this.offlineName.click(event.x(), event.y(), var2);
-         boolean var5 = this.minecraftToken.click(event.x(), event.y(), var2);
-         if (var4 || var5) {
+         boolean nameClicked = this.offlineName.click(event.x(), event.y(), doubleClick);
+         boolean tokenClicked = this.minecraftToken.click(event.x(), event.y(), doubleClick);
+         if (nameClicked || tokenClicked) {
             return true;
          }
       }
@@ -232,7 +232,7 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
          this.setStatus("Selected " + alt.getUsername(), false);
          if (event.button() == 1) {
             this.removeSelected();
-         } else if (event.button() == 0 && var2) {
+         } else if (event.button() == 0 && doubleClick) {
             this.loginSelected();
          }
 
@@ -260,14 +260,14 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
       }
    }
 
-   public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
+   public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
       AltManagerScreen.Layout layout2 = this.layout();
-      if (!layout2.grid.contains(var1, var3)) {
+      if (!layout2.grid.contains(mouseX, mouseY)) {
          return false;
       }
 
-      int var10 = var7 > 0.0 ? -layout2.columns : (var7 < 0.0 ? layout2.columns : 0);
-      this.firstVisible += var10;
+      int scrollDelta = verticalAmount > 0.0 ? -layout2.columns : (verticalAmount < 0.0 ? layout2.columns : 0);
+      this.firstVisible += scrollDelta;
       this.clampFirstVisible(layout2);
       return true;
    }
@@ -315,7 +315,7 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
          } else {
             this.offlineName.clear();
             this.refreshAccounts();
-            this.selected = this.accounts.stream().filter(var1x -> var1x.getUsername().equalsIgnoreCase(text2)).findFirst().orElse(this.selected);
+            this.selected = this.accounts.stream().filter(account -> account.getUsername().equalsIgnoreCase(text2)).findFirst().orElse(this.selected);
             this.setStatus("Added " + text2, false);
          }
       }
@@ -371,20 +371,20 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
          ? AltManager.INSTANCE.getLastAlt().orElse(this.accounts.isEmpty() ? null : this.accounts.getFirst())
          : this.accounts
             .stream()
-            .filter(var1x -> var1x.getUsername().equalsIgnoreCase(text))
+            .filter(account -> account.getUsername().equalsIgnoreCase(text))
             .findFirst()
             .orElse(this.accounts.isEmpty() ? null : this.accounts.getFirst());
    }
 
-   private Alt accountAt(AltManagerScreen.Layout layout2, double var2, double var4) {
-      if (!layout2.grid.contains(var2, var4)) {
+   private Alt accountAt(AltManagerScreen.Layout layout2, double x, double y) {
+      if (!layout2.grid.contains(x, y)) {
          return null;
       }
 
-      int var6 = this.visibleCards(layout2);
+      int visibleCount = this.visibleCards(layout2);
 
-      for (int index = 0; index < var6 && this.firstVisible + index < this.accounts.size(); index++) {
-         if (this.cardBox(layout2, index).contains(var2, var4)) {
+      for (int index = 0; index < visibleCount && this.firstVisible + index < this.accounts.size(); index++) {
+         if (this.cardBox(layout2, index).contains(x, y)) {
             return this.accounts.get(this.firstVisible + index);
          }
       }
@@ -400,25 +400,25 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
       return this.visibleRows(layout2) * layout2.columns;
    }
 
-   private UiControls.Box cardBox(AltManagerScreen.Layout layout2, int var2) {
-      int var3 = var2 / layout2.columns;
-      int var4 = var2 % layout2.columns;
-      float var5 = (layout2.grid.width() - 8.0F * (layout2.columns + 1)) / layout2.columns;
-      float var6 = layout2.grid.x() + 8.0F + var4 * (var5 + 8.0F);
-      float var7 = layout2.grid.y() + 8.0F + var3 * (this.compactCardHeight(layout2) + 8.0F);
-      return new UiControls.Box(var6, var7, var5, this.compactCardHeight(layout2));
+   private UiControls.Box cardBox(AltManagerScreen.Layout layout2, int index) {
+      int row = index / layout2.columns;
+      int column = index % layout2.columns;
+      float cardWidth = (layout2.grid.width() - 8.0F * (layout2.columns + 1)) / layout2.columns;
+      float cardX = layout2.grid.x() + 8.0F + column * (cardWidth + 8.0F);
+      float cardY = layout2.grid.y() + 8.0F + row * (this.compactCardHeight(layout2) + 8.0F);
+      return new UiControls.Box(cardX, cardY, cardWidth, this.compactCardHeight(layout2));
    }
 
    private void clampFirstVisible(AltManagerScreen.Layout layout2) {
       int count = Math.max(1, (int)Math.ceil((double)this.accounts.size() / layout2.columns));
-      int var3 = Math.max(0, count - this.visibleRows(layout2));
-      int var4 = Math.max(0, Math.min(this.firstVisible / layout2.columns, var3));
-      this.firstVisible = var4 * layout2.columns;
+      int maxRow = Math.max(0, count - this.visibleRows(layout2));
+      int row = Math.max(0, Math.min(this.firstVisible / layout2.columns, maxRow));
+      this.firstVisible = row * layout2.columns;
    }
 
-   private void setStatus(String text, boolean var2) {
+   private void setStatus(String text, boolean success) {
       this.status = text == null ? "" : text;
-      this.statusError = var2;
+      this.statusError = success;
    }
 
    private void updateInputBounds(AltManagerScreen.Layout layout2) {
@@ -427,72 +427,72 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
    }
 
    private AltManagerScreen.Layout layout() {
-      float var1 = Math.min(720.0F, Math.max(320.0F, this.width - 24.0F));
-      float var2 = Math.min(500.0F, Math.max(280.0F, this.height - 24.0F));
-      var1 = Math.min(var1, Math.max(0.0F, this.width - 8.0F));
-      var2 = Math.min(var2, Math.max(0.0F, this.height - 8.0F));
-      float var3 = Math.max(4.0F, (this.width - var1) * 0.5F);
-      float var4 = Math.max(4.0F, (this.height - var2) * 0.5F);
-      UiControls.Box box3 = new UiControls.Box(var3, var4, var1, var2);
-      UiControls.Box box8 = new UiControls.Box(var3, var4, var1, 34.0F);
-      UiControls.Box box7 = new UiControls.Box(var3, var4 + var2 - 21.0F, var1, 21.0F);
-      UiControls.Box box6 = new UiControls.Box(var3 + var1 - 64.0F, var4 + 6.0F, 54.0F, 22.0F);
-      boolean var9 = MenuThemes.prismForScreen() && var2 < 270.0F;
-      if (var9) {
-         float var37 = var3 + 8.0F;
-         float var38 = var1 - 16.0F;
-         float var39 = 4.0F;
-         float var40 = 20.0F;
-         float var41 = box7.y() - 4.0F;
-         float var42 = var41 - var40;
-         float var43 = var42 - var39 - var40;
-         float var44 = var43 - var39 - var40 - 2.0F;
-         float var45 = var44 - var39 - var40 - 10.0F;
-         float var46 = Math.max(26.0F, var38 * 0.7F);
-         float var47 = (var38 - var39) * 0.5F;
-         UiControls.Box box2 = new UiControls.Box(var37, var4 + 33.0F, var38, Math.max(1.0F, var45 - 12.0F - (var4 + 33.0F)));
+      float panelWidth = Math.min(720.0F, Math.max(320.0F, this.width - 24.0F));
+      float panelHeight = Math.min(500.0F, Math.max(280.0F, this.height - 24.0F));
+      panelWidth = Math.min(panelWidth, Math.max(0.0F, this.width - 8.0F));
+      panelHeight = Math.min(panelHeight, Math.max(0.0F, this.height - 8.0F));
+      float panelX = Math.max(4.0F, (this.width - panelWidth) * 0.5F);
+      float panelY = Math.max(4.0F, (this.height - panelHeight) * 0.5F);
+      UiControls.Box box3 = new UiControls.Box(panelX, panelY, panelWidth, panelHeight);
+      UiControls.Box box8 = new UiControls.Box(panelX, panelY, panelWidth, 34.0F);
+      UiControls.Box box7 = new UiControls.Box(panelX, panelY + panelHeight - 21.0F, panelWidth, 21.0F);
+      UiControls.Box box6 = new UiControls.Box(panelX + panelWidth - 64.0F, panelY + 6.0F, 54.0F, 22.0F);
+      boolean isCompact = MenuThemes.prismForScreen() && panelHeight < 270.0F;
+      if (isCompact) {
+         float contentX = panelX + 8.0F;
+         float contentWidth = panelWidth - 16.0F;
+         float gap = 4.0F;
+         float rowHeight = 20.0F;
+         float bottomY = box7.y() - 4.0F;
+         float loginRowY = bottomY - rowHeight;
+         float microsoftRowY = loginRowY - gap - rowHeight;
+         float tokenRowY = microsoftRowY - gap - rowHeight - 2.0F;
+         float nameRowY = tokenRowY - gap - rowHeight - 10.0F;
+         float primaryWidth = Math.max(26.0F, contentWidth * 0.7F);
+         float halfWidth = (contentWidth - gap) * 0.5F;
+         UiControls.Box box2 = new UiControls.Box(contentX, panelY + 33.0F, contentWidth, Math.max(1.0F, nameRowY - 12.0F - (panelY + 33.0F)));
          return new AltManagerScreen.Layout(
             box3,
             box8,
             box7,
             box6,
             box2,
-            new UiControls.Box(var37, var45, var46, var40),
-            new UiControls.Box(var37 + var46 + var39, var45, var38 - var46 - var39, var40),
-            new UiControls.Box(var37, var44, var46, var40),
-            new UiControls.Box(var37 + var46 + var39, var44, var38 - var46 - var39, var40),
-            new UiControls.Box(var37, var43, var38, var40),
-            new UiControls.Box(var37, var42, var47, var40),
-            new UiControls.Box(var37 + var47 + var39, var42, var47, var40),
-            var38 >= 330.0F ? 2 : 1
+            new UiControls.Box(contentX, nameRowY, primaryWidth, rowHeight),
+            new UiControls.Box(contentX + primaryWidth + gap, nameRowY, contentWidth - primaryWidth - gap, rowHeight),
+            new UiControls.Box(contentX, tokenRowY, primaryWidth, rowHeight),
+            new UiControls.Box(contentX + primaryWidth + gap, tokenRowY, contentWidth - primaryWidth - gap, rowHeight),
+            new UiControls.Box(contentX, microsoftRowY, contentWidth, rowHeight),
+            new UiControls.Box(contentX, loginRowY, halfWidth, rowHeight),
+            new UiControls.Box(contentX + halfWidth + gap, loginRowY, halfWidth, rowHeight),
+            contentWidth >= 330.0F ? 2 : 1
          );
       } else {
-         float var10 = 14.0F;
-         float var11 = var3 + var10;
-         float var12 = var1 - var10 * 2.0F;
-         int var13 = var1 >= 560.0F ? 3 : (var1 >= 400.0F ? 2 : 1);
-         float var14 = 24.0F;
-         float var15 = 8.0F;
-         float var16 = 15.0F;
-         float var17 = var16 + var14 + var15 + var16 + var14 + var15 + var14 + var15 + var14;
-         float var18 = box7.y() - 8.0F - var17;
-         float var19 = var4 + 42.0F;
-         UiControls.Box box5 = new UiControls.Box(var3, var19, var1, Math.max(62.0F, var18 - var19 - 8.0F));
-         float var21 = Math.min(70.0F, Math.max(44.0F, var12 * 0.16F));
-         float var22 = var12 - var21 - 8.0F;
-         float var23 = var18 + var16;
-         UiControls.Box box9 = new UiControls.Box(var11, var23, var22, var14);
-         UiControls.Box box11 = new UiControls.Box(var11 + var22 + 8.0F, var23, var21, var14);
-         float var26 = var23 + var14 + var15 + var16;
-         UiControls.Box box10 = new UiControls.Box(var11, var26, var22, var14);
-         UiControls.Box box13 = new UiControls.Box(var11 + var22 + 8.0F, var26, var21, var14);
-         float var29 = var26 + var14 + var15;
-         UiControls.Box box = new UiControls.Box(var11, var29, var12, var14);
-         float var31 = var29 + var14 + var15;
-         float var32 = (var12 - 8.0F) * 0.5F;
-         UiControls.Box box12 = new UiControls.Box(var11, var31, var32, var14);
-         UiControls.Box box4 = new UiControls.Box(var11 + var32 + 8.0F, var31, var32, var14);
-         return new AltManagerScreen.Layout(box3, box8, box7, box6, box5, box9, box11, box10, box13, box, box12, box4, var13);
+         float inset = 14.0F;
+         float innerX = panelX + inset;
+         float innerWidth = panelWidth - inset * 2.0F;
+         int columns = panelWidth >= 560.0F ? 3 : (panelWidth >= 400.0F ? 2 : 1);
+         float fieldHeight = 24.0F;
+         float rowGap = 8.0F;
+         float labelHeight = 15.0F;
+         float formHeight = labelHeight + fieldHeight + rowGap + labelHeight + fieldHeight + rowGap + fieldHeight + rowGap + fieldHeight;
+         float formTop = box7.y() - 8.0F - formHeight;
+         float gridTop = panelY + 42.0F;
+         UiControls.Box box5 = new UiControls.Box(panelX, gridTop, panelWidth, Math.max(62.0F, formTop - gridTop - 8.0F));
+         float buttonWidth = Math.min(70.0F, Math.max(44.0F, innerWidth * 0.16F));
+         float fieldWidth = innerWidth - buttonWidth - 8.0F;
+         float nameY = formTop + labelHeight;
+         UiControls.Box box9 = new UiControls.Box(innerX, nameY, fieldWidth, fieldHeight);
+         UiControls.Box box11 = new UiControls.Box(innerX + fieldWidth + 8.0F, nameY, buttonWidth, fieldHeight);
+         float tokenY = nameY + fieldHeight + rowGap + labelHeight;
+         UiControls.Box box10 = new UiControls.Box(innerX, tokenY, fieldWidth, fieldHeight);
+         UiControls.Box box13 = new UiControls.Box(innerX + fieldWidth + 8.0F, tokenY, buttonWidth, fieldHeight);
+         float microsoftY = tokenY + fieldHeight + rowGap;
+         UiControls.Box box = new UiControls.Box(innerX, microsoftY, innerWidth, fieldHeight);
+         float loginY = microsoftY + fieldHeight + rowGap;
+         float halfButtonWidth = (innerWidth - 8.0F) * 0.5F;
+         UiControls.Box box12 = new UiControls.Box(innerX, loginY, halfButtonWidth, fieldHeight);
+         UiControls.Box box4 = new UiControls.Box(innerX + halfButtonWidth + 8.0F, loginY, halfButtonWidth, fieldHeight);
+         return new AltManagerScreen.Layout(box3, box8, box7, box6, box5, box9, box11, box10, box13, box, box12, box4, columns);
       }
    }
 
@@ -513,8 +513,8 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
          return alt.canRefresh() ? "Microsoft - refresh required" : "Minecraft token expired";
       }
 
-      long var1 = Duration.ofSeconds(alt.getLeftExpiringTime()).toHours();
-      return (alt.canRefresh() ? "Microsoft" : "Minecraft token") + " - " + var1 + "h left";
+      long toHours2 = Duration.ofSeconds(alt.getLeftExpiringTime()).toHours();
+      return (alt.canRefresh() ? "Microsoft" : "Minecraft token") + " - " + toHours2 + "h left";
    }
 
    private float compactCardHeight(AltManagerScreen.Layout layout2) {
@@ -560,7 +560,7 @@ public final class AltManagerScreen extends AbstractSkijaScreen {
                   AltManagerScreen.this.refreshAccounts();
                   AltManagerScreen.this.selected = AltManagerScreen.this.accounts
                      .stream()
-                     .filter(var1xx -> var1xx.getUsername().equalsIgnoreCase(alt.getUsername()))
+                     .filter(account -> account.getUsername().equalsIgnoreCase(alt.getUsername()))
                      .findFirst()
                      .orElse(alt);
                   AltManagerScreen.this.setStatus(this.successPrefix + " as " + alt.getUsername(), false);

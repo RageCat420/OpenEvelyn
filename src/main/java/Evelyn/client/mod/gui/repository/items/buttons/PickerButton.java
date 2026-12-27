@@ -78,7 +78,7 @@ public class PickerButton extends Button {
    public static String readClipboard() {
       try {
          return (String)Toolkit.getDefaultToolkit().getSystemClipboard().getData(DataFlavor.stringFlavor);
-      } catch (UnsupportedFlavorException | IOException var1) {
+      } catch (UnsupportedFlavorException | IOException error) {
          return null;
       }
    }

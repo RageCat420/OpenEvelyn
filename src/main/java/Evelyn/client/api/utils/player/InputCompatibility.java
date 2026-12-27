@@ -57,15 +57,15 @@ public final class InputCompatibility {
       return input.keyPresses.right();
    }
 
-   public static synchronized void setForward(ClientInput input, float value) {
+   public static synchronized void setForward(ClientInput input, float forwardValue) {
       InputCompatibility.State state = state(input);
-      state.forward = value;
+      state.forward = forwardValue;
       updateAxes(input, state);
    }
 
-   public static synchronized void setStrafe(ClientInput input, float value) {
+   public static synchronized void setStrafe(ClientInput input, float strafeValue) {
       InputCompatibility.State state = state(input);
-      state.strafe = value;
+      state.strafe = strafeValue;
       updateAxes(input, state);
    }
 
@@ -92,34 +92,34 @@ public final class InputCompatibility {
       input.keyPresses = state.keys = keys;
    }
 
-   public static synchronized void setJumping(ClientInput input, boolean value) {
+   public static synchronized void setJumping(ClientInput input, boolean jumping) {
       Input k = input.keyPresses;
-      assignKeys(input, state(input), new Input(k.forward(), k.backward(), k.left(), k.right(), value, k.shift(), k.sprint()));
+      assignKeys(input, state(input), new Input(k.forward(), k.backward(), k.left(), k.right(), jumping, k.shift(), k.sprint()));
    }
 
-   public static synchronized void setSneaking(ClientInput input, boolean value) {
+   public static synchronized void setSneaking(ClientInput input, boolean sneaking) {
       Input k = input.keyPresses;
-      assignKeys(input, state(input), new Input(k.forward(), k.backward(), k.left(), k.right(), k.jump(), value, k.sprint()));
+      assignKeys(input, state(input), new Input(k.forward(), k.backward(), k.left(), k.right(), k.jump(), sneaking, k.sprint()));
    }
 
-   public static synchronized void setForwardKey(ClientInput input, boolean value) {
+   public static synchronized void setForwardKey(ClientInput input, boolean forwardPressed) {
       Input k = input.keyPresses;
-      assignKeys(input, state(input), new Input(value, k.backward(), k.left(), k.right(), k.jump(), k.shift(), k.sprint()));
+      assignKeys(input, state(input), new Input(forwardPressed, k.backward(), k.left(), k.right(), k.jump(), k.shift(), k.sprint()));
    }
 
-   public static synchronized void setBackwardKey(ClientInput input, boolean value) {
+   public static synchronized void setBackwardKey(ClientInput input, boolean backwardPressed) {
       Input k = input.keyPresses;
-      assignKeys(input, state(input), new Input(k.forward(), value, k.left(), k.right(), k.jump(), k.shift(), k.sprint()));
+      assignKeys(input, state(input), new Input(k.forward(), backwardPressed, k.left(), k.right(), k.jump(), k.shift(), k.sprint()));
    }
 
-   public static synchronized void setLeftKey(ClientInput input, boolean value) {
+   public static synchronized void setLeftKey(ClientInput input, boolean leftPressed) {
       Input k = input.keyPresses;
-      assignKeys(input, state(input), new Input(k.forward(), k.backward(), value, k.right(), k.jump(), k.shift(), k.sprint()));
+      assignKeys(input, state(input), new Input(k.forward(), k.backward(), leftPressed, k.right(), k.jump(), k.shift(), k.sprint()));
    }
 
-   public static synchronized void setRightKey(ClientInput input, boolean value) {
+   public static synchronized void setRightKey(ClientInput input, boolean rightPressed) {
       Input k = input.keyPresses;
-      assignKeys(input, state(input), new Input(k.forward(), k.backward(), k.left(), value, k.jump(), k.shift(), k.sprint()));
+      assignKeys(input, state(input), new Input(k.forward(), k.backward(), k.left(), rightPressed, k.jump(), k.shift(), k.sprint()));
    }
 
    private static final class State {

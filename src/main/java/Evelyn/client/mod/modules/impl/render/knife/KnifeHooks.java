@@ -18,9 +18,9 @@ public final class KnifeHooks {
       source = source2;
    }
 
-   public static void extract(Object value, AvatarRenderState avatarRenderState, float var2) {
+   public static void extract(Object avatar, AvatarRenderState avatarRenderState, float partialTick) {
       KnifeHooks.Source source2 = source;
-      ((KnifeHooks.Holder)avatarRenderState).evelyn$stance(source2 != null && value instanceof AbstractClientPlayer player ? source2.stance(player, avatarRenderState, var2) : null);
+      ((KnifeHooks.Holder)avatarRenderState).evelyn$stance(source2 != null && avatar instanceof AbstractClientPlayer player ? source2.stance(player, avatarRenderState, partialTick) : null);
    }
 
    public static void pose(HumanoidModel<?> humanoidModel, HumanoidRenderState humanoidRenderState) {
@@ -35,17 +35,17 @@ public final class KnifeHooks {
       }
    }
 
-   public static void toHand(HumanoidModel<?> humanoidModel, Object value, HumanoidArm humanoidArm, PoseStack poseStack) {
-      if (value instanceof KnifeHooks.Holder holder && holder.evelyn$stance() != null) {
+   public static void toHand(HumanoidModel<?> humanoidModel, Object renderState, HumanoidArm humanoidArm, PoseStack poseStack) {
+      if (renderState instanceof KnifeHooks.Holder holder && holder.evelyn$stance() != null) {
          holder.evelyn$stance().toHand(humanoidModel, humanoidArm, poseStack);
       }
    }
 
-   public static boolean item(AvatarRenderState avatarRenderState, HumanoidArm humanoidArm, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int var4) {
+   public static boolean item(AvatarRenderState avatarRenderState, HumanoidArm humanoidArm, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light) {
       KnifeStance knifeStance = ((KnifeHooks.Holder)avatarRenderState).evelyn$stance();
       KnifeHooks.Source source2 = source;
       if (source2 != null && knifeStance != null && knifeStance.knife != null && knifeStance.knifeArm == humanoidArm) {
-         source2.knife(knifeStance, poseStack, submitNodeCollector, var4);
+         source2.knife(knifeStance, poseStack, submitNodeCollector, light);
          return true;
       } else {
          return false;
@@ -59,8 +59,8 @@ public final class KnifeHooks {
    }
 
    public interface Source {
-      KnifeStance stance(AbstractClientPlayer player, AvatarRenderState avatarRenderState, float var3);
+      KnifeStance stance(AbstractClientPlayer player, AvatarRenderState avatarRenderState, float partialTick);
 
-      void knife(KnifeStance knifeStance, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int var4);
+      void knife(KnifeStance knifeStance, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light);
    }
 }

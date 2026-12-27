@@ -50,7 +50,7 @@ public class Notebot extends Module {
    private final Map<BlockPos, Integer> map3 = new HashMap<>();
    private final List<BlockPos> list = new ArrayList<>();
    private int tick;
-   private int k;
+   private int checkDelayTicks;
    private String error;
 
    public Notebot() {
@@ -62,7 +62,7 @@ public class Notebot extends Module {
    public void onEnable() {
       this.stage = Notebot.Stage.None;
       this.error = null;
-      this.a();
+      this.loadSong();
    }
 
    @Override
@@ -75,7 +75,7 @@ public class Notebot extends Module {
       this.list.clear();
    }
 
-   private void a() {
+   private void loadSong() {
       this.stage = Notebot.Stage.LoadingSong;
       File file = new File(Manager.getFolder(), this.fileName.getValue());
       if (file.exists() && SongDecoders.hasDecoder(file)) {
@@ -101,26 +101,26 @@ public class Notebot extends Module {
       if (!nullCheck() && this.song != null) {
          switch (this.stage) {
             case SetUp:
-               this.b();
-               this.c();
-               this.d();
+               this.scanNoteBlocks();
+               this.groupBlocksByNote();
+               this.prepareTuning();
                this.stage = this.list.isEmpty() ? Notebot.Stage.Playing : Notebot.Stage.Tune;
                break;
             case Tune:
-               this.e();
+               this.tuneBlocks();
                break;
             case WaitingToCheckNoteblocks:
-               if (--this.k <= 0) {
+               if (--this.checkDelayTicks <= 0) {
                   this.stage = Notebot.Stage.SetUp;
                }
                break;
             case Playing:
-               this.f();
+               this.playNotes();
          }
       }
    }
 
-   private void b() {
+   private void scanNoteBlocks() {
       this.map.clear();
 
       for (BlockPos pos : BlockUtil.getSphere(this.range.getValueFloat(), mc.player.getEyePosition())) {
@@ -131,7 +131,7 @@ public class Notebot extends Module {
       }
    }
 
-   private void c() {
+   private void groupBlocksByNote() {
       this.map2.clear();
 
       for (Entry<BlockPos, BlockState> entry : this.map.entrySet()) {
@@ -140,7 +140,7 @@ public class Notebot extends Module {
       }
    }
 
-   private void d() {
+   private void prepareTuning() {
       this.list.clear();
       this.map3.clear();
 
@@ -159,7 +159,7 @@ public class Notebot extends Module {
       }
    }
 
-   private void e() {
+   private void tuneBlocks() {
       int tuned = 0;
 
       while (tuned < this.concurrentTuneBlocks.getValueInt() && !this.list.isEmpty()) {
@@ -183,12 +183,12 @@ public class Notebot extends Module {
       }
 
       if (this.list.isEmpty()) {
-         this.k = this.tickDelay.getValueInt();
+         this.checkDelayTicks = this.tickDelay.getValueInt();
          this.stage = Notebot.Stage.WaitingToCheckNoteblocks;
       }
    }
 
-   private void f() {
+   private void playNotes() {
       for (Note note : this.song.get(this.tick)) {
          List<BlockPos> candidates = this.map2.get(note);
          if (candidates != null && !candidates.isEmpty()) {

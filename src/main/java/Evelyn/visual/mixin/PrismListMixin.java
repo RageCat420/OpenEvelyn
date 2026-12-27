@@ -33,18 +33,18 @@ abstract class PrismListMixin {
    }
 
    @Inject(method = "extractItem", at = @At("HEAD"))
-   private void prism$hover(GuiGraphicsExtractor graphics, int var2, int var3, float var4, @Coerce Object value, CallbackInfo callbackInfo) {
-      if (PrismNative.widgets() && ((GuiEventListener)value).isMouseOver(var2, var3)) {
-         LayoutElement layoutElement = (LayoutElement)value;
+   private void prism$hover(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, @Coerce Object entry, CallbackInfo callbackInfo) {
+      if (PrismNative.widgets() && ((GuiEventListener)entry).isMouseOver(mouseX, mouseY)) {
+         LayoutElement layoutElement = (LayoutElement)entry;
          PrismNative.panel(graphics, layoutElement.getX(), layoutElement.getY(), layoutElement.getWidth(), layoutElement.getHeight(), 110, false);
       }
    }
 
    @Inject(method = "extractSelection", at = @At("HEAD"), cancellable = true)
-   private void prism$selection(GuiGraphicsExtractor graphics, @Coerce Object value, int var3, CallbackInfo callbackInfo) {
+   private void prism$selection(GuiGraphicsExtractor graphics, @Coerce Object entry, int color, CallbackInfo callbackInfo) {
       if (PrismNative.widgets()) {
-         LayoutElement layoutElement = (LayoutElement)value;
-         PrismNative.panel(graphics, layoutElement.getX(), layoutElement.getY(), layoutElement.getWidth(), layoutElement.getHeight(), 238, var3 == -1);
+         LayoutElement layoutElement = (LayoutElement)entry;
+         PrismNative.panel(graphics, layoutElement.getX(), layoutElement.getY(), layoutElement.getWidth(), layoutElement.getHeight(), 238, color == -1);
          graphics.fill(layoutElement.getX() + 1, layoutElement.getY() + 2, layoutElement.getX() + 3, layoutElement.getY() + layoutElement.getHeight() - 2, -6426396);
          callbackInfo.cancel();
       }

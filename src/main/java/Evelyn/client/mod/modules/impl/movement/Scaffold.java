@@ -116,8 +116,8 @@ public class Scaffold extends Module {
    private final Timer timer2 = new Timer();
    private Vec3 vec2;
    private BlockPos pos2;
-   private double v;
-   private long w;
+   private double placementBudget;
+   private long lastBudgetUpdateTime;
 
    public Scaffold() {
       super("Scaffold", Module.Category.Movement);
@@ -135,8 +135,8 @@ public class Scaffold extends Module {
    public void onEnable() {
       vec = null;
       this.pos2 = null;
-      this.v = 1.0;
-      this.w = System.currentTimeMillis();
+      this.placementBudget = 1.0;
+      this.lastBudgetUpdateTime = System.currentTimeMillis();
    }
 
    @Override
@@ -228,8 +228,8 @@ public class Scaffold extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
-         this.a();
-         int permits = (int)Math.floor(this.v);
+         this.refillPlacementBudget();
+         int permits = (int)Math.floor(this.placementBudget);
          if (permits > 0) {
             int block = InventoryUtil.findBlock();
             if (block != -1) {
@@ -238,20 +238,20 @@ public class Scaffold extends Module {
                boolean placedAny = false;
                Set<BlockPos> attemptedPositions = new HashSet<>();
 
-               for (BlockPos requestedPos : this.b()) {
+               for (BlockPos requestedPos : this.findPlacementPositions()) {
                   if (permits <= 0) {
                      break;
                   }
 
-                  BlockPos placePos = this.a(requestedPos);
+                  BlockPos placePos = this.resolvePlacePosition(requestedPos);
                   if (placePos != null && attemptedPositions.add(placePos)) {
                      if (!switched) {
                         InventoryUtil.switchToSlot(block);
                         switched = true;
                      }
 
-                     if (this.b(placePos)) {
-                        this.v = this.v - 1.0;
+                     if (this.placeBlockAt(placePos)) {
+                        this.placementBudget = this.placementBudget - 1.0;
                         permits--;
                         placedAny = true;
                         this.pos2 = placePos;
@@ -283,15 +283,15 @@ public class Scaffold extends Module {
       }
    }
 
-   private void a() {
+   private void refillPlacementBudget() {
       long now = System.currentTimeMillis();
-      long elapsed = Math.max(0L, now - this.w);
-      this.w = now;
-      this.v = this.v + elapsed * this.blocksPerSecond.getValue() / 1000.0;
-      this.v = Math.min(this.v, Math.max(1.0, this.roadWidth.getValueInt() * 2.0));
+      long elapsed = Math.max(0L, now - this.lastBudgetUpdateTime);
+      this.lastBudgetUpdateTime = now;
+      this.placementBudget = this.placementBudget + elapsed * this.blocksPerSecond.getValue() / 1000.0;
+      this.placementBudget = Math.min(this.placementBudget, Math.max(1.0, this.roadWidth.getValueInt() * 2.0));
    }
 
-   private List<BlockPos> b() {
+   private List<BlockPos> findPlacementPositions() {
       BlockPos center = mc.player.blockPosition().below();
       int width = this.roadWidth.getValueInt();
       if ((width & 1) == 0) {
@@ -320,7 +320,7 @@ public class Scaffold extends Module {
       return positions;
    }
 
-   private BlockPos a(BlockPos requestedPos) {
+   private BlockPos resolvePlacePosition(BlockPos requestedPos) {
       if (!BlockUtil.clientCanPlace(requestedPos, false)) {
          return null;
       }
@@ -348,7 +348,7 @@ public class Scaffold extends Module {
       return bestPos;
    }
 
-   private boolean b(BlockPos placePos) {
+   private boolean placeBlockAt(BlockPos placePos) {
       Direction side = BlockUtil.getPlaceSide(placePos);
       if (side == null) {
          return false;
@@ -363,13 +363,13 @@ public class Scaffold extends Module {
                side.getOpposite().getStepZ() * 0.5
             );
          this.timer.reset();
-         if (this.rotateMode.getValue() == Scaffold.RotateMode.Normal && !this.a(this.vec2)) {
+         if (this.rotateMode.getValue() == Scaffold.RotateMode.Normal && !this.tryAimAt(this.vec2)) {
             return false;
          }
       }
 
       if (this.rotate.getValue() && this.rotateMode.getValue() == Scaffold.RotateMode.C06 && this.vec2 != null) {
-         float[] rp = a(mc.player.getEyePosition(), this.vec2);
+         float[] rp = computeRotation(mc.player.getEyePosition(), this.vec2);
          mc.getConnection()
             .send(new PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), rp[0], rp[1], mc.player.onGround(), mc.player.horizontalCollision));
          BlockUtil.placeBlock(placePos, false, this.packetPlace.getValue());
@@ -392,13 +392,13 @@ public class Scaffold extends Module {
       return true;
    }
 
-   private boolean c() {
+   private boolean shouldUseYawStep() {
       return this.whenElytra.getValue() || !mc.player.isFallFlying() && (!ElytraFlight.INSTANCE.isOn() || !ElytraFlight.INSTANCE.isFallFlying())
          ? this.yawStep.getValue() && !Velocity.INSTANCE.noRotation()
          : false;
    }
 
-   private static float[] a(Vec3 fromEye, Vec3 to) {
+   private static float[] computeRotation(Vec3 fromEye, Vec3 to) {
       double dx = to.x - fromEye.x;
       double dy = to.y - fromEye.y;
       double dz = to.z - fromEye.z;
@@ -407,8 +407,8 @@ public class Scaffold extends Module {
       return new float[]{yaw, Math.max(-90.0F, Math.min(90.0F, pitch))};
    }
 
-   private boolean a(Vec3 directionVec) {
-      if (!this.c()) {
+   private boolean tryAimAt(Vec3 directionVec) {
+      if (!this.shouldUseYawStep()) {
          FlowerClient.ROTATION.lookAt(directionVec);
          return true;
       } else {

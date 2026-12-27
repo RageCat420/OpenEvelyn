@@ -183,7 +183,7 @@ public class Burrow extends Module {
          () -> this.lagMode.getValue() == Burrow.LagBackMode.Smart || this.aboveLagMode.getValue() == Burrow.LagBackMode.Smart
       )
    );
-   private int J;
+   private int placedCount;
    private Vec3 vec2;
    private final EnumSetting<Burrow.FaceMode> face = this.add(new EnumSetting<>("FaceBurrow", Burrow.FaceMode.Off));
    private final BooleanSetting faceChest = this.add(new BooleanSetting("FaceEnderChest", true));
@@ -192,7 +192,7 @@ public class Burrow extends Module {
 
    public Burrow() {
       super("Burrow", Module.Category.Combat);
-      this.J = 0;
+      this.placedCount = 0;
       this.setChinese("卡黑曜石");
       INSTANCE = this;
    }
@@ -255,15 +255,15 @@ public class Burrow extends Module {
             return;
          }
 
-         int var2 = mc.player.getInventory().getSelectedSlot();
-         int var3 = this.b();
-         if (var3 == -1) {
+         int selectedSlot = mc.player.getInventory().getSelectedSlot();
+         int burrowSlot = this.findBurrowBlockSlot();
+         if (burrowSlot == -1) {
             CommandManager.sendMessageId("§4No block found.", this.hashCode() - 1);
             this.disable();
             return;
          }
 
-         this.J = 0;
+         this.placedCount = 0;
          this.list2.clear();
          double singleValue = this.single.getValue() ? 0.0 : AntiCheat.getOffset();
          BlockPosX pos6 = new BlockPosX(mc.player.getX() + singleValue, mc.player.getY() + 0.5, mc.player.getZ() + singleValue);
@@ -279,10 +279,10 @@ public class Burrow extends Module {
          BlockPosX pos14 = new BlockPosX(mc.player.getX() + singleValue, mc.player.getY() - 1.0, mc.player.getZ() - singleValue);
          BlockPosX pos8 = new BlockPosX(mc.player.getX() - singleValue, mc.player.getY() - 1.0, mc.player.getZ() - singleValue);
          BlockPos pos12 = EntityUtil.getPlayerPos(true);
-         boolean var19 = false;
-         if (!this.c(pos6) && !this.c(pos3) && !this.c(pos9) && !this.c(pos4)) {
-            boolean headFill2 = !this.headFill.getValue() || !this.c(pos7) && !this.c(pos5) && !this.c(pos2) && !this.c(pos11);
-            boolean down2 = !this.down.getValue() || !this.c(pos13) && !this.c(pos10) && !this.c(pos14) && !this.c(pos8);
+         boolean headBlocked = false;
+         if (!this.canPlaceAt(pos6) && !this.canPlaceAt(pos3) && !this.canPlaceAt(pos9) && !this.canPlaceAt(pos4)) {
+            boolean headFill2 = !this.headFill.getValue() || !this.canPlaceAt(pos7) && !this.canPlaceAt(pos5) && !this.canPlaceAt(pos2) && !this.canPlaceAt(pos11);
+            boolean down2 = !this.down.getValue() || !this.canPlaceAt(pos13) && !this.canPlaceAt(pos10) && !this.canPlaceAt(pos14) && !this.canPlaceAt(pos8);
             if (headFill2) {
                if (down2) {
                   if (!this.wait.getValue() && this.disable.getValue()) {
@@ -292,28 +292,28 @@ public class Burrow extends Module {
                   return;
                }
             } else {
-               var19 = true;
+               headBlocked = true;
             }
          }
 
-         boolean var24 = false;
+         boolean fakeMoved = false;
          BlockPos pos = EntityUtil.getPlayerPos(true).above(2);
          boolean enumSetting2 = this.enumSetting.getValue() == Burrow.RotateMode.Normal;
          CombatUtil.attackCrystal(pos6, enumSetting2, false);
          CombatUtil.attackCrystal(pos3, enumSetting2, false);
          CombatUtil.attackCrystal(pos9, enumSetting2, false);
          CombatUtil.attackCrystal(pos4, enumSetting2, false);
-         if (!var19
+         if (!headBlocked
             && !mc.player.isVisuallyCrawling()
-            && !this.f(pos)
-            && !this.f(pos.offset(1, 0, 0))
-            && !this.f(pos.offset(-1, 0, 0))
-            && !this.f(pos.offset(0, 0, 1))
-            && !this.f(pos.offset(0, 0, -1))
-            && !this.f(pos.offset(1, 0, -1))
-            && !this.f(pos.offset(-1, 0, -1))
-            && !this.f(pos.offset(1, 0, 1))
-            && !this.f(pos.offset(-1, 0, 1))) {
+            && !this.isHeadSpaceBlocked(pos)
+            && !this.isHeadSpaceBlocked(pos.offset(1, 0, 0))
+            && !this.isHeadSpaceBlocked(pos.offset(-1, 0, 0))
+            && !this.isHeadSpaceBlocked(pos.offset(0, 0, 1))
+            && !this.isHeadSpaceBlocked(pos.offset(0, 0, -1))
+            && !this.isHeadSpaceBlocked(pos.offset(1, 0, -1))
+            && !this.isHeadSpaceBlocked(pos.offset(-1, 0, -1))
+            && !this.isHeadSpaceBlocked(pos.offset(1, 0, 1))
+            && !this.isHeadSpaceBlocked(pos.offset(-1, 0, 1))) {
             mc.getConnection()
                .send(new Pos(mc.player.getX(), mc.player.getY() + 0.4199999868869781, mc.player.getZ(), false, MovementPackets.horizontalCollision()));
             mc.getConnection()
@@ -324,7 +324,7 @@ public class Burrow extends Module {
                .send(new Pos(mc.player.getX(), mc.player.getY() + 1.1661092609382138, mc.player.getZ(), false, MovementPackets.horizontalCollision()));
             this.vec2 = new Vec3(mc.player.getX(), mc.player.getY() + 1.1661092609382138, mc.player.getZ());
          } else {
-            var24 = true;
+            fakeMoved = true;
             if (!this.fakeMove.getValue()) {
                if (!this.wait.getValue() && this.disable.getValue()) {
                   this.disable();
@@ -333,15 +333,15 @@ public class Burrow extends Module {
                return;
             }
 
-            if (!this.a()) {
+            if (!this.tryFakeMoveToOffset()) {
                return;
             }
          }
 
          this.timer.reset();
-         this.a(var3, var2);
+         this.selectBlockSlot(burrowSlot, selectedSlot);
          if (this.enumSetting.getValue() == Burrow.RotateMode.Bypass) {
-            if (var24) {
+            if (fakeMoved) {
                float[] array = RotationManager.getRotation(this.vec2.add(0.0, mc.player.getEyeHeight(mc.player.getPose()), 0.0), mc.player.position());
                FlowerClient.ROTATION.snapAt(array[0], array[1]);
             } else {
@@ -349,38 +349,38 @@ public class Burrow extends Module {
             }
          }
 
-         this.a(pos12, enumSetting2);
-         this.a(pos6, enumSetting2);
-         this.a(pos3, enumSetting2);
-         this.a(pos9, enumSetting2);
-         this.a(pos4, enumSetting2);
+         this.tryPlaceBlock(pos12, enumSetting2);
+         this.tryPlaceBlock(pos6, enumSetting2);
+         this.tryPlaceBlock(pos3, enumSetting2);
+         this.tryPlaceBlock(pos9, enumSetting2);
+         this.tryPlaceBlock(pos4, enumSetting2);
          if (this.down.getValue()) {
-            this.a(pos13, enumSetting2);
-            this.a(pos10, enumSetting2);
-            this.a(pos14, enumSetting2);
-            this.a(pos8, enumSetting2);
+            this.tryPlaceBlock(pos13, enumSetting2);
+            this.tryPlaceBlock(pos10, enumSetting2);
+            this.tryPlaceBlock(pos14, enumSetting2);
+            this.tryPlaceBlock(pos8, enumSetting2);
          }
 
-         if (this.headFill.getValue() && var24) {
-            this.a(pos7, enumSetting2);
-            this.a(pos5, enumSetting2);
-            this.a(pos2, enumSetting2);
-            this.a(pos11, enumSetting2);
+         if (this.headFill.getValue() && fakeMoved) {
+            this.tryPlaceBlock(pos7, enumSetting2);
+            this.tryPlaceBlock(pos5, enumSetting2);
+            this.tryPlaceBlock(pos2, enumSetting2);
+            this.tryPlaceBlock(pos11, enumSetting2);
          }
 
-         this.b(var3, var2);
+         this.restoreSlot(burrowSlot, selectedSlot);
          if (this.inventory.getValue()) {
             EntityUtil.syncInventory();
          }
 
-         this.lagBack(var24 ? this.aboveLagMode.getValue() : this.lagMode.getValue());
+         this.lagBack(fakeMoved ? this.aboveLagMode.getValue() : this.lagMode.getValue());
          if (this.disable.getValue()) {
             this.disable();
          }
       }
    }
 
-   private boolean a() {
+   private boolean tryFakeMoveToOffset() {
       double[] offsets = new double[]{
          1.0, 0.0, -1.0
       };
@@ -394,8 +394,8 @@ public class Burrow extends Module {
       }
 
       for (BlockPos offPos : offList) {
-         if (this.e(offPos) && !BlockUtil.canReplace(offPos) && (!this.headFill.getValue() || !BlockUtil.canReplace(offPos.above()))) {
-            this.a(offPos);
+         if (this.intersectsPlayer(offPos) && !BlockUtil.canReplace(offPos) && (!this.headFill.getValue() || !BlockUtil.canReplace(offPos.above()))) {
+            this.sendMoveToward(offPos);
             return true;
          }
       }
@@ -403,7 +403,7 @@ public class Burrow extends Module {
       List<BlockPos> pos = new ArrayList<>();
 
       for (BlockPos offPosx : offList) {
-         if (!playerPos.equals(offPosx) && this.e(offPosx) && this.b(offPosx)) {
+         if (!playerPos.equals(offPosx) && this.intersectsPlayer(offPosx) && this.isDoubleEmpty(offPosx)) {
             pos.add(offPosx);
          }
       }
@@ -422,11 +422,11 @@ public class Burrow extends Module {
             }
          }
 
-         this.a(target);
+         this.sendMoveToward(target);
          return true;
       } else {
          for (BlockPos offPosxx : offList) {
-            if (!playerPos.equals(offPosxx) && this.e(offPosxx)) {
+            if (!playerPos.equals(offPosxx) && this.intersectsPlayer(offPosxx)) {
                pos.add(offPosxx);
             }
          }
@@ -445,7 +445,7 @@ public class Burrow extends Module {
                }
             }
 
-            this.a(target);
+            this.sendMoveToward(target);
             return true;
          } else {
             if (!this.center.getValue()) {
@@ -459,8 +459,8 @@ public class Burrow extends Module {
             offList.add(new BlockPosX(mc.player.getX(), mc.player.getY(), mc.player.getZ() + 1.0));
 
             for (BlockPos offPosxxx : offList) {
-               if (this.b(offPosxxx)) {
-                  this.a(offPosxxx);
+               if (this.isDoubleEmpty(offPosxxx)) {
+                  this.sendMoveToward(offPosxxx);
                   return true;
                }
             }
@@ -474,15 +474,15 @@ public class Burrow extends Module {
       }
    }
 
-   private void a(BlockPos pos, boolean rotate) {
-      if (this.c(pos) && !this.list2.contains(pos) && this.J < this.blocksPer.getValueInt()) {
+   private void tryPlaceBlock(BlockPos pos, boolean rotate) {
+      if (this.canPlaceAt(pos) && !this.list2.contains(pos) && this.placedCount < this.blocksPer.getValueInt()) {
          this.list2.add(pos);
          Direction side;
          if ((side = BlockUtil.getPlaceSide(pos)) == null) {
             return;
          }
 
-         this.J++;
+         this.placedCount++;
          BlockUtil.placedPos.add(pos);
          if (this.sound.getValue()) {
             mc.level.playSound(mc.player, pos, SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
@@ -518,7 +518,7 @@ public class Burrow extends Module {
       }
    }
 
-   private void a(int blockSlot, int baseSlot) {
+   private void selectBlockSlot(int blockSlot, int baseSlot) {
       if (!this.inventory.getValue()) {
          InventoryUtil.switchToSlot(blockSlot);
       } else if (blockSlot >= 36) {
@@ -529,7 +529,7 @@ public class Burrow extends Module {
       }
    }
 
-   private void b(int blockSlot, int baseSlot) {
+   private void restoreSlot(int blockSlot, int baseSlot) {
       if (this.inventory.getValue() && blockSlot < 36) {
          mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, blockSlot, baseSlot, ContainerInput.SWAP, mc.player);
          mc.player.getInventory().tick();
@@ -538,7 +538,7 @@ public class Burrow extends Module {
       }
    }
 
-   private void a(BlockPos offPos) {
+   private void sendMoveToward(BlockPos offPos) {
       double targetX = offPos.getX() + 0.5;
       double targetZ = offPos.getZ() + 0.5;
       double x = mc.player.getX();
@@ -647,11 +647,11 @@ public class Burrow extends Module {
       this.vec2 = new Vec3(x, y, z);
    }
 
-   private boolean b(BlockPos pos) {
+   private boolean isDoubleEmpty(BlockPos pos) {
       return mc.level.isEmptyBlock(pos) && mc.level.isEmptyBlock(pos.above());
    }
 
-   private boolean c(BlockPos pos) {
+   private boolean canPlaceAt(BlockPos pos) {
       if (this.noSelfPos.getValue() && pos.equals(EntityUtil.getPlayerPos(true))) {
          return false;
       } else if (BlockUtil.getPlaceSide(pos) == null) {
@@ -659,11 +659,11 @@ public class Burrow extends Module {
       } else if (!BlockUtil.canReplace(pos)) {
          return false;
       } else {
-         return this.detectMine.getValue() && FlowerClient.BREAK.isMining(pos) ? false : !this.d(pos);
+         return this.detectMine.getValue() && FlowerClient.BREAK.isMining(pos) ? false : !this.hasBlockingEntity(pos);
       }
    }
 
-   private boolean d(BlockPos pos) {
+   private boolean hasBlockingEntity(BlockPos pos) {
       for (Entity entity : BlockUtil.getEntities(new AABB(pos))) {
          if (entity != mc.player
             && entity.isAlive()
@@ -679,15 +679,15 @@ public class Burrow extends Module {
       return false;
    }
 
-   private boolean e(BlockPos pos) {
+   private boolean intersectsPlayer(BlockPos pos) {
       return mc.player.getBoundingBox().intersects(new AABB(pos));
    }
 
-   private boolean f(BlockPos pos) {
-      return (BlockUtil.canCollide(mc.player, new AABB(pos)) || BlockUtil.getBlock(pos) == Blocks.COBWEB) && this.e(pos.below(2));
+   private boolean isHeadSpaceBlocked(BlockPos pos) {
+      return (BlockUtil.canCollide(mc.player, new AABB(pos)) || BlockUtil.getBlock(pos) == Blocks.COBWEB) && this.intersectsPlayer(pos.below(2));
    }
 
-   private int b() {
+   private int findBurrowBlockSlot() {
       if (this.inventory.getValue()) {
          return InventoryUtil.findBlockInventorySlot(Blocks.OBSIDIAN) == -1 && this.enderChest.getValue()
             ? InventoryUtil.findBlockInventorySlot(Blocks.ENDER_CHEST)
@@ -794,15 +794,15 @@ public class Burrow extends Module {
                }
             }
 
-            double var10 = 0.0;
+            double bestDistanceSqr = 0.0;
             BlockPos pos = null;
 
             for (BlockPos pos2 : list) {
-               if (this.b(pos2)
+               if (this.isDoubleEmpty(pos2)
                   && !(Mth.sqrt((float)mc.player.distanceToSqr(pos2.getCenter().add(0.0, -0.5, 0.0))) < this.smartDistance.getValue())
-                  && (pos == null || mc.player.distanceToSqr(pos2.getCenter()) < var10)) {
+                  && (pos == null || mc.player.distanceToSqr(pos2.getCenter()) < bestDistanceSqr)) {
                   pos = pos2;
-                  var10 = mc.player.distanceToSqr(pos2.getCenter());
+                  bestDistanceSqr = mc.player.distanceToSqr(pos2.getCenter());
                }
             }
 
@@ -858,58 +858,58 @@ public class Burrow extends Module {
    }
 
    private void faceBurrow() {
-      long var1 = System.currentTimeMillis();
+      long now = System.currentTimeMillis();
       int faceValue = this.face.getValue() != Burrow.FaceMode.Off && !mc.player.isVisuallyCrawling() ? (this.face.getValue() == Burrow.FaceMode.H1 ? 2 : 3) : 1;
       Vec3 vec = mc.player.position();
       BurrowFace.WorldCells worldCells = this.faceCells();
       AABB box = mc.player.getBoundingBox();
-      boolean var7 = true;
+      boolean allLayersPresent = true;
 
       for (int index = 0; index < faceValue; index++) {
          if (BurrowFace.missing(vec, box, index, worldCells) != 0) {
-            var7 = false;
+            allLayersPresent = false;
          }
       }
 
-      int var29 = BurrowFace.ping(mc.player);
-      int var9 = this.faceRun.poll(worldCells, vec, var1, BurrowFace.timeout(var29), var7, var29);
-      if (var9 != 0) {
-         if (var9 == 3) {
-            this.endFace("面部卡位：你被移出了原来的位置，已停止", var1);
-         } else if (var9 == 2) {
-            this.endFace(BurrowFace.report(vec, mc.player.getBoundingBox(), faceValue, worldCells, "服务器没有接受放置"), var1);
+      int latency = BurrowFace.ping(mc.player);
+      int faceRun2 = this.faceRun.poll(worldCells, vec, now, BurrowFace.timeout(latency), allLayersPresent, latency);
+      if (faceRun2 != 0) {
+         if (faceRun2 == 3) {
+            this.endFace("面部卡位：你被移出了原来的位置，已停止", now);
+         } else if (faceRun2 == 2) {
+            this.endFace(BurrowFace.report(vec, mc.player.getBoundingBox(), faceValue, worldCells, "服务器没有接受放置"), now);
          } else {
-            double var10 = mc.player.getEyeHeight();
-            int var12 = BurrowFace.eyeLayer(vec, var10);
+            double eyeHeight = mc.player.getEyeHeight();
+            int eyeLayerIndex = BurrowFace.eyeLayer(vec, eyeHeight);
             BurrowFace.Steps steps = new BurrowFace.Steps(this.preCorrect.getValue(), this.sliderSetting.getValue(), this.moveDis2.getValue(), this.moveCorrect2.getValue(), this.yOffset.getValue());
             BurrowFace.Plan plan2 = BurrowFace.plan(
                vec,
                mc.player.getBoundingBox(),
-               var10,
+               eyeHeight,
                faceValue,
                worldCells,
                steps,
                this.blocksPer.getValueInt(),
                this.faceRun.attempt(),
-               this.faceFast.getValue() && this.faceRun.fast(var1)
+               this.faceFast.getValue() && this.faceRun.fast(now)
             );
             if (plan2.done()) {
-               this.endFace(null, var1);
+               this.endFace(null, now);
             } else if (plan2.failure() != null) {
-               this.endFace(BurrowFace.report(vec, mc.player.getBoundingBox(), faceValue, worldCells, plan2.failure()), var1);
+               this.endFace(BurrowFace.report(vec, mc.player.getBoundingBox(), faceValue, worldCells, plan2.failure()), now);
             } else {
-               int var15 = mc.player.getInventory().getSelectedSlot();
-               int var16 = this.b();
-               byte var17 = -1;
+               int selectedSlot = mc.player.getInventory().getSelectedSlot();
+               int burrowBlockSlot = this.findBurrowBlockSlot();
+               byte enderChestSlot = -1;
                if (this.faceChest.getValue()) {
-                  var17 = (byte)(this.inventory.getValue() ? InventoryUtil.findBlockInventorySlot(Blocks.ENDER_CHEST) : InventoryUtil.findBlock(Blocks.ENDER_CHEST));
+                  enderChestSlot = (byte)(this.inventory.getValue() ? InventoryUtil.findBlockInventorySlot(Blocks.ENDER_CHEST) : InventoryUtil.findBlock(Blocks.ENDER_CHEST));
                }
 
-               if (var16 == -1 && var17 == -1) {
-                  this.endFace("§4No block found.", var1);
+               if (burrowBlockSlot == -1 && enderChestSlot == -1) {
+                  this.endFace("§4No block found.", now);
                } else {
-                  if (var16 == -1) {
-                     var16 = var17;
+                  if (burrowBlockSlot == -1) {
+                     burrowBlockSlot = enderChestSlot;
                   }
 
                   boolean enumSetting2 = this.enumSetting.getValue() == Burrow.RotateMode.Normal;
@@ -922,46 +922,46 @@ public class Burrow extends Module {
                   mc.player.setDeltaMovement(0.0, mc.player.getDeltaMovement().y, 0.0);
                   this.vec2 = vec;
                   this.timer.reset();
-                  int var30 = -1;
-                  int var31 = 0;
-                  boolean var21 = false;
+                  int currentSlot = -1;
+                  int pathIndex = 0;
+                  boolean rotationApplied = false;
                   ArrayList list = new ArrayList(4);
 
                   for (BurrowFace.Target target2 : plan2.targets()) {
                      int count = target2.after() < 0 ? plan2.path().size() : target2.after();
-                     if (var31 < count) {
-                        var21 = false;
+                     if (pathIndex < count) {
+                        rotationApplied = false;
                      }
 
-                     while (var31 < count) {
-                        this.vec2 = plan2.path().get(var31);
+                     while (pathIndex < count) {
+                        this.vec2 = plan2.path().get(pathIndex);
                         mc.getConnection().send(new Pos(this.vec2.x, this.vec2.y, this.vec2.z, false, MovementPackets.horizontalCollision()));
-                        var31++;
+                        pathIndex++;
                      }
 
-                     if (!var21 && this.enumSetting.getValue() == Burrow.RotateMode.Bypass) {
+                     if (!rotationApplied && this.enumSetting.getValue() == Burrow.RotateMode.Bypass) {
                         if (target2.layer() == 0 && this.vec2.x == vec.x && this.vec2.z == vec.z) {
                            FlowerClient.ROTATION.snapAt(FlowerClient.ROTATION.rotationYaw, 90.0F);
                         } else {
-                           float[] array = RotationManager.getRotation(this.vec2.add(0.0, var10, 0.0), target2.hit());
+                           float[] array = RotationManager.getRotation(this.vec2.add(0.0, eyeHeight, 0.0), target2.hit());
                            FlowerClient.ROTATION.snapAt(array[0], array[1]);
                         }
                      }
 
-                     var21 = true;
-                     int var32 = var17 == -1 ? var16 : (target2.layer() == var12 ? var17 : (target2.layer() != 0 && var30 != -1 ? var30 : var16));
-                     if (var32 != var30) {
-                        if (var30 != -1) {
-                           this.b(var30, var15);
+                     rotationApplied = true;
+                     int targetBlockSlot = enderChestSlot == -1 ? burrowBlockSlot : (target2.layer() == eyeLayerIndex ? enderChestSlot : (target2.layer() != 0 && currentSlot != -1 ? currentSlot : burrowBlockSlot));
+                     if (targetBlockSlot != currentSlot) {
+                        if (currentSlot != -1) {
+                           this.restoreSlot(currentSlot, selectedSlot);
                         }
 
-                        this.a(var32, var15);
-                        var30 = var32;
+                        this.selectBlockSlot(targetBlockSlot, selectedSlot);
+                        currentSlot = targetBlockSlot;
                      }
 
                      BlockPos pos2 = target2.pos().relative(target2.side());
-                     boolean var28 = (target2.sneak() || list.contains(pos2)) && !mc.player.isShiftKeyDown();
-                     if (var32 == var17) {
+                     boolean contains2 = (target2.sneak() || list.contains(pos2)) && !mc.player.isShiftKeyDown();
+                     if (targetBlockSlot == enderChestSlot) {
                         list.add(target2.pos());
                      }
 
@@ -970,17 +970,17 @@ public class Burrow extends Module {
                         mc.level.playSound(mc.player, target2.pos(), SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1.0F, 0.8F);
                      }
 
-                     if (var28) {
+                     if (contains2) {
                         mc.getConnection().send(new ServerboundPlayerInputPacket(PacketInput.withSneak(mc.player.input.keyPresses, true)));
                      }
 
-                     this.clickBlock(pos2, target2.side().getOpposite(), enumSetting2, InteractionHand.MAIN_HAND, var28 || this.packetPlace.getValue());
-                     if (var28) {
+                     this.clickBlock(pos2, target2.side().getOpposite(), enumSetting2, InteractionHand.MAIN_HAND, contains2 || this.packetPlace.getValue());
+                     if (contains2) {
                         mc.getConnection().send(new ServerboundPlayerInputPacket(PacketInput.withSneak(mc.player.input.keyPresses, false)));
                      }
                   }
 
-                  this.b(var30, var15);
+                  this.restoreSlot(currentSlot, selectedSlot);
                   if (this.inventory.getValue()) {
                      EntityUtil.syncInventory();
                   }
@@ -989,7 +989,7 @@ public class Burrow extends Module {
                      this.lagBack(plan2.jump() ? this.lagMode.getValue() : this.aboveLagMode.getValue());
                   }
 
-                  this.faceRun.sent(plan2.targets(), vec, var1);
+                  this.faceRun.sent(plan2.targets(), vec, now);
                }
             }
          }
@@ -1000,15 +1000,15 @@ public class Burrow extends Module {
       return new BurrowFace.WorldCells(mc.player, EntityUtil.getPlayerPos(true), this.breakCrystal.getValue(), this.detectMine.getValue(), this.noSelfPos.getValue());
    }
 
-   private void endFace(String text, long var2) {
-      boolean var4 = this.faceRun.released();
-      if (text != null && this.faceRun.say(text, var2)) {
+   private void endFace(String text, long timestamp) {
+      boolean wasReleased = this.faceRun.released();
+      if (text != null && this.faceRun.say(text, timestamp)) {
          CommandManager.sendMessageId(text, this.hashCode() - 2);
       }
 
       this.faceRun.reset();
       this.timer.reset();
-      if (var4 || this.disable.getValue() && (text == null || !this.wait.getValue())) {
+      if (wasReleased || this.disable.getValue() && (text == null || !this.wait.getValue())) {
          this.disable();
       }
    }

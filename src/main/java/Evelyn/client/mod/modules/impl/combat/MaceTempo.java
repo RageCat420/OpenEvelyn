@@ -61,30 +61,30 @@ public final class MaceTempo {
       eatWithMace = interactTweaks.add(new BooleanSetting("Mace", true, interactTweaks.pickaxeSwitch::isOpen));
    }
 
-   public static boolean gate(boolean var0) {
-      attackedBefore = var0;
+   public static boolean gate(boolean attacked) {
+      attackedBefore = attacked;
       return true;
    }
 
-   public static boolean ready(Timer timer, double var1, boolean var3) {
-      long var4 = System.currentTimeMillis();
-      targetSeenAt = var4;
-      sync(var1);
-      boolean var6 = auto.getValue() ? CLOCK.ready(var4) : !attackedBefore || timer.passedMs(var1);
-      swingAt = auto.getValue() ? CLOCK.nextAt() : (attackedBefore ? var4 - timer.getMs() + (long)var1 : var4);
-      return MaceExecute.gate(var6 && (var3 || !eat.getValue() || !eating()), swingAt, var4);
+   public static boolean ready(Timer timer, double cooldownMs, boolean inventorySwap) {
+      long now = System.currentTimeMillis();
+      targetSeenAt = now;
+      sync(cooldownMs);
+      boolean auto2 = auto.getValue() ? CLOCK.ready(now) : !attackedBefore || timer.passedMs(cooldownMs);
+      swingAt = auto.getValue() ? CLOCK.nextAt() : (attackedBefore ? now - timer.getMs() + (long)cooldownMs : now);
+      return MaceExecute.gate(auto2 && (inventorySwap || !eat.getValue() || !eating()), swingAt, now);
    }
 
-   private static void sync(double var0) {
+   private static void sync(double cooldownMs) {
       ServerData serverData = mc.getCurrentServer();
       String text = serverData == null ? "" : serverData.ip;
-      if (var0 != CLOCK.base() || !text.equals(server)) {
+      if (cooldownMs != CLOCK.base() || !text.equals(server)) {
          if (!text.equals(server)) {
             MaceExecute.reset();
          }
 
          server = text;
-         CLOCK.reset(var0);
+         CLOCK.reset(cooldownMs);
       }
 
       PlayerInfo info2 = mc.getConnection() != null && mc.player != null ? mc.getConnection().getPlayerInfo(mc.player.getUUID()) : null;
@@ -93,24 +93,24 @@ public final class MaceTempo {
       }
    }
 
-   public static void batch(double var0) {
+   public static void batch(double dropY) {
       batch = true;
-      batchY = var0;
-      MaceExecute.drop(var0);
+      batchY = dropY;
+      MaceExecute.drop(dropY);
    }
 
    public static void sent(Entity entity) {
-      long var1 = System.currentTimeMillis();
-      boolean var3 = batch;
+      long now = System.currentTimeMillis();
+      boolean batched = batch;
       batch = false;
       MaceClock.Attempt attempt = CLOCK.pending();
-      CLOCK.sent(entity.getId(), var3, var1);
+      CLOCK.sent(entity.getId(), batched, now);
       if (CLOCK.pending() != attempt) {
          healthAtSwing = health(entity);
       }
 
-      sentAt = var1;
-      MaceExecute.sent(entity, var1);
+      sentAt = now;
+      MaceExecute.sent(entity, now);
    }
 
    public static String info(String text2) {
@@ -122,24 +122,24 @@ public final class MaceTempo {
       }
    }
 
-   public static boolean disableCrystal(boolean var0) {
-      return var0 && !crystals.getValue() && !MaceExecute.silent();
+   public static boolean disableCrystal(boolean disableCrystalEnabled) {
+      return disableCrystalEnabled && !crystals.getValue() && !MaceExecute.silent();
    }
 
-   public static boolean disableInteract(boolean var0) {
-      return var0 && !eat.getValue();
+   public static boolean disableInteract(boolean disableInteractEnabled) {
+      return disableInteractEnabled && !eat.getValue();
    }
 
    public static boolean holdCrystal() {
       if (owner != null && (owner.isOn() || MaceExecute.silent())) {
-         long var0 = System.currentTimeMillis();
-         if (MaceExecute.holding(var0)) {
+         long now = System.currentTimeMillis();
+         if (MaceExecute.holding(now)) {
             return true;
          } else if (!owner.isOn()) {
             return false;
          } else if (crystals != null && crystals.getValue()) {
-            long var2 = (long)crystalPause.getValue();
-            return CLOCK.probing() || var2 > 0L && (var0 - sentAt < var2 || var0 - targetSeenAt < 150L && Math.abs(var0 - swingAt) < var2);
+            long crystalPause2 = (long)crystalPause.getValue();
+            return CLOCK.probing() || crystalPause2 > 0L && (now - sentAt < crystalPause2 || now - targetSeenAt < 150L && Math.abs(now - swingAt) < crystalPause2);
          } else {
             return false;
          }
@@ -148,8 +148,8 @@ public final class MaceTempo {
       }
    }
 
-   public static boolean canSwitch(boolean var0, Item item) {
-      return var0 || item == Items.MACE && eatWithMace != null && eatWithMace.getValue();
+   public static boolean canSwitch(boolean itemAllowed, Item item) {
+      return itemAllowed || item == Items.MACE && eatWithMace != null && eatWithMace.getValue();
    }
 
    private static boolean eating() {
@@ -157,43 +157,43 @@ public final class MaceTempo {
          || Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE != null && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.shouldPauseCombat();
    }
 
-   public static int slot(int var0) {
-      return var0 >= 0 && var0 < 9 && eat.getValue() && eating() && mc.player.containerMenu == mc.player.inventoryMenu ? 36 + var0 : var0;
+   public static int slot(int hotbarSlot) {
+      return hotbarSlot >= 0 && hotbarSlot < 9 && eat.getValue() && eating() && mc.player.containerMenu == mc.player.inventoryMenu ? 36 + hotbarSlot : hotbarSlot;
    }
 
    @EventListener
    public void onReceive(PacketEvent.MainReceive mainReceive) {
       if (CLOCK.lastSent() != 0L && mc.player != null && mc.level != null) {
          Packet packet = mainReceive.getPacket();
-         long var3 = System.currentTimeMillis();
+         long now = System.currentTimeMillis();
          if (packet instanceof ClientboundDamageEventPacket clientboundDamageEventPacket) {
-            int var9 = mc.player.getId();
-            if (clientboundDamageEventPacket.sourceCauseId() != var9 && clientboundDamageEventPacket.sourceDirectId() != var9) {
+            int id = mc.player.getId();
+            if (clientboundDamageEventPacket.sourceCauseId() != id && clientboundDamageEventPacket.sourceDirectId() != id) {
                return;
             }
 
-            boolean var10 = clientboundDamageEventPacket.sourceType().is(DamageTypes.MACE_SMASH);
-            if (var10 || clientboundDamageEventPacket.sourceType().is(DamageTypes.PLAYER_ATTACK)) {
-               CLOCK.damaged(clientboundDamageEventPacket.entityId(), var10, var3);
+            boolean maceSmash = clientboundDamageEventPacket.sourceType().is(DamageTypes.MACE_SMASH);
+            if (maceSmash || clientboundDamageEventPacket.sourceType().is(DamageTypes.PLAYER_ATTACK)) {
+               CLOCK.damaged(clientboundDamageEventPacket.entityId(), maceSmash, now);
             }
          } else if (packet instanceof ClientboundEntityEventPacket clientboundEntityEventPacket) {
             if (clientboundEntityEventPacket.getEventId() == 35 || clientboundEntityEventPacket.getEventId() == 3) {
                Entity entity = clientboundEntityEventPacket.getEntity(mc.level);
                if (entity != null) {
-                  CLOCK.hurt(entity.getId(), var3);
+                  CLOCK.hurt(entity.getId(), now);
                }
             }
          } else if (packet instanceof ClientboundSoundPacket clientboundSoundPacket) {
-            sound(clientboundSoundPacket, var3);
+            sound(clientboundSoundPacket, now);
          } else if (packet instanceof ClientboundPlayerPositionPacket) {
             CLOCK.corrected();
          } else if (packet instanceof ClientboundCooldownPacket clientboundCooldownPacket && clientboundCooldownPacket.cooldownGroup().toString().equals("minecraft:mace")) {
-            CLOCK.announced(clientboundCooldownPacket.duration() * 50.0, var3);
+            CLOCK.announced(clientboundCooldownPacket.duration() * 50.0, now);
          }
       }
    }
 
-   private static void sound(ClientboundSoundPacket clientboundSoundPacket, long var1) {
+   private static void sound(ClientboundSoundPacket clientboundSoundPacket, long now) {
       MaceClock.Attempt attempt = CLOCK.pending();
       if (attempt != null
          && !(Math.abs(clientboundSoundPacket.getX() - mc.player.getX()) > 2.5)
@@ -201,9 +201,9 @@ public final class MaceTempo {
          && (!(Math.abs(clientboundSoundPacket.getY() - mc.player.getY()) > 2.0) || !(Math.abs(clientboundSoundPacket.getY() - batchY) > 2.0))) {
          SoundEvent soundEvent = (SoundEvent)clientboundSoundPacket.getSound().value();
          if (soundEvent == SoundEvents.MACE_SMASH_AIR || soundEvent == SoundEvents.MACE_SMASH_GROUND || soundEvent == SoundEvents.MACE_SMASH_GROUND_HEAVY) {
-            CLOCK.damaged(attempt.target, true, var1);
+            CLOCK.damaged(attempt.target, true, now);
          } else if (soundEvent == SoundEvents.PLAYER_ATTACK_NODAMAGE) {
-            CLOCK.refused(var1);
+            CLOCK.refused(now);
          }
       }
    }
@@ -211,18 +211,18 @@ public final class MaceTempo {
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!event.isPost() && CLOCK.lastSent() != 0L && mc.player != null && mc.level != null) {
-         long var2 = System.currentTimeMillis();
+         long now = System.currentTimeMillis();
          MaceClock.Attempt attempt = CLOCK.awaitingProof();
-         boolean var5 = true;
+         boolean targetValid = true;
          if (attempt != null) {
             Entity entity = mc.level.getEntity(attempt.target);
-            var5 = entity != null && entity.isAlive() && !(entity instanceof LivingEntity target2 && target2.isBlocking());
+            targetValid = entity != null && entity.isAlive() && !(entity instanceof LivingEntity target2 && target2.isBlocking());
             if (entity instanceof LivingEntity && (!entity.isAlive() || healthAtSwing - health(entity) >= 4.0F)) {
-               CLOCK.hurt(attempt.target, var2);
+               CLOCK.hurt(attempt.target, now);
             }
          }
 
-         CLOCK.poll(var2, var5);
+         CLOCK.poll(now, targetValid);
       }
    }
 

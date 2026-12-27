@@ -134,15 +134,15 @@ public final class AutoSignIn extends Module {
                   if (this.interrupted) {
                      this.finish("签到已停止：检测到手动菜单操作。", "Check-in stopped: another menu interaction.");
                   } else {
-                     long var3 = this.now();
+                     long now2 = this.now();
                      switch (this.phase) {
                         case WAIT_ITEM:
-                           if (var3 - this.phaseTick >= this.timeout.getValue() * 20.0) {
+                           if (now2 - this.phaseTick >= this.timeout.getValue() * 20.0) {
                               this.finish("自动签到超时：未找到可用的绿宝石菜单。", "Check-in timed out: no emerald menu available.");
                               return;
                            }
 
-                           if (var3 - this.phaseTick < this.joinDelay.getValue() * 20.0
+                           if (now2 - this.phaseTick < this.joinDelay.getValue() * 20.0
                               || mc.screen != null
                               || mc.player.containerMenu != mc.player.inventoryMenu
                               || !mc.player.inventoryMenu.getCarried().isEmpty()
@@ -157,10 +157,10 @@ public final class AutoSignIn extends Module {
                               return;
                            }
 
-                           this.openMenu(hotbarSlotValue, var3);
+                           this.openMenu(hotbarSlotValue, now2);
                            break;
                         case WAIT_MENU:
-                           if (var3 - this.phaseTick >= 200L) {
+                           if (now2 - this.phaseTick >= 200L) {
                               this.finish("自动签到超时：未收到匹配的签到菜单。", "Check-in timed out: matching menu not received.");
                               return;
                            }
@@ -185,7 +185,7 @@ public final class AutoSignIn extends Module {
 
                            this.ownedMenu = abstractContainerMenu;
                            this.phase = AutoSignIn.Phase.WAIT_CLICK;
-                           this.phaseTick = var3;
+                           this.phaseTick = now2;
                            break;
                         case WAIT_CLICK:
                            if (!this.isOwnedScreen() || !this.matchesMenu(this.ownedMenu) || !this.ownedMenu.getCarried().isEmpty()) {
@@ -193,12 +193,12 @@ public final class AutoSignIn extends Module {
                               return;
                            }
 
-                           if (var3 - this.phaseTick < Math.ceil(this.menuDelay.getValue() / 50.0)) {
+                           if (now2 - this.phaseTick < Math.ceil(this.menuDelay.getValue() / 50.0)) {
                               return;
                            }
 
                            this.phase = AutoSignIn.Phase.WAIT_RESULT;
-                           this.phaseTick = var3;
+                           this.phaseTick = now2;
                            this.ownClick = true;
 
                            try {
@@ -210,7 +210,7 @@ public final class AutoSignIn extends Module {
                         case WAIT_RESULT:
                            if (this.result != null) {
                               this.finish("签到结果：" + this.result, "Check-in result: " + this.result);
-                           } else if (var3 - this.phaseTick >= 60L) {
+                           } else if (now2 - this.phaseTick >= 60L) {
                               this.finish("已点击签到；服务器是否成功请以聊天提示为准。", "Check-in clicked; check the server chat for confirmation.");
                            }
                         case DONE:
@@ -224,23 +224,23 @@ public final class AutoSignIn extends Module {
       }
    }
 
-   private void openMenu(int var1, long var2) {
+   private void openMenu(int slot, long nowTick) {
       this.owner = mc.player;
-      int var4 = this.owner.getInventory().getSelectedSlot();
+      int selectedSlot = this.owner.getInventory().getSelectedSlot();
       this.phase = AutoSignIn.Phase.WAIT_MENU;
-      this.phaseTick = var2;
+      this.phaseTick = nowTick;
       this.openedId = this.loadedId = -1;
       this.ownUse = true;
 
       try {
-         if (var4 != var1) {
-            InventoryUtil.switchToSlot(var1);
+         if (selectedSlot != slot) {
+            InventoryUtil.switchToSlot(slot);
          }
 
          mc.gameMode.useItem(this.owner, InteractionHand.MAIN_HAND);
       } finally {
-         if (mc.player == this.owner && mc.getConnection() == this.connection && var4 != var1 && this.owner.getInventory().getSelectedSlot() == var1) {
-            InventoryUtil.switchToSlot(var4);
+         if (mc.player == this.owner && mc.getConnection() == this.connection && selectedSlot != slot && this.owner.getInventory().getSelectedSlot() == slot) {
+            InventoryUtil.switchToSlot(selectedSlot);
          }
 
          this.ownUse = false;
@@ -320,9 +320,9 @@ public final class AutoSignIn extends Module {
    }
 
    private void finish(String text2, String text) {
-      boolean var3 = this.ownedMenu != null && this.ownedMenu.getCarried().isEmpty() && this.isOwnedScreen();
+      boolean empty = this.ownedMenu != null && this.ownedMenu.getCarried().isEmpty() && this.isOwnedScreen();
       this.phase = AutoSignIn.Phase.DONE;
-      if (var3 && this.closeMenu.getValue() && !this.interrupted) {
+      if (empty && this.closeMenu.getValue() && !this.interrupted) {
          mc.player.closeContainer();
       }
 

@@ -139,16 +139,16 @@ public final class MusicScreen extends AbstractSkijaScreen {
 
    protected void init() {
       this.disposed = false;
-      boolean var1 = this.search.isFocused();
+      boolean searchWasFocused = this.search.isFocused();
       this.searchInput = new EditBox(this.font, 0, 0, 1, 1, Component.literal("Music search"));
       this.searchInput.setMaxLength(128);
       this.searchInput.setBordered(false);
       this.searchInput.setCanLoseFocus(true);
       this.searchInput.setValue(this.search.text());
       this.searchInput.setResponder(this.search::setText);
-      this.searchInput.active = var1;
+      this.searchInput.active = searchWasFocused;
       this.addWidget(this.searchInput);
-      if (var1) {
+      if (searchWasFocused) {
          this.setFocused(this.searchInput);
       }
 
@@ -176,23 +176,23 @@ public final class MusicScreen extends AbstractSkijaScreen {
       MusicScreen.Layout layout3 = this.libraryLayout();
       this.updateInputBounds(layout3);
       this.clickRegions.clear();
-      float var3 = easeOutCubic(this.panelTransition);
-      float var4 = 0.955F + var3 * 0.045F;
-      int var5 = canvas.save();
+      float easeOutCubic2 = easeOutCubic(this.panelTransition);
+      float panelScale = 0.955F + easeOutCubic2 * 0.045F;
+      int save2 = canvas.save();
 
       try {
          canvas.translate(this.width * 0.5F, this.height * 0.5F);
-         canvas.scale(var4, var4);
+         canvas.scale(panelScale, panelScale);
          canvas.translate(-this.width * 0.5F, -this.height * 0.5F);
          this.drawLibrary(canvas, layout3);
          if (this.nowPlayingTransition > 0.001F && CloudMusic.currentlyPlaying != null) {
             this.clickRegions.clear();
-            float var6 = easeOutCubic(this.nowPlayingTransition);
+            float easeOutCubic3 = easeOutCubic(this.nowPlayingTransition);
             MusicScreen.Layout layout2 = this.nowPlayingLayout();
-            int var8 = canvas.save();
+            int save3 = canvas.save();
 
             try {
-               canvas.translate(0.0F, (1.0F - var6) * Math.max(1, this.height));
+               canvas.translate(0.0F, (1.0F - easeOutCubic3) * Math.max(1, this.height));
                SkijaUi.dropShadowRounded(
                   canvas,
                   layout2.frame.x(),
@@ -207,7 +207,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
                canvas.clipRRect(RRect.makeXYWH(layout2.frame.x(), layout2.frame.y(), layout2.frame.width(), layout2.frame.height(), 6.0F));
                this.drawNowPlaying(canvas, layout2);
             } finally {
-               canvas.restoreToCount(var8);
+               canvas.restoreToCount(save3);
             }
 
             if (!this.nowPlayingView || this.nowPlayingTransition < 0.92F) {
@@ -215,7 +215,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
             }
          }
       } finally {
-         canvas.restoreToCount(var5);
+         canvas.restoreToCount(save2);
       }
 
       if (this.panelTransition < 0.92F || this.closing) {
@@ -225,30 +225,30 @@ public final class MusicScreen extends AbstractSkijaScreen {
 
    private void drawLibrary(Canvas canvas, MusicScreen.Layout layout2) {
       this.drawWindow(canvas, layout2);
-      int var3 = canvas.save();
+      int save2 = canvas.save();
 
       try {
          canvas.clipRRect(RRect.makeXYWH(layout2.frame.x(), layout2.frame.y(), layout2.frame.width(), layout2.frame.height(), 6.0F));
          this.drawSidebar(canvas, layout2);
          this.drawTopBar(canvas, layout2);
-         int var4 = canvas.save();
+         int save3 = canvas.save();
 
          try {
             canvas.clipRect(Rect.makeXYWH(layout2.content.x(), layout2.content.y(), layout2.content.width(), layout2.content.height()));
-            float var5 = easeOutCubic(this.pageTransition);
-            canvas.translate((1.0F - var5) * 12.0F, 0.0F);
+            float easeOutCubic2 = easeOutCubic(this.pageTransition);
+            canvas.translate((1.0F - easeOutCubic2) * 12.0F, 0.0F);
             if (!this.hasAccount()) {
                this.drawLogin(canvas, layout2);
             } else {
                this.drawContent(canvas, layout2);
             }
          } finally {
-            canvas.restoreToCount(var4);
+            canvas.restoreToCount(save3);
          }
 
          this.drawPlayer(canvas, layout2);
       } finally {
-         canvas.restoreToCount(var3);
+         canvas.restoreToCount(save2);
       }
    }
 
@@ -259,7 +259,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
 
       SkijaUi.dropShadowRounded(canvas, box.x(), box.y(), box.width(), box.height(), 6.0F, 5.0F, 18.0F, -1342177280);
-      int var4 = canvas.save();
+      int save2 = canvas.save();
 
       try {
          canvas.clipRRect(RRect.makeXYWH(box.x(), box.y(), box.width(), box.height(), 6.0F));
@@ -282,7 +282,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
          );
          SkijaUi.gradient(canvas, box.x(), box.y(), box.width(), 2.0F, this.accent(), this.secondary(), false, 0.0F);
       } finally {
-         canvas.restoreToCount(var4);
+         canvas.restoreToCount(save2);
       }
    }
 
@@ -311,21 +311,21 @@ public final class MusicScreen extends AbstractSkijaScreen {
    }
 
    private void drawProviderSelector(Canvas canvas, MusicScreen.Layout layout2) {
-      float var3 = layout2.search.x() + layout2.search.width() + 8.0F;
-      float var4 = Math.max(0.0F, layout2.back.x() - var3 - 7.0F);
-      float var5 = 3.0F;
-      float var6 = Math.min(58.0F, Math.max(34.0F, (var4 - var5) * 0.5F));
-      if (!(var4 < 71.0F)) {
-         UiControls.Box box = new UiControls.Box(var3, layout2.frame.y() + 9.0F, var6, 18.0F);
-         UiControls.Box box2 = new UiControls.Box(var3 + var6 + var5, layout2.frame.y() + 9.0F, var6, 18.0F);
-         this.drawProviderButton(canvas, box, MusicProvider.NETEASE, var6 < 48.0F ? "NE" : "NetEase");
+      float startX = layout2.search.x() + layout2.search.width() + 8.0F;
+      float availableWidth = Math.max(0.0F, layout2.back.x() - startX - 7.0F);
+      float gap = 3.0F;
+      float buttonWidth = Math.min(58.0F, Math.max(34.0F, (availableWidth - gap) * 0.5F));
+      if (!(availableWidth < 71.0F)) {
+         UiControls.Box box = new UiControls.Box(startX, layout2.frame.y() + 9.0F, buttonWidth, 18.0F);
+         UiControls.Box box2 = new UiControls.Box(startX + buttonWidth + gap, layout2.frame.y() + 9.0F, buttonWidth, 18.0F);
+         this.drawProviderButton(canvas, box, MusicProvider.NETEASE, buttonWidth < 48.0F ? "NE" : "NetEase");
          this.drawProviderButton(canvas, box2, MusicProvider.QQ, "QQ");
       }
    }
 
    private void drawProviderButton(Canvas canvas, UiControls.Box box, MusicProvider musicProvider, String text) {
-      boolean var5 = this.provider == musicProvider;
-      boolean var6 = box.contains(this.mouseX, this.mouseY);
+      boolean selected = this.provider == musicProvider;
+      boolean contains2 = box.contains(this.mouseX, this.mouseY);
       SkijaUi.rounded(
          canvas,
          box.x(),
@@ -333,9 +333,9 @@ public final class MusicScreen extends AbstractSkijaScreen {
          box.width(),
          box.height(),
          3.0F,
-         var5 ? setAlpha(this.accent(), 48) : (var6 ? 419430399 : 218103807)
+         selected ? setAlpha(this.accent(), 48) : (contains2 ? 419430399 : 218103807)
       );
-      UiControls.centeredText(canvas, text, box, var5 ? this.accent() : -1879048193, false);
+      UiControls.centeredText(canvas, text, box, selected ? this.accent() : -1879048193, false);
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.SOURCE, musicProvider, box));
    }
 
@@ -363,31 +363,31 @@ public final class MusicScreen extends AbstractSkijaScreen {
          );
       }
 
-      float var5 = layout2.navY;
+      float navY2 = layout2.navY;
 
-      byte var6 = switch (this.page) {
+      byte switch2 = switch (this.page) {
          case HOME, PLAYLIST -> 0;
          case SEARCH -> 1;
          case LIKED -> 2;
          case DAILY -> 3;
       };
-      float var7 = var5 + var6 * 24;
+      float navHighlightTargetY = navY2 + switch2 * 24;
       if (!Float.isFinite(this.navHighlightY)) {
-         this.navHighlightY = var7;
+         this.navHighlightY = navHighlightTargetY;
       }
 
-      this.navHighlightY = this.navHighlightY + (var7 - this.navHighlightY) * Math.min(1.0F, this.frameDelta * 10.0F);
+      this.navHighlightY = this.navHighlightY + (navHighlightTargetY - this.navHighlightY) * Math.min(1.0F, this.frameDelta * 10.0F);
       SkijaUi.rounded(canvas, layout2.sidebar.x() + 5.0F, this.navHighlightY, layout2.sidebar.width() - 10.0F, 20.0F, 3.0F, setAlpha(this.accent(), 42));
-      this.drawNav(canvas, layout2, "A", MenuThemes.prismForScreen() ? "首页" : "Home", MusicScreen.Page.HOME, var5);
-      this.drawNav(canvas, layout2, "K", MenuThemes.prismForScreen() ? "搜索" : "Search", MusicScreen.Page.SEARCH, var5 + 24.0F);
-      this.drawNav(canvas, layout2, "C", MenuThemes.prismForScreen() ? "喜欢" : "Like", MusicScreen.Page.LIKED, var5 + 48.0F);
+      this.drawNav(canvas, layout2, "A", MenuThemes.prismForScreen() ? "首页" : "Home", MusicScreen.Page.HOME, navY2);
+      this.drawNav(canvas, layout2, "K", MenuThemes.prismForScreen() ? "搜索" : "Search", MusicScreen.Page.SEARCH, navY2 + 24.0F);
+      this.drawNav(canvas, layout2, "C", MenuThemes.prismForScreen() ? "喜欢" : "Like", MusicScreen.Page.LIKED, navY2 + 48.0F);
       this.drawNav(
          canvas,
          layout2,
          "D",
          MenuThemes.prismForScreen() ? (this.provider == MusicProvider.QQ ? "榜单" : "每日") : (this.provider == MusicProvider.QQ ? "Top" : "Daily"),
          MusicScreen.Page.DAILY,
-         var5 + 72.0F
+         navY2 + 72.0F
       );
       this.drawSmallIconButton(canvas, layout2.reload, "D", SkijaUi.IconSet.CLIENT_ICONS, !this.accountBusy && !this.playQueued, false, 9.0F);
       this.drawSmallIconButton(canvas, layout2.logout, "p", SkijaUi.IconSet.CLIENT_ICONS, this.hasAccount() && !this.accountBusy && !this.playQueued, true, 8.0F);
@@ -395,36 +395,36 @@ public final class MusicScreen extends AbstractSkijaScreen {
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.LOGOUT, null, layout2.logout));
    }
 
-   private void drawNav(Canvas canvas, MusicScreen.Layout layout2, String text3, String text2, MusicScreen.Page page2, float var6) {
+   private void drawNav(Canvas canvas, MusicScreen.Layout layout2, String text3, String text2, MusicScreen.Page page2, float navY) {
       UiControls.Box box = new UiControls.Box(
-         layout2.sidebar.x() + 6.0F, var6, layout2.sidebar.width() - 12.0F, 20.0F
+         layout2.sidebar.x() + 6.0F, navY, layout2.sidebar.width() - 12.0F, 20.0F
       );
-      boolean var8 = this.page == page2 || page2 == MusicScreen.Page.HOME && this.page == MusicScreen.Page.PLAYLIST;
-      boolean var9 = box.contains(this.mouseX, this.mouseY);
-      float var10 = this.animateInteraction("nav:" + text2, var9);
-      int var11 = var8 ? 0 : withAlpha(620756991, var10);
-      SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 3.0F, var11);
-      float var12 = 8.0F;
-      float var13 = 7.0F;
-      float var14 = SkijaUi.iconWidth(text3, var12, SkijaUi.IconSet.TRITIUM_MUSIC);
-      float var15 = SkijaUi.textWidth(text2, var13);
-      float var16 = 4.0F;
-      float var17 = box.x() + Math.max(3.0F, (box.width() - var14 - var16 - var15) * 0.5F);
-      int var18 = var8 ? this.accent() : (var9 ? -1 : -1459617793);
-      SkijaUi.icon(canvas, text3, var17, box.y(), box.height(), var18, var12, SkijaUi.IconSet.TRITIUM_MUSIC);
-      SkijaUi.text(canvas, text2, var17 + var14 + var16, box.y(), box.height(), var18, var13);
+      boolean active = this.page == page2 || page2 == MusicScreen.Page.HOME && this.page == MusicScreen.Page.PLAYLIST;
+      boolean contains2 = box.contains(this.mouseX, this.mouseY);
+      float hoverProgress = this.animateInteraction("nav:" + text2, contains2);
+      int bgColor = active ? 0 : withAlpha(620756991, hoverProgress);
+      SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 3.0F, bgColor);
+      float iconSize = 8.0F;
+      float textSize = 7.0F;
+      float iconWidthPx = SkijaUi.iconWidth(text3, iconSize, SkijaUi.IconSet.TRITIUM_MUSIC);
+      float labelWidth = SkijaUi.textWidth(text2, textSize);
+      float iconTextGap = 4.0F;
+      float contentX = box.x() + Math.max(3.0F, (box.width() - iconWidthPx - iconTextGap - labelWidth) * 0.5F);
+      int textColor = active ? this.accent() : (contains2 ? -1 : -1459617793);
+      SkijaUi.icon(canvas, text3, contentX, box.y(), box.height(), textColor, iconSize, SkijaUi.IconSet.TRITIUM_MUSIC);
+      SkijaUi.text(canvas, text2, contentX + iconWidthPx + iconTextGap, box.y(), box.height(), textColor, textSize);
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.PAGE, page2, box));
    }
 
    private void drawLogin(Canvas canvas, MusicScreen.Layout layout2) {
       this.syncQrImage();
       UiControls.Box box2 = layout2.content;
-      float var4 = Math.min(286.0F, Math.max(120.0F, box2.width() - 30.0F));
-      float var5 = box2.x() + (box2.width() - var4) * 0.5F;
+      float loginBlockWidth = Math.min(286.0F, Math.max(120.0F, box2.width() - 30.0F));
+      float loginBlockX = box2.x() + (box2.width() - loginBlockWidth) * 0.5F;
       SkijaUi.boldText(
          canvas,
          MenuThemes.prismForScreen() ? (this.provider == MusicProvider.QQ ? "QQ 音乐" : "网易云音乐") + " · 扫码登录" : this.provider.displayName() + " QR Login",
-         var5,
+         loginBlockX,
          layout2.qrCode.y() - 23.0F,
          18.0F,
          -1,
@@ -459,7 +459,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
          text2 = "生成后，请用对应音乐应用扫码。";
       }
 
-      SkijaUi.text(canvas, UiControls.ellipsize(text2, var4), var5, layout2.qrLogin.y() + 25.0F, 12.0F, this.statusError ? UiTheme.DANGER : -1879048193, 8.0F);
+      SkijaUi.text(canvas, UiControls.ellipsize(text2, loginBlockWidth), loginBlockX, layout2.qrLogin.y() + 25.0F, 12.0F, this.statusError ? UiTheme.DANGER : -1879048193, 8.0F);
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.QR_LOGIN, null, layout2.qrLogin));
    }
 
@@ -485,26 +485,26 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
 
       UiControls.Box box = layout2.content;
-      float var5 = 14.0F;
-      float var6 = UiControls.clamp(box.height() * 0.34F, 72.0F, 126.0F);
-      float var7 = 8.0F;
-      int var8 = Math.max(2, Math.min(5, (int)((box.width() - var5 * 2.0F) / 76.0F)));
-      float var9 = Math.max(42.0F, (box.width() - var5 * 2.0F - var7 * (var8 - 1)) / var8);
+      float padding = 14.0F;
+      float bannerHeight = UiControls.clamp(box.height() * 0.34F, 72.0F, 126.0F);
+      float cardGap = 8.0F;
+      int columns = Math.max(2, Math.min(5, (int)((box.width() - padding * 2.0F) / 76.0F)));
+      float cardWidth = Math.max(42.0F, (box.width() - padding * 2.0F - cardGap * (columns - 1)) / columns);
       int count = Math.min(this.homeSongs.size(), 18);
-      float var11 = var6 + var9 + 82.0F + count * 34;
-      this.clampScroll(box.height(), var11);
-      float var12 = box.y() + this.contentScroll;
+      float contentHeight = bannerHeight + cardWidth + 82.0F + count * 34;
+      this.clampScroll(box.height(), contentHeight);
+      float contentY = box.y() + this.contentScroll;
       UiControls.Box box3 = new UiControls.Box(
-         box.x() + var5,
-         var12 + 10.0F,
-         box.width() - var5 * 2.0F,
-         var6 - 10.0F
+         box.x() + padding,
+         contentY + 10.0F,
+         box.width() - padding * 2.0F,
+         bannerHeight - 10.0F
       );
       SkijaUi.rounded(canvas, box3.x(), box3.y(), box3.width(), box3.height(), 3.0F, -15590628);
       Music music2 = this.homeSongs.isEmpty() ? null : this.homeSongs.getFirst();
       if (music2 != null) {
-         float var15 = Math.min(box3.width() * 0.43F, box3.height() * 1.55F);
-         UiControls.Box box5 = new UiControls.Box(box3.x() + box3.width() - var15, box3.y(), var15, box3.height());
+         float coverWidth = Math.min(box3.width() * 0.43F, box3.height() * 1.55F);
+         UiControls.Box box5 = new UiControls.Box(box3.x() + box3.width() - coverWidth, box3.y(), coverWidth, box3.height());
          this.drawCover(canvas, "music:" + music2.cacheKey(), music2.getCoverUrl(512), box5, 3.0F);
          SkijaUi.gradient(
             canvas,
@@ -573,24 +573,24 @@ public final class MusicScreen extends AbstractSkijaScreen {
          );
       }
 
-      float var22 = var12 + var6 + 9.0F;
-      SkijaUi.boldText(canvas, "For you", box.x() + var5, var22, 18.0F, -1, 11.0F);
+      float playlistsTitleY = contentY + bannerHeight + 9.0F;
+      SkijaUi.boldText(canvas, "For you", box.x() + padding, playlistsTitleY, 18.0F, -1, 11.0F);
       SkijaUi.text(
          canvas,
          "CURATED PLAYLISTS",
-         box.x() + var5 + 46.0F,
-         var22 + 4.0F,
+         box.x() + padding + 46.0F,
+         playlistsTitleY + 4.0F,
          10.0F,
          1493172223,
          5.5F
       );
-      float var23 = var22 + 21.0F;
-      int count2 = Math.min(list.size(), var8);
+      float rowY = playlistsTitleY + 21.0F;
+      int count2 = Math.min(list.size(), columns);
 
       for (int index = 0; index < count2; index++) {
          PlayList playList = (PlayList)list.get(index);
-         float var20 = box.x() + var5 + index * (var9 + var7);
-         UiControls.Box box2 = new UiControls.Box(var20, var23, var9, var9 * 0.72F);
+         float cardX = box.x() + padding + index * (cardWidth + cardGap);
+         UiControls.Box box2 = new UiControls.Box(cardX, rowY, cardWidth, cardWidth * 0.72F);
          if (intersects(box2, box)) {
             this.drawCover(canvas, "playlist:" + playList.cacheKey(), playList.getCoverUrl(), box2, 3.0F);
             if (box2.contains(this.mouseX, this.mouseY)) {
@@ -607,8 +607,8 @@ public final class MusicScreen extends AbstractSkijaScreen {
 
             SkijaUi.text(
                canvas,
-               UiControls.ellipsize(playList.getName(), var9),
-               var20,
+               UiControls.ellipsize(playList.getName(), cardWidth),
+               cardX,
                box2.y() + box2.height() + 3.0F,
                12.0F,
                -1,
@@ -617,19 +617,19 @@ public final class MusicScreen extends AbstractSkijaScreen {
             this.clickRegions
                .add(
                   new MusicScreen.ClickRegion(
-                     MusicScreen.Action.PLAYLIST, playList, new UiControls.Box(var20, var23, var9, box2.height() + 15.0F)
+                     MusicScreen.Action.PLAYLIST, playList, new UiControls.Box(cardX, rowY, cardWidth, box2.height() + 15.0F)
                   )
                );
          }
       }
 
-      float var25 = var23 + var9 * 0.72F + 24.0F;
-      SkijaUi.boldText(canvas, "Recently queued", box.x() + var5, var25, 17.0F, -1, 10.0F);
+      float recentTitleY = rowY + cardWidth * 0.72F + 24.0F;
+      SkijaUi.boldText(canvas, "Recently queued", box.x() + padding, recentTitleY, 17.0F, -1, 10.0F);
       this.drawSongs(
          canvas,
-         box.x() + var5,
-         var25 + 20.0F,
-         box.width() - var5 * 2.0F,
+         box.x() + padding,
+         recentTitleY + 20.0F,
+         box.width() - padding * 2.0F,
          this.homeSongs.subList(0, count),
          box
       );
@@ -655,21 +655,21 @@ public final class MusicScreen extends AbstractSkijaScreen {
          UiControls.Box box2 = layout2.content;
          float count = 104 + this.playlistSongs.size() * 34;
          this.clampScroll(box2.height(), count);
-         float var5 = box2.y() + this.contentScroll;
+         float contentY = box2.y() + this.contentScroll;
          UiControls.Box box = new UiControls.Box(
             box2.x() + 12.0F,
-            var5 + 12.0F,
+            contentY + 12.0F,
             72.0F,
             72.0F
          );
          SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 6.0F, this.cardColor());
          this.drawCover(canvas, "playlist:" + this.selectedPlaylist.cacheKey(), this.selectedPlaylist.getCoverUrl(), box, 6.0F);
-         float var7 = box.x() + box.width() + 12.0F;
+         float infoX = box.x() + box.width() + 12.0F;
          SkijaUi.boldText(
             canvas,
             UiControls.ellipsize(this.selectedPlaylist.getName(), box2.width() - 108.0F),
-            var7,
-            var5 + 19.0F,
+            infoX,
+            contentY + 19.0F,
             19.0F,
             -1,
             12.0F
@@ -677,18 +677,18 @@ public final class MusicScreen extends AbstractSkijaScreen {
          SkijaUi.text(
             canvas,
             playlistInfo(this.selectedPlaylist),
-            var7,
-            var5 + 40.0F,
+            infoX,
+            contentY + 40.0F,
             12.0F,
             -1879048193,
             8.0F
          );
          UiControls.Box box3 = new UiControls.Box(
-            var7, var5 + 62.0F, 50.0F, 20.0F
+            infoX, contentY + 62.0F, 50.0F, 20.0F
          );
          UiControls.Box box4 = new UiControls.Box(
-            var7 + 56.0F,
-            var5 + 62.0F,
+            infoX + 56.0F,
+            contentY + 62.0F,
             62.0F,
             20.0F
          );
@@ -699,7 +699,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
          this.drawSongs(
             canvas,
             box2.x() + 10.0F,
-            var5 + 98.0F,
+            contentY + 98.0F,
             box2.width() - 20.0F,
             this.playlistSongs,
             box2
@@ -711,46 +711,46 @@ public final class MusicScreen extends AbstractSkijaScreen {
       UiControls.Box box = layout2.content;
       float count = 48 + this.visibleSongs.size() * 34;
       this.clampScroll(box.height(), count);
-      float var5 = box.y() + this.contentScroll;
+      float contentY = box.y() + this.contentScroll;
       SkijaUi.boldText(
          canvas,
          this.pageTitle(),
          box.x() + 12.0F,
-         var5 + 10.0F,
+         contentY + 10.0F,
          18.0F,
          -1,
          11.0F
       );
-      int var6 = this.statusError ? UiTheme.DANGER : -1879048193;
+      int statusError2 = this.statusError ? UiTheme.DANGER : -1879048193;
       SkijaUi.text(
          canvas,
          UiControls.ellipsize(this.loadingPage ? "Loading..." : this.displayStatus(), box.width() - 24.0F),
          box.x() + 12.0F,
-         var5 + 27.0F,
+         contentY + 27.0F,
          12.0F,
-         var6,
+         statusError2,
          7.0F
       );
       this.drawSongs(
          canvas,
          box.x() + 10.0F,
-         var5 + 47.0F,
+         contentY + 47.0F,
          box.width() - 20.0F,
          this.visibleSongs,
          box
       );
    }
 
-   private void drawSongs(Canvas canvas, float var2, float var3, float var4, List<Music> list, UiControls.Box box2) {
+   private void drawSongs(Canvas canvas, float listX, float listY, float rowWidth, List<Music> list, UiControls.Box box2) {
       if (list.isEmpty()) {
          UiControls.centeredText(
             canvas,
             this.loadingPage ? "Loading..." : "No songs",
             new UiControls.Box(
-               var2,
-               Math.max(var3, box2.y() + 48.0F),
-               var4,
-               Math.max(24.0F, box2.y() + box2.height() - Math.max(var3, box2.y() + 48.0F))
+               listX,
+               Math.max(listY, box2.y() + 48.0F),
+               rowWidth,
+               Math.max(24.0F, box2.y() + box2.height() - Math.max(listY, box2.y() + 48.0F))
             ),
             -1879048193,
             false
@@ -758,12 +758,12 @@ public final class MusicScreen extends AbstractSkijaScreen {
       } else {
          for (int index = 0; index < list.size(); index++) {
             Music music2 = (Music)list.get(index);
-            float var9 = var3 + index * 34;
-            if (!(var9 + 30.0F < box2.y()) && !(var9 > box2.y() + box2.height())) {
-               UiControls.Box box = new UiControls.Box(var2, var9, var4, 30.0F);
-               boolean var11 = music2.equals(CloudMusic.currentlyPlaying);
-               int var12 = var11 ? setAlpha(this.accent(), 36) : (box.contains(this.mouseX, this.mouseY) ? 352321535 : 0);
-               SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 3.0F, var12);
+            float rowY = listY + index * 34;
+            if (!(rowY + 30.0F < box2.y()) && !(rowY > box2.y() + box2.height())) {
+               UiControls.Box box = new UiControls.Box(listX, rowY, rowWidth, 30.0F);
+               boolean matches = music2.equals(CloudMusic.currentlyPlaying);
+               int rowColor = matches ? setAlpha(this.accent(), 36) : (box.contains(this.mouseX, this.mouseY) ? 352321535 : 0);
+               SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 3.0F, rowColor);
                UiControls.Box box3 = new UiControls.Box(
                   box.x() + 5.0F,
                   box.y() + 4.0F,
@@ -777,16 +777,16 @@ public final class MusicScreen extends AbstractSkijaScreen {
                   box.x() + 32.0F,
                   box.y() + 9.0F,
                   12.0F,
-                  var11 ? this.accent() : 1426063359,
+                  matches ? this.accent() : 1426063359,
                   5.5F
                );
-               float var14 = 40.0F;
-               float var15 = box.width() > 290.0F
+               float durationWidth = 40.0F;
+               float nameWidth = box.width() > 290.0F
                   ? box.width() * 0.58F - 55.0F
                   : box.width() - 102.0F;
                SkijaUi.text(
                   canvas,
-                  UiControls.ellipsize(music2.getName(), var15),
+                  UiControls.ellipsize(music2.getName(), nameWidth),
                   box.x() + 48.0F,
                   box.y() + 4.0F,
                   13.0F,
@@ -795,25 +795,25 @@ public final class MusicScreen extends AbstractSkijaScreen {
                );
                SkijaUi.text(
                   canvas,
-                  UiControls.ellipsize(music2.getArtistsName(), var15),
+                  UiControls.ellipsize(music2.getArtistsName(), nameWidth),
                   box.x() + 48.0F,
                   box.y() + 16.0F,
                   11.0F,
                   -1879048193,
                   7.0F
                );
-               float var16 = box.x() + box.width() - var14;
+               float durationX = box.x() + box.width() - durationWidth;
                if (box.width() > 290.0F) {
                   String text2 = qualityLabel(music2);
-                  float var18 = SkijaUi.textWidth(text2, 5.5F) + 8.0F;
-                  float var19 = var16 - var18 - 8.0F;
-                  float var20 = box.x() + box.width() * 0.58F;
-                  float var21 = Math.max(0.0F, var19 - var20 - 7.0F);
-                  if (music2.getAlbum() != null && var21 > 18.0F) {
+                  float badgeWidth = SkijaUi.textWidth(text2, 5.5F) + 8.0F;
+                  float badgeX = durationX - badgeWidth - 8.0F;
+                  float albumX = box.x() + box.width() * 0.58F;
+                  float albumWidth = Math.max(0.0F, badgeX - albumX - 7.0F);
+                  if (music2.getAlbum() != null && albumWidth > 18.0F) {
                      SkijaUi.text(
                         canvas,
-                        UiControls.ellipsize(music2.getAlbum().getName(), var21),
-                        var20,
+                        UiControls.ellipsize(music2.getAlbum().getName(), albumWidth),
+                        albumX,
                         box.y() + 9.0F,
                         12.0F,
                         1660944383,
@@ -823,9 +823,9 @@ public final class MusicScreen extends AbstractSkijaScreen {
 
                   SkijaUi.rounded(
                      canvas,
-                     var19,
+                     badgeX,
                      box.y() + 8.0F,
-                     var18,
+                     badgeWidth,
                      13.0F,
                      2.0F,
                      setAlpha(this.secondary(), 31)
@@ -833,7 +833,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
                   UiControls.centeredText(
                      canvas,
                      text2,
-                     new UiControls.Box(var19, box.y() + 8.0F, var18, 13.0F),
+                     new UiControls.Box(badgeX, box.y() + 8.0F, badgeWidth, 13.0F),
                      this.secondary(),
                      false
                   );
@@ -842,7 +842,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
                SkijaUi.text(
                   canvas,
                   formatDuration((float)music2.getDuration()),
-                  var16,
+                  durationX,
                   box.y() + 9.0F,
                   12.0F,
                   -1879048193,
@@ -860,11 +860,11 @@ public final class MusicScreen extends AbstractSkijaScreen {
       SkijaUi.line(canvas, box3.x(), box3.y(), box3.x() + box3.width(), box3.y(), 0.6F, 536870911);
       Music music2 = CloudMusic.currentlyPlaying;
       AudioPlayer audioPlayer = this.accountBusy ? null : CloudMusic.player;
-      float var6 = this.playbackProgress(audioPlayer);
+      float progressRatio = this.playbackProgress(audioPlayer);
       UiControls.Box box5 = layout2.progress;
-      boolean var8 = box5.contains(this.mouseX, this.mouseY) || this.draggingProgress;
-      SkijaUi.rounded(canvas, box5.x(), box5.y(), box5.width(), box5.height(), 2.0F, var8 ? 1224736767 : 553648127);
-      SkijaUi.rounded(canvas, box5.x(), box5.y(), box5.width() * var6, box5.height(), 2.0F, this.accent());
+      boolean contains2 = box5.contains(this.mouseX, this.mouseY) || this.draggingProgress;
+      SkijaUi.rounded(canvas, box5.x(), box5.y(), box5.width(), box5.height(), 2.0F, contains2 ? 1224736767 : 553648127);
+      SkijaUi.rounded(canvas, box5.x(), box5.y(), box5.width() * progressRatio, box5.height(), 2.0F, this.accent());
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.PROGRESS, null, new UiControls.Box(box5.x(), box5.y() - 4.0F, box5.width(), 11.0F)));
       UiControls.Box box4 = layout2.playerCover;
       SkijaUi.rounded(canvas, box4.x(), box4.y(), box4.width(), box4.height(), 2.0F, this.cardColor());
@@ -896,10 +896,10 @@ public final class MusicScreen extends AbstractSkijaScreen {
          -1879048193,
          6.0F
       );
-      boolean var10 = audioPlayer != null && !this.playQueued;
-      this.drawPlayerButton(canvas, layout2.previous, "H", var10);
-      this.drawPlayerButton(canvas, layout2.pause, audioPlayer != null && !audioPlayer.isPausing() ? "A" : "B", var10);
-      this.drawPlayerButton(canvas, layout2.next, "E", var10);
+      boolean controlsEnabled = audioPlayer != null && !this.playQueued;
+      this.drawPlayerButton(canvas, layout2.previous, "H", controlsEnabled);
+      this.drawPlayerButton(canvas, layout2.pause, audioPlayer != null && !audioPlayer.isPausing() ? "A" : "B", controlsEnabled);
+      this.drawPlayerButton(canvas, layout2.next, "E", controlsEnabled);
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.PREVIOUS, null, layout2.previous));
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.PAUSE, null, layout2.pause));
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.NEXT, null, layout2.next));
@@ -913,13 +913,13 @@ public final class MusicScreen extends AbstractSkijaScreen {
          this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.LIKE, music2, layout2.like));
       }
 
-      float var14 = this.currentVolume(audioPlayer);
+      float volumeLevel = this.currentVolume(audioPlayer);
       UiControls.Box box = layout2.volume;
       SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 2.0F, 956301311);
-      SkijaUi.rounded(canvas, box.x(), box.y(), box.width() * var14, box.height(), 2.0F, this.accent());
-      drawVolumeKnob(canvas, box, var14);
+      SkijaUi.rounded(canvas, box.x(), box.y(), box.width() * volumeLevel, box.height(), 2.0F, this.accent());
+      drawVolumeKnob(canvas, box, volumeLevel);
       UiControls.Box box2 = new UiControls.Box(box.x() - 16.0F, box.y() - 6.0F, 13.0F, 14.0F);
-      drawCenteredIcon(canvas, var14 <= 0.01F ? "I" : "J", box2, -1191182337, 9.0F, SkijaUi.IconSet.TRITIUM_MUSIC);
+      drawCenteredIcon(canvas, volumeLevel <= 0.01F ? "I" : "J", box2, -1191182337, 9.0F, SkijaUi.IconSet.TRITIUM_MUSIC);
       this.clickRegions
          .add(
             new MusicScreen.ClickRegion(
@@ -952,27 +952,27 @@ public final class MusicScreen extends AbstractSkijaScreen {
          this.nowPlayingView = false;
       } else {
          NcmLyrics.ensureLoaded(music2);
-         float var6 = layout2.compact ? 10.0F : 18.0F;
-         float var7 = 34.0F;
-         float var8 = layout2.compact
+         float padding = layout2.compact ? 10.0F : 18.0F;
+         float headerHeight = 34.0F;
+         float queueWidth = layout2.compact
             ? 0.0F
             : UiControls.clamp(box2.width() * 0.245F, 112.0F, 190.0F);
-         float var9 = box2.x() + box2.width() - var8;
-         float var10 = UiControls.clamp(
+         float queueX = box2.x() + box2.width() - queueWidth;
+         float maxCoverSize = UiControls.clamp(
             box2.width() * (layout2.compact ? 0.32F : 0.29F),
             92.0F,
             215.0F
          );
-         float var11 = Math.min(
-            var10 - var6 * 1.4F,
-            Math.max(72.0F, box2.height() - var7 - 76.0F)
+         float coverSize = Math.min(
+            maxCoverSize - padding * 1.4F,
+            Math.max(72.0F, box2.height() - headerHeight - 76.0F)
          );
-         var11 = Math.min(var11, box2.height() * 0.57F);
-         float var12 = box2.x() + var6;
-         float var13 = box2.y()
-            + var7
-            + Math.max(10.0F, (box2.height() - var7 - 48.0F - var11) * 0.43F);
-         UiControls.Box box = new UiControls.Box(var12, var13, var11, var11);
+         coverSize = Math.min(coverSize, box2.height() * 0.57F);
+         float coverX = box2.x() + padding;
+         float coverY = box2.y()
+            + headerHeight
+            + Math.max(10.0F, (box2.height() - headerHeight - 48.0F - coverSize) * 0.43F);
+         UiControls.Box box = new UiControls.Box(coverX, coverY, coverSize, coverSize);
          this.drawNowPlayingHeader(canvas, layout2, music2);
          SkijaUi.dropShadowRounded(
             canvas,
@@ -1029,12 +1029,12 @@ public final class MusicScreen extends AbstractSkijaScreen {
             );
          }
 
-         float var16 = box.x() + box.width() + (layout2.compact ? 12 : 22);
-         float var17 = var8 > 0.0F ? var9 - 18.0F : box2.x() + box2.width() - var6;
-         float var18 = Math.max(92.0F, var17 - var16);
-         this.drawNowPlayingDetails(canvas, music2, audioPlayer, var16, var13, var18, layout2);
-         if (var8 > 0.0F) {
-            this.drawQueue(canvas, music2, new UiControls.Box(var9, box2.y() + var7, var8, box2.height() - var7));
+         float detailsX = box.x() + box.width() + (layout2.compact ? 12 : 22);
+         float detailsRight = queueWidth > 0.0F ? queueX - 18.0F : box2.x() + box2.width() - padding;
+         float detailsWidth = Math.max(92.0F, detailsRight - detailsX);
+         this.drawNowPlayingDetails(canvas, music2, audioPlayer, detailsX, coverY, detailsWidth, layout2);
+         if (queueWidth > 0.0F) {
+            this.drawQueue(canvas, music2, new UiControls.Box(queueX, box2.y() + headerHeight, queueWidth, box2.height() - headerHeight));
          }
       }
    }
@@ -1063,7 +1063,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
          6.0F
       );
       UiControls.Box box2 = layout2.back;
-      boolean var8 = box2.contains(this.mouseX, this.mouseY);
+      boolean contains2 = box2.contains(this.mouseX, this.mouseY);
       SkijaUi.outline(
          canvas,
          box2.x(),
@@ -1072,9 +1072,9 @@ public final class MusicScreen extends AbstractSkijaScreen {
          box2.height(),
          box2.height() * 0.5F,
          0.7F,
-         var8 ? this.accent() : 855638015
+         contains2 ? this.accent() : 855638015
       );
-      UiControls.centeredText(canvas, "v", box2, var8 ? this.accent() : -1879048193, true);
+      UiControls.centeredText(canvas, "v", box2, contains2 ? this.accent() : -1879048193, true);
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.LIBRARY, null, box2));
       SkijaUi.line(
          canvas,
@@ -1087,45 +1087,45 @@ public final class MusicScreen extends AbstractSkijaScreen {
       );
    }
 
-   private void drawNowPlayingDetails(Canvas canvas, Music music, AudioPlayer audioPlayer, float var4, float var5, float var6, MusicScreen.Layout layout2) {
+   private void drawNowPlayingDetails(Canvas canvas, Music music, AudioPlayer audioPlayer, float detailsX, float detailsY, float contentWidth, MusicScreen.Layout layout2) {
       int count2 = CloudMusic.playList == null ? 0 : CloudMusic.playList.size();
       String text3 = String.format("%02d / %02d", Math.max(1, CloudMusic.curIdx + 1), Math.max(1, count2));
-      SkijaUi.text(canvas, text3, var4, var5 - 2.0F, 11.0F, this.accent(), 5.5F);
-      float var10 = var6 < 150.0F ? 14.0F : 18.0F;
+      SkijaUi.text(canvas, text3, detailsX, detailsY - 2.0F, 11.0F, this.accent(), 5.5F);
+      float titleFontSize = contentWidth < 150.0F ? 14.0F : 18.0F;
       SkijaUi.boldText(
          canvas,
-         UiControls.ellipsize(music.getName(), var6 - 24.0F),
-         var4,
-         var5 + 12.0F,
+         UiControls.ellipsize(music.getName(), contentWidth - 24.0F),
+         detailsX,
+         detailsY + 12.0F,
          27.0F,
          -1,
-         var10
+         titleFontSize
       );
       SkijaUi.text(
          canvas,
-         UiControls.ellipsize(music.getArtistsName(), var6 - 24.0F),
-         var4,
-         var5 + 40.0F,
+         UiControls.ellipsize(music.getArtistsName(), contentWidth - 24.0F),
+         detailsX,
+         detailsY + 40.0F,
          14.0F,
          -1191182337,
          7.0F
       );
       UiControls.Box box = new UiControls.Box(
-         var4 + var6 - 22.0F,
-         var5 + 16.0F,
+         detailsX + contentWidth - 22.0F,
+         detailsY + 16.0F,
          19.0F,
          19.0F
       );
       this.drawLikeButton(canvas, box, this.isLiked(music));
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.LIKE, music, box));
       List list = NcmLyrics.getLines();
-      float var13 = var5 + 74.0F;
+      float lyricsY = detailsY + 74.0F;
       if (list.isEmpty()) {
          SkijaUi.text(
             canvas,
             NcmLyrics.isLoading() ? "Loading lyrics..." : "Instrumental / No lyrics",
-            var4,
-            var13 + 15.0F,
+            detailsX,
+            lyricsY + 15.0F,
             15.0F,
             1493172223,
             8.0F
@@ -1133,29 +1133,29 @@ public final class MusicScreen extends AbstractSkijaScreen {
       } else {
          int count = Math.max(0, Math.min(list.size() - 1, NcmLyrics.currentIndex(this.currentTime(audioPlayer))));
          if (count > 0) {
-            drawLyricLine(canvas, ((Line)list.get(count - 1)).text(), var4, var13, var6, 956301311, 6.5F);
+            drawLyricLine(canvas, ((Line)list.get(count - 1)).text(), detailsX, lyricsY, contentWidth, 956301311, 6.5F);
          }
 
-         drawLyricLine(canvas, ((Line)list.get(count)).text(), var4, var13 + 19.0F, var6, -1, 10.0F);
+         drawLyricLine(canvas, ((Line)list.get(count)).text(), detailsX, lyricsY + 19.0F, contentWidth, -1, 10.0F);
          if (count + 1 < list.size()) {
             drawLyricLine(
-               canvas, ((Line)list.get(count + 1)).text(), var4, var13 + 42.0F, var6, 1358954495, 7.0F
+               canvas, ((Line)list.get(count + 1)).text(), detailsX, lyricsY + 42.0F, contentWidth, 1358954495, 7.0F
             );
          }
       }
 
-      float var23 = layout2.progress.y() - 43.0F;
-      this.drawWaveform(canvas, var4, var23, var6, 25.0F, audioPlayer);
-      float var15 = this.currentTime(audioPlayer);
-      float var16 = this.totalTime(music, audioPlayer);
-      float var17 = layout2.progress.y() - 15.0F;
-      SkijaUi.text(canvas, formatDuration(var15), var4, var17, 10.0F, -1879048193, 5.5F);
-      String text2 = "-" + formatDuration(Math.max(0.0F, var16 - var15));
+      float waveformY = layout2.progress.y() - 43.0F;
+      this.drawWaveform(canvas, detailsX, waveformY, contentWidth, 25.0F, audioPlayer);
+      float elapsedTime = this.currentTime(audioPlayer);
+      float totalDuration = this.totalTime(music, audioPlayer);
+      float timeY = layout2.progress.y() - 15.0F;
+      SkijaUi.text(canvas, formatDuration(elapsedTime), detailsX, timeY, 10.0F, -1879048193, 5.5F);
+      String text2 = "-" + formatDuration(Math.max(0.0F, totalDuration - elapsedTime));
       SkijaUi.text(
          canvas,
          text2,
-         var4 + var6 - SkijaUi.textWidth(text2, 5.5F),
-         var17,
+         detailsX + contentWidth - SkijaUi.textWidth(text2, 5.5F),
+         timeY,
          10.0F,
          -1879048193,
          5.5F
@@ -1171,21 +1171,21 @@ public final class MusicScreen extends AbstractSkijaScreen {
                new UiControls.Box(box3.x(), box3.y() - 5.0F, box3.width(), 12.0F)
             )
          );
-      boolean var20 = audioPlayer != null && !this.playQueued;
-      this.drawPlayerButton(canvas, layout2.previous, "H", var20);
-      int var21 = var20 ? this.accent() : 721420287;
+      boolean controlsEnabled = audioPlayer != null && !this.playQueued;
+      this.drawPlayerButton(canvas, layout2.previous, "H", controlsEnabled);
+      int pauseBackground = controlsEnabled ? this.accent() : 721420287;
       SkijaUi.rounded(
-         canvas, layout2.pause.x(), layout2.pause.y(), layout2.pause.width(), layout2.pause.height(), layout2.pause.height() * 0.5F, var21
+         canvas, layout2.pause.x(), layout2.pause.y(), layout2.pause.width(), layout2.pause.height(), layout2.pause.height() * 0.5F, pauseBackground
       );
       drawCenteredIcon(
          canvas,
          audioPlayer != null && !audioPlayer.isPausing() ? "A" : "B",
          layout2.pause,
-         var20 ? -16379887 : 1224736767,
+         controlsEnabled ? -16379887 : 1224736767,
          11.0F,
          SkijaUi.IconSet.TRITIUM_CONTROLS
       );
-      this.drawPlayerButton(canvas, layout2.next, "E", var20);
+      this.drawPlayerButton(canvas, layout2.next, "E", controlsEnabled);
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.PREVIOUS, null, layout2.previous));
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.PAUSE, null, layout2.pause));
       this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.NEXT, null, layout2.next));
@@ -1241,20 +1241,20 @@ public final class MusicScreen extends AbstractSkijaScreen {
             7.0F
          );
       } else {
-         int var5 = Math.max(1, (int)((box2.height() - 63.0F) / 37.0F));
-         int count = Math.max(0, Math.min(CloudMusic.curIdx, list.size() - var5));
-         float var7 = box2.y() + 58.0F;
+         int visibleRows = Math.max(1, (int)((box2.height() - 63.0F) / 37.0F));
+         int count = Math.max(0, Math.min(CloudMusic.curIdx, list.size() - visibleRows));
+         float listY = box2.y() + 58.0F;
 
-         for (int index = 0; index < var5 && count + index < list.size(); index++) {
-            int var9 = count + index;
-            Music music2 = (Music)list.get(var9);
+         for (int index = 0; index < visibleRows && count + index < list.size(); index++) {
+            int queueIndex = count + index;
+            Music music2 = (Music)list.get(queueIndex);
             UiControls.Box box = new UiControls.Box(
-               box2.x() + 8.0F, var7 + index * 37, box2.width() - 16.0F, 33.0F
+               box2.x() + 8.0F, listY + index * 37, box2.width() - 16.0F, 33.0F
             );
-            boolean var12 = music2.equals(music3);
-            if (box.contains(this.mouseX, this.mouseY) || var12) {
+            boolean matches = music2.equals(music3);
+            if (box.contains(this.mouseX, this.mouseY) || matches) {
                SkijaUi.rounded(
-                  canvas, box.x(), box.y(), box.width(), box.height(), 2.0F, var12 ? setAlpha(this.accent(), 31) : 268435455
+                  canvas, box.x(), box.y(), box.width(), box.height(), 2.0F, matches ? setAlpha(this.accent(), 31) : 268435455
                );
             }
 
@@ -1267,11 +1267,11 @@ public final class MusicScreen extends AbstractSkijaScreen {
             this.drawCover(canvas, "music:" + music2.cacheKey(), music2.getCoverUrl(64), box3, 1.0F);
             SkijaUi.text(
                canvas,
-               var12 ? "||" : String.format("%02d", var9 + 1),
+               matches ? "||" : String.format("%02d", queueIndex + 1),
                box.x() + 2.0F,
                box.y() + 10.0F,
                12.0F,
-               var12 ? this.accent() : 1224736767,
+               matches ? this.accent() : 1224736767,
                5.0F
             );
             SkijaUi.text(
@@ -1280,7 +1280,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
                box.x() + 51.0F,
                box.y() + 5.0F,
                12.0F,
-               var12 ? this.accent() : -1,
+               matches ? this.accent() : -1,
                6.5F
             );
             SkijaUi.text(
@@ -1302,69 +1302,69 @@ public final class MusicScreen extends AbstractSkijaScreen {
                1660944383,
                5.0F
             );
-            this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.PLAY_SONG, new MusicScreen.SongClick(list, var9), box));
+            this.clickRegions.add(new MusicScreen.ClickRegion(MusicScreen.Action.PLAY_SONG, new MusicScreen.SongClick(list, queueIndex), box));
          }
       }
    }
 
-   private static void drawLyricLine(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      SkijaUi.text(canvas, UiControls.ellipsize(text2, var4), var2, var3, 17.0F, var5, var6);
+   private static void drawLyricLine(Canvas canvas, String text2, float x, float y, float maxWidth, int color, float fontSize) {
+      SkijaUi.text(canvas, UiControls.ellipsize(text2, maxWidth), x, y, 17.0F, color, fontSize);
    }
 
-   private void drawWaveform(Canvas canvas, float var2, float var3, float var4, float var5, AudioPlayer audioPlayer) {
-      int count = Math.max(18, Math.min(this.spectrumBars.length, (int)(var4 / 4.2F)));
-      float var8 = var4 / count;
+   private void drawWaveform(Canvas canvas, float x, float y, float width, float height, AudioPlayer audioPlayer) {
+      int count = Math.max(18, Math.min(this.spectrumBars.length, (int)(width / 4.2F)));
+      float step = width / count;
       float[] array = AudioPlayer.bandValues;
       boolean count2 = audioPlayer != null && !audioPlayer.isPausing() && array != null && array.length > 1;
 
       for (int index = 0; index < count; index++) {
-         float var12 = count2 ? spectrumLevel(array, index, count) : 0.0F;
-         var12 = UiControls.clamp(
-            (float)Math.sqrt(Math.max(0.0F, var12)) * 1.18F,
+         float level = count2 ? spectrumLevel(array, index, count) : 0.0F;
+         level = UiControls.clamp(
+            (float)Math.sqrt(Math.max(0.0F, level)) * 1.18F,
             0.0F,
             1.0F
          );
-         float var13 = var12 > this.spectrumBars[index] ? 15.0F : 7.0F;
+         float smoothingSpeed = level > this.spectrumBars[index] ? 15.0F : 7.0F;
          this.spectrumBars[index] = this.spectrumBars[index]
-            + (var12 - this.spectrumBars[index]) * Math.min(1.0F, this.frameDelta * var13);
-         float var14 = 0.08F + this.spectrumBars[index] * 0.92F;
-         float var15 = Math.max(2.0F, var5 * var14);
-         int var16 = 80 + Math.round(this.spectrumBars[index] * 175.0F);
-         int var17 = var16 << 24 | this.accent() & 16777215;
+            + (level - this.spectrumBars[index]) * Math.min(1.0F, this.frameDelta * smoothingSpeed);
+         float barRatio = 0.08F + this.spectrumBars[index] * 0.92F;
+         float barHeight = Math.max(2.0F, height * barRatio);
+         int alpha = 80 + Math.round(this.spectrumBars[index] * 175.0F);
+         int barColor = alpha << 24 | this.accent() & 16777215;
          SkijaUi.rounded(
             canvas,
-            var2 + index * var8,
-            var3 + (var5 - var15) * 0.5F,
-            Math.max(1.0F, var8 * 0.48F),
-            var15,
+            x + index * step,
+            y + (height - barHeight) * 0.5F,
+            Math.max(1.0F, step * 0.48F),
+            barHeight,
             1.0F,
-            var17
+            barColor
          );
       }
    }
 
-   private static float spectrumLevel(float[] array, int var1, int var2) {
-      float var3 = (float)Math.pow((float)var1 / var2, 1.55);
-      float var4 = (float)Math.pow((var1 + 1.0F) / var2, 1.55);
-      int count = Math.max(0, Math.min(array.length - 1, (int)(var3 * array.length)));
-      int count2 = Math.max(count + 1, Math.min(array.length, (int)Math.ceil(var4 * array.length)));
-      float var7 = 0.0F;
+   private static float spectrumLevel(float[] array, int bandIndex, int bandCount) {
+      float startFraction = (float)Math.pow((float)bandIndex / bandCount, 1.55);
+      float endFraction = (float)Math.pow((bandIndex + 1.0F) / bandCount, 1.55);
+      int count = Math.max(0, Math.min(array.length - 1, (int)(startFraction * array.length)));
+      int count2 = Math.max(count + 1, Math.min(array.length, (int)Math.ceil(endFraction * array.length)));
+      float peakLevel = 0.0F;
 
       for (int index = count; index < count2; index++) {
-         float var9 = array[index];
-         if (Float.isFinite(var9)) {
-            var7 = Math.max(var7, var9);
+         float sample = array[index];
+         if (Float.isFinite(sample)) {
+            peakLevel = Math.max(peakLevel, sample);
          }
       }
 
-      return var7;
+      return peakLevel;
    }
 
-   private static void drawPlayDisc(Canvas canvas, float var1, float var2, float var3, int var4, int var5) {
-      Paint paint = new Paint().setAntiAlias(true).setColor(var5);
+   private static void drawPlayDisc(Canvas canvas, float centerX, float centerY, float radius, int textColor, int discColor) {
+      Paint paint = new Paint().setAntiAlias(true).setColor(discColor);
 
       try {
-         canvas.drawCircle(var1, var2, var3, paint);
+         canvas.drawCircle(centerX, centerY, radius, paint);
       } catch (Throwable error2) {
          if (paint != null) {
             try {
@@ -1384,21 +1384,21 @@ public final class MusicScreen extends AbstractSkijaScreen {
       SkijaUi.text(
          canvas,
          ">",
-         var1 - 2.2F,
-         var2 - 4.4F,
+         centerX - 2.2F,
+         centerY - 4.4F,
          9.0F,
-         var4,
+         textColor,
          6.0F
       );
    }
 
-   private static void drawVolumeKnob(Canvas canvas, UiControls.Box box, float var2) {
-      float var3 = box.x() + box.width() * UiControls.clamp(var2, 0.0F, 1.0F);
-      float var4 = box.y() + box.height() * 0.5F;
+   private static void drawVolumeKnob(Canvas canvas, UiControls.Box box, float volume) {
+      float knobX = box.x() + box.width() * UiControls.clamp(volume, 0.0F, 1.0F);
+      float knobY = box.y() + box.height() * 0.5F;
       Paint paint = new Paint().setAntiAlias(true).setColor(-720897);
 
       try {
-         canvas.drawCircle(var3, var4, 2.4F, paint);
+         canvas.drawCircle(knobX, knobY, 2.4F, paint);
       } catch (Throwable error) {
          if (paint != null) {
             try {
@@ -1416,66 +1416,66 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
    }
 
-   private void drawSetsunaLogo(Canvas canvas, float var2, float var3, float var4) {
+   private void drawSetsunaLogo(Canvas canvas, float x, float y, float size) {
       if (MenuThemes.prismForScreen()) {
-         PrismStyle.emblem(canvas, var2 + var4 / 2.0F, var3 + var4 / 2.0F, var4 * 0.45F);
+         PrismStyle.emblem(canvas, x + size / 2.0F, y + size / 2.0F, size * 0.45F);
       } else {
          try (SkijaRenderer.BorrowedImage borrowedImage = SkijaRenderer.borrowTexture(LOGO_TEXTURE)) {
             if (borrowedImage != null) {
                Rect rect = Rect.makeXYWH(0.0F, 0.0F, borrowedImage.image().getWidth(), borrowedImage.image().getHeight());
-               canvas.drawImageRect(borrowedImage.image(), rect, Rect.makeXYWH(var2, var3, var4, var4));
+               canvas.drawImageRect(borrowedImage.image(), rect, Rect.makeXYWH(x, y, size, size));
                return;
             }
          } catch (Throwable error) {
          }
 
-         SkijaUi.boldText(canvas, "S", var2 + 3.0F, var3, var4, this.accent(), var4 * 0.65F);
+         SkijaUi.boldText(canvas, "S", x + 3.0F, y, size, this.accent(), size * 0.65F);
       }
    }
 
-   private void drawPlayerButton(Canvas canvas, UiControls.Box box, String text, boolean var4) {
-      float var5 = this.animateInteraction("player:" + text + ":" + Math.round(box.x()), var4 && box.contains(this.mouseX, this.mouseY));
-      int var6 = !var4 ? 184549375 : withAlpha(this.accent(), var5 * 0.28F);
-      SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), box.height() * 0.5F, var6);
+   private void drawPlayerButton(Canvas canvas, UiControls.Box box, String text, boolean enabled) {
+      float hoverProgress = this.animateInteraction("player:" + text + ":" + Math.round(box.x()), enabled && box.contains(this.mouseX, this.mouseY));
+      int bgColor = !enabled ? 184549375 : withAlpha(this.accent(), hoverProgress * 0.28F);
+      SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), box.height() * 0.5F, bgColor);
       drawCenteredIcon(
-         canvas, text, box, var4 ? mixColor(-1, this.accent(), var5) : 1224736767, 10.0F, SkijaUi.IconSet.TRITIUM_CONTROLS
+         canvas, text, box, enabled ? mixColor(-1, this.accent(), hoverProgress) : 1224736767, 10.0F, SkijaUi.IconSet.TRITIUM_CONTROLS
       );
    }
 
-   private void drawLikeButton(Canvas canvas, UiControls.Box box, boolean var3) {
-      boolean var4 = box.contains(this.mouseX, this.mouseY);
-      float var5 = this.animateInteraction("like:" + Math.round(box.x()), var4);
-      int var6 = var3 ? mixColor(setAlpha(this.accent(), 54), setAlpha(this.secondary(), 92), var5) : mixColor(318767103, setAlpha(this.accent(), 36), var5);
-      SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 5.0F, var6);
-      drawCenteredIcon(canvas, "C", box, var3 ? this.secondary() : -1191182337, 9.0F, SkijaUi.IconSet.TRITIUM_MUSIC);
+   private void drawLikeButton(Canvas canvas, UiControls.Box box, boolean liked) {
+      boolean contains2 = box.contains(this.mouseX, this.mouseY);
+      float hoverProgress = this.animateInteraction("like:" + Math.round(box.x()), contains2);
+      int bgColor = liked ? mixColor(setAlpha(this.accent(), 54), setAlpha(this.secondary(), 92), hoverProgress) : mixColor(318767103, setAlpha(this.accent(), 36), hoverProgress);
+      SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 5.0F, bgColor);
+      drawCenteredIcon(canvas, "C", box, liked ? this.secondary() : -1191182337, 9.0F, SkijaUi.IconSet.TRITIUM_MUSIC);
    }
 
-   private void drawMusicButton(Canvas canvas, UiControls.Box box, String text, boolean var4, boolean var5) {
+   private void drawMusicButton(Canvas canvas, UiControls.Box box, String text, boolean enabled, boolean primary) {
       if (MenuThemes.prismForScreen()) {
-         UiControls.button(canvas, box, text, box.contains(this.mouseX, this.mouseY), var4, var5 ? UiControls.Tone.PRIMARY : UiControls.Tone.NORMAL);
+         UiControls.button(canvas, box, text, box.contains(this.mouseX, this.mouseY), enabled, primary ? UiControls.Tone.PRIMARY : UiControls.Tone.NORMAL);
       } else {
-         float var6 = this.animateInteraction("music:" + text + ":" + Math.round(box.x()), var4 && box.contains(this.mouseX, this.mouseY));
-         int var7 = var4 && var5 ? this.accent() : 1224736767;
-         int var8 = !var4 ? 318767103 : (var5 ? mixColor(this.accent(), this.secondary(), var6 * 0.32F) : mixColor(318767103, 687865855, var6));
-         SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 5.0F, var7);
-         SkijaUi.rounded(canvas, box.x() + 1.0F, box.y() + 1.0F, box.width() - 2.0F, box.height() - 2.0F, 4.0F, var8);
-         UiControls.centeredText(canvas, text, box, var4 ? -1 : 1526726655, true);
+         float hoverProgress = this.animateInteraction("music:" + text + ":" + Math.round(box.x()), enabled && box.contains(this.mouseX, this.mouseY));
+         int bgColor = enabled && primary ? this.accent() : 1224736767;
+         int fillColor = !enabled ? 318767103 : (primary ? mixColor(this.accent(), this.secondary(), hoverProgress * 0.32F) : mixColor(318767103, 687865855, hoverProgress));
+         SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 5.0F, bgColor);
+         SkijaUi.rounded(canvas, box.x() + 1.0F, box.y() + 1.0F, box.width() - 2.0F, box.height() - 2.0F, 4.0F, fillColor);
+         UiControls.centeredText(canvas, text, box, enabled ? -1 : 1526726655, true);
       }
    }
 
-   private void drawSmallIconButton(Canvas canvas, UiControls.Box box, String text, SkijaUi.IconSet iconSet, boolean var5, boolean var6, float var7) {
-      float var8 = this.animateInteraction("small:" + text + ":" + Math.round(box.x()), var5 && box.contains(this.mouseX, this.mouseY));
-      int var9 = !var5 ? 251658239 : (var6 ? mixColor(484463186, 1491096146, var8) : mixColor(setAlpha(this.accent(), 28), setAlpha(this.accent(), 56), var8));
-      SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 5.0F, var9);
-      drawCenteredIcon(canvas, text, box, var5 ? (var6 ? -24410 : -1) : 1258291199, var7, iconSet);
+   private void drawSmallIconButton(Canvas canvas, UiControls.Box box, String text, SkijaUi.IconSet iconSet, boolean enabled, boolean danger, float iconSize) {
+      float hoverProgress = this.animateInteraction("small:" + text + ":" + Math.round(box.x()), enabled && box.contains(this.mouseX, this.mouseY));
+      int bgColor = !enabled ? 251658239 : (danger ? mixColor(484463186, 1491096146, hoverProgress) : mixColor(setAlpha(this.accent(), 28), setAlpha(this.accent(), 56), hoverProgress));
+      SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), 5.0F, bgColor);
+      drawCenteredIcon(canvas, text, box, enabled ? (danger ? -24410 : -1) : 1258291199, iconSize, iconSet);
    }
 
-   private static void drawCenteredIcon(Canvas canvas, String text, UiControls.Box box, int var3, float var4, SkijaUi.IconSet iconSet) {
-      float var6 = SkijaUi.iconWidth(text, var4, iconSet);
-      SkijaUi.icon(canvas, text, box.x() + (box.width() - var6) * 0.5F, box.y(), box.height(), var3, var4, iconSet);
+   private static void drawCenteredIcon(Canvas canvas, String text, UiControls.Box box, int color, float iconSize, SkijaUi.IconSet iconSet) {
+      float glyphWidth = SkijaUi.iconWidth(text, iconSize, iconSet);
+      SkijaUi.icon(canvas, text, box.x() + (box.width() - glyphWidth) * 0.5F, box.y(), box.height(), color, iconSize, iconSet);
    }
 
-   public boolean mouseClicked(MouseButtonEvent event, boolean var2) {
+   public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
       if (event.button() != 0) {
          return false;
       }
@@ -1483,8 +1483,8 @@ public final class MusicScreen extends AbstractSkijaScreen {
       if (!this.closing && !(this.panelTransition < 0.92F)) {
          MusicScreen.Layout layout2 = this.layout();
          this.updateInputBounds(layout2);
-         if (!this.nowPlayingView && this.nowPlayingTransition <= 0.001F && this.search.click(event.x(), event.y(), var2)) {
-            this.focusSearchInput(var2);
+         if (!this.nowPlayingView && this.nowPlayingTransition <= 0.001F && this.search.click(event.x(), event.y(), doubleClick)) {
+            this.focusSearchInput(doubleClick);
             return true;
          }
 
@@ -1513,7 +1513,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
    }
 
-   public boolean mouseDragged(MouseButtonEvent event, double var2, double var4) {
+   public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
       MusicScreen.Layout layout2 = this.layout();
       if (this.draggingProgress) {
          this.updateSeek(layout2.progress, event.x());
@@ -1522,7 +1522,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
          this.updateVolume(layout2.volume, event.x());
          return true;
       } else {
-         return super.mouseDragged(event, var2, var4);
+         return super.mouseDragged(event, deltaX, deltaY);
       }
    }
 
@@ -1542,13 +1542,13 @@ public final class MusicScreen extends AbstractSkijaScreen {
       return true;
    }
 
-   public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
+   public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
       MusicScreen.Layout layout2 = this.layout();
-      if (!layout2.content.contains(var1, var3)) {
+      if (!layout2.content.contains(mouseX, mouseY)) {
          return false;
       }
 
-      this.contentScroll = this.contentScroll + (float)var7 * 24.0F;
+      this.contentScroll = this.contentScroll + (float)verticalAmount * 24.0F;
       this.contentScroll = Math.min(0.0F, this.contentScroll);
       return true;
    }
@@ -1691,7 +1691,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
    }
 
    private void openPage(MusicScreen.Page page2) {
-      int var2 = ++this.pageRequestGeneration;
+      int generation = ++this.pageRequestGeneration;
       this.page = page2;
       this.selectedPlaylist = null;
       this.contentScroll = 0.0F;
@@ -1704,9 +1704,9 @@ public final class MusicScreen extends AbstractSkijaScreen {
       if (page2 == MusicScreen.Page.SEARCH) {
          this.focusSearchInput(false);
       } else if (page2 == MusicScreen.Page.LIKED) {
-         this.loadLiked(var2);
+         this.loadLiked(generation);
       } else if (page2 == MusicScreen.Page.DAILY) {
-         this.loadDaily(var2);
+         this.loadDaily(generation);
       }
    }
 
@@ -1732,7 +1732,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
       if (!text2.isEmpty() && !this.searching && !this.accountBusy) {
          this.searching = true;
          this.loadingPage = true;
-         int var2 = ++this.searchGeneration;
+         int generation = ++this.searchGeneration;
          this.page = MusicScreen.Page.SEARCH;
          this.pageRequestGeneration++;
          this.selectedPlaylist = null;
@@ -1741,12 +1741,12 @@ public final class MusicScreen extends AbstractSkijaScreen {
          this.setStatus("Searching " + text2 + "...", false);
          MusicProvider musicProvider = this.provider;
          CompletableFuture.<List>supplyAsync(() -> musicProvider == MusicProvider.QQ ? QqMusic.search(text2) : CloudMusic.search(text2))
-            .whenComplete((var3x, error) -> this.minecraft.execute(() -> {
-               if (!this.disposed && this.provider == musicProvider && var2 == this.searchGeneration) {
+            .whenComplete((searchResults, error) -> this.minecraft.execute(() -> {
+               if (!this.disposed && this.provider == musicProvider && generation == this.searchGeneration) {
                   this.searching = false;
                   this.loadingPage = false;
-                  if (error == null && var3x != null) {
-                     this.visibleSongs = safeCopy(var3x);
+                  if (error == null && searchResults != null) {
+                     this.visibleSongs = safeCopy(searchResults);
                      this.setStatus(this.visibleSongs.size() + " results", false);
                   } else {
                      this.visibleSongs = List.of();
@@ -1761,7 +1761,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
    }
 
-   private void loadLiked(int var1) {
+   private void loadLiked(int generation) {
       if (this.provider == MusicProvider.QQ) {
          this.visibleSongs = List.of();
          this.loadingPage = false;
@@ -1771,11 +1771,11 @@ public final class MusicScreen extends AbstractSkijaScreen {
          this.loadingPage = true;
          this.setStatus("Loading liked songs...", false);
          List<Long> list = List.copyOf(CloudMusic.likeList);
-         CompletableFuture.<List<Music>>supplyAsync(() -> loadSongDetails(list)).whenComplete((var2x, error) -> this.minecraft.execute(() -> {
-            if (!this.disposed && this.page == MusicScreen.Page.LIKED && var1 == this.pageRequestGeneration) {
+         CompletableFuture.<List<Music>>supplyAsync(() -> loadSongDetails(list)).whenComplete((likedSongs, error) -> this.minecraft.execute(() -> {
+            if (!this.disposed && this.page == MusicScreen.Page.LIKED && generation == this.pageRequestGeneration) {
                this.loadingPage = false;
-               if (error == null && var2x != null) {
-                  this.visibleSongs = var2x;
+               if (error == null && likedSongs != null) {
+                  this.visibleSongs = likedSongs;
                   this.setStatus(this.visibleSongs.size() + " songs", false);
                } else {
                   this.visibleSongs = List.of();
@@ -1790,13 +1790,13 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
    }
 
-   private void loadDaily(int var1) {
+   private void loadDaily(int generation) {
       this.visibleSongs = List.of();
       this.loadingPage = true;
       this.setStatus(this.provider == MusicProvider.QQ ? "Loading QQ Music toplist..." : "Loading daily songs...", false);
       if (this.provider == MusicProvider.QQ) {
          CompletableFuture.<List>supplyAsync(QqMusic::toplist).whenComplete((list, error2) -> this.minecraft.execute(() -> {
-            if (!this.disposed && this.provider == MusicProvider.QQ && this.page == MusicScreen.Page.DAILY && var1 == this.pageRequestGeneration) {
+            if (!this.disposed && this.provider == MusicProvider.QQ && this.page == MusicScreen.Page.DAILY && generation == this.pageRequestGeneration) {
                this.loadingPage = false;
                this.visibleSongs = error2 == null && list != null ? safeCopy(list) : List.of();
                this.setStatus(error2 == null ? this.visibleSongs.size() + " songs" : "QQ Music toplist failed: " + errorMessage(error2), error2 != null);
@@ -1805,7 +1805,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
       } else {
          CompletableFuture.<JsonObject>supplyAsync(() -> CloudMusicApi.recommendSongs().toJsonObject())
             .whenComplete((json, error) -> this.minecraft.execute(() -> {
-               if (!this.disposed && this.page == MusicScreen.Page.DAILY && var1 == this.pageRequestGeneration) {
+               if (!this.disposed && this.page == MusicScreen.Page.DAILY && generation == this.pageRequestGeneration) {
                   this.loadingPage = false;
                   if (error == null && json != null) {
                      JsonObject json2 = json.getAsJsonObject("data");
@@ -1887,9 +1887,9 @@ public final class MusicScreen extends AbstractSkijaScreen {
             List list = this.homePlaylists();
             if (!list.isEmpty()) {
                PlayList playList2 = (PlayList)list.getFirst();
-               playList2.loadMusicsWithCallback(var1x -> this.minecraft.execute(() -> {
+               playList2.loadMusicsWithCallback(loadedSongs -> this.minecraft.execute(() -> {
                   if (!this.disposed && this.homeSongs.isEmpty()) {
-                     this.homeSongs = safeCopy(var1x);
+                     this.homeSongs = safeCopy(loadedSongs);
                   }
                }));
             }
@@ -1905,7 +1905,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
             } else if (!this.accountBusy) {
                this.accountBusy = true;
                this.setStatus("Restoring QQ Music account...", false);
-               CompletableFuture.runAsync(QqMusic::reloadAccount).whenComplete((var1x, error) -> this.minecraft.execute(() -> {
+               CompletableFuture.runAsync(QqMusic::reloadAccount).whenComplete((qqRestoreResult, error) -> this.minecraft.execute(() -> {
                   if (!this.disposed && this.provider == MusicProvider.QQ) {
                      this.accountBusy = false;
                      if (error == null && QqMusic.isLoggedIn()) {
@@ -1926,7 +1926,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
             } else if (!this.accountBusy) {
                this.accountBusy = true;
                this.setStatus("Restoring NetEase account...", false);
-               CompletableFuture.runAsync(() -> CloudMusic.loadNCM(text)).whenComplete((var1x, error2) -> this.minecraft.execute(() -> {
+               CompletableFuture.runAsync(() -> CloudMusic.loadNCM(text)).whenComplete((neteaseRestoreResult, error2) -> this.minecraft.execute(() -> {
                   if (!this.disposed && this.provider == MusicProvider.NETEASE) {
                      this.accountBusy = false;
                      if (error2 == null && CloudMusic.profile != null) {
@@ -1955,14 +1955,14 @@ public final class MusicScreen extends AbstractSkijaScreen {
          this.setStatus("Generating QR code...", false);
          MusicProvider musicProvider = this.provider;
          Thread thread2 = new Thread(() -> {
-            Throwable var2x = null;
+            Throwable loginError = null;
             if (musicProvider == MusicProvider.QQ) {
                try {
                   QrCode qrCode = QqMusic.createQrCode();
                   this.qrLoginState = QrLoginState.WAITING_SCAN;
-                  long var4 = System.currentTimeMillis() + 180000L;
+                  long now = System.currentTimeMillis() + 180000L;
 
-                  while (!Thread.currentThread().isInterrupted() && System.currentTimeMillis() < var4) {
+                  while (!Thread.currentThread().isInterrupted() && System.currentTimeMillis() < now) {
                      top.fpsmaster.music.QrLoginState qrLoginState2 = QqMusic.checkQrCode(qrCode);
                      this.qrLoginState = mapQqLoginState(qrLoginState2);
                      if (qrLoginState2 == top.fpsmaster.music.QrLoginState.CONFIRMED) {
@@ -1982,27 +1982,27 @@ public final class MusicScreen extends AbstractSkijaScreen {
                   }
                } catch (Throwable error) {
                   if (!(error instanceof InterruptedException)) {
-                     var2x = error;
+                     loginError = error;
                   }
 
                   Thread.currentThread().interrupt();
                }
             } else {
-               String text = CloudMusic.qrCodeLogin(var1xx -> {
+               String text = CloudMusic.qrCodeLogin(qrState -> {
                   if (this.qrLoginThread == Thread.currentThread()) {
-                     this.qrLoginState = var1xx;
+                     this.qrLoginState = qrState;
                   }
                });
                if (!text.isBlank() && !Thread.currentThread().isInterrupted()) {
                   try {
                      CloudMusic.loadNCM(text);
                   } catch (Throwable error2) {
-                     var2x = error2;
+                     loginError = error2;
                   }
                }
             }
 
-            Throwable error3 = var2x;
+            Throwable error3 = loginError;
             Thread thread = Thread.currentThread();
             this.minecraft.execute(() -> this.finishQrLogin(thread, musicProvider, error3));
          }, "Setsuna-" + musicProvider.name() + "-QR-Login");
@@ -2135,17 +2135,17 @@ public final class MusicScreen extends AbstractSkijaScreen {
       };
    }
 
-   private void play(List<Music> list, int var2) {
+   private void play(List<Music> list, int startIndex) {
       if (list != null && !list.isEmpty() && !this.playQueued && !this.accountBusy) {
          List list2 = safeCopy(list);
-         int count = Math.max(0, Math.min(var2, list2.size() - 1));
+         int count = Math.max(0, Math.min(startIndex, list2.size() - 1));
          Music music = (Music)list2.get(count);
          this.playQueued = true;
          this.setStatus("Queueing " + music.getName() + "...", false);
-         CompletableFuture.runAsync(() -> CloudMusic.play(list2, count)).whenComplete((var2x, var3x) -> this.minecraft.execute(() -> {
+         CompletableFuture.runAsync(() -> CloudMusic.play(list2, count)).whenComplete((playResult, error) -> this.minecraft.execute(() -> {
             if (!this.disposed) {
                this.playQueued = false;
-               this.setStatus(var3x == null ? "Playing " + music.getName() : "Playback failed: " + errorMessage(var3x), var3x != null);
+               this.setStatus(error == null ? "Playing " + music.getName() : "Playback failed: " + errorMessage(error), error != null);
             }
          }));
       }
@@ -2171,18 +2171,18 @@ public final class MusicScreen extends AbstractSkijaScreen {
    private void toggleLike(Music music) {
       if (this.provider != MusicProvider.QQ && (music == null || music.getProvider() != MusicProvider.QQ)) {
          if (music != null && CloudMusic.likeList != null && CloudMusic.profile != null) {
-            boolean var2 = this.isLiked(music);
-            if (var2) {
+            boolean wasLiked = this.isLiked(music);
+            if (wasLiked) {
                CloudMusic.likeList.remove(music.getId());
             } else if (!CloudMusic.likeList.contains(music.getId())) {
                CloudMusic.likeList.add(music.getId());
             }
 
-            CompletableFuture.runAsync(() -> music.setLike(!var2)).whenComplete((void2, error) -> {
+            CompletableFuture.runAsync(() -> music.setLike(!wasLiked)).whenComplete((void2, error) -> {
                if (error != null) {
-                  if (var2 && !CloudMusic.likeList.contains(music.getId())) {
+                  if (wasLiked && !CloudMusic.likeList.contains(music.getId())) {
                      CloudMusic.likeList.add(music.getId());
-                  } else if (!var2) {
+                  } else if (!wasLiked) {
                      CloudMusic.likeList.remove(music.getId());
                   }
 
@@ -2195,25 +2195,25 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
    }
 
-   private void updateSeek(UiControls.Box box, double var2) {
+   private void updateSeek(UiControls.Box box, double mouseX) {
       AudioPlayer audioPlayer = this.accountBusy ? null : CloudMusic.player;
       if (audioPlayer != null && !(audioPlayer.getTotalTimeMillis() <= 0.0F)) {
-         float var5 = UiControls.clamp(
-            (float)((var2 - box.x()) / Math.max(1.0F, box.width())), 0.0F, 1.0F
+         float progress = UiControls.clamp(
+            (float)((mouseX - box.x()) / Math.max(1.0F, box.width())), 0.0F, 1.0F
          );
-         this.pendingSeek = audioPlayer.getTotalTimeMillis() * var5;
+         this.pendingSeek = audioPlayer.getTotalTimeMillis() * progress;
       }
    }
 
-   private void updateVolume(UiControls.Box box, double var2) {
-      float var4 = UiControls.clamp(
-         (float)((var2 - box.x()) / Math.max(1.0F, box.width())), 0.0F, 1.0F
+   private void updateVolume(UiControls.Box box, double mouseX) {
+      float volume = UiControls.clamp(
+         (float)((mouseX - box.x()) / Math.max(1.0F, box.width())), 0.0F, 1.0F
       );
-      this.preferredVolume = var4;
+      this.preferredVolume = volume;
       this.preferredVolumeChanged = true;
       AudioPlayer audioPlayer = this.accountBusy ? null : CloudMusic.player;
       if (audioPlayer != null) {
-         audioPlayer.setVolume(var4);
+         audioPlayer.setVolume(volume);
          this.volumePlayer = audioPlayer;
       }
    }
@@ -2271,40 +2271,40 @@ public final class MusicScreen extends AbstractSkijaScreen {
       };
    }
 
-   private void drawCover(Canvas canvas, String text2, String text, UiControls.Box box, float var5) {
+   private void drawCover(Canvas canvas, String text2, String text, UiControls.Box box, float radius) {
       Image image = this.coverImages.get(text2);
       if (image == null) {
-         SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), var5, -11849666);
+         SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), radius, -11849666);
          this.requestCover(text2, text);
       } else {
-         int var7 = canvas.save();
+         int save2 = canvas.save();
 
          try {
-            canvas.clipRRect(RRect.makeXYWH(box.x(), box.y(), box.width(), box.height(), var5));
-            float var8 = image.getWidth();
-            float var9 = image.getHeight();
-            float var10 = box.width() / box.height();
-            float var11 = var8 / var9;
-            float var12 = var8;
-            float var13 = var9;
-            if (var10 > var11) {
-               var13 = var8 / var10;
+            canvas.clipRRect(RRect.makeXYWH(box.x(), box.y(), box.width(), box.height(), radius));
+            float width2 = image.getWidth();
+            float height2 = image.getHeight();
+            float height3 = box.width() / box.height();
+            float imageAspect = width2 / height2;
+            float sourceWidth = width2;
+            float sourceHeight = height2;
+            if (height3 > imageAspect) {
+               sourceHeight = width2 / height3;
             } else {
-               var12 = var9 * var10;
+               sourceWidth = height2 * height3;
             }
 
-            float var14 = (var8 - var12) * 0.5F;
-            float var15 = (var9 - var13) * 0.5F;
+            float cropX = (width2 - sourceWidth) * 0.5F;
+            float cropY = (height2 - sourceHeight) * 0.5F;
             canvas.drawImageRect(
                image,
-               Rect.makeXYWH(var14, var15, var12, var13),
+               Rect.makeXYWH(cropX, cropY, sourceWidth, sourceHeight),
                Rect.makeXYWH(box.x(), box.y(), box.width(), box.height()),
                SamplingMode.MITCHELL,
                COVER_PAINT,
                true
             );
          } finally {
-            canvas.restoreToCount(var7);
+            canvas.restoreToCount(save2);
          }
       }
    }
@@ -2312,12 +2312,12 @@ public final class MusicScreen extends AbstractSkijaScreen {
    private void requestCover(String text2, String text) {
       if (text != null && !text.isBlank() && !this.loadingCovers.contains(text2) && this.coverRetryAt.getOrDefault(text2, 0L) <= System.currentTimeMillis()) {
          this.loadingCovers.add(text2);
-         CompletableFuture.<byte[]>supplyAsync(() -> downloadCover(text)).whenComplete((var2x, error2) -> this.minecraft.execute(() -> {
+         CompletableFuture.<byte[]>supplyAsync(() -> downloadCover(text)).whenComplete((coverBytes, error2) -> this.minecraft.execute(() -> {
             this.loadingCovers.remove(text2);
             if (!this.disposed) {
-               if (error2 == null && var2x != null && var2x.length != 0) {
+               if (error2 == null && coverBytes != null && coverBytes.length != 0) {
                   try {
-                     Image image = Image.makeFromEncoded(var2x);
+                     Image image = Image.makeFromEncoded(coverBytes);
                      if (image == null) {
                         this.coverRetryAt.put(text2, System.currentTimeMillis() + 30000L);
                         return;
@@ -2362,8 +2362,8 @@ public final class MusicScreen extends AbstractSkijaScreen {
 
    private float playbackProgress(AudioPlayer audioPlayer) {
       if (audioPlayer != null && !(audioPlayer.getTotalTimeMillis() <= 0.0F)) {
-         float var2 = this.draggingProgress && this.pendingSeek >= 0.0F ? this.pendingSeek : audioPlayer.getCurrentTimeMillis();
-         return UiControls.clamp(var2 / audioPlayer.getTotalTimeMillis(), 0.0F, 1.0F);
+         float currentTimeMillis = this.draggingProgress && this.pendingSeek >= 0.0F ? this.pendingSeek : audioPlayer.getCurrentTimeMillis();
+         return UiControls.clamp(currentTimeMillis / audioPlayer.getTotalTimeMillis(), 0.0F, 1.0F);
       } else {
          return 0.0F;
       }
@@ -2409,9 +2409,9 @@ public final class MusicScreen extends AbstractSkijaScreen {
       return music != null && music.getProvider() == MusicProvider.NETEASE && CloudMusic.likeList != null && CloudMusic.likeList.contains(music.getId());
    }
 
-   private void clampScroll(float var1, float var2) {
-      float var3 = Math.max(0.0F, var2 - var1);
-      this.contentScroll = UiControls.clamp(this.contentScroll, -var3, 0.0F);
+   private void clampScroll(float viewportHeight, float contentHeight) {
+      float maxScroll = Math.max(0.0F, contentHeight - viewportHeight);
+      this.contentScroll = UiControls.clamp(this.contentScroll, -maxScroll, 0.0F);
    }
 
    private static boolean intersects(UiControls.Box box2, UiControls.Box box) {
@@ -2440,9 +2440,9 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
    }
 
-   private void setStatus(String text, boolean var2) {
+   private void setStatus(String text, boolean success) {
       this.status = text == null ? "" : text;
-      this.statusError = var2;
+      this.statusError = success;
    }
 
    private void updateInputBounds(MusicScreen.Layout layout2) {
@@ -2458,13 +2458,13 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
    }
 
-   private void focusSearchInput(boolean var1) {
+   private void focusSearchInput(boolean selectAll) {
       this.search.focus();
       if (this.searchInput != null) {
          this.searchInput.active = true;
          this.setFocused(this.searchInput);
          this.searchInput.setCursorPosition(this.searchInput.getValue().length());
-         this.searchInput.setHighlightPos(var1 ? 0 : this.searchInput.getCursorPosition());
+         this.searchInput.setHighlightPos(selectAll ? 0 : this.searchInput.getCursorPosition());
       }
    }
 
@@ -2487,49 +2487,49 @@ public final class MusicScreen extends AbstractSkijaScreen {
 
    private MusicScreen.Layout libraryLayout() {
       UiControls.Box box3 = this.windowFrame();
-      float var2 = box3.width();
-      float var3 = box3.height();
-      float var4 = box3.x();
-      float var5 = box3.y();
-      boolean var6 = var3 < 250.0F || var2 < 430.0F;
-      float var7 = UiControls.clamp(var2 * 0.11F, var6 ? 56.0F : 62.0F, 76.0F);
-      UiControls.Box box7 = new UiControls.Box(var4, var5, var7, var3);
-      UiControls.Box box2 = new UiControls.Box(var4 + var7, var5, var2 - var7, var3);
-      UiControls.Box box16 = new UiControls.Box(box2.x(), var5 + var3 - 48.0F, box2.width(), 48.0F);
-      UiControls.Box box6 = new UiControls.Box(box2.x(), var5 + 36.0F, box2.width(), Math.max(1.0F, box16.y() - (var5 + 36.0F)));
-      UiControls.Box box13 = new UiControls.Box(var4 + var2 - 27.0F, var5 + 8.0F, 18.0F, 18.0F);
-      float var13 = var6 ? 20.0F : 25.0F;
-      UiControls.Box box19 = new UiControls.Box(box7.x() + (box7.width() - var13) * 0.5F, var5 + var3 - 48.0F - var13 - 12.0F, var13, var13);
-      float var15 = var5 + 36.0F + 14.0F;
-      float var16 = Math.min(210.0F, Math.max(72.0F, Math.min(box2.width() * 0.48F, box2.width() - 155.0F)));
-      UiControls.Box box11 = new UiControls.Box(box2.x() + 13.0F, var5 + 9.0F, var16, 18.0F);
-      UiControls.Box box4 = new UiControls.Box(box7.x() + 8.0F, var5 + var3 - 27.0F, 20.0F, 18.0F);
-      UiControls.Box box15 = new UiControls.Box(box7.x() + box7.width() - 28.0F, var5 + var3 - 27.0F, 20.0F, 18.0F);
-      float var20 = Math.min(286.0F, Math.max(120.0F, box6.width() - 30.0F));
-      float var21 = box6.x() + (box6.width() - var20) * 0.5F;
-      float var22 = MenuThemes.prismForScreen()
+      float width2 = box3.width();
+      float height2 = box3.height();
+      float frameX = box3.x();
+      float frameY = box3.y();
+      boolean compact = height2 < 250.0F || width2 < 430.0F;
+      float sidebarWidth = UiControls.clamp(width2 * 0.11F, compact ? 56.0F : 62.0F, 76.0F);
+      UiControls.Box box7 = new UiControls.Box(frameX, frameY, sidebarWidth, height2);
+      UiControls.Box box2 = new UiControls.Box(frameX + sidebarWidth, frameY, width2 - sidebarWidth, height2);
+      UiControls.Box box16 = new UiControls.Box(box2.x(), frameY + height2 - 48.0F, box2.width(), 48.0F);
+      UiControls.Box box6 = new UiControls.Box(box2.x(), frameY + 36.0F, box2.width(), Math.max(1.0F, box16.y() - (frameY + 36.0F)));
+      UiControls.Box box13 = new UiControls.Box(frameX + width2 - 27.0F, frameY + 8.0F, 18.0F, 18.0F);
+      float avatarSize = compact ? 20.0F : 25.0F;
+      UiControls.Box box19 = new UiControls.Box(box7.x() + (box7.width() - avatarSize) * 0.5F, frameY + height2 - 48.0F - avatarSize - 12.0F, avatarSize, avatarSize);
+      float navY = frameY + 36.0F + 14.0F;
+      float searchWidth = Math.min(210.0F, Math.max(72.0F, Math.min(box2.width() * 0.48F, box2.width() - 155.0F)));
+      UiControls.Box box11 = new UiControls.Box(box2.x() + 13.0F, frameY + 9.0F, searchWidth, 18.0F);
+      UiControls.Box box4 = new UiControls.Box(box7.x() + 8.0F, frameY + height2 - 27.0F, 20.0F, 18.0F);
+      UiControls.Box box15 = new UiControls.Box(box7.x() + box7.width() - 28.0F, frameY + height2 - 27.0F, 20.0F, 18.0F);
+      float qrLoginWidth = Math.min(286.0F, Math.max(120.0F, box6.width() - 30.0F));
+      float qrLoginX = box6.x() + (box6.width() - qrLoginWidth) * 0.5F;
+      float qrCodeSize = MenuThemes.prismForScreen()
          ? Math.min(112.0F, Math.max(21.0F, box6.height() - 78.0F))
          : UiControls.clamp(box6.height() - 80.0F, 64.0F, 112.0F);
-      float var23 = var22 + 65.0F;
-      float var24 = box6.y() + Math.max(5.0F, (box6.height() - var23) * 0.5F);
-      UiControls.Box box12 = new UiControls.Box(box6.x() + (box6.width() - var22) * 0.5F, var24 + 22.0F, var22, var22);
-      UiControls.Box box9 = new UiControls.Box(var21, box12.y() + var22 + 6.0F, var20, 21.0F);
+      float qrBlockHeight = qrCodeSize + 65.0F;
+      float qrCodeY = box6.y() + Math.max(5.0F, (box6.height() - qrBlockHeight) * 0.5F);
+      UiControls.Box box12 = new UiControls.Box(box6.x() + (box6.width() - qrCodeSize) * 0.5F, qrCodeY + 22.0F, qrCodeSize, qrCodeSize);
+      UiControls.Box box9 = new UiControls.Box(qrLoginX, box12.y() + qrCodeSize + 6.0F, qrLoginWidth, 21.0F);
       UiControls.Box box5 = new UiControls.Box(box16.x() + 8.0F, box16.y() + 2.0F, box16.width() - 16.0F, 2.0F);
       UiControls.Box box20 = new UiControls.Box(box16.x() + 8.0F, box16.y() + 9.0F, 31.0F, 31.0F);
-      float var29 = box16.x() + box16.width() * 0.54F;
-      UiControls.Box box = new UiControls.Box(var29 - 38.0F, box16.y() + 12.0F, 20.0F, 20.0F);
-      UiControls.Box box10 = new UiControls.Box(var29 - 8.0F, box16.y() + 12.0F, 20.0F, 20.0F);
-      UiControls.Box box17 = new UiControls.Box(var29 + 22.0F, box16.y() + 12.0F, 20.0F, 20.0F);
-      boolean var33 = box16.width() < 300.0F;
-      float var34 = box16.x() + box16.width() - (var33 ? 53 : 69);
-      UiControls.Box box18 = var33
+      float controlsX = box16.x() + box16.width() * 0.54F;
+      UiControls.Box box = new UiControls.Box(controlsX - 38.0F, box16.y() + 12.0F, 20.0F, 20.0F);
+      UiControls.Box box10 = new UiControls.Box(controlsX - 8.0F, box16.y() + 12.0F, 20.0F, 20.0F);
+      UiControls.Box box17 = new UiControls.Box(controlsX + 22.0F, box16.y() + 12.0F, 20.0F, 20.0F);
+      boolean narrowPlayer = box16.width() < 300.0F;
+      float rightControlsX = box16.x() + box16.width() - (narrowPlayer ? 53 : 69);
+      UiControls.Box box18 = narrowPlayer
          ? new UiControls.Box(box16.x() + box16.width() - 39.0F, box16.y() + 8.0F, 17.0F, 17.0F)
-         : new UiControls.Box(var34 - 38.0F, box16.y() + 9.0F, 18.0F, 18.0F);
-      UiControls.Box box14 = var33
+         : new UiControls.Box(rightControlsX - 38.0F, box16.y() + 9.0F, 18.0F, 18.0F);
+      UiControls.Box box14 = narrowPlayer
          ? new UiControls.Box(box16.x() + box16.width() - 1.0F, box16.y() + 7.0F, 0.0F, 12.0F)
-         : new UiControls.Box(var34, box16.y() + 7.0F, 61.0F, 12.0F);
-      UiControls.Box box8 = new UiControls.Box(var34, box16.y() + 28.0F, var33 ? 45.0F : 56.0F, 3.0F);
-      float var38 = Math.max(24.0F, box.x() - (box20.x() + box20.width() + 12.0F));
+         : new UiControls.Box(rightControlsX, box16.y() + 7.0F, 61.0F, 12.0F);
+      UiControls.Box box8 = new UiControls.Box(rightControlsX, box16.y() + 28.0F, narrowPlayer ? 45.0F : 56.0F, 3.0F);
+      float trackTextWidth = Math.max(24.0F, box.x() - (box20.x() + box20.width() + 12.0F));
       return new MusicScreen.Layout(
          box3,
          box7,
@@ -2538,7 +2538,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
          box16,
          box13,
          box19,
-         var15,
+         navY,
          box11,
          box4,
          box15,
@@ -2552,55 +2552,55 @@ public final class MusicScreen extends AbstractSkijaScreen {
          box18,
          box14,
          box8,
-         var38,
-         var6
+         trackTextWidth,
+         compact
       );
    }
 
    private MusicScreen.Layout nowPlayingLayout() {
       UiControls.Box box2 = this.windowFrame();
-      float var2 = box2.width();
-      float var3 = box2.height();
-      boolean var4 = var2 < 520.0F || var3 < 260.0F;
-      float var5 = var4
+      float width2 = box2.width();
+      float height2 = box2.height();
+      boolean compact = width2 < 520.0F || height2 < 260.0F;
+      float queueWidth = compact
          ? 0.0F
-         : UiControls.clamp(var2 * 0.245F, 112.0F, 190.0F);
-      float var6 = UiControls.clamp(
-         var2 * (var4 ? 0.32F : 0.29F),
+         : UiControls.clamp(width2 * 0.245F, 112.0F, 190.0F);
+      float maxCoverSize = UiControls.clamp(
+         width2 * (compact ? 0.32F : 0.29F),
          92.0F,
          215.0F
       );
-      float var7 = box2.x()
+      float detailsX = box2.x()
          + 18.0F
          + Math.min(
-            var6 - 18.0F,
-            Math.min(var6 - 18.0F, Math.max(72.0F, var3 - 110.0F))
+            maxCoverSize - 18.0F,
+            Math.min(maxCoverSize - 18.0F, Math.max(72.0F, height2 - 110.0F))
          )
-         + (var4 ? 12 : 22);
-      float var8 = var5 > 0.0F
-         ? box2.x() + var2 - var5 - 18.0F
-         : box2.x() + var2 - 12.0F;
-      float var9 = Math.max(92.0F, var8 - var7);
-      float var10 = box2.y() + var3 - 39.0F;
-      float var11 = var7 + var9 * 0.5F;
+         + (compact ? 12 : 22);
+      float detailsRight = queueWidth > 0.0F
+         ? box2.x() + width2 - queueWidth - 18.0F
+         : box2.x() + width2 - 12.0F;
+      float detailsWidth = Math.max(92.0F, detailsRight - detailsX);
+      float controlsY = box2.y() + height2 - 39.0F;
+      float controlsCenterX = detailsX + detailsWidth * 0.5F;
       UiControls.Box box8 = new UiControls.Box(
-         var11 - 46.0F, var10, 22.0F, 22.0F
+         controlsCenterX - 46.0F, controlsY, 22.0F, 22.0F
       );
       UiControls.Box box7 = new UiControls.Box(
-         var11 - 12.0F, var10 - 2.0F, 26.0F, 26.0F
+         controlsCenterX - 12.0F, controlsY - 2.0F, 26.0F, 26.0F
       );
       UiControls.Box box = new UiControls.Box(
-         var11 + 26.0F, var10, 22.0F, 22.0F
+         controlsCenterX + 26.0F, controlsY, 22.0F, 22.0F
       );
-      UiControls.Box box5 = new UiControls.Box(var7, var10 - 10.0F, var9, 2.0F);
+      UiControls.Box box5 = new UiControls.Box(detailsX, controlsY - 10.0F, detailsWidth, 2.0F);
       UiControls.Box box3 = new UiControls.Box(
-         var8 - Math.min(62.0F, var9 * 0.34F),
-         box2.y() + var3 - 10.0F,
-         Math.min(62.0F, var9 * 0.34F),
+         detailsRight - Math.min(62.0F, detailsWidth * 0.34F),
+         box2.y() + height2 - 10.0F,
+         Math.min(62.0F, detailsWidth * 0.34F),
          2.0F
       );
       UiControls.Box box9 = new UiControls.Box(
-         box2.x() + var2 - 30.0F,
+         box2.x() + width2 - 30.0F,
          box2.y() + 7.0F,
          20.0F,
          20.0F
@@ -2629,43 +2629,43 @@ public final class MusicScreen extends AbstractSkijaScreen {
          box4,
          box4,
          box3,
-         var9,
-         var4
+         detailsWidth,
+         compact
       );
    }
 
    private UiControls.Box windowFrame() {
       if (!MenuThemes.prismForScreen() || this.width >= 430 && this.height >= 240) {
-         float var1 = Math.max(1.0F, this.width - 16.0F);
-         float var2 = Math.max(1.0F, this.height - 16.0F);
-         float var3 = Math.min(640.0F, Math.max(320.0F, this.width * 0.72F));
-         float var4 = Math.min(430.0F, Math.max(220.0F, this.height * 0.82F));
-         var3 = Math.min(var3, var1);
-         var4 = Math.min(var4, var2);
-         return new UiControls.Box((this.width - var3) * 0.5F, (this.height - var4) * 0.5F, var3, var4);
+         float maxFrameWidth = Math.max(1.0F, this.width - 16.0F);
+         float maxFrameHeight = Math.max(1.0F, this.height - 16.0F);
+         float frameWidth = Math.min(640.0F, Math.max(320.0F, this.width * 0.72F));
+         float frameHeight = Math.min(430.0F, Math.max(220.0F, this.height * 0.82F));
+         frameWidth = Math.min(frameWidth, maxFrameWidth);
+         frameHeight = Math.min(frameHeight, maxFrameHeight);
+         return new UiControls.Box((this.width - frameWidth) * 0.5F, (this.height - frameHeight) * 0.5F, frameWidth, frameHeight);
       } else {
          return new UiControls.Box(3.0F, 3.0F, Math.max(1, this.width - 6), Math.max(1, this.height - 6));
       }
    }
 
    private void updateViewTransition() {
-      long var1 = System.nanoTime();
-      float var3 = Math.min(
-         0.05F, Math.max(0.0F, (float)(var1 - this.lastFrameNanos) / 1e+09F)
+      long now = System.nanoTime();
+      float deltaSeconds = Math.min(
+         0.05F, Math.max(0.0F, (float)(now - this.lastFrameNanos) / 1e+09F)
       );
-      this.lastFrameNanos = var1;
-      this.frameDelta = var3;
-      float var4 = this.closing ? 0.0F : 1.0F;
+      this.lastFrameNanos = now;
+      this.frameDelta = deltaSeconds;
+      float closing2 = this.closing ? 0.0F : 1.0F;
       this.panelTransition = this.panelTransition
-         + (var4 - this.panelTransition)
-            * Math.min(1.0F, var3 * (this.closing ? 12.0F : 8.0F));
+         + (closing2 - this.panelTransition)
+            * Math.min(1.0F, deltaSeconds * (this.closing ? 12.0F : 8.0F));
       this.pageTransition = this.pageTransition
-         + (1.0F - this.pageTransition) * Math.min(1.0F, var3 * 8.0F);
-      float var5 = this.nowPlayingView ? 1.0F : 0.0F;
-      float var6 = this.nowPlayingView ? 7.5F : 10.5F;
-      this.nowPlayingTransition = this.nowPlayingTransition + (var5 - this.nowPlayingTransition) * Math.min(1.0F, var3 * var6);
-      if (Math.abs(var5 - this.nowPlayingTransition) < 0.001F) {
-         this.nowPlayingTransition = var5;
+         + (1.0F - this.pageTransition) * Math.min(1.0F, deltaSeconds * 8.0F);
+      float nowPlayingView2 = this.nowPlayingView ? 1.0F : 0.0F;
+      float nowPlayingView3 = this.nowPlayingView ? 7.5F : 10.5F;
+      this.nowPlayingTransition = this.nowPlayingTransition + (nowPlayingView2 - this.nowPlayingTransition) * Math.min(1.0F, deltaSeconds * nowPlayingView3);
+      if (Math.abs(nowPlayingView2 - this.nowPlayingTransition) < 0.001F) {
+         this.nowPlayingTransition = nowPlayingView2;
       }
 
       if (this.closing && this.panelTransition < 0.01F) {
@@ -2673,40 +2673,40 @@ public final class MusicScreen extends AbstractSkijaScreen {
       }
    }
 
-   private static float easeOutCubic(float var0) {
-      float var1 = UiControls.clamp(var0, 0.0F, 1.0F);
-      float var2 = 1.0F - var1;
-      return 1.0F - var2 * var2 * var2;
+   private static float easeOutCubic(float progress) {
+      float clamped = UiControls.clamp(progress, 0.0F, 1.0F);
+      float inverse = 1.0F - clamped;
+      return 1.0F - inverse * inverse * inverse;
    }
 
-   private float animateInteraction(String text, boolean var2) {
-      float var3 = this.interactionAnimations.getOrDefault(text, 0.0F);
-      float var4 = var2 ? 1.0F : 0.0F;
-      var3 += (var4 - var3) * Math.min(1.0F, this.frameDelta * 12.0F);
-      if (Math.abs(var4 - var3) < 0.002F) {
-         var3 = var4;
+   private float animateInteraction(String text, boolean hovered) {
+      float interactionAnimations2 = this.interactionAnimations.getOrDefault(text, 0.0F);
+      float target = hovered ? 1.0F : 0.0F;
+      interactionAnimations2 += (target - interactionAnimations2) * Math.min(1.0F, this.frameDelta * 12.0F);
+      if (Math.abs(target - interactionAnimations2) < 0.002F) {
+         interactionAnimations2 = target;
       }
 
-      this.interactionAnimations.put(text, var3);
-      return var3;
+      this.interactionAnimations.put(text, interactionAnimations2);
+      return interactionAnimations2;
    }
 
-   private static int withAlpha(int var0, float var1) {
-      int var2 = Math.round((var0 >>> 24 & 0xFF) * UiControls.clamp(var1, 0.0F, 1.0F));
-      return var2 << 24 | var0 & 16777215;
+   private static int withAlpha(int color, float alpha) {
+      int alphaChannel = Math.round((color >>> 24 & 0xFF) * UiControls.clamp(alpha, 0.0F, 1.0F));
+      return alphaChannel << 24 | color & 16777215;
    }
 
-   private static int mixColor(int var0, int var1, float var2) {
-      float var3 = UiControls.clamp(var2, 0.0F, 1.0F);
-      int var4 = Math.round((var0 >>> 24 & 0xFF) + ((var1 >>> 24 & 0xFF) - (var0 >>> 24 & 0xFF)) * var3);
-      int var5 = Math.round((var0 >>> 16 & 0xFF) + ((var1 >>> 16 & 0xFF) - (var0 >>> 16 & 0xFF)) * var3);
-      int var6 = Math.round((var0 >>> 8 & 0xFF) + ((var1 >>> 8 & 0xFF) - (var0 >>> 8 & 0xFF)) * var3);
-      int var7 = Math.round((var0 & 0xFF) + ((var1 & 0xFF) - (var0 & 0xFF)) * var3);
-      return var4 << 24 | var5 << 16 | var6 << 8 | var7;
+   private static int mixColor(int fromColor, int toColor, float factor) {
+      float clamped = UiControls.clamp(factor, 0.0F, 1.0F);
+      int alpha = Math.round((fromColor >>> 24 & 0xFF) + ((toColor >>> 24 & 0xFF) - (fromColor >>> 24 & 0xFF)) * clamped);
+      int red = Math.round((fromColor >>> 16 & 0xFF) + ((toColor >>> 16 & 0xFF) - (fromColor >>> 16 & 0xFF)) * clamped);
+      int green = Math.round((fromColor >>> 8 & 0xFF) + ((toColor >>> 8 & 0xFF) - (fromColor >>> 8 & 0xFF)) * clamped);
+      int blue = Math.round((fromColor & 0xFF) + ((toColor & 0xFF) - (fromColor & 0xFF)) * clamped);
+      return alpha << 24 | red << 16 | green << 8 | blue;
    }
 
-   private static int setAlpha(int var0, int var1) {
-      return Math.max(0, Math.min(255, var1)) << 24 | var0 & 16777215;
+   private static int setAlpha(int color, int alpha) {
+      return Math.max(0, Math.min(255, alpha)) << 24 | color & 16777215;
    }
 
    private int accent() {
@@ -2733,30 +2733,30 @@ public final class MusicScreen extends AbstractSkijaScreen {
       return MenuThemes.prismForScreen() ? -13949119 : NetEaseMusicModule.INSTANCE.colorPreset.get().card();
    }
 
-   private static void drawImageCover(Canvas canvas, Image image, UiControls.Box box, int var3) {
+   private static void drawImageCover(Canvas canvas, Image image, UiControls.Box box, int opacity) {
       if (image != null && !(box.width() <= 0.0F) && !(box.height() <= 0.0F)) {
-         float var4 = image.getWidth();
-         float var5 = image.getHeight();
-         float var6 = box.width() / box.height();
-         float var7 = var4 / var5;
-         float var8 = var4;
-         float var9 = var5;
-         if (var6 > var7) {
-            var9 = var4 / var6;
+         float width2 = image.getWidth();
+         float height2 = image.getHeight();
+         float height3 = box.width() / box.height();
+         float imageAspect = width2 / height2;
+         float sourceWidth = width2;
+         float sourceHeight = height2;
+         if (height3 > imageAspect) {
+            sourceHeight = width2 / height3;
          } else {
-            var8 = var5 * var6;
+            sourceWidth = height2 * height3;
          }
 
-         float var10 = (var4 - var8) * 0.5F;
-         float var11 = (var5 - var9) * 0.5F;
-         int var12 = canvas.save();
+         float cropX = (width2 - sourceWidth) * 0.5F;
+         float cropY = (height2 - sourceHeight) * 0.5F;
+         int save2 = canvas.save();
 
          try {
             canvas.clipRRect(RRect.makeXYWH(box.x(), box.y(), box.width(), box.height(), 6.0F));
-            BACKGROUND_PAINT.setAlpha(Math.max(0, Math.min(255, var3)));
+            BACKGROUND_PAINT.setAlpha(Math.max(0, Math.min(255, opacity)));
             canvas.drawImageRect(
                image,
-               Rect.makeXYWH(var10, var11, var8, var9),
+               Rect.makeXYWH(cropX, cropY, sourceWidth, sourceHeight),
                Rect.makeXYWH(box.x(), box.y(), box.width(), box.height()),
                SamplingMode.MITCHELL,
                BACKGROUND_PAINT,
@@ -2764,7 +2764,7 @@ public final class MusicScreen extends AbstractSkijaScreen {
             );
          } finally {
             BACKGROUND_PAINT.setAlpha(255);
-            canvas.restoreToCount(var12);
+            canvas.restoreToCount(save2);
          }
       }
    }
@@ -2784,8 +2784,8 @@ public final class MusicScreen extends AbstractSkijaScreen {
       if (list != null && !list.isEmpty()) {
          ArrayList list2 = new ArrayList();
 
-         for (short var2 = 0; var2 < list.size(); var2 += 400) {
-            List list3 = list.subList(var2, Math.min(list.size(), var2 + 400));
+         for (short index = 0; index < list.size(); index += 400) {
+            List list3 = list.subList(index, Math.min(list.size(), index + 400));
             JsonObject json = CloudMusicApi.songDetail(list3).toJsonObject();
             list2.addAll(parseSongs(json.getAsJsonArray("songs")));
          }
@@ -2809,19 +2809,19 @@ public final class MusicScreen extends AbstractSkijaScreen {
       return count + " songs / " + formatCount(playList.getPlayCount()) + " plays";
    }
 
-   private static String formatCount(long var0) {
-      if (var0 >= 100000000L) {
-         return String.format("%.1fB", var0 / 1e+08);
-      } else if (var0 >= 10000L) {
-         return String.format("%.1fW", var0 / 10000.0);
+   private static String formatCount(long count) {
+      if (count >= 100000000L) {
+         return String.format("%.1fB", count / 1e+08);
+      } else if (count >= 10000L) {
+         return String.format("%.1fW", count / 10000.0);
       } else {
-         return var0 >= 1000L ? String.format("%.1fK", var0 / 1000.0) : Long.toString(var0);
+         return count >= 1000L ? String.format("%.1fK", count / 1000.0) : Long.toString(count);
       }
    }
 
-   private static String formatDuration(float var0) {
-      long var1 = Math.max(0L, Math.round(var0 / 1000.0));
-      return "%d:%02d".formatted(var1 / 60L, var1 % 60L);
+   private static String formatDuration(float durationMs) {
+      long totalSeconds = Math.max(0L, Math.round(durationMs / 1000.0));
+      return "%d:%02d".formatted(totalSeconds / 60L, totalSeconds % 60L);
    }
 
    private static String qualityLabel(Music music) {

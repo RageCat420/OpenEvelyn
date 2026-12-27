@@ -20,12 +20,12 @@ abstract class PrismButtonFaceMixin {
       require = 1,
       allow = 1
    )
-   private void prism$skin(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7, int var8) {
+   private void prism$skin(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height, int color) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7, var8);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height, color);
       } else {
          AbstractButton abstractButton = (AbstractButton)(Object)this;
-         PrismNative.panel(graphics, var4, var5, var6, var7, abstractButton.active ? var8 >>> 24 : (var8 >>> 24) * 2 / 3, abstractButton.isHoveredOrFocused());
+         PrismNative.panel(graphics, x, y, width, height, abstractButton.active ? color >>> 24 : (color >>> 24) * 2 / 3, abstractButton.isHoveredOrFocused());
       }
    }
 }

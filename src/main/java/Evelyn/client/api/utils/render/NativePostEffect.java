@@ -41,7 +41,7 @@ public final class NativePostEffect implements AutoCloseable {
 
    public Map<String, float[]> snapshot() {
       Map<String, float[]> result = new HashMap<>();
-      this.parameters.forEach((key, value) -> result.put(key, (float[])value.clone()));
+      this.parameters.forEach((key, floatValues) -> result.put(key, (float[])floatValues.clone()));
       return result;
    }
 

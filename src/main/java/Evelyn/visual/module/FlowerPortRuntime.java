@@ -66,11 +66,11 @@ public final class FlowerPortRuntime {
       return module.getClass() == KillEffect.class;
    }
 
-   public static boolean isModuleScreen(Object value) {
-      return value instanceof RepositoryGuiScreen
-         || value instanceof PopClickGuiScreen
-         || value instanceof WindowClickGuiScreen
-         || value instanceof HudEditorScreen;
+   public static boolean isModuleScreen(Object screen) {
+      return screen instanceof RepositoryGuiScreen
+         || screen instanceof PopClickGuiScreen
+         || screen instanceof WindowClickGuiScreen
+         || screen instanceof HudEditorScreen;
    }
 
    public static Screen route(Screen screen) {
@@ -107,14 +107,14 @@ public final class FlowerPortRuntime {
       return ModuleManager.INSTANCE.isInitialized();
    }
 
-   public static void updatePressed(int var0, boolean var1) {
-      if (var0 != -1 && var0 != 0) {
+   public static void updatePressed(int keyCode, boolean pressed) {
+      if (keyCode != -1 && keyCode != 0) {
          var legacy = FlowerClient.MODULE;
          var modules = legacy != null ? legacy.getModules() : LocalVisualModules.modules();
          for (Evelyn.client.mod.modules.Module module : modules) {
             for (Setting setting : module.getSettings()) {
-               if (setting instanceof BindSetting bindSetting2 && bindSetting2.getValue() == var0) {
-                  bindSetting2.setPressed(var1);
+               if (setting instanceof BindSetting bindSetting2 && bindSetting2.getValue() == keyCode) {
+                  bindSetting2.setPressed(pressed);
                }
             }
          }
@@ -148,15 +148,15 @@ public final class FlowerPortRuntime {
       return !(Minecraft.getInstance().screen instanceof HudEditorScreen) || !(module instanceof HudElement);
    }
 
-   public static void renderModule(Evelyn.client.mod.modules.Module module, GuiGraphicsExtractor graphics, float var2) {
+   public static void renderModule(Evelyn.client.mod.modules.Module module, GuiGraphicsExtractor graphics, float tickDelta) {
       if (shouldRenderLegacyHud(module)) {
-         module.onRender2D(graphics, var2);
+         module.onRender2D(graphics, tickDelta);
       }
    }
 
-   public static void legacyFade(RepositoryGuiScreen repositoryGuiScreen, GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
+   public static void legacyFade(RepositoryGuiScreen repositoryGuiScreen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
       if (!MenuThemes.isSetsuna() || SkijaRenderer.hasFailed()) {
-         repositoryGuiScreen.extractRenderState(graphics, var2, var3, var4);
+         repositoryGuiScreen.extractRenderState(graphics, mouseX, mouseY, delta);
       }
    }
 

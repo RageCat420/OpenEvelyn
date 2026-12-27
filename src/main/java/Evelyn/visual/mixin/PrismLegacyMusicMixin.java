@@ -16,8 +16,8 @@ abstract class PrismLegacyMusicMixin {
       at = @At(value = "INVOKE", target = "LEvelyn/client/api/utils/render/Render2DUtil;drawRect(Lorg/joml/Matrix3x2fc;FFFFI)V"),
       require = 1
    )
-   private void prism$paint0(Matrix3x2fc matrix3x2fc, float var2, float var3, float var4, float var5, int var6) {
-      Render2DUtil.drawRect(matrix3x2fc, var2, var3, var4, var5, MenuThemes.prismForScreen() ? PrismNative.materialColor(var6) : var6);
+   private void prism$paint0(Matrix3x2fc matrix3x2fc, float x, float y, float width, float height, int color) {
+      Render2DUtil.drawRect(matrix3x2fc, x, y, width, height, MenuThemes.prismForScreen() ? PrismNative.materialColor(color) : color);
    }
 
    @Redirect(
@@ -34,9 +34,9 @@ abstract class PrismLegacyMusicMixin {
       at = @At(value = "INVOKE", target = "LEvelyn/client/api/utils/render/Render2DUtil;drawRoundedRect(Lorg/joml/Matrix3x2fc;FFFFFLjava/awt/Color;)V"),
       require = 1
    )
-   private void prism$paint1(Matrix3x2fc matrix3x2fc, float var2, float var3, float var4, float var5, float var6, Color color) {
+   private void prism$paint1(Matrix3x2fc matrix3x2fc, float x, float y, float width, float height, float radius, Color color) {
       Render2DUtil.drawRoundedRect(
-         matrix3x2fc, var2, var3, var4, var5, var6, MenuThemes.prismForScreen() ? new Color(PrismNative.materialColor(color.getRGB()), true) : color
+         matrix3x2fc, x, y, width, height, radius, MenuThemes.prismForScreen() ? new Color(PrismNative.materialColor(color.getRGB()), true) : color
       );
    }
 }

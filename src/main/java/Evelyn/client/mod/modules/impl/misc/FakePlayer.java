@@ -48,7 +48,7 @@ public class FakePlayer extends Module {
    final List<FakePlayer.PlayerState> positions = new ArrayList<>();
    int movementTick;
    boolean lastRecordValue = false;
-   private static final UUID c = UUID.fromString("66666666-6666-6666-6666-666666666666");
+   private static final UUID FAKE_PLAYER_UUID = UUID.fromString("66666666-6666-6666-6666-666666666666");
 
    public FakePlayer() {
       super("FakePlayer", Module.Category.Misc);
@@ -219,7 +219,7 @@ public class FakePlayer extends Module {
    }
 
    public static boolean isFakePlayer(Entity entity) {
-      return entity instanceof Player player ? c.equals(player.getGameProfile().id()) : false;
+      return entity instanceof Player player ? FAKE_PLAYER_UUID.equals(player.getGameProfile().id()) : false;
    }
 
    @Override

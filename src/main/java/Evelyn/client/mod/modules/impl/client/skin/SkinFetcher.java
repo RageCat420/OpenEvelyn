@@ -189,8 +189,8 @@ public class SkinFetcher {
       });
    }
 
-   private static String sanitizePath(String value) {
-      return value.replaceAll("[^a-z0-9/._-]", "_");
+   private static String sanitizePath(String rawPath) {
+      return rawPath.replaceAll("[^a-z0-9/._-]", "_");
    }
 
    private record SkinInfo(String url, boolean slim) {

@@ -9,25 +9,25 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface IPlayerMoveC2SPacket {
    @Mutable
    @Accessor("onGround")
-   void setOnGround(boolean var1);
+   void setOnGround(boolean grounded);
 
    @Mutable
    @Accessor("xRot")
-   void setPitch(float var1);
+   void setPitch(float pitch);
 
    @Mutable
    @Accessor("yRot")
-   void setYaw(float var1);
+   void setYaw(float yaw);
 
    @Mutable
    @Accessor("x")
-   void setX(double var1);
+   void setX(double x2);
 
    @Mutable
    @Accessor("y")
-   void setY(double var1);
+   void setY(double y2);
 
    @Mutable
    @Accessor("z")
-   void setZ(double var1);
+   void setZ(double z2);
 }

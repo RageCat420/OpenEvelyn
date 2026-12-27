@@ -188,8 +188,8 @@ public class TimerModule extends Module {
 
       double current = this.moving ? Math.max(this.lastMs - this.timer3.getMs(), 0L) : this.timer2.getMs();
       double max = this.accumulate.getValue();
-      double value = Math.min(current / max * 100.0, 100.0);
-      return this.df.format(value) + "%";
+      double percent = Math.min(current / max * 100.0, 100.0);
+      return this.df.format(percent) + "%";
    }
 
    @EventListener

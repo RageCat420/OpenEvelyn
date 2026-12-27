@@ -17,7 +17,7 @@ abstract class EscReloadMixin {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"),
       require = 2
    )
-   private boolean evelyn$wash(GuiGraphicsExtractor graphics, int var2, int var3, int var4, int var5, int var6) {
+   private boolean evelyn$wash(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int color) {
       return !EscPages.reload();
    }
 
@@ -26,7 +26,7 @@ abstract class EscReloadMixin {
       at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/state/gui/GuiRenderState;clearColorOverride:I", opcode = 181),
       require = 1
    )
-   private boolean evelyn$clear(GuiRenderState guiRenderState, int var2) {
+   private boolean evelyn$clear(GuiRenderState guiRenderState, int clearColor) {
       return !EscPages.reload();
    }
 
@@ -42,17 +42,17 @@ abstract class EscReloadMixin {
       GuiGraphicsExtractor graphics,
       RenderPipeline renderPipeline,
       Identifier id,
-      int var4,
-      int var5,
-      float var6,
-      float var7,
-      int var8,
-      int var9,
-      int var10,
-      int var11,
-      int var12,
-      int var13,
-      int var14
+      int x,
+      int y,
+      float u,
+      float v,
+      int width,
+      int height,
+      int regionWidth,
+      int regionHeight,
+      int textureWidth,
+      int textureHeight,
+      int color
    ) {
       return !EscPages.reload();
    }

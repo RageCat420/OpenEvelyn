@@ -66,30 +66,30 @@ public final class SkijaUi {
    private SkijaUi() {
    }
 
-   public static void fill(Canvas canvas, float var1, float var2, float var3, float var4, int var5) {
-      SHAPE_PAINT.setAntiAlias(false).setColor(var5);
-      canvas.drawRect(Rect.makeXYWH(var1, var2, var3, var4), SHAPE_PAINT);
+   public static void fill(Canvas canvas, float x, float y, float width, float height, int color) {
+      SHAPE_PAINT.setAntiAlias(false).setColor(color);
+      canvas.drawRect(Rect.makeXYWH(x, y, width, height), SHAPE_PAINT);
    }
 
-   public static void rounded(Canvas canvas, float var1, float var2, float var3, float var4, float var5, int var6) {
-      SHAPE_PAINT.setAntiAlias(true).setColor(var6);
-      canvas.drawRRect(RRect.makeXYWH(var1, var2, var3, var4, var5), SHAPE_PAINT);
+   public static void rounded(Canvas canvas, float x, float y, float width, float height, float radius, int color) {
+      SHAPE_PAINT.setAntiAlias(true).setColor(color);
+      canvas.drawRRect(RRect.makeXYWH(x, y, width, height, radius), SHAPE_PAINT);
    }
 
-   public static void gradient(Canvas canvas, float var1, float var2, float var3, float var4, int var5, int var6, boolean var7, float var8) {
-      if (!(var3 <= 0.0F) && !(var4 <= 0.0F)) {
-         float var9 = var7 ? var1 : var1 + var3;
-         float var10 = var7 ? var2 + var4 : var2;
+   public static void gradient(Canvas canvas, float x, float y, float width, float height, int startColor, int endColor, boolean vertical, float radius) {
+      if (!(width <= 0.0F) && !(height <= 0.0F)) {
+         float endX = vertical ? x : x + width;
+         float endY = vertical ? y + height : y;
 
          try {
-            Shader shader = Shader.makeLinearGradient(var1, var2, var9, var10, new int[]{var5, var6});
+            Shader shader = Shader.makeLinearGradient(x, y, endX, endY, new int[]{startColor, endColor});
 
             try {
                GRADIENT_PAINT.setShader(shader).setColor(-1).setAlpha(255);
-               if (var8 > 0.0F) {
-                  canvas.drawRRect(RRect.makeXYWH(var1, var2, var3, var4, var8), GRADIENT_PAINT);
+               if (radius > 0.0F) {
+                  canvas.drawRRect(RRect.makeXYWH(x, y, width, height, radius), GRADIENT_PAINT);
                } else {
-                  canvas.drawRect(Rect.makeXYWH(var1, var2, var3, var4), GRADIENT_PAINT);
+                  canvas.drawRect(Rect.makeXYWH(x, y, width, height), GRADIENT_PAINT);
                }
             } catch (Throwable error) {
                if (shader != null) {
@@ -112,17 +112,17 @@ public final class SkijaUi {
       }
    }
 
-   public static void gradientDiagonal(Canvas canvas, float var1, float var2, float var3, float var4, int var5, int var6, float var7) {
-      if (!(var3 <= 0.0F) && !(var4 <= 0.0F)) {
+   public static void gradientDiagonal(Canvas canvas, float x, float y, float width, float height, int startColor, int endColor, float radius) {
+      if (!(width <= 0.0F) && !(height <= 0.0F)) {
          try {
-            Shader shader = Shader.makeLinearGradient(var1, var2, var1 + var3, var2 + var4, new int[]{var5, var6});
+            Shader shader = Shader.makeLinearGradient(x, y, x + width, y + height, new int[]{startColor, endColor});
 
             try {
                GRADIENT_PAINT.setShader(shader).setColor(-1).setAlpha(255);
-               if (var7 > 0.0F) {
-                  canvas.drawRRect(RRect.makeXYWH(var1, var2, var3, var4, var7), GRADIENT_PAINT);
+               if (radius > 0.0F) {
+                  canvas.drawRRect(RRect.makeXYWH(x, y, width, height, radius), GRADIENT_PAINT);
                } else {
-                  canvas.drawRect(Rect.makeXYWH(var1, var2, var3, var4), GRADIENT_PAINT);
+                  canvas.drawRect(Rect.makeXYWH(x, y, width, height), GRADIENT_PAINT);
                }
             } catch (Throwable error2) {
                if (shader != null) {
@@ -145,39 +145,39 @@ public final class SkijaUi {
       }
    }
 
-   public static void line(Canvas canvas, float var1, float var2, float var3, float var4, float var5, int var6) {
+   public static void line(Canvas canvas, float x1, float y1, float x2, float y2, float thickness, int color) {
       try {
-         SHAPE_PAINT.setAntiAlias(true).setMode(PaintMode.STROKE).setStrokeWidth(Math.max(0.1F, var5)).setColor(var6);
-         canvas.drawLine(var1, var2, var3, var4, SHAPE_PAINT);
+         SHAPE_PAINT.setAntiAlias(true).setMode(PaintMode.STROKE).setStrokeWidth(Math.max(0.1F, thickness)).setColor(color);
+         canvas.drawLine(x1, y1, x2, y2, SHAPE_PAINT);
       } finally {
          SHAPE_PAINT.setMode(PaintMode.FILL).setStrokeWidth(1.0F);
       }
    }
 
-   public static void outline(Canvas canvas, float var1, float var2, float var3, float var4, float var5, float var6, int var7) {
+   public static void outline(Canvas canvas, float x, float y, float width, float height, float radius, float thickness, int color) {
       try {
-         SHAPE_PAINT.setAntiAlias(true).setMode(PaintMode.STROKE).setStrokeWidth(Math.max(0.1F, var6)).setColor(var7);
-         if (var5 > 0.0F) {
-            canvas.drawRRect(RRect.makeXYWH(var1, var2, var3, var4, var5), SHAPE_PAINT);
+         SHAPE_PAINT.setAntiAlias(true).setMode(PaintMode.STROKE).setStrokeWidth(Math.max(0.1F, thickness)).setColor(color);
+         if (radius > 0.0F) {
+            canvas.drawRRect(RRect.makeXYWH(x, y, width, height, radius), SHAPE_PAINT);
          } else {
-            canvas.drawRect(Rect.makeXYWH(var1, var2, var3, var4), SHAPE_PAINT);
+            canvas.drawRect(Rect.makeXYWH(x, y, width, height), SHAPE_PAINT);
          }
       } finally {
          SHAPE_PAINT.setMode(PaintMode.FILL).setStrokeWidth(1.0F);
       }
    }
 
-   public static void fillPath(Canvas canvas, io.github.humbleui.skija.Path path, int var2) {
-      SHAPE_PAINT.setAntiAlias(true).setColor(var2);
+   public static void fillPath(Canvas canvas, io.github.humbleui.skija.Path path, int color) {
+      SHAPE_PAINT.setAntiAlias(true).setColor(color);
       canvas.drawPath(path, SHAPE_PAINT);
    }
 
-   public static void dropShadowPath(Canvas canvas, io.github.humbleui.skija.Path path, float var2, int var3) {
-      if (path != null && (var3 >>> 24 & 0xFF) != 0) {
-         float var4 = Math.max(0.1F, var2 * 0.5F);
+   public static void dropShadowPath(Canvas canvas, io.github.humbleui.skija.Path path, float blurRadius, int color) {
+      if (path != null && (color >>> 24 & 0xFF) != 0) {
+         float sigma = Math.max(0.1F, blurRadius * 0.5F);
 
          try {
-            ImageFilter imageFilter = ImageFilter.makeDropShadowOnly(0.0F, 0.0F, var4, var4, var3);
+            ImageFilter imageFilter = ImageFilter.makeDropShadowOnly(0.0F, 0.0F, sigma, sigma, color);
 
             try {
                SHAPE_PAINT.setAntiAlias(true).setImageFilter(imageFilter).setColor(-1).setAlpha(255);
@@ -203,16 +203,16 @@ public final class SkijaUi {
       }
    }
 
-   public static void dropShadowRounded(Canvas canvas, float var1, float var2, float var3, float var4, float var5, float var6, float var7, int var8) {
-      if (!(var3 <= 0.0F) && !(var4 <= 0.0F) && (var8 >>> 24 & 0xFF) != 0) {
-         float var9 = Math.max(0.1F, var7 * 0.5F);
+   public static void dropShadowRounded(Canvas canvas, float x, float y, float width, float height, float radius, float offsetY, float blurRadius, int color) {
+      if (!(width <= 0.0F) && !(height <= 0.0F) && (color >>> 24 & 0xFF) != 0) {
+         float sigma = Math.max(0.1F, blurRadius * 0.5F);
 
          try {
-            ImageFilter imageFilter = ImageFilter.makeDropShadowOnly(0.0F, var6, var9, var9, var8);
+            ImageFilter imageFilter = ImageFilter.makeDropShadowOnly(0.0F, offsetY, sigma, sigma, color);
 
             try {
                SHAPE_PAINT.setAntiAlias(true).setImageFilter(imageFilter).setColor(-1).setAlpha(255);
-               canvas.drawRRect(RRect.makeXYWH(var1, var2, var3, var4, var5), SHAPE_PAINT);
+               canvas.drawRRect(RRect.makeXYWH(x, y, width, height, radius), SHAPE_PAINT);
             } catch (Throwable error2) {
                if (imageFilter != null) {
                   try {
@@ -234,32 +234,32 @@ public final class SkijaUi {
       }
    }
 
-   public static void glowLayer(Canvas canvas, float var1, float var2, float var3, float var4, float var5, int var6, Runnable action) {
-      if (canvas != null && action != null && !(var3 <= 0.0F) && !(var4 <= 0.0F)) {
-         float var8 = Math.max(1.0F, var5);
-         int var9 = Math.max(1, Math.min(10, var6));
-         float var10 = var8 * 1.75F;
+   public static void glowLayer(Canvas canvas, float x, float y, float width, float height, float glowRadius, int glowStrength, Runnable action) {
+      if (canvas != null && action != null && !(width <= 0.0F) && !(height <= 0.0F)) {
+         float radius = Math.max(1.0F, glowRadius);
+         int strength = Math.max(1, Math.min(10, glowStrength));
+         float padding = radius * 1.75F;
          Rect rect = Rect.makeXYWH(
-            var1 - var10, var2 - var10, var3 + var10 * 2.0F, var4 + var10 * 2.0F
+            x - padding, y - padding, width + padding * 2.0F, height + padding * 2.0F
          );
-         int var12 = 70 + (var9 - 1) * 185 / 9;
-         drawGlowPass(canvas, rect, Math.max(0.8F, var8 * 0.38F), var12, BlendMode.PLUS, action);
+         int alpha = 70 + (strength - 1) * 185 / 9;
+         drawGlowPass(canvas, rect, Math.max(0.8F, radius * 0.38F), alpha, BlendMode.PLUS, action);
       }
    }
 
-   private static void drawGlowPass(Canvas canvas, Rect rect, float var2, int var3, BlendMode blendMode, Runnable action) {
-      ImageFilter imageFilter = ImageFilter.makeBlur(var2, var2, FilterTileMode.DECAL);
+   private static void drawGlowPass(Canvas canvas, Rect rect, float blurSigma, int alpha, BlendMode blendMode, Runnable action) {
+      ImageFilter imageFilter = ImageFilter.makeBlur(blurSigma, blurSigma, FilterTileMode.DECAL);
 
       try {
-         Paint paint = new Paint().setImageFilter(imageFilter).setBlendMode(blendMode).setAlpha(Math.max(0, Math.min(255, var3)));
+         Paint paint = new Paint().setImageFilter(imageFilter).setBlendMode(blendMode).setAlpha(Math.max(0, Math.min(255, alpha)));
 
          try {
-            int var8 = canvas.saveLayer(rect, paint);
+            int saveToken = canvas.saveLayer(rect, paint);
 
             try {
                action.run();
             } finally {
-               canvas.restoreToCount(var8);
+               canvas.restoreToCount(saveToken);
             }
          } catch (Throwable error3) {
             if (paint != null) {
@@ -293,48 +293,48 @@ public final class SkijaUi {
       }
    }
 
-   public static void text(Canvas canvas, String text2, float var2, float var3, float var4, int var5) {
-      drawText(canvas, text2, var2, var3, var4, var5, false, 9.0F);
+   public static void text(Canvas canvas, String text2, float x, float y, float height, int color) {
+      drawText(canvas, text2, x, y, height, color, false, 9.0F);
    }
 
-   public static void boldText(Canvas canvas, String text2, float var2, float var3, float var4, int var5) {
-      drawText(canvas, text2, var2, var3, var4, var5, true, 9.0F);
+   public static void boldText(Canvas canvas, String text2, float x, float y, float height, int color) {
+      drawText(canvas, text2, x, y, height, color, true, 9.0F);
    }
 
-   public static void text(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      drawText(canvas, text2, var2, var3, var4, var5, false, var6);
+   public static void text(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize) {
+      drawText(canvas, text2, x, y, height, color, false, fontSize);
    }
 
-   public static void text(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6, String text3) {
-      drawText(canvas, text2, var2, var3, var4, var5, false, var6, text3);
+   public static void text(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize, String text3) {
+      drawText(canvas, text2, x, y, height, color, false, fontSize, text3);
    }
 
-   public static void boldText(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      drawText(canvas, text2, var2, var3, var4, var5, true, var6);
+   public static void boldText(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize) {
+      drawText(canvas, text2, x, y, height, color, true, fontSize);
    }
 
-   public static void textShadow(Canvas canvas, String text2, float var2, float var3, float var4, int var5) {
-      textShadow(canvas, text2, var2, var3, var4, var5, 9.0F);
+   public static void textShadow(Canvas canvas, String text2, float x, float y, float height, int color) {
+      textShadow(canvas, text2, x, y, height, color, 9.0F);
    }
 
-   public static void textShadow(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      float var7 = Math.max(0.6F, var6 / 9.0F);
-      drawText(canvas, text2, var2 + var7, var3 + var7, var4, shadowColor(var5), false, var6);
-      drawText(canvas, text2, var2, var3, var4, var5, false, var6);
+   public static void textShadow(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize) {
+      float shadowOffset = Math.max(0.6F, fontSize / 9.0F);
+      drawText(canvas, text2, x + shadowOffset, y + shadowOffset, height, shadowColor(color), false, fontSize);
+      drawText(canvas, text2, x, y, height, color, false, fontSize);
    }
 
-   public static void boldTextShadow(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      float var7 = Math.max(0.6F, var6 / 9.0F);
-      drawText(canvas, text2, var2 + var7, var3 + var7, var4, shadowColor(var5), true, var6);
-      drawText(canvas, text2, var2, var3, var4, var5, true, var6);
+   public static void boldTextShadow(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize) {
+      float shadowOffset = Math.max(0.6F, fontSize / 9.0F);
+      drawText(canvas, text2, x + shadowOffset, y + shadowOffset, height, shadowColor(color), true, fontSize);
+      drawText(canvas, text2, x, y, height, color, true, fontSize);
    }
 
-   private static int shadowColor(int var0) {
-      int var1 = var0 >>> 24 & 0xFF;
-      int var2 = (var0 >> 16 & 0xFF) >> 2;
-      int var3 = (var0 >> 8 & 0xFF) >> 2;
-      int var4 = (var0 & 0xFF) >> 2;
-      return var1 << 24 | var2 << 16 | var3 << 8 | var4;
+   private static int shadowColor(int color) {
+      int alpha = color >>> 24 & 0xFF;
+      int red = (color >> 16 & 0xFF) >> 2;
+      int green = (color >> 8 & 0xFF) >> 2;
+      int blue = (color & 0xFF) >> 2;
+      return alpha << 24 | red << 16 | green << 8 | blue;
    }
 
    public static float textWidth(String text2) {
@@ -345,69 +345,69 @@ public final class SkijaUi {
       return boldTextWidth(text2, 9.0F);
    }
 
-   public static float textWidth(String text2, float var1) {
-      return textWidthWithFallback(text2, var1, effectiveFontName(), false);
+   public static float textWidth(String text2, float fontSize) {
+      return textWidthWithFallback(text2, fontSize, effectiveFontName(), false);
    }
 
-   public static float textWidthWithFallback(String text2, float var1) {
-      return textWidthWithFallback(text2, var1, effectiveFontName());
+   public static float textWidthWithFallback(String text2, float fontSize) {
+      return textWidthWithFallback(text2, fontSize, effectiveFontName());
    }
 
-   public static float textWidthWithFallback(String text3, float var1, String text2) {
-      return textWidthWithFallback(text3, var1, text2, false);
+   public static float textWidthWithFallback(String text3, float fontSize, String text2) {
+      return textWidthWithFallback(text3, fontSize, text2, false);
    }
 
-   private static float textWidthWithFallback(String text4, float var1, String text3, boolean var3) {
+   private static float textWidthWithFallback(String text4, float fontSize, String text3, boolean bold) {
       String text2 = text4 == null ? "" : text4;
       if (text2.isEmpty()) {
          return 0.0F;
       }
 
-      Font font3 = font(var3, var1, text3);
-      Font font2 = fallbackFont(var1);
+      Font font3 = font(bold, fontSize, text3);
+      Font font2 = fallbackFont(fontSize);
       if (!needsFallback(text2, font3, font2)) {
          return font3.measureTextWidth(text2);
       }
 
-      float var7 = 0.0F;
+      float totalWidth = 0.0F;
 
       for (SkijaUi.TextRun textRun : fallbackRuns(text2, font3, font2)) {
-         var7 += textRun.font().measureTextWidth(textRun.text());
+         totalWidth += textRun.font().measureTextWidth(textRun.text());
       }
 
-      return var7;
+      return totalWidth;
    }
 
-   public static float textWidth(String text3, float var1, String text2) {
-      return textWidthWithFallback(text3, var1, text2, false);
+   public static float textWidth(String text3, float fontSize, String text2) {
+      return textWidthWithFallback(text3, fontSize, text2, false);
    }
 
-   public static float boldTextWidth(String text2, float var1) {
-      return textWidthWithFallback(text2, var1, effectiveFontName(), true);
+   public static float boldTextWidth(String text2, float fontSize) {
+      return textWidthWithFallback(text2, fontSize, effectiveFontName(), true);
    }
 
-   public static void textWithFallback(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      textWithFallback(canvas, text2, var2, var3, var4, var5, var6, effectiveFontName());
+   public static void textWithFallback(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize) {
+      textWithFallback(canvas, text2, x, y, height, color, fontSize, effectiveFontName());
    }
 
-   public static void textWithFallback(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6, String text3) {
-      drawTextWithFallback(canvas, text2, var2, var3, var4, var5, var6, text3);
+   public static void textWithFallback(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize, String text3) {
+      drawTextWithFallback(canvas, text2, x, y, height, color, fontSize, text3);
    }
 
-   public static void textShadowWithFallback(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      textShadowWithFallback(canvas, text2, var2, var3, var4, var5, var6, effectiveFontName());
+   public static void textShadowWithFallback(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize) {
+      textShadowWithFallback(canvas, text2, x, y, height, color, fontSize, effectiveFontName());
    }
 
-   public static void textShadowWithFallback(Canvas canvas, String text3, float var2, float var3, float var4, int var5, float var6, String text2) {
-      float var8 = Math.max(0.6F, var6 / 9.0F);
-      drawTextWithFallback(canvas, text3, var2 + var8, var3 + var8, var4, shadowColor(var5), var6, text2);
-      drawTextWithFallback(canvas, text3, var2, var3, var4, var5, var6, text2);
+   public static void textShadowWithFallback(Canvas canvas, String text3, float x, float y, float height, int color, float fontSize, String text2) {
+      float shadowOffset = Math.max(0.6F, fontSize / 9.0F);
+      drawTextWithFallback(canvas, text3, x + shadowOffset, y + shadowOffset, height, shadowColor(color), fontSize, text2);
+      drawTextWithFallback(canvas, text3, x, y, height, color, fontSize, text2);
    }
 
-   public static void textShadow(Canvas canvas, String text3, float var2, float var3, float var4, int var5, float var6, String text2) {
-      float var8 = Math.max(0.6F, var6 / 9.0F);
-      drawText(canvas, text3, var2 + var8, var3 + var8, var4, shadowColor(var5), false, var6, text2);
-      drawText(canvas, text3, var2, var3, var4, var5, false, var6, text2);
+   public static void textShadow(Canvas canvas, String text3, float x, float y, float height, int color, float fontSize, String text2) {
+      float shadowOffset = Math.max(0.6F, fontSize / 9.0F);
+      drawText(canvas, text3, x + shadowOffset, y + shadowOffset, height, shadowColor(color), false, fontSize, text2);
+      drawText(canvas, text3, x, y, height, color, false, fontSize, text2);
    }
 
    public static synchronized List<String> availableFontNames() {
@@ -449,11 +449,11 @@ public final class SkijaUi {
 
    public static synchronized String importFont(Path path2) throws IOException {
       if (path2 != null && Files.isRegularFile(path2) && isFontFile(path2)) {
-         long var1 = Files.size(path2);
-         if (var1 > 0L && var1 <= 67108864L) {
+         long fileSize = Files.size(path2);
+         if (fileSize > 0L && fileSize <= 67108864L) {
             Path path = fontDirectory().resolve(path2.getFileName().toString());
-            boolean var4 = Files.exists(path) && Files.isSameFile(path2, path);
-            if (!var4) {
+            boolean sameFile = Files.exists(path) && Files.isSameFile(path2, path);
+            if (!sameFile) {
                Files.copy(path2, path, StandardCopyOption.REPLACE_EXISTING);
             }
 
@@ -465,7 +465,7 @@ public final class SkijaUi {
                }
             }
 
-            if (!var4) {
+            if (!sameFile) {
                Files.deleteIfExists(path);
             }
 
@@ -495,9 +495,9 @@ public final class SkijaUi {
       }
 
       try (Stream<Path> stream = Files.list(path)) {
-         stream.filter(var0x -> Files.isRegularFile(var0x))
+         stream.filter(fontPath -> Files.isRegularFile(fontPath))
             .filter(SkijaUi::isFontFile)
-            .sorted(Comparator.comparing(var0x -> var0x.getFileName().toString(), String.CASE_INSENSITIVE_ORDER))
+            .sorted(Comparator.comparing(listedPath -> listedPath.getFileName().toString(), String.CASE_INSENSITIVE_ORDER))
             .forEach(SkijaUi::loadImportedTypeface);
       } catch (IOException error2) {
          Setsuna.LOGGER.warn("Could not inspect imported fonts in {}", path, error2);
@@ -506,17 +506,17 @@ public final class SkijaUi {
       activeFont = resolveFontName(activeFont);
    }
 
-   public static void icon(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6, SkijaUi.IconSet iconSet) {
-      Font font2 = iconFont(iconSet, var6);
+   public static void icon(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize, SkijaUi.IconSet iconSet) {
+      Font font2 = iconFont(iconSet, fontSize);
       FontMetrics fontMetrics = font2.getMetrics();
-      float var10 = fontMetrics.getDescent() - fontMetrics.getAscent();
-      float var11 = var3 + (var4 - var10) * 0.5F - fontMetrics.getAscent();
-      TEXT_PAINT.setColor(var5);
-      canvas.drawString(text2 == null ? "" : text2, var2, var11, font2, TEXT_PAINT);
+      float ascent = fontMetrics.getDescent() - fontMetrics.getAscent();
+      float ascent2 = y + (height - ascent) * 0.5F - fontMetrics.getAscent();
+      TEXT_PAINT.setColor(color);
+      canvas.drawString(text2 == null ? "" : text2, x, ascent2, font2, TEXT_PAINT);
    }
 
-   public static float iconWidth(String text2, float var1, SkijaUi.IconSet iconSet) {
-      return iconFont(iconSet, var1).measureTextWidth(text2 == null ? "" : text2);
+   public static float iconWidth(String text2, float fontSize, SkijaUi.IconSet iconSet) {
+      return iconFont(iconSet, fontSize).measureTextWidth(text2 == null ? "" : text2);
    }
 
    public static synchronized void close() {
@@ -567,61 +567,61 @@ public final class SkijaUi {
       TEXT_PAINT.close();
    }
 
-   private static void drawText(Canvas canvas, String text2, float var2, float var3, float var4, int var5, boolean var6, float var7) {
-      drawText(canvas, text2, var2, var3, var4, var5, var6, var7, effectiveFontName());
+   private static void drawText(Canvas canvas, String text2, float x, float y, float height, int color, boolean bold, float fontSize) {
+      drawText(canvas, text2, x, y, height, color, bold, fontSize, effectiveFontName());
    }
 
-   private static void drawText(Canvas canvas, String text2, float var2, float var3, float var4, int var5, boolean var6, float var7, String text3) {
-      drawTextWithFallback(canvas, text2, var2, var3, var4, var5, var7, text3, var6);
+   private static void drawText(Canvas canvas, String text2, float x, float y, float height, int color, boolean bold, float fontSize, String text3) {
+      drawTextWithFallback(canvas, text2, x, y, height, color, fontSize, text3, bold);
    }
 
-   private static void drawTextWithFallback(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6, String text3) {
-      drawTextWithFallback(canvas, text2, var2, var3, var4, var5, var6, text3, false);
+   private static void drawTextWithFallback(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize, String text3) {
+      drawTextWithFallback(canvas, text2, x, y, height, color, fontSize, text3, false);
    }
 
-   private static void drawTextWithFallback(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6, String text4, boolean var8) {
+   private static void drawTextWithFallback(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize, String text4, boolean bold) {
       String text3 = text2 == null ? "" : text2;
       if (!text3.isEmpty()) {
-         Font font3 = font(var8, var6, text4);
-         Font font2 = fallbackFont(var6);
+         Font font3 = font(bold, fontSize, text4);
+         Font font2 = fallbackFont(fontSize);
          if (!needsFallback(text3, font3, font2)) {
-            drawTextRun(canvas, text3, var2, var3, var4, var5, font3);
+            drawTextRun(canvas, text3, x, y, height, color, font3);
          } else {
-            float var12 = var2;
+            float cursorX = x;
 
             for (SkijaUi.TextRun textRun : fallbackRuns(text3, font3, font2)) {
-               drawTextRun(canvas, textRun.text(), var12, var3, var4, var5, textRun.font());
-               var12 += textRun.font().measureTextWidth(textRun.text());
+               drawTextRun(canvas, textRun.text(), cursorX, y, height, color, textRun.font());
+               cursorX += textRun.font().measureTextWidth(textRun.text());
             }
          }
       }
    }
 
-   private static void drawTextRun(Canvas canvas, String text2, float var2, float var3, float var4, int var5, Font font2) {
+   private static void drawTextRun(Canvas canvas, String text2, float x, float y, float height, int color, Font font2) {
       FontMetrics fontMetrics = font2.getMetrics();
-      float var8 = fontMetrics.getDescent() - fontMetrics.getAscent();
-      float var9 = var3 + (var4 - var8) * 0.5F - fontMetrics.getAscent();
-      TEXT_PAINT.setColor(var5);
-      canvas.drawString(text2, var2, var9, font2, TEXT_PAINT);
+      float ascent = fontMetrics.getDescent() - fontMetrics.getAscent();
+      float ascent2 = y + (height - ascent) * 0.5F - fontMetrics.getAscent();
+      TEXT_PAINT.setColor(color);
+      canvas.drawString(text2, x, ascent2, font2, TEXT_PAINT);
    }
 
    private static List<SkijaUi.TextRun> fallbackRuns(String text2, Font font2, Font font5) {
       ArrayList list = new ArrayList();
       StringBuilder builder = new StringBuilder();
       Font font4 = null;
-      int var6 = 0;
+      int index = 0;
 
-      while (var6 < text2.length()) {
-         int var7 = text2.codePointAt(var6);
-         Font font3 = selectFont(var7, font2, font5);
+      while (index < text2.length()) {
+         int codePoint = text2.codePointAt(index);
+         Font font3 = selectFont(codePoint, font2, font5);
          if (font4 != null && font4 != font3) {
             list.add(new SkijaUi.TextRun(builder.toString(), font4));
             builder.setLength(0);
          }
 
          font4 = font3;
-         builder.appendCodePoint(var7);
-         var6 += Character.charCount(var7);
+         builder.appendCodePoint(codePoint);
+         index += Character.charCount(codePoint);
       }
 
       if (!builder.isEmpty()) {
@@ -632,39 +632,39 @@ public final class SkijaUi {
    }
 
    private static boolean needsFallback(String text2, Font font2, Font font3) {
-      int var3 = 0;
+      int index = 0;
 
-      while (var3 < text2.length()) {
-         int var4 = text2.codePointAt(var3);
-         if (selectFont(var4, font2, font3) != font2) {
+      while (index < text2.length()) {
+         int codePoint = text2.codePointAt(index);
+         if (selectFont(codePoint, font2, font3) != font2) {
             return true;
          }
 
-         var3 += Character.charCount(var4);
+         index += Character.charCount(codePoint);
       }
 
       return false;
    }
 
-   private static Font selectFont(int var0, Font font3, Font font2) {
-      if (!isCjkCodePoint(var0) && font3.getUTF32Glyph(var0) != 0) {
+   private static Font selectFont(int codePoint, Font font3, Font font2) {
+      if (!isCjkCodePoint(codePoint) && font3.getUTF32Glyph(codePoint) != 0) {
          return font3;
       } else {
-         return font2.getUTF32Glyph(var0) != 0 ? font2 : font3;
+         return font2.getUTF32Glyph(codePoint) != 0 ? font2 : font3;
       }
    }
 
-   private static boolean isCjkCodePoint(int var0) {
-      return var0 >= 11904 && var0 <= 42191
-         || var0 >= 44032 && var0 <= 55215
-         || var0 >= 63744 && var0 <= 64255
-         || var0 >= 65072 && var0 <= 65103
-         || var0 >= 65280 && var0 <= 65519
-         || var0 >= 131072 && var0 <= 201551;
+   private static boolean isCjkCodePoint(int codePoint) {
+      return codePoint >= 11904 && codePoint <= 42191
+         || codePoint >= 44032 && codePoint <= 55215
+         || codePoint >= 63744 && codePoint <= 64255
+         || codePoint >= 65072 && codePoint <= 65103
+         || codePoint >= 65280 && codePoint <= 65519
+         || codePoint >= 131072 && codePoint <= 201551;
    }
 
-   private static Font font(boolean var0, float var1) {
-      return font(var0, var1, effectiveFontName());
+   private static Font font(boolean bold, float fontSize) {
+      return font(bold, fontSize, effectiveFontName());
    }
 
    private static String effectiveFontName() {
@@ -672,15 +672,15 @@ public final class SkijaUi {
       return text2 == null ? activeFont : text2;
    }
 
-   private static synchronized Font font(boolean var0, float var1, String text2) {
+   private static synchronized Font font(boolean bold, float fontSize, String text2) {
       ensureImportedFontsLoaded();
-      float var3 = Math.max(1.0F, var1);
+      float clampedSize = Math.max(1.0F, fontSize);
       String text3 = resolveFontName(text2 == null ? activeFont : text2);
-      SkijaUi.FontKey fontKey = new SkijaUi.FontKey(text3, var0, Float.floatToIntBits(var3));
-      return TEXT_FONTS.computeIfAbsent(fontKey, var3x -> {
-         Typeface var4x = IMPORTED_TYPEFACES.get(text3);
-         Typeface var5x = var4x != null ? var4x : (var0 ? BOLD_TYPEFACE : REGULAR_TYPEFACE);
-         return createFont(var5x, var3);
+      SkijaUi.FontKey fontKey = new SkijaUi.FontKey(text3, bold, Float.floatToIntBits(clampedSize));
+      return TEXT_FONTS.computeIfAbsent(fontKey, cacheKey -> {
+         Typeface importedTypeface = IMPORTED_TYPEFACES.get(text3);
+         Typeface selectedTypeface = importedTypeface != null ? importedTypeface : (bold ? BOLD_TYPEFACE : REGULAR_TYPEFACE);
+         return createFont(selectedTypeface, clampedSize);
       });
    }
 
@@ -707,45 +707,19 @@ public final class SkijaUi {
    }
 
    private static void loadImportedTypeface(Path path) {
-      try {
-         Data data = Data.makeFromBytes(Files.readAllBytes(path));
-
-         label57: {
-            try {
-               Typeface typeface = FontMgr.getDefault().makeFromData(data);
-               if (typeface == null) {
-                  break label57;
-               }
-
-               String text2 = displayFontName(path);
-               if (IMPORTED_TYPEFACES.containsKey(text2)) {
-                  text2 = path.getFileName().toString();
-               }
-
-               IMPORTED_TYPEFACES.put(text2, typeface);
-               IMPORTED_FILES.put(text2, path.toAbsolutePath().normalize());
-            } catch (Throwable error) {
-               if (data != null) {
-                  try {
-                     data.close();
-                  } catch (Throwable error3) {
-                     error.addSuppressed(error3);
-                  }
-               }
-
-               throw error;
-            }
-
-            if (data != null) {
-               data.close();
-            }
-
+      try (Data data = Data.makeFromBytes(Files.readAllBytes(path))) {
+         Typeface typeface = FontMgr.getDefault().makeFromData(data);
+         if (typeface == null) {
             return;
          }
 
-         if (data != null) {
-            data.close();
+         String text2 = displayFontName(path);
+         if (IMPORTED_TYPEFACES.containsKey(text2)) {
+            text2 = path.getFileName().toString();
          }
+
+         IMPORTED_TYPEFACES.put(text2, typeface);
+         IMPORTED_FILES.put(text2, path.toAbsolutePath().normalize());
       } catch (Exception error2) {
          Setsuna.LOGGER.warn("Skipping invalid imported font {}", path, error2);
       }
@@ -758,8 +732,8 @@ public final class SkijaUi {
 
    private static String displayFontName(Path path) {
       String text2 = path.getFileName().toString();
-      int var2 = text2.lastIndexOf(46);
-      return var2 > 0 ? text2.substring(0, var2) : text2;
+      int dotIndex = text2.lastIndexOf(46);
+      return dotIndex > 0 ? text2.substring(0, dotIndex) : text2;
    }
 
    private static void closeTextFonts() {
@@ -781,9 +755,9 @@ public final class SkijaUi {
       RETIRED_IMPORTED_TYPEFACES.clear();
    }
 
-   private static Font iconFont(SkijaUi.IconSet iconSet, float var1) {
-      float var2 = Math.max(1.0F, var1);
-      int var3 = Float.floatToIntBits(var2);
+   private static Font iconFont(SkijaUi.IconSet iconSet, float fontSize) {
+      float clampedSize = Math.max(1.0F, fontSize);
+      int sizeKey = Float.floatToIntBits(clampedSize);
 
       Map<Integer, Font> map = switch (iconSet) {
          case TRITIUM_CONTROLS -> TRITIUM_CONTROLS_FONTS;
@@ -799,56 +773,28 @@ public final class SkijaUi {
          case CLIENT_ICONS -> CLIENT_ICONS_TYPEFACE;
          case LUCIDE -> LUCIDE_ICONS_TYPEFACE;
       };
-      return map.computeIfAbsent(var3, var2x -> createFont(typeface, var2));
+      return map.computeIfAbsent(sizeKey, iconSizeKey -> createFont(typeface, clampedSize));
    }
 
-   private static Font createFont(Typeface typeface, float var1) {
-      Font font2 = typeface == null ? new Font() : new Font(typeface, var1);
-      return font2.setSize(var1).setSubpixel(false).setBaselineSnapped(true).setHinting(FontHinting.NORMAL).setEdging(FontEdging.ANTI_ALIAS);
+   private static Font createFont(Typeface typeface, float fontSize) {
+      Font font2 = typeface == null ? new Font() : new Font(typeface, fontSize);
+      return font2.setSize(fontSize).setSubpixel(false).setBaselineSnapped(true).setHinting(FontHinting.NORMAL).setEdging(FontEdging.ANTI_ALIAS);
    }
 
-   private static Font fallbackFont(float var0) {
-      float var1 = Math.max(1.0F, var0);
-      int var2 = Float.floatToIntBits(var1);
-      return TEXT_FALLBACK_FONTS.computeIfAbsent(var2, var1x -> createFont(TEXT_FALLBACK_TYPEFACE, var1));
+   private static Font fallbackFont(float fontSize) {
+      float clampedSize = Math.max(1.0F, fontSize);
+      int sizeKey = Float.floatToIntBits(clampedSize);
+      return TEXT_FALLBACK_FONTS.computeIfAbsent(sizeKey, fallbackSizeKey -> createFont(TEXT_FALLBACK_TYPEFACE, clampedSize));
    }
 
    private static Typeface loadTypeface(String text2, FontStyle fontStyle) {
       try (InputStream inputStream = SkijaUi.class.getResourceAsStream(text2)) {
          if (inputStream != null) {
-            Data data = Data.makeFromBytes(inputStream.readAllBytes());
-
-            label89: {
-               Typeface typeface2;
-               try {
-                  Typeface typeface = FontMgr.getDefault().makeFromData(data);
-                  if (typeface == null) {
-                     break label89;
-                  }
-
-                  typeface2 = typeface;
-               } catch (Throwable error3) {
-                  if (data != null) {
-                     try {
-                        data.close();
-                     } catch (Throwable error) {
-                        error3.addSuppressed(error);
-                     }
-                  }
-
-                  throw error3;
+            try (Data data = Data.makeFromBytes(inputStream.readAllBytes())) {
+               Typeface typeface = FontMgr.getDefault().makeFromData(data);
+               if (typeface != null) {
+                  return typeface;
                }
-
-               if (data != null) {
-                  data.close();
-               }
-
-               return typeface2;
-            }
-
-            if (data != null) {
-               data.close();
-               return findTypeface(fontStyle);
             }
          }
 

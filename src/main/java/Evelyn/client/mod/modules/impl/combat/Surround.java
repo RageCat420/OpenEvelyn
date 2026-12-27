@@ -92,7 +92,7 @@ public class Surround extends Module {
    double startY;
    double startZ;
    int progress;
-   private boolean v;
+   private boolean centerPending;
    private final BooleanSetting instant = this.add(new BooleanSetting("Instant", true, new GuardReact.Visible(this.page, Surround.Page.General)));
    private boolean reactQueued;
    private long reactSince;
@@ -104,7 +104,7 @@ public class Surround extends Module {
       this.startY = 0.0;
       this.startZ = 0.0;
       this.progress = 0;
-      this.v = true;
+      this.centerPending = true;
       this.setChinese("围脚");
       INSTANCE = this;
    }
@@ -125,21 +125,21 @@ public class Surround extends Module {
 
    public static Vec2 getRotationTo(Vec3 posFrom, Vec3 posTo) {
       Vec3 vec3d = posTo.subtract(posFrom);
-      return a(vec3d);
+      return computeRotation(vec3d);
    }
 
-   private static Vec2 a(Vec3 vec) {
+   private static Vec2 computeRotation(Vec3 vec) {
       double d = vec.x;
       double d2 = vec.z;
       double xz = Math.hypot(d, d2);
       d2 = vec.z;
       double d3 = vec.x;
-      double yaw = a(Math.toDegrees(Math.atan2(d2, d3)) - 90.0);
-      double pitch = a(Math.toDegrees(-Math.atan2(vec.y, xz)));
+      double yaw = wrapAngle(Math.toDegrees(Math.atan2(d2, d3)) - 90.0);
+      double pitch = wrapAngle(Math.toDegrees(-Math.atan2(vec.y, xz)));
       return new Vec2((float)yaw, (float)pitch);
    }
 
-   private static double a(double angleIn) {
+   private static double wrapAngle(double angleIn) {
       double angle;
       if ((angle = angleIn % 360.0) >= 180.0) {
          angle -= 360.0;
@@ -154,7 +154,7 @@ public class Surround extends Module {
 
    @EventListener
    public void onRotate(RotationEvent event) {
-      if (this.directionVec != null && this.rotate.getValue() && this.a()) {
+      if (this.directionVec != null && this.rotate.getValue() && this.shouldUseYawStep()) {
          event.setTarget(this.directionVec, this.steps.getValueFloat(), this.priority.getValueFloat());
       }
    }
@@ -175,7 +175,7 @@ public class Surround extends Module {
          }
 
          double distanceToStart = Mth.sqrt((float)mc.player.distanceToSqr(this.startX, this.startY, this.startZ));
-         if (this.b() == -1) {
+         if (this.findBlockSlot() == -1) {
             CommandManager.sendMessageId("§4No block found", this.hashCode() - 1);
             this.disable();
          } else if ((!this.moveDisable.getValue() || !(distanceToStart > 1.0))
@@ -197,9 +197,9 @@ public class Surround extends Module {
          if (i != Direction.UP) {
             BlockPos offsetPos = pos.relative(i);
             if (BlockUtil.getPlaceSide(offsetPos) != null) {
-               this.a(offsetPos);
+               this.tryPlaceBlock(offsetPos);
             } else if (BlockUtil.canReplace(offsetPos)) {
-               this.a(this.getHelperPos(offsetPos));
+               this.tryPlaceBlock(this.getHelperPos(offsetPos));
             }
 
             if ((selfIntersectPos(offsetPos) || !this.onlySelf.getValue() && otherIntersectPos(offsetPos)) && this.extend.getValue()) {
@@ -209,16 +209,16 @@ public class Surround extends Module {
                      if (selfIntersectPos(offsetPos2) || !this.onlySelf.getValue() && otherIntersectPos(offsetPos2)) {
                         for (Direction i3 : Direction.values()) {
                            if (i3 != Direction.UP) {
-                              this.a(offsetPos2);
+                              this.tryPlaceBlock(offsetPos2);
                               BlockPos offsetPos3 = offsetPos2.relative(i3);
-                              this.a(
+                              this.tryPlaceBlock(
                                  BlockUtil.getPlaceSide(offsetPos3) == null && BlockUtil.canReplace(offsetPos3) ? this.getHelperPos(offsetPos3) : offsetPos3
                               );
                            }
                         }
                      }
 
-                     this.a(BlockUtil.getPlaceSide(offsetPos2) == null && BlockUtil.canReplace(offsetPos2) ? this.getHelperPos(offsetPos2) : offsetPos2);
+                     this.tryPlaceBlock(BlockUtil.getPlaceSide(offsetPos2) == null && BlockUtil.canReplace(offsetPos2) ? this.getHelperPos(offsetPos2) : offsetPos2);
                   }
                }
             }
@@ -232,13 +232,13 @@ public class Surround extends Module {
          this.startX = mc.player.getX();
          this.startY = mc.player.getY();
          this.startZ = mc.player.getZ();
-         this.v = true;
+         this.centerPending = true;
       } else if (this.moveDisable.getValue() || this.jumpDisable.getValue()) {
          this.disable();
       }
    }
 
-   private boolean a() {
+   private boolean shouldUseYawStep() {
       return this.whenElytra.getValue() || !mc.player.isFallFlying() && (!ElytraFlight.INSTANCE.isOn() || !ElytraFlight.INSTANCE.isFallFlying())
          ? this.yawStep.getValue() && !Velocity.INSTANCE.noRotation()
          : false;
@@ -252,12 +252,12 @@ public class Surround extends Module {
             && mc.player.getX() - blockPos.getX() - 0.5 >= -0.2
             && mc.player.getZ() - blockPos.getZ() - 0.5 <= 0.2
             && mc.player.getZ() - 0.5 - blockPos.getZ() >= -0.2) {
-            if (this.v && (mc.player.onGround() || MovementUtil.isMoving())) {
+            if (this.centerPending && (mc.player.onGround() || MovementUtil.isMoving())) {
                event.setX(0.0);
                event.setZ(0.0);
-               this.v = false;
+               this.centerPending = false;
             }
-         } else if (this.v) {
+         } else if (this.centerPending) {
             Vec3 centerPos = EntityUtil.getPlayerPos(true).getCenter();
             float rotation = getRotationTo(mc.player.position(), centerPos).x;
             float yawRad = rotation / 180.0F * 3.1415927F;
@@ -271,15 +271,15 @@ public class Surround extends Module {
       }
    }
 
-   private void a(BlockPos pos3) {
+   private void tryPlaceBlock(BlockPos pos3) {
       if (pos3 != null) {
          if (!this.detectMining.getValue() || !FlowerClient.BREAK.isMining(pos3)) {
             if (!(this.progress >= this.blocksPer.getValue())) {
                BlockPos pos = EntityUtil.getPlayerPos(true);
                BlockPos pos2 = SpeedMine.getBreakPos();
                if (!this.mineDownward.getValue() || !Objects.equals(pos2, pos.below()) || !Objects.equals(pos2, pos3)) {
-                  int var4 = this.b();
-                  if (var4 != -1) {
+                  int blockSlot = this.findBlockSlot();
+                  if (blockSlot != -1) {
                      Direction direction = BlockUtil.getPlaceSide(pos3);
                      if (direction != null) {
                         Vec3 vec = new Vec3(
@@ -287,26 +287,26 @@ public class Surround extends Module {
                         );
                         if (BlockUtil.canPlace(pos3, 6.0, true)) {
                            if (!this.breakCrystal.getValue() || !GuardReact.unsafeCrystal(pos3)) {
-                              if (!this.rotate.getValue() || this.b(vec)) {
+                              if (!this.rotate.getValue() || this.tryAimAt(vec)) {
                                  if (this.breakCrystal.getValue()) {
                                     GuardReact.breakCrystals(pos3, this.rotate.getValue(), this.eatPause.getValue());
                                  } else if (BlockUtil.hasEntity(pos3, false)) {
                                     return;
                                  }
 
-                                 int var7 = mc.player.getInventory().getSelectedSlot();
-                                 this.a(var4);
+                                 int selectedSlot = mc.player.getInventory().getSelectedSlot();
+                                 this.selectSlot(blockSlot);
                                  BlockUtil.placedPos.add(pos3);
                                  BlockUtil.clickBlock(pos3.relative(direction), direction.getOpposite(), false, InteractionHand.MAIN_HAND, this.packetPlace.getValue());
                                  this.timer.reset();
                                  if (this.inventory.getValue()) {
-                                    this.a(var4);
+                                    this.selectSlot(blockSlot);
                                     EntityUtil.syncInventory();
                                  } else {
-                                    this.a(var7);
+                                    this.selectSlot(selectedSlot);
                                  }
 
-                                 if (this.rotate.getValue() && !this.a()) {
+                                 if (this.rotate.getValue() && !this.shouldUseYawStep()) {
                                     FlowerClient.ROTATION.snapBack();
                                  }
 
@@ -322,8 +322,8 @@ public class Surround extends Module {
       }
    }
 
-   private boolean b(Vec3 directionVec) {
-      if (!this.a()) {
+   private boolean tryAimAt(Vec3 directionVec) {
+      if (!this.shouldUseYawStep()) {
          FlowerClient.ROTATION.lookAt(directionVec);
          return true;
       } else {
@@ -332,7 +332,7 @@ public class Surround extends Module {
       }
    }
 
-   private void a(int slot) {
+   private void selectSlot(int slot) {
       if (this.inventory.getValue()) {
          InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
@@ -340,7 +340,7 @@ public class Surround extends Module {
       }
    }
 
-   private int b() {
+   private int findBlockSlot() {
       if (this.inventory.getValue()) {
          return InventoryUtil.findBlockInventorySlot(Blocks.OBSIDIAN) == -1 && this.enderChest.getValue()
             ? InventoryUtil.findBlockInventorySlot(Blocks.ENDER_CHEST)
@@ -429,9 +429,9 @@ public class Surround extends Module {
    public void instantReact() {
       this.reactQueued = false;
       if (!nullCheck() && this.isOn() && this.instant.getValue()) {
-         if ((!this.inventory.getValue() || EntityUtil.inInventory()) && this.b() != -1) {
-            double var1 = Mth.sqrt((float)mc.player.distanceToSqr(this.startX, this.startY, this.startZ));
-            if ((!this.moveDisable.getValue() || !(var1 > 1.0)) && (!this.jumpDisable.getValue() || !InputCompatibility.jumping(mc.player.input))) {
+         if ((!this.inventory.getValue() || EntityUtil.inInventory()) && this.findBlockSlot() != -1) {
+            double distance = Mth.sqrt((float)mc.player.distanceToSqr(this.startX, this.startY, this.startZ));
+            if ((!this.moveDisable.getValue() || !(distance > 1.0)) && (!this.jumpDisable.getValue() || !InputCompatibility.jumping(mc.player.input))) {
                if ((!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue())
                   && (!this.usingPause.getValue() || !mc.player.isUsingItem())
                   && (this.inAir.getValue() || mc.player.onGround())) {

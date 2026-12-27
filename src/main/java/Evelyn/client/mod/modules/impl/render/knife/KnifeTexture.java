@@ -11,9 +11,9 @@ import net.minecraft.client.renderer.texture.AbstractTexture;
 final class KnifeTexture extends AbstractTexture {
    KnifeTexture(String text, NativeImage[] array) {
       GpuDevice gpuDevice = RenderSystem.getDevice();
-      int var4 = array[0].getWidth();
-      int var5 = array[0].getHeight();
-      this.texture = gpuDevice.createTexture(text, 5, TextureFormat.RGBA8, var4, var5, 1, array.length);
+      int width = array[0].getWidth();
+      int height = array[0].getHeight();
+      this.texture = gpuDevice.createTexture(text, 5, TextureFormat.RGBA8, width, height, 1, array.length);
       this.textureView = gpuDevice.createTextureView(this.texture);
       this.sampler = RenderSystem.getSamplerCache().getRepeat(FilterMode.LINEAR, true);
       CommandEncoder commandEncoder = gpuDevice.createCommandEncoder();

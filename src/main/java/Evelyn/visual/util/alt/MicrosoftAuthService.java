@@ -39,11 +39,11 @@ public final class MicrosoftAuthService {
       return CompletableFuture.supplyAsync(() -> {
          try {
             loginCallback2.setStatus("Requesting Microsoft device code...");
-            MicrosoftAuthService.DeviceCodeResponse var2x = this.requestDeviceCode();
-            this.copyUserCode(var2x.userCode());
-            loginCallback2.setStatus("Copied code " + var2x.userCode() + ". Open " + var2x.verificationUri());
-            this.openVerificationUri(var2x.verificationUri());
-            MicrosoftAuthService.OAuthToken oAuthToken = this.pollDeviceToken(var2x, loginCallback2);
+            MicrosoftAuthService.DeviceCodeResponse deviceCodeResponse = this.requestDeviceCode();
+            this.copyUserCode(deviceCodeResponse.userCode());
+            loginCallback2.setStatus("Copied code " + deviceCodeResponse.userCode() + ". Open " + deviceCodeResponse.verificationUri());
+            this.openVerificationUri(deviceCodeResponse.verificationUri());
+            MicrosoftAuthService.OAuthToken oAuthToken = this.pollDeviceToken(deviceCodeResponse, loginCallback2);
             return this.completeLogin(oAuthToken, loginCallback2);
          } catch (Exception error) {
             loginCallback2.onFailed(error);
@@ -58,8 +58,8 @@ public final class MicrosoftAuthService {
          try {
             if (alt != null && !alt.getRefreshToken().isBlank()) {
                loginCallback2.setStatus("Refreshing Microsoft token...");
-               MicrosoftAuthService.OAuthToken var3x = this.requestRefreshToken(alt.getRefreshToken());
-               return this.completeLogin(var3x, loginCallback2);
+               MicrosoftAuthService.OAuthToken oAuthToken = this.requestRefreshToken(alt.getRefreshToken());
+               return this.completeLogin(oAuthToken, loginCallback2);
             } else {
                throw new IOException("Microsoft refresh token is empty");
             }
@@ -74,20 +74,20 @@ public final class MicrosoftAuthService {
       MicrosoftAuthService.LoginCallback loginCallback2 = loginCallback == null ? MicrosoftAuthService.LoginCallback.NOOP : loginCallback;
       return CompletableFuture.supplyAsync(() -> {
          try {
-            String var3x = this.normalizeBearerToken(text2);
-            if (var3x.isBlank()) {
+            String bearerToken = this.normalizeBearerToken(text2);
+            if (bearerToken.isBlank()) {
                throw new IOException("Minecraft token is empty");
             }
 
             loginCallback2.setStatus("Checking Minecraft token...");
-            MicrosoftAuthService.MinecraftProfile minecraftProfile = this.fetchMinecraftProfile(var3x);
-            long var5 = this.parseJwtLong(var3x, "iat");
-            if (var5 <= 0L) {
-               var5 = System.currentTimeMillis() / 1000L;
+            MicrosoftAuthService.MinecraftProfile minecraftProfile = this.fetchMinecraftProfile(bearerToken);
+            long issuedAt = this.parseJwtLong(bearerToken, "iat");
+            if (issuedAt <= 0L) {
+               issuedAt = System.currentTimeMillis() / 1000L;
             }
 
-            String text = this.parseJwtString(var3x, "xuid");
-            Alt alt = new Alt(minecraftProfile.name(), "", var3x, minecraftProfile.id(), var5, text);
+            String text = this.parseJwtString(bearerToken, "xuid");
+            Alt alt = new Alt(minecraftProfile.name(), "", bearerToken, minecraftProfile.id(), issuedAt, text);
             loginCallback2.onSucceed(alt);
             return alt;
          } catch (Exception error) {
@@ -114,11 +114,11 @@ public final class MicrosoftAuthService {
    }
 
    private MicrosoftAuthService.OAuthToken pollDeviceToken(MicrosoftAuthService.DeviceCodeResponse deviceCodeResponse, MicrosoftAuthService.LoginCallback loginCallback) throws IOException, InterruptedException {
-      long var3 = System.currentTimeMillis() + deviceCodeResponse.expiresIn() * 1000L;
-      int var5 = Math.max(1, deviceCodeResponse.interval());
+      long now = System.currentTimeMillis() + deviceCodeResponse.expiresIn() * 1000L;
+      int pollInterval = Math.max(1, deviceCodeResponse.interval());
 
-      while (System.currentTimeMillis() < var3) {
-         Thread.sleep(var5 * 1000L);
+      while (System.currentTimeMillis() < now) {
+         Thread.sleep(pollInterval * 1000L);
          LinkedHashMap map = new LinkedHashMap();
          map.put("grant_type", "urn:ietf:params:oauth:grant-type:device_code");
          map.put("client_id", "c52aed44-3b4d-4215-99c5-824033d2bc0f");
@@ -132,7 +132,7 @@ public final class MicrosoftAuthService {
          if ("authorization_pending".equals(text)) {
             loginCallback.setStatus("Waiting for Microsoft login... Copied code: " + deviceCodeResponse.userCode());
          } else if ("slow_down".equals(text)) {
-            var5 += 5;
+            pollInterval += 5;
          } else {
             this.requireNoError(json, "Microsoft device token");
          }
@@ -353,15 +353,15 @@ public final class MicrosoftAuthService {
       }
    }
 
-   private String xstsError(long var1) {
-      if (var1 == 2148916233L) {
+   private String xstsError(long errorCode) {
+      if (errorCode == 2148916233L) {
          return "This account does not have an Xbox account";
-      } else if (var1 == 2148916235L) {
+      } else if (errorCode == 2148916235L) {
          return "Xbox Live is not available for this account region";
-      } else if (var1 == 2148916236L || var1 == 2148916237L) {
+      } else if (errorCode == 2148916236L || errorCode == 2148916237L) {
          return "This account needs adult verification";
       } else {
-         return var1 == 2148916238L ? "This child account cannot continue without family approval" : "Unknown XSTS error: " + var1;
+         return errorCode == 2148916238L ? "This child account cannot continue without family approval" : "Unknown XSTS error: " + errorCode;
       }
    }
 

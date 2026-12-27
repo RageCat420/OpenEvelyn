@@ -30,8 +30,8 @@ import org.joml.Matrix3x2fStack;
 
 public class ArrayListHud extends Module implements HudElement {
    public static ArrayListHud INSTANCE;
-   private int a = 2;
-   private int b = 1;
+   private int elementX = 2;
+   private int elementY = 1;
    private HudElement.AlignMode alignMode = HudElement.AlignMode.LEFT;
    private final BooleanSetting sortByLength = this.add(new BooleanSetting("Sort", true));
    private final BooleanSetting renderUp = this.add(new BooleanSetting("RenderUp", false));
@@ -106,7 +106,7 @@ public class ArrayListHud extends Module implements HudElement {
    private final ColorSetting bgColor = this.add(new ColorSetting("BGColor", new Color(0, 0, 0, 100), () -> this.backGround.isOpen()));
    private final ColorSetting rect = this.add(new ColorSetting("Rect", new Color(208, 0, 0)).injectBoolean(false));
    private final ArrayList<ArrayListHud.ModuleInfo> list = new ArrayList<>();
-   private boolean C = false;
+   private boolean modulesTracked = false;
    private final ConcurrentHashMap<String, Identifier> map = new ConcurrentHashMap<>();
    private final ConcurrentHashMap<String, Long> map2 = new ConcurrentHashMap<>();
 
@@ -128,14 +128,14 @@ public class ArrayListHud extends Module implements HudElement {
       for (Module module : modules) {
          this.list.add(new ModuleInfo(module));
       }
-      this.C = true;
+      this.modulesTracked = true;
    }
 
-   private boolean a() {
+   private boolean isRightAligned() {
       return this.alignMode == HudElement.AlignMode.RIGHT;
    }
 
-   private int a(double counter) {
+   private int computeColor(double counter) {
       if (this.colorMode.getValue() == ArrayListHud.ColorMode.Pulse) {
          return this.endColor.booleanValue
             ? ColorUtil.pulseColor(this.color.getValue(), this.endColor.getValue(), counter, this.pulseCounter.getValueInt(), this.pulseSpeed.getValue()).getRGB()
@@ -157,7 +157,7 @@ public class ArrayListHud extends Module implements HudElement {
 
    @EventListener(priority = -999)
    public void onTick(ClientTickEvent event) {
-      if (!nullCheck() && this.C) {
+      if (!nullCheck() && this.modulesTracked) {
          if (event.isPost()) {
             for (ArrayListHud.ModuleInfo info : this.list) {
                info.update();
@@ -168,7 +168,7 @@ public class ArrayListHud extends Module implements HudElement {
             }
 
             if (this.listGlow.getValue()) {
-               this.b();
+               this.cleanupGlowCache();
             }
          }
       }
@@ -186,26 +186,26 @@ public class ArrayListHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a - this.getElementWidth() : this.a;
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX - this.getElementWidth() : this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.a = x + this.getElementWidth();
+         this.elementX = x + this.getElementWidth();
       } else {
-         this.a = x;
+         this.elementX = x;
       }
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
@@ -251,9 +251,9 @@ public class ArrayListHud extends Module implements HudElement {
    public void setAlignMode(HudElement.AlignMode mode) {
       if (mode != this.alignMode) {
          if (mode == HudElement.AlignMode.RIGHT && this.alignMode == HudElement.AlignMode.LEFT) {
-            this.a = this.a + this.getElementWidth();
+            this.elementX = this.elementX + this.getElementWidth();
          } else if (mode == HudElement.AlignMode.LEFT && this.alignMode == HudElement.AlignMode.RIGHT) {
-            this.a = this.a - this.getElementWidth();
+            this.elementX = this.elementX - this.getElementWidth();
          }
 
          this.alignMode = mode;
@@ -262,29 +262,29 @@ public class ArrayListHud extends Module implements HudElement {
 
    @Override
    public int getRightAnchorX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a : this.a + this.getElementWidth();
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX : this.elementX + this.getElementWidth();
    }
 
    @Override
    public void setRightAnchorX(int rightX) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.a = rightX;
+         this.elementX = rightX;
       } else {
-         this.a = rightX - this.getElementWidth();
+         this.elementX = rightX - this.getElementWidth();
       }
    }
 
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
-      if (this.C) {
+      if (this.modulesTracked) {
          float fontHeight = FontManager.getFontHeight();
          boolean fromUp = this.renderUp.getValue();
          float anchorX = this.getElementX();
          int boxWidth = this.getElementWidth();
-         boolean rightSide = this.a();
+         boolean rightSide = this.isRightAligned();
          double currentY;
          if (fromUp) {
-            currentY = this.b + 1.0;
+            currentY = this.elementY + 1.0;
          } else {
             int visCount = 0;
 
@@ -294,7 +294,7 @@ public class ArrayListHud extends Module implements HudElement {
                }
             }
 
-            currentY = this.b + (fontHeight + this.interval.getValue()) * visCount - fontHeight - 1.0;
+            currentY = this.elementY + (fontHeight + this.interval.getValue()) * visCount - fontHeight - 1.0;
          }
 
          double counter = 20.0;
@@ -312,7 +312,7 @@ public class ArrayListHud extends Module implements HudElement {
                   .get(info.isOn ? 1.0 : 0.0, this.fadeLength.getValueInt(), this.easing.getValue());
                if (fade > 0.04) {
                   counter += fromUp ? fade : -fade;
-                  int c = ColorUtil.injectAlpha(this.a(counter), (int)(this.color.getValue().getAlpha() * fade));
+                  int c = ColorUtil.injectAlpha(this.computeColor(counter), (int)(this.color.getValue().getAlpha() * fade));
                   double displayWidth = info.animX;
                   float textX = rightSide ? anchorX + boxWidth - (float)displayWidth : anchorX;
                   if (this.backGround.getValue()) {
@@ -332,7 +332,7 @@ public class ArrayListHud extends Module implements HudElement {
                   boolean textDrawnByGlow = false;
                   if (this.listGlow.getValue() && info.displayText != null && !info.displayText.isEmpty()) {
                      Color itemColor = new Color(c, true);
-                     textDrawnByGlow = this.a(context, context.pose(), info.displayText, textX, (float)currentY, itemColor, (float)fade);
+                     textDrawnByGlow = this.drawGlowText(context, context.pose(), info.displayText, textX, (float)currentY, itemColor, (float)fade);
                   }
 
                   if (!textDrawnByGlow) {
@@ -360,7 +360,7 @@ public class ArrayListHud extends Module implements HudElement {
       }
    }
 
-   private void a(
+   private void drawTexture(
       GuiGraphicsExtractor drawContext, Matrix3x2fStack matrices, Identifier texture, float screenX, float screenY, float screenW, float screenH, float alpha
    ) {
       if (SkijaGlowRenderer.isTextureReady(texture)) {
@@ -386,7 +386,7 @@ public class ArrayListHud extends Module implements HudElement {
       }
    }
 
-   private boolean a(GuiGraphicsExtractor drawContext, Matrix3x2fStack matrices, String text, float x, float y, Color itemColor, float fade) {
+   private boolean drawGlowText(GuiGraphicsExtractor drawContext, Matrix3x2fStack matrices, String text, float x, float y, Color itemColor, float fade) {
       if (text != null && !text.isEmpty() && !(fade < 0.05F)) {
          String strippedText = FontRenderer.stripControlCodes(text);
          if (strippedText.isEmpty()) {
@@ -397,13 +397,13 @@ public class ArrayListHud extends Module implements HudElement {
          float glowOpacity = (float)this.listGlowOpacity.getValue();
          Color textColor = itemColor;
          Color glowColor = new Color(textColor.getRed(), textColor.getGreen(), textColor.getBlue(), Math.min(255, (int)(textColor.getAlpha() * glowOpacity)));
-         return this.a(drawContext, matrices, strippedText, x, y, textColor, glowColor, glowRadius, fade);
+         return this.drawCachedGlowText(drawContext, matrices, strippedText, x, y, textColor, glowColor, glowRadius, fade);
       } else {
          return false;
       }
    }
 
-   private boolean a(
+   private boolean drawCachedGlowText(
       GuiGraphicsExtractor drawContext, Matrix3x2fStack matrices, String text, float x, float y, Color textColor, Color glowColor, float glowRadius, float fade
    ) {
       String cacheKey = String.format(
@@ -439,7 +439,7 @@ public class ArrayListHud extends Module implements HudElement {
          float textWidth = FontManager.getWidth(text);
          float textHeight = FontManager.getFontHeight();
          float glowPadding = glowRadius * 3.0F;
-         this.a(
+         this.drawTexture(
             drawContext,
             matrices,
             glowTexture,
@@ -455,7 +455,7 @@ public class ArrayListHud extends Module implements HudElement {
       }
    }
 
-   private void b() {
+   private void cleanupGlowCache() {
       long now = System.currentTimeMillis();
       this.map2.entrySet().removeIf(entry -> {
          if (now - entry.getValue() > 30000L) {

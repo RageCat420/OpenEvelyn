@@ -64,14 +64,14 @@ public class Criticals extends Module {
          () -> this.mode.is(Criticals.Mode.Ground) && this.airStuck.isOpen()
       )
    );
-   private boolean g = false;
-   private int h = 0;
+   private boolean airStuckActive = false;
+   private int stuckTickCount = 0;
    private final BooleanSetting autoDisable = this.add(new BooleanSetting("AutoDisable", true, () -> this.mode.is(Criticals.Mode.Ground)));
    private final BooleanSetting crawlingDisable = this.add(new BooleanSetting("CrawlingDisable", true, () -> this.mode.is(Criticals.Mode.Ground)));
    private final BooleanSetting flight = this.add(new BooleanSetting("Flight", false, () -> this.mode.is(Criticals.Mode.Ground)));
    public final BooleanSetting autoMode = this.add(new BooleanSetting("AutoMode", false).setParent());
    boolean requireJump = false;
-   private boolean l = false;
+   private boolean wasWeaponActive = false;
 
    public Criticals() {
       super("Criticals", Module.Category.Combat);
@@ -79,7 +79,7 @@ public class Criticals extends Module {
       INSTANCE = this;
    }
 
-   private boolean a() {
+   private boolean hasValidWeapon() {
       if (mc.player == null) {
          return false;
       } else {
@@ -91,7 +91,7 @@ public class Criticals extends Module {
       }
    }
 
-   private boolean b() {
+   private boolean shouldPause() {
       if (mc.player == null) {
          return false;
       } else {
@@ -109,18 +109,18 @@ public class Criticals extends Module {
    @Override
    public String getInfo() {
       String modeName = this.mode.getValue().name();
-      return this.autoMode.getValue() ? modeName + (this.a() ? " [Active]" : " [Idle]") : modeName;
+      return this.autoMode.getValue() ? modeName + (this.hasValidWeapon() ? " [Active]" : " [Idle]") : modeName;
    }
 
    @EventListener
    public void onPacketReceive(PacketEvent.Receive event) {
       if (mc.player != null) {
          if (event.getPacket() instanceof ClientboundPlayerPositionPacket) {
-            this.g = false;
-            this.h = 0;
+            this.airStuckActive = false;
+            this.stuckTickCount = 0;
          }
 
-         if (this.mode.is(Criticals.Mode.Ground) && this.airStuck.getValue() && this.g) {
+         if (this.mode.is(Criticals.Mode.Ground) && this.airStuck.getValue() && this.airStuckActive) {
             if (event.getPacket() instanceof ClientboundSetEntityMotionPacket velocityPacket) {
                if (velocityPacket.id() == mc.player.getId()) {
                   event.cancel();
@@ -135,8 +135,8 @@ public class Criticals extends Module {
    @EventListener
    public void onPacketSend(PacketEvent.Send event) {
       if (mc.player != null) {
-         if (!this.autoMode.getValue() || this.a()) {
-            if (!this.b()) {
+         if (!this.autoMode.getValue() || this.hasValidWeapon()) {
+            if (!this.shouldPause()) {
                if (!event.isCancelled() && (Blink.INSTANCE == null || !Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue())) {
                   if (this.mode.is(Criticals.Mode.Ground)) {
                      if (!BowBomb.send
@@ -172,12 +172,12 @@ public class Criticals extends Module {
 
    @Override
    public void onEnable() {
-      this.g = false;
-      this.h = 0;
-      this.l = this.a();
-      if (this.autoMode.getValue() && !this.l) {
+      this.airStuckActive = false;
+      this.stuckTickCount = 0;
+      this.wasWeaponActive = this.hasValidWeapon();
+      if (this.autoMode.getValue() && !this.wasWeaponActive) {
          this.requireJump = true;
-      } else if (!this.b()) {
+      } else if (!this.shouldPause()) {
          if (Blink.INSTANCE == null || !Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue()) {
             this.requireJump = true;
             if (this.mode.is(Criticals.Mode.Ground)) {
@@ -210,29 +210,29 @@ public class Criticals extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (this.autoMode.getValue()) {
-         boolean holding = this.a();
+         boolean holding = this.hasValidWeapon();
          if (!holding) {
-            this.l = false;
+            this.wasWeaponActive = false;
             return;
          }
 
-         if (!this.l) {
+         if (!this.wasWeaponActive) {
             this.requireJump = true;
-            this.l = true;
+            this.wasWeaponActive = true;
          }
       }
 
-      if (!this.b()) {
+      if (!this.shouldPause()) {
          if ((Blink.INSTANCE == null || !Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue()) && this.mode.is(Criticals.Mode.Ground)) {
             if (mc.player.onGround()) {
-               this.g = false;
-               this.h = 0;
+               this.airStuckActive = false;
+               this.stuckTickCount = 0;
             }
 
-            if (this.g && this.airStuck.getValue()) {
-               this.h++;
-               if (this.h > this.stuckTicks.getValueInt()) {
-                  this.g = false;
+            if (this.airStuckActive && this.airStuck.getValue()) {
+               this.stuckTickCount++;
+               if (this.stuckTickCount > this.stuckTicks.getValueInt()) {
+                  this.airStuckActive = false;
                } else {
                   MovementUtil.setMotionY(0.0);
                   MovementUtil.setMotionX(0.0);
@@ -255,8 +255,8 @@ public class Criticals extends Module {
                this.jump();
                this.requireJump = false;
                if (this.airStuck.getValue()) {
-                  this.g = true;
-                  this.h = 0;
+                  this.airStuckActive = true;
+                  this.stuckTickCount = 0;
                }
             }
          }

@@ -70,7 +70,7 @@ public class LogoutSpots extends Module {
       return this.logoutCache.values();
    }
 
-   private void a() {
+   private void resetOnLevelChange() {
       if (this.clientLevel != mc.level) {
          this.playerCache.clear();
          this.logoutCache.clear();
@@ -81,7 +81,7 @@ public class LogoutSpots extends Module {
 
    @EventListener
    public void onPacketReceive(PacketEvent.MainReceive event) {
-      this.a();
+      this.resetOnLevelChange();
       if (!nullCheck()) {
          if (event.getPacket() instanceof ClientboundPlayerInfoUpdatePacket packet && packet.actions().contains(Action.ADD_PLAYER)) {
             for (Entry entry : packet.newEntries()) {
@@ -89,19 +89,19 @@ public class LogoutSpots extends Module {
                   UUID id = entry.profile().id();
                   ModelPlayer record = this.logoutCache.remove(id);
                   this.linkedHashMap.remove(id);
-                  if (record != null && (!this.armorOnly.getValue() || a(record.player)) && this.message.getValue()) {
-                     this.a(record.player, "Logged back");
+                  if (record != null && (!this.armorOnly.getValue() || hasArmor(record.player)) && this.message.getValue()) {
+                     this.sendLogMessage(record.player, "Logged back");
                   }
                }
             }
          } else if (event.getPacket() instanceof ClientboundPlayerInfoRemovePacket packet) {
             for (UUID id : packet.profileIds()) {
                Player player = this.playerCache.remove(id);
-               if (player != null && !this.logoutCache.containsKey(id) && (!this.armorOnly.getValue() || a(player))) {
+               if (player != null && !this.logoutCache.containsKey(id) && (!this.armorOnly.getValue() || hasArmor(player))) {
                   this.logoutCache.put(id, new ModelPlayer(player));
                   this.linkedHashMap.put(id, Boolean.TRUE);
                   if (this.message.getValue()) {
-                     this.a(player, "Logged out");
+                     this.sendLogMessage(player, "Logged out");
                   }
                }
             }
@@ -115,14 +115,14 @@ public class LogoutSpots extends Module {
       }
    }
 
-   private static boolean a(Player player) {
+   private static boolean hasArmor(Player player) {
       return !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty()
          || !player.getItemBySlot(EquipmentSlot.CHEST).isEmpty()
          || !player.getItemBySlot(EquipmentSlot.LEGS).isEmpty()
          || !player.getItemBySlot(EquipmentSlot.FEET).isEmpty();
    }
 
-   private void a(Player player, String action) {
+   private void sendLogMessage(Player player, String action) {
       this.sendMessage(
          "§f" + player.getName().getString() + " §r" + action + " at §f" + player.getBlockX() + ", " + player.getBlockY() + ", " + player.getBlockZ()
       );
@@ -138,7 +138,7 @@ public class LogoutSpots extends Module {
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      this.a();
+      this.resetOnLevelChange();
       if (!nullCheck()) {
          this.playerCache.clear();
 
@@ -152,7 +152,7 @@ public class LogoutSpots extends Module {
 
    @Override
    public void onRender3D(PoseStack matrixStack) {
-      this.a();
+      this.resetOnLevelChange();
       if (!nullCheck()) {
          try (
             WorldTextRenderer.Batch textBatch = WorldTextRenderer.batch();
@@ -160,7 +160,7 @@ public class LogoutSpots extends Module {
          ) {
             for (ModelPlayer data : this.logoutCache.values()) {
                Player player = data.player;
-               if ((!this.armorOnly.getValue() || a(player)) && ScreenEffectBounds.visible(player, 256)) {
+               if ((!this.armorOnly.getValue() || hasArmor(player)) && ScreenEffectBounds.visible(player, 256)) {
                   AABB box = ((IEntity)player).getDimensions().makeBoundingBox(player.position());
                   if (this.box.booleanValue) {
                      Render3DUtil.drawBox(matrixStack, box, this.box.getValue());
@@ -203,8 +203,8 @@ public class LogoutSpots extends Module {
       }
    }
 
-   public static float round2(double value) {
-      BigDecimal bd = new BigDecimal(value);
+   public static float round2(double rawValue) {
+      BigDecimal bd = new BigDecimal(rawValue);
       bd = bd.setScale(1, RoundingMode.HALF_UP);
       return bd.floatValue();
    }

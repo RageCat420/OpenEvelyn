@@ -117,11 +117,11 @@ public class AutoArmor extends Module {
          )
          .setSuffix("ticks")
    );
-   private int v = 0;
-   private boolean w = false;
-   private boolean x = false;
+   private int equipDelayTicks = 0;
+   private boolean switchKeyHeld = false;
+   private boolean switchInProgress = false;
    private List<AutoArmor.SwitchTask> list = new ArrayList<>();
-   private int z = 0;
+   private int switchDelayTicks = 0;
    private AutoArmor.EnchantType enchantType = AutoArmor.EnchantType.NONE;
    private AutoArmor.EnchantType enchantType2 = AutoArmor.EnchantType.NONE;
    private AutoArmor.EnchantType enchantType3 = AutoArmor.EnchantType.NONE;
@@ -135,13 +135,13 @@ public class AutoArmor extends Module {
 
    @Override
    public void onDisable() {
-      this.x = false;
+      this.switchInProgress = false;
       this.list.clear();
       this.enchantType2 = AutoArmor.EnchantType.NONE;
       this.enchantType3 = AutoArmor.EnchantType.NONE;
    }
 
-   private boolean a() {
+   private boolean isHoldingWeapon() {
       if (mc.player == null) {
          return false;
       } else {
@@ -151,7 +151,7 @@ public class AutoArmor extends Module {
       }
    }
 
-   private void a(Component message) {
+   private void sendChatMessage(Component message) {
       if (mc.player != null) {
          ClientMessage.display(
             Component.literal("")
@@ -166,7 +166,7 @@ public class AutoArmor extends Module {
       }
    }
 
-   private Component a(AutoArmor.EnchantType type) {
+   private Component formatEnchantType(AutoArmor.EnchantType type) {
       return switch (type) {
          case PROTECTION -> Component.literal("Protection").withStyle(ChatFormatting.GREEN);
          case BLAST_PROTECTION -> Component.literal("Blast Protection").withStyle(ChatFormatting.RED);
@@ -174,25 +174,25 @@ public class AutoArmor extends Module {
       };
    }
 
-   private boolean b() {
+   private boolean isElytraFlightEnabled() {
       return ElytraFlight.INSTANCE != null && ElytraFlight.INSTANCE.isOn();
    }
 
-   private boolean c() {
+   private boolean isGrimElytraMode() {
       return ElytraFlight.INSTANCE != null && ElytraFlight.INSTANCE.isOn() && ElytraFlight.INSTANCE.mode.is(ElytraFlight.Mode.Grim);
    }
 
-   private boolean d() {
-      return this.autoElytra.getValue() && this.b() && !this.c();
+   private boolean isAutoElytraAllowed() {
+      return this.autoElytra.getValue() && this.isElytraFlightEnabled() && !this.isGrimElytraMode();
    }
 
-   private void e() {
+   private void tickAutoSwitch() {
       if (mc.player != null && mc.level != null) {
-         if (!this.x) {
+         if (!this.switchInProgress) {
             if (mc.player.inventoryMenu == mc.player.containerMenu) {
                AutoArmor.EnchantType desired = AutoArmor.EnchantType.BLAST_PROTECTION;
                if (this.switchMode.is(AutoArmor.AutoSwitchMode.Item)) {
-                  if (this.a()) {
+                  if (this.isHoldingWeapon()) {
                      desired = AutoArmor.EnchantType.PROTECTION;
                   } else if (mc.player.isUsingItem()) {
                      boolean enemyHoldingSword = false;
@@ -226,12 +226,12 @@ public class AutoArmor extends Module {
                }
 
                if (desired != this.enchantType2) {
-                  AutoArmor.EnchantType currentWearing = this.f();
+                  AutoArmor.EnchantType currentWearing = this.getEquippedEnchantType();
                   if (currentWearing == desired) {
                      this.enchantType2 = desired;
                   } else {
                      this.enchantType2 = desired;
-                     this.b(desired);
+                     this.startArmorSwitch(desired);
                   }
                }
             }
@@ -239,7 +239,7 @@ public class AutoArmor extends Module {
       }
    }
 
-   private void b(AutoArmor.EnchantType forceTarget) {
+   private void startArmorSwitch(AutoArmor.EnchantType forceTarget) {
       if (mc.player != null && mc.level != null) {
          if (mc.player.inventoryMenu == mc.player.containerMenu) {
             this.list.clear();
@@ -247,37 +247,37 @@ public class AutoArmor extends Module {
             if (forceTarget != null) {
                targetType = forceTarget;
             } else {
-               AutoArmor.EnchantType current = this.f();
+               AutoArmor.EnchantType current = this.getEquippedEnchantType();
                targetType = current == AutoArmor.EnchantType.BLAST_PROTECTION ? AutoArmor.EnchantType.PROTECTION : AutoArmor.EnchantType.BLAST_PROTECTION;
             }
 
             if (this.switchHead.getValue()) {
-               this.a(EquipmentSlot.HEAD, 39, targetType);
+               this.queueBestArmorForSlot(EquipmentSlot.HEAD, 39, targetType);
             }
 
             if (this.switchChest.getValue()) {
-               this.a(EquipmentSlot.CHEST, 38, targetType);
+               this.queueBestArmorForSlot(EquipmentSlot.CHEST, 38, targetType);
             }
 
             if (this.switchLegs.getValue()) {
-               this.a(EquipmentSlot.LEGS, 37, targetType);
+               this.queueBestArmorForSlot(EquipmentSlot.LEGS, 37, targetType);
             }
 
             if (this.switchFeet.getValue()) {
-               this.a(EquipmentSlot.FEET, 36, targetType);
+               this.queueBestArmorForSlot(EquipmentSlot.FEET, 36, targetType);
             }
 
             if (!this.list.isEmpty()) {
-               this.x = true;
-               this.z = 0;
+               this.switchInProgress = true;
+               this.switchDelayTicks = 0;
                this.enchantType = targetType;
-               this.c(targetType);
+               this.applyEnchantPriority(targetType);
             }
          }
       }
    }
 
-   private void c(AutoArmor.EnchantType targetType) {
+   private void applyEnchantPriority(AutoArmor.EnchantType targetType) {
       AutoArmor.EnchantPriority newPriority = targetType == AutoArmor.EnchantType.BLAST_PROTECTION
          ? AutoArmor.EnchantPriority.Blast
          : AutoArmor.EnchantPriority.Protection;
@@ -298,7 +298,7 @@ public class AutoArmor extends Module {
       }
    }
 
-   private AutoArmor.EnchantType f() {
+   private AutoArmor.EnchantType getEquippedEnchantType() {
       int protCount = 0;
       int blastCount = 0;
       int[][] slots = new int[][]{
@@ -307,7 +307,7 @@ public class AutoArmor extends Module {
 
       for (int[] s : slots) {
          if (s[1] != 0) {
-            AutoArmor.EnchantType t = this.b(mc.player.getInventory().getItem(s[0]));
+            AutoArmor.EnchantType t = this.getEnchantType(mc.player.getInventory().getItem(s[0]));
             if (t == AutoArmor.EnchantType.PROTECTION) {
                protCount++;
             } else if (t == AutoArmor.EnchantType.BLAST_PROTECTION) {
@@ -319,10 +319,10 @@ public class AutoArmor extends Module {
       return blastCount > protCount ? AutoArmor.EnchantType.BLAST_PROTECTION : AutoArmor.EnchantType.PROTECTION;
    }
 
-   private void a(EquipmentSlot slot, int armorInventoryIndex, AutoArmor.EnchantType targetType) {
+   private void queueBestArmorForSlot(EquipmentSlot slot, int armorInventoryIndex, AutoArmor.EnchantType targetType) {
       ItemStack currentArmor = mc.player.getInventory().getItem(armorInventoryIndex);
       if (!currentArmor.isEmpty() && InventoryView.isArmor(currentArmor)) {
-         AutoArmor.EnchantType currentType = this.b(currentArmor);
+         AutoArmor.EnchantType currentType = this.getEnchantType(currentArmor);
          if (currentType != targetType) {
             int bestSlot = -1;
             int bestProtection = -1;
@@ -330,9 +330,9 @@ public class AutoArmor extends Module {
             for (int i = 0; i < 36; i++) {
                ItemStack stack = mc.player.getInventory().getItem(i);
                if (!stack.isEmpty() && InventoryView.isArmor(stack) && InventoryView.equipmentSlot(stack) == slot) {
-                  AutoArmor.EnchantType stackType = this.b(stack);
-                  if (stackType == targetType && (!this.ignoreCurse.getValue() || !this.c(stack))) {
-                     int prot = this.a(stack);
+                  AutoArmor.EnchantType stackType = this.getEnchantType(stack);
+                  if (stackType == targetType && (!this.ignoreCurse.getValue() || !this.hasBindingCurse(stack))) {
+                     int prot = this.getEnchantmentScore(stack);
                      if (prot > bestProtection) {
                         bestProtection = prot;
                         bestSlot = i;
@@ -348,7 +348,7 @@ public class AutoArmor extends Module {
       }
    }
 
-   private int a(ItemStack is) {
+   private int getEnchantmentScore(ItemStack is) {
       if (!InventoryView.isArmor(is)) {
          return 0;
       }
@@ -380,7 +380,7 @@ public class AutoArmor extends Module {
       return prot;
    }
 
-   private AutoArmor.EnchantType b(ItemStack stack) {
+   private AutoArmor.EnchantType getEnchantType(ItemStack stack) {
       if (!stack.isEmpty() && stack.isEnchanted()) {
          ItemEnchantments enchants = EnchantmentHelper.getEnchantmentsForCrafting(stack);
          int protLevel = 0;
@@ -418,7 +418,7 @@ public class AutoArmor extends Module {
       }
    }
 
-   private boolean c(ItemStack stack) {
+   private boolean hasBindingCurse(ItemStack stack) {
       if (!stack.isEnchanted()) {
          return false;
       }
@@ -439,47 +439,47 @@ public class AutoArmor extends Module {
    public void onUpdate(UpdateEvent event) {
       if (mc.player != null && mc.level != null) {
          if (this.switchArmor.getValue()) {
-            this.enchantType3 = this.f();
+            this.enchantType3 = this.getEquippedEnchantType();
          }
 
-         if (this.x && !this.list.isEmpty()) {
+         if (this.switchInProgress && !this.list.isEmpty()) {
             if (mc.player.inventoryMenu == mc.player.containerMenu) {
-               if (this.z > 0) {
-                  this.z--;
+               if (this.switchDelayTicks > 0) {
+                  this.switchDelayTicks--;
                } else {
                   AutoArmor.SwitchTask task = this.list.remove(0);
-                  this.a(task);
-                  this.z = this.switchDelay.getValueInt();
+                  this.executeSwitchTask(task);
+                  this.switchDelayTicks = this.switchDelay.getValueInt();
                   if (this.list.isEmpty()) {
-                     this.x = false;
+                     this.switchInProgress = false;
                      if (this.notifyMode.is(AutoArmor.NotifyMode.Chat)) {
-                        this.a(Component.literal("Switched to ").withStyle(ChatFormatting.WHITE).append(this.a(this.enchantType)));
+                        this.sendChatMessage(Component.literal("Switched to ").withStyle(ChatFormatting.WHITE).append(this.formatEnchantType(this.enchantType)));
                      }
                   }
                }
             }
          } else {
             if (EntityUtil.inInventory() && mc.player.inventoryMenu == mc.player.containerMenu && (!MovementUtil.isMoving() || !this.noMove.getValue())) {
-               if (this.v > 0) {
-                  this.v--;
+               if (this.equipDelayTicks > 0) {
+                  this.equipDelayTicks--;
                } else {
-                  this.v = this.delay.getValueInt();
+                  this.equipDelayTicks = this.delay.getValueInt();
                   Map<EquipmentSlot, int[]> armorMap = new HashMap<>(4);
-                  armorMap.put(EquipmentSlot.FEET, new int[]{36, this.d(mc.player.getInventory().getItem(36)), -1, -1});
-                  armorMap.put(EquipmentSlot.LEGS, new int[]{37, this.d(mc.player.getInventory().getItem(37)), -1, -1});
-                  armorMap.put(EquipmentSlot.CHEST, new int[]{38, this.d(mc.player.getInventory().getItem(38)), -1, -1});
-                  armorMap.put(EquipmentSlot.HEAD, new int[]{39, this.d(mc.player.getInventory().getItem(39)), -1, -1});
+                  armorMap.put(EquipmentSlot.FEET, new int[]{36, this.getArmorScore(mc.player.getInventory().getItem(36)), -1, -1});
+                  armorMap.put(EquipmentSlot.LEGS, new int[]{37, this.getArmorScore(mc.player.getInventory().getItem(37)), -1, -1});
+                  armorMap.put(EquipmentSlot.CHEST, new int[]{38, this.getArmorScore(mc.player.getInventory().getItem(38)), -1, -1});
+                  armorMap.put(EquipmentSlot.HEAD, new int[]{39, this.getArmorScore(mc.player.getInventory().getItem(39)), -1, -1});
 
                   for (int s = 0; s < 36; s++) {
                      ItemStack stack = mc.player.getInventory().getItem(s);
                      if (InventoryView.isArmor(stack) || stack.getItem() == Items.ELYTRA) {
-                        boolean allowElytra = stack.getItem() != Items.ELYTRA || this.d();
+                        boolean allowElytra = stack.getItem() != Items.ELYTRA || this.isAutoElytraAllowed();
                         if (allowElytra) {
-                           int protection = this.d(stack);
+                           int protection = this.getArmorScore(stack);
                            EquipmentSlot slot = stack.getItem() == Items.ELYTRA ? EquipmentSlot.CHEST : InventoryView.equipmentSlot(stack);
 
                            for (Entry<EquipmentSlot, int[]> e : armorMap.entrySet()) {
-                              if (this.d() && e.getKey() == EquipmentSlot.CHEST) {
+                              if (this.isAutoElytraAllowed() && e.getKey() == EquipmentSlot.CHEST) {
                                  if ((
                                        mc.player.getInventory().getItem(38).isEmpty()
                                           || mc.player.getInventory().getItem(38).getItem() != Items.ELYTRA
@@ -588,7 +588,7 @@ public class AutoArmor extends Module {
       }
    }
 
-   private void a(AutoArmor.SwitchTask task) {
+   private void executeSwitchTask(AutoArmor.SwitchTask task) {
       int armorScreenSlot = 44 - task.armorInventoryIndex;
       int itemSlot = task.inventorySlot;
       if (itemSlot < 9) {
@@ -624,7 +624,7 @@ public class AutoArmor extends Module {
       }
    }
 
-   private int d(ItemStack is) {
+   private int getArmorScore(ItemStack is) {
       if (!InventoryView.isArmor(is) && is.getItem() != Items.ELYTRA) {
          return !is.isEmpty() ? 0 : -1;
       }
@@ -790,17 +790,17 @@ public class AutoArmor extends Module {
          if (!Module.nullCheck() && !event.isPost()) {
             if (AutoArmor.this.switchArmor.getValue()) {
                if (AutoArmor.this.autoSwitch.getValue()) {
-                  AutoArmor.this.e();
+                  AutoArmor.this.tickAutoSwitch();
                } else if (Wrapper.mc.screen != null) {
-                  AutoArmor.this.w = false;
+                  AutoArmor.this.switchKeyHeld = false;
                } else {
                   if (AutoArmor.this.switchArmorKey.isPressed()) {
-                     if (!AutoArmor.this.w) {
-                        AutoArmor.this.w = true;
-                        AutoArmor.this.b((AutoArmor.EnchantType)null);
+                     if (!AutoArmor.this.switchKeyHeld) {
+                        AutoArmor.this.switchKeyHeld = true;
+                        AutoArmor.this.startArmorSwitch((AutoArmor.EnchantType)null);
                      }
                   } else {
-                     AutoArmor.this.w = false;
+                     AutoArmor.this.switchKeyHeld = false;
                   }
                }
             }

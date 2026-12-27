@@ -4,31 +4,31 @@ public final class MaceTargetOrder {
    private MaceTargetOrder() {
    }
 
-   public static boolean prefer(boolean var0, float var1, float var2, int var3, double var4, double var6) {
-      if (var0) {
-         boolean var8 = Float.isFinite(var1);
-         boolean var9 = Float.isFinite(var2);
-         if (var8 != var9) {
-            return var8;
+   public static boolean prefer(boolean preferLowerHealth, float candidateHealth, float currentHealth, int priorityDelta, double candidateDistanceSqr, double currentDistanceSqr) {
+      if (preferLowerHealth) {
+         boolean finite = Float.isFinite(candidateHealth);
+         boolean finite2 = Float.isFinite(currentHealth);
+         if (finite != finite2) {
+            return finite;
          }
 
-         if (var8) {
-            if (var1 < var2) {
+         if (finite) {
+            if (candidateHealth < currentHealth) {
                return true;
             }
 
-            if (var1 > var2) {
+            if (candidateHealth > currentHealth) {
                return false;
             }
          }
       }
 
-      if (var3 != 0) {
-         return var3 < 0;
+      if (priorityDelta != 0) {
+         return priorityDelta < 0;
       }
 
-      double var12 = Double.isFinite(var4) ? var4 : Double.POSITIVE_INFINITY;
-      double var10 = Double.isFinite(var6) ? var6 : Double.POSITIVE_INFINITY;
-      return var12 < var10;
+      double candidateDistance = Double.isFinite(candidateDistanceSqr) ? candidateDistanceSqr : Double.POSITIVE_INFINITY;
+      double currentDistance = Double.isFinite(currentDistanceSqr) ? currentDistanceSqr : Double.POSITIVE_INFINITY;
+      return candidateDistance < currentDistance;
    }
 }

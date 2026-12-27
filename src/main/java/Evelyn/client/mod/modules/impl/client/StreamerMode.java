@@ -9,8 +9,8 @@ import Evelyn.client.mod.modules.settings.Setting;
 
 public class StreamerMode extends Module {
    public static StreamerMode INSTANCE;
-   private boolean a;
-   private boolean b;
+   private boolean coordsWasEnabled;
+   private boolean punctuationWasEnabled;
 
    public StreamerMode() {
       super("StreamerMode", "Hides location-sensitive information while streaming", Module.Category.Client);
@@ -24,17 +24,17 @@ public class StreamerMode extends Module {
 
    @Override
    public void onEnable() {
-      this.a = CoordsHud.INSTANCE != null && CoordsHud.INSTANCE.isOn();
-      this.b = Punctuation.INSTANCE != null && Punctuation.INSTANCE.isOn();
-      this.a();
+      this.coordsWasEnabled = CoordsHud.INSTANCE != null && CoordsHud.INSTANCE.isOn();
+      this.punctuationWasEnabled = Punctuation.INSTANCE != null && Punctuation.INSTANCE.isOn();
+      this.hideSensitiveModules();
    }
 
    @Override
    public void onDisable() {
-      boolean enableCoords = this.a;
-      boolean enablePunctuation = this.b;
-      this.a = false;
-      this.b = false;
+      boolean enableCoords = this.coordsWasEnabled;
+      boolean enablePunctuation = this.punctuationWasEnabled;
+      this.coordsWasEnabled = false;
+      this.punctuationWasEnabled = false;
       if (enableCoords && CoordsHud.INSTANCE != null && CoordsHud.INSTANCE.isOff()) {
          CoordsHud.INSTANCE.enable();
       }
@@ -47,26 +47,26 @@ public class StreamerMode extends Module {
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!event.isPost()) {
-         this.a();
+         this.hideSensitiveModules();
       }
    }
 
    public void rememberBlocked(Module module) {
       if (module instanceof CoordsHud) {
-         this.a = true;
+         this.coordsWasEnabled = true;
       } else if (module instanceof Punctuation) {
-         this.b = true;
+         this.punctuationWasEnabled = true;
       }
    }
 
-   private void a() {
+   private void hideSensitiveModules() {
       if (CoordsHud.INSTANCE != null && CoordsHud.INSTANCE.isOn()) {
-         this.a = true;
+         this.coordsWasEnabled = true;
          CoordsHud.INSTANCE.disable();
       }
 
       if (Punctuation.INSTANCE != null && Punctuation.INSTANCE.isOn()) {
-         this.b = true;
+         this.punctuationWasEnabled = true;
          Punctuation.INSTANCE.disable();
       }
    }

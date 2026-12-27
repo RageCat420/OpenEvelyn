@@ -21,7 +21,7 @@ public final class ApolloTeamMessageParser {
    public static ApolloTeamMessageParser.Message parse(byte[] payload) throws IOException {
       ApolloTeamMessageParser.Reader envelope = new ApolloTeamMessageParser.Reader(payload);
       String typeUrl = "";
-      byte[] value = null;
+      byte[] messageBytes = null;
 
       while (envelope.hasRemaining()) {
          int tag = envelope.readTag();
@@ -30,7 +30,7 @@ public final class ApolloTeamMessageParser {
                typeUrl = envelope.readString();
                break;
             case 18:
-               value = envelope.readBytes();
+               messageBytes = envelope.readBytes();
                break;
             default:
                envelope.skip(tag);
@@ -41,14 +41,14 @@ public final class ApolloTeamMessageParser {
       if ("lunarclient.apollo.team.v1.ResetTeamMembersMessage".equals(type)) {
          return ApolloTeamMessageParser.Reset.INSTANCE;
       } else {
-         return "lunarclient.apollo.team.v1.UpdateTeamMembersMessage".equals(type) && value != null
-            ? parseUpdate(value)
+         return "lunarclient.apollo.team.v1.UpdateTeamMembersMessage".equals(type) && messageBytes != null
+            ? parseUpdate(messageBytes)
             : ApolloTeamMessageParser.Ignored.INSTANCE;
       }
    }
 
-   private static ApolloTeamMessageParser.Update parseUpdate(byte[] value) throws IOException {
-      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(value);
+   private static ApolloTeamMessageParser.Update parseUpdate(byte[] payload) throws IOException {
+      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(payload);
       List<ApolloTeamMessageParser.Member> members = new ArrayList<>();
 
       while (reader.hasRemaining()) {
@@ -70,8 +70,8 @@ public final class ApolloTeamMessageParser {
       return new ApolloTeamMessageParser.Update(List.copyOf(members));
    }
 
-   private static ApolloTeamMessageParser.Member parseMember(byte[] value) throws IOException {
-      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(value);
+   private static ApolloTeamMessageParser.Member parseMember(byte[] payload) throws IOException {
+      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(payload);
       UUID uuid = null;
       ApolloTeamMessageParser.Location location = null;
       int color = 16777215;
@@ -110,8 +110,8 @@ public final class ApolloTeamMessageParser {
          );
    }
 
-   private static UUID parseUuid(byte[] value) throws IOException {
-      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(value);
+   private static UUID parseUuid(byte[] payload) throws IOException {
+      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(payload);
       long high = 0L;
       long low = 0L;
 
@@ -144,8 +144,8 @@ public final class ApolloTeamMessageParser {
       return new UUID(high, low);
    }
 
-   private static ApolloTeamMessageParser.Location parseLocation(byte[] value) throws IOException {
-      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(value);
+   private static ApolloTeamMessageParser.Location parseLocation(byte[] payload) throws IOException {
+      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(payload);
       String world = "";
       double x = 0.0;
       double y = 0.0;
@@ -174,8 +174,8 @@ public final class ApolloTeamMessageParser {
       return new ApolloTeamMessageParser.Location(world, x, y, z);
    }
 
-   private static int parseColor(byte[] value) throws IOException {
-      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(value);
+   private static int parseColor(byte[] payload) throws IOException {
+      ApolloTeamMessageParser.Reader reader = new ApolloTeamMessageParser.Reader(payload);
       int color = 16777215;
 
       while (reader.hasRemaining()) {
@@ -268,9 +268,9 @@ public final class ApolloTeamMessageParser {
 
          for (int shift = 0; shift < 64; shift += 7) {
             this.require(1);
-            int value = this.data[this.position++] & 255;
-            result |= (long)(value & 127) << shift;
-            if ((value & 128) == 0) {
+            int currentByte = this.data[this.position++] & 255;
+            result |= (long)(currentByte & 127) << shift;
+            if ((currentByte & 128) == 0) {
                return result;
             }
          }
@@ -283,10 +283,10 @@ public final class ApolloTeamMessageParser {
          if (rawLength >= 0L && rawLength <= 2147483647L) {
             int length = (int)rawLength;
             this.require(length);
-            byte[] value = new byte[length];
-            System.arraycopy(this.data, this.position, value, 0, length);
+            byte[] bytes = new byte[length];
+            System.arraycopy(this.data, this.position, bytes, 0, length);
             this.position += length;
-            return value;
+            return bytes;
          } else {
             throw new IOException("Invalid protobuf length");
          }

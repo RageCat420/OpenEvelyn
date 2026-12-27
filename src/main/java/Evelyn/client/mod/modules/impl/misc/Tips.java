@@ -86,16 +86,16 @@ public class Tips extends Module {
          this.healthWarn::isOpen
       )
    );
-   private static final Identifier b = Identifier.fromNamespaceAndPath("alienclient", "textures/healthwarn/warning.png");
-   private static final int c = 32;
-   private static final int d = 32;
-   private static final long e = 1000L;
+   private static final Identifier HEALTH_WARNING_TEXTURE = Identifier.fromNamespaceAndPath("alienclient", "textures/healthwarn/warning.png");
+   private static final int TEXTURE_WIDTH = 32;
+   private static final int TEXTURE_HEIGHT = 32;
+   private static final long SOUND_COOLDOWN_MS = 1000L;
    final DecimalFormat df = new DecimalFormat("0.0");
    final int color = new Color(190, 0, 0).getRGB();
-   private final Timer f = new Timer();
+   private final Timer serverLagTimer = new Timer();
    private final Timer timer = new Timer();
    int turtles = 0;
-   private long h = 0L;
+   private long lastWarnSoundTime = 0L;
 
    public Tips() {
       super("Tips", Module.Category.Misc);
@@ -162,7 +162,7 @@ public class Tips extends Module {
             float minHealthValue = (float)this.minHealth.getValue();
             if (currentHealth <= minHealthValue && this.hwPlaySound.getValue()) {
                long currentTime = System.currentTimeMillis();
-               if (currentTime - this.h > 1000L) {
+               if (currentTime - this.lastWarnSoundTime > 1000L) {
                   mc.level
                      .playSound(
                         player,
@@ -172,7 +172,7 @@ public class Tips extends Module {
                         1.0F,
                         1.0F
                      );
-                  this.h = currentTime;
+                  this.lastWarnSoundTime = currentTime;
                }
             }
          }
@@ -192,7 +192,7 @@ public class Tips extends Module {
    }
 
    private void observePacket(PacketEvent event) {
-      this.f.reset();
+      this.serverLagTimer.reset();
       if (event.getPacket() instanceof ClientboundPlayerPositionPacket) {
          this.timer.reset();
       }
@@ -200,8 +200,8 @@ public class Tips extends Module {
 
    @Override
    public void onRender2D(GuiGraphicsExtractor drawContext, float tickDelta) {
-      if (this.serverLag.getValue() && this.f.passedS(1.4)) {
-         String text = "Server not responding (" + this.df.format(this.f.getMs() / 1000.0) + "s)";
+      if (this.serverLag.getValue() && this.serverLagTimer.passedS(1.4)) {
+         String text = "Server not responding (" + this.df.format(this.serverLagTimer.getMs() / 1000.0) + "s)";
          drawContext.text(mc.font, text, mc.getWindow().getGuiScaledWidth() / 2 - mc.font.width(text) / 2, 19, this.color, true);
       }
 
@@ -257,16 +257,16 @@ public class Tips extends Module {
          if (currentHealth <= minHealthValue) {
             int x = (int)this.xPos.getValue();
             int y = (int)this.yPos.getValue();
-            this.a(drawContext, x, y, currentHealth);
+            this.renderHealthWarning(drawContext, x, y, currentHealth);
          }
       }
    }
 
-   private void a(GuiGraphicsExtractor context, int x, int y, float currentHealth) {
+   private void renderHealthWarning(GuiGraphicsExtractor context, int x, int y, float currentHealth) {
       int size = (int)this.iconSize.getValue();
 
       try {
-         context.blit(RenderPipelines.GUI_TEXTURED, b, x, y, 0.0F, 0.0F, size, size, 32, 32, 32, 32);
+         context.blit(RenderPipelines.GUI_TEXTURED, HEALTH_WARNING_TEXTURE, x, y, 0.0F, 0.0F, size, size, 32, 32, 32, 32);
          if (this.blinkEffect.getValue() && System.currentTimeMillis() % 1000L < 500L) {
             context.outline(x, y, size, size, 1090453504);
          }
@@ -277,7 +277,7 @@ public class Tips extends Module {
             int textWidth = textRenderer.width(healthText);
             int textX = x + size / 2 - textWidth / 2;
             int textY = y + size + 3;
-            int textColor = this.a(currentHealth, (float)this.minHealth.getValue());
+            int textColor = this.getHealthColor(currentHealth, (float)this.minHealth.getValue());
             context.text(textRenderer, healthText, textX, textY, textColor, this.shadowText.getValue());
          }
       } catch (Exception e) {
@@ -287,7 +287,7 @@ public class Tips extends Module {
       }
    }
 
-   private int a(float currentHealth, float minHealthThreshold) {
+   private int getHealthColor(float currentHealth, float minHealthThreshold) {
       if (minHealthThreshold <= 0.0F) {
          return -65536;
       } else {

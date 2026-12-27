@@ -12,11 +12,11 @@ import net.minecraft.world.item.Items;
 public class MissAlert extends Module {
    public static MissAlert INSTANCE;
    private final Random random = new Random();
-   private static final String a = "0123456789ABCDEF";
-   private int b = 0;
-   private boolean c = false;
+   private static final String HEX_CHARS = "0123456789ABCDEF";
+   private int totemCount = 0;
+   private boolean wasDead = false;
    private String text = null;
-   private boolean e = false;
+   private boolean alertPending = false;
 
    public MissAlert() {
       super("MissAlert", "Totem miss alert on death", Module.Category.Misc);
@@ -29,21 +29,21 @@ public class MissAlert extends Module {
       if (mc.player != null && mc.level != null) {
          boolean isDead = mc.player.isDeadOrDying();
          boolean isDeathScreen = mc.screen instanceof DeathScreen;
-         if (this.c && !isDead && this.b > 0) {
-            String msg = "我当前还有【" + this.b + "】图腾 因为延迟过高导致图腾miss 请狗儿子不要洋洋得意 【" + this.a(4) + "】";
+         if (this.wasDead && !isDead && this.totemCount > 0) {
+            String msg = "我当前还有【" + this.totemCount + "】图腾 因为延迟过高导致图腾miss 请狗儿子不要洋洋得意 【" + this.randomHex(4) + "】";
             this.text = msg;
-            this.e = true;
+            this.alertPending = true;
          }
 
-         this.c = isDead;
+         this.wasDead = isDead;
          if (!isDead) {
-            this.b = InventoryUtil.getItemCount(Items.TOTEM_OF_UNDYING);
+            this.totemCount = InventoryUtil.getItemCount(Items.TOTEM_OF_UNDYING);
          }
 
-         if (this.e && this.text != null && !isDeathScreen) {
+         if (this.alertPending && this.text != null && !isDeathScreen) {
             String msg = this.text;
             this.text = null;
-            this.e = false;
+            this.alertPending = false;
 
             try {
                mc.getConnection().sendChat(msg);
@@ -53,7 +53,7 @@ public class MissAlert extends Module {
       }
    }
 
-   private String a(int length) {
+   private String randomHex(int length) {
       StringBuilder sb = new StringBuilder(length);
 
       for (int i = 0; i < length; i++) {

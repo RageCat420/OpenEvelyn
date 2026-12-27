@@ -21,10 +21,10 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public final class JumpCircles extends Module {
-   private static final int a = 64;
-   private static final int b = 8;
-   private static final float[] c = new float[65];
-   private static final float[] d = new float[65];
+   private static final int SEGMENT_COUNT = 64;
+   private static final int MAX_RINGS = 8;
+   private static final float[] COS_TABLE = new float[65];
+   private static final float[] SIN_TABLE = new float[65];
    private final SliderSetting radius = this.add(
       new SliderSetting(
          "Radius",
@@ -61,7 +61,7 @@ public final class JumpCircles extends Module {
    private Object world;
    private Object player;
    private Vec3 vec;
-   private boolean k;
+   private boolean wasOnGround;
    private long ticks;
 
    public JumpCircles() {
@@ -84,7 +84,7 @@ public final class JumpCircles extends Module {
       this.world = null;
       this.player = null;
       this.vec = null;
-      this.k = false;
+      this.wasOnGround = false;
       this.ticks = 0L;
    }
 
@@ -101,7 +101,7 @@ public final class JumpCircles extends Module {
             this.ticks++;
             this.arrayDeque.removeIf(ring -> (float)(this.ticks - ring.created) > ring.duration);
             boolean onGround = mc.player.onGround();
-            if (this.k
+            if (this.wasOnGround
                && !onGround
                && this.vec != null
                && mc.player.getDeltaMovement().y > 0.03
@@ -129,7 +129,7 @@ public final class JumpCircles extends Module {
                   );
             }
 
-            this.k = onGround;
+            this.wasOnGround = onGround;
             if (onGround) {
                this.vec = mc.player.position();
             }
@@ -145,7 +145,7 @@ public final class JumpCircles extends Module {
       Color b = this.secondColor.getValue();
 
       for (int i = 0; i < 64; i++) {
-         float blend = (d[i] + 1.0F) * 0.5F;
+         float blend = (SIN_TABLE[i] + 1.0F) * 0.5F;
 
          colors[i] = switch ((JumpCircles.Palette)this.palette.getValue()) {
             case Gradient -> new Color(
@@ -185,7 +185,7 @@ public final class JumpCircles extends Module {
             float half = Math.min(this.width.getValueFloat() * 0.5F, r * 0.2F);
             Vec3 center = ring.position.subtract(camera);
             if (this.glow.getValue()) {
-               a(
+               emitRingBand(
                   buffer,
                   matrix,
                   center,
@@ -195,7 +195,7 @@ public final class JumpCircles extends Module {
                   0.0F,
                   alpha * 0.32F
                );
-               a(
+               emitRingBand(
                   buffer,
                   matrix,
                   center,
@@ -207,33 +207,33 @@ public final class JumpCircles extends Module {
                );
             }
 
-            a(buffer, matrix, center, r - half, r + half, ring.colors, alpha, alpha);
+            emitRingBand(buffer, matrix, center, r - half, r + half, ring.colors, alpha, alpha);
          }
 
          WorldDrawing.draw(buffer.build(), true);
       }
    }
 
-   private static void a(BufferBuilder buffer, Matrix4f pose, Vec3 center, float inner, float outer, int[] colors, float innerAlpha, float outerAlpha) {
+   private static void emitRingBand(BufferBuilder buffer, Matrix4f pose, Vec3 center, float inner, float outer, int[] colors, float innerAlpha, float outerAlpha) {
       for (int i = 0; i < 64; i++) {
-         a(buffer, pose, center, inner, i, colors[i], innerAlpha);
-         a(buffer, pose, center, outer, i, colors[i], outerAlpha);
-         a(buffer, pose, center, outer, i + 1, colors[i + 1], outerAlpha);
-         a(buffer, pose, center, inner, i + 1, colors[i + 1], innerAlpha);
+         addRingVertex(buffer, pose, center, inner, i, colors[i], innerAlpha);
+         addRingVertex(buffer, pose, center, outer, i, colors[i], outerAlpha);
+         addRingVertex(buffer, pose, center, outer, i + 1, colors[i + 1], outerAlpha);
+         addRingVertex(buffer, pose, center, inner, i + 1, colors[i + 1], innerAlpha);
       }
    }
 
-   private static void a(BufferBuilder buffer, Matrix4f pose, Vec3 center, float radius, int index, int rgb, float alpha) {
-      buffer.addVertex(pose, (float)center.x + c[index] * radius, (float)center.y, (float)center.z + d[index] * radius)
+   private static void addRingVertex(BufferBuilder buffer, Matrix4f pose, Vec3 center, float radius, int index, int rgb, float alpha) {
+      buffer.addVertex(pose, (float)center.x + COS_TABLE[index] * radius, (float)center.y, (float)center.z + SIN_TABLE[index] * radius)
          .setColor(Math.round((rgb >>> 24) * alpha) << 24 | rgb & 16777215);
    }
 
    static {
       for (int i = 0; i <= 64; i++) {
-         c[i] = (float)Math.cos(
+         COS_TABLE[i] = (float)Math.cos(
             i * 3.141592653589793 * 2.0 / 64.0
          );
-         d[i] = (float)Math.sin(
+         SIN_TABLE[i] = (float)Math.sin(
             i * 3.141592653589793 * 2.0 / 64.0
          );
       }

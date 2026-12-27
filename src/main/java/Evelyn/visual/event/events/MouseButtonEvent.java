@@ -11,18 +11,18 @@ public final class MouseButtonEvent extends CancellableEvent {
    private final double rawX;
    private final double rawY;
 
-   public MouseButtonEvent(int var1, int var2, int var3) {
-      this(var1, var2, var3, Double.NaN, Double.NaN, Double.NaN, Double.NaN);
+   public MouseButtonEvent(int x2, int action, int z) {
+      this(x2, action, z, Double.NaN, Double.NaN, Double.NaN, Double.NaN);
    }
 
-   public MouseButtonEvent(int var1, int var2, int var3, double var4, double var6, double var8, double var10) {
-      this.button = var1;
-      this.action = var2;
-      this.modifiers = var3;
-      this.x = var4;
-      this.y = var6;
-      this.rawX = var8;
-      this.rawY = var10;
+   public MouseButtonEvent(int buttonId, int actionType, int modifierFlags, double x2, double y2, double z, double rawYPos) {
+      this.button = buttonId;
+      this.action = actionType;
+      this.modifiers = modifierFlags;
+      this.x = x2;
+      this.y = y2;
+      this.rawX = z;
+      this.rawY = rawYPos;
    }
 
    public int button() {
@@ -37,11 +37,11 @@ public final class MouseButtonEvent extends CancellableEvent {
       return this.modifiers;
    }
 
-   public double x() {
+   public double scaledX() {
       return this.x;
    }
 
-   public double y() {
+   public double scaledY() {
       return this.y;
    }
 

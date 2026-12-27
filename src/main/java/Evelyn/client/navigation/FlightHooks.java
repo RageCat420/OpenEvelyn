@@ -29,9 +29,9 @@ public final class FlightHooks {
          releaseInput();
       } else {
          NetherAutoFlight netherAutoFlight = NetherAutoFlight.INSTANCE;
-         boolean var2 = netherAutoFlight.plannedSpeed() > 1e-06;
+         boolean hasPlannedSpeed = netherAutoFlight.plannedSpeed() > 1e-06;
          FlightInputBridge.apply(
-            clientInput, var2 ? 1.0F : 0.0F, 0.0F, var2 && netherAutoFlight.jumping(), netherAutoFlight.sneaking()
+            clientInput, hasPlannedSpeed ? 1.0F : 0.0F, 0.0F, hasPlannedSpeed && netherAutoFlight.jumping(), netherAutoFlight.sneaking()
          );
       }
    }
@@ -44,19 +44,19 @@ public final class FlightHooks {
       return active() || MovementUtil.isMoving();
    }
 
-   public static double[] direction(double var0) {
+   public static double[] direction(double speed) {
       if (!active()) {
-         return MovementUtil.directionSpeed(var0);
+         return MovementUtil.directionSpeed(speed);
       }
 
-      var0 = Math.min(var0, NetherAutoFlight.INSTANCE.plannedSpeed());
-      double var2 = Math.toRadians(NetherAutoFlight.INSTANCE.yaw());
-      return new double[]{-Math.sin(var2) * var0, Math.cos(var2) * var0};
+      speed = Math.min(speed, NetherAutoFlight.INSTANCE.plannedSpeed());
+      double yawRadians = Math.toRadians(NetherAutoFlight.INSTANCE.yaw());
+      return new double[]{-Math.sin(yawRadians) * speed, Math.cos(yawRadians) * speed};
    }
 
-   public static void beforeMove(boolean var0, double var1, double var3) {
+   public static void beforeMove(boolean drag, double climb, double descend) {
       if (active()) {
-         NetherAutoFlight.INSTANCE.apply(var0, var1, var3);
+         NetherAutoFlight.INSTANCE.apply(drag, climb, descend);
       }
    }
 
@@ -71,11 +71,11 @@ public final class FlightHooks {
       return active();
    }
 
-   public static double fixedSpeed(double var0) {
-      return active() ? NetherAutoFlight.INSTANCE.limitSpeed(var0) : var0;
+   public static double fixedSpeed(double speed) {
+      return active() ? NetherAutoFlight.INSTANCE.limitSpeed(speed) : speed;
    }
 
-   public static void beginTravel(TravelEvent event, boolean var1, double var2, double var4, double var6) {
+   public static void beginTravel(TravelEvent event, boolean drag, double climb, double descend, double speed) {
       if (!event.isPost()) {
          Minecraft client = Minecraft.getInstance();
          ElytraFlight elytraFlight = ElytraFlight.INSTANCE;
@@ -85,22 +85,22 @@ public final class FlightHooks {
          }
 
          if (active() && !NetherAutoFlight.INSTANCE.inputPreparedThisTick()) {
-            NetherAutoFlight.INSTANCE.prepare(var1, var2, var4, var6);
+            NetherAutoFlight.INSTANCE.prepare(drag, climb, descend, speed);
             synchronizeInput(client.player.input);
          }
       }
    }
 
-   public static boolean jumping(boolean var0) {
-      return active() ? NetherAutoFlight.INSTANCE.jumping() : var0;
+   public static boolean jumping(boolean inputJumping) {
+      return active() ? NetherAutoFlight.INSTANCE.jumping() : inputJumping;
    }
 
-   public static boolean sneaking(boolean var0) {
-      return active() ? NetherAutoFlight.INSTANCE.sneaking() : var0;
+   public static boolean sneaking(boolean inputSneaking) {
+      return active() ? NetherAutoFlight.INSTANCE.sneaking() : inputSneaking;
    }
 
-   public static double down(double var0) {
-      return active() ? Math.min(var0, NetherAutoFlight.INSTANCE.plannedDown()) : var0;
+   public static double down(double downSpeed) {
+      return active() ? Math.min(downSpeed, NetherAutoFlight.INSTANCE.plannedDown()) : downSpeed;
    }
 
    public static Vec3 look(Vec3 vec) {
@@ -108,8 +108,8 @@ public final class FlightHooks {
          return vec;
       }
 
-      double var1 = Math.toRadians(NetherAutoFlight.INSTANCE.yaw());
-      return new Vec3(-Math.sin(var1), 0.0, Math.cos(var1));
+      double yawRadians = Math.toRadians(NetherAutoFlight.INSTANCE.yaw());
+      return new Vec3(-Math.sin(yawRadians), 0.0, Math.cos(yawRadians));
    }
 
    public static void stopGoto() {

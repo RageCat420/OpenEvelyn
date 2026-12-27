@@ -57,7 +57,7 @@ public class PacketLogger extends Module {
       INSTANCE = this;
    }
 
-   private void a(String msg, Object... args) {
+   private void logMessage(String msg, Object... args) {
       String s = String.format(msg, args);
       CommandManager.sendMessage(s);
    }
@@ -65,7 +65,7 @@ public class PacketLogger extends Module {
    @EventListener(priority = 999999)
    public void velocity(EntityVelocityUpdateEvent event) {
       if (this.s2cVelocity.getValue() && event.getEntity() == mc.player) {
-         this.a("S2C Velocity, x: %s, y: %s, z: %s, isExplosion: %s", event.getX(), event.getY(), event.getZ(), event.isExplosion());
+         this.logMessage("S2C Velocity, x: %s, y: %s, z: %s, isExplosion: %s", event.getX(), event.getY(), event.getZ(), event.isExplosion());
       }
    }
 
@@ -93,7 +93,7 @@ public class PacketLogger extends Module {
          }
 
          builder.append(" onground: ").append(packet.isOnGround());
-         this.a(builder.toString());
+         this.logMessage(builder.toString());
       }
 
       if (event.getPacket() instanceof Pos packet && this.movePos.getValue()) {
@@ -110,7 +110,7 @@ public class PacketLogger extends Module {
          }
 
          builderx.append(" onground: ").append(packet.isOnGround());
-         this.a(builderx.toString());
+         this.logMessage(builderx.toString());
       }
 
       if (event.getPacket() instanceof Rot packet && this.moveLook.getValue()) {
@@ -125,16 +125,16 @@ public class PacketLogger extends Module {
          }
 
          builderx.append(" onground: ").append(packet.isOnGround());
-         this.a(builderx.toString());
+         this.logMessage(builderx.toString());
       }
 
       if (event.getPacket() instanceof StatusOnly packet && this.moveGround.getValue()) {
          String s = "PlayerMove Ground - onground: " + packet.isOnGround();
-         this.a(s);
+         this.logMessage(s);
       }
 
       if (event.getPacket() instanceof ServerboundMoveVehiclePacket packet && this.vehicleMove.getValue()) {
-         this.a(
+         this.logMessage(
             "VehicleMove - x: %s, y: %s, z: %s, yaw: %s, pitch: %s",
             packet.position().x,
             packet.position().y,
@@ -145,29 +145,29 @@ public class PacketLogger extends Module {
       }
 
       if (event.getPacket() instanceof ServerboundPlayerActionPacket packet && this.playerAction.getValue() && packet.getDirection() != null) {
-         this.a("PlayerAction - action: %s, direction: %s, pos: %s", packet.getAction().name(), packet.getDirection().name(), packet.getPos().toShortString());
+         this.logMessage("PlayerAction - action: %s, direction: %s, pos: %s", packet.getAction().name(), packet.getDirection().name(), packet.getPos().toShortString());
       }
 
       if (event.getPacket() instanceof ServerboundSetCarriedItemPacket packet && this.updateSlot.getValue()) {
-         this.a("UpdateSlot - slot: %d", packet.getSlot());
+         this.logMessage("UpdateSlot - slot: %d", packet.getSlot());
       }
 
       if (event.getPacket() instanceof ServerboundSwingPacket packet && this.handSwing.getValue()) {
-         this.a("HandSwing - hand: %s", packet.getHand().name());
+         this.logMessage("HandSwing - hand: %s", packet.getHand().name());
       }
 
       if (event.getPacket() instanceof ServerboundPongPacket packet && this.pong.getValue()) {
-         this.a("Pong - %d", packet.getId());
+         this.logMessage("Pong - %d", packet.getId());
       }
 
       if ((event.getPacket() instanceof ServerboundInteractPacket || event.getPacket() instanceof ServerboundAttackPacket) && this.interactEntity.getValue()) {
          Entity target = Criticals.getEntity(event.getPacket());
-         this.a("InteractEntity - Entity: %s", target == null ? "unknown" : target.getName().getString());
+         this.logMessage("InteractEntity - Entity: %s", target == null ? "unknown" : target.getName().getString());
       }
 
       if (event.getPacket() instanceof ServerboundUseItemOnPacket packet && this.interactBlock.getValue()) {
          BlockHitResult blockHitResult = packet.getHitResult();
-         this.a(
+         this.logMessage(
             "InteractBlock - pos: %s, dir: %s, hand: %s",
             blockHitResult.getBlockPos().toShortString(),
             blockHitResult.getDirection().name(),
@@ -176,29 +176,29 @@ public class PacketLogger extends Module {
       }
 
       if (event.getPacket() instanceof ServerboundUseItemPacket packet && this.interactItem.getValue()) {
-         this.a("InteractItem - hand: %s", packet.getHand().name());
+         this.logMessage("InteractItem - hand: %s", packet.getHand().name());
       }
 
       if (event.getPacket() instanceof ServerboundContainerClosePacket packet && this.closeScreen.getValue()) {
-         this.a("CloseScreen - id: %s", packet.getContainerId());
+         this.logMessage("CloseScreen - id: %s", packet.getContainerId());
       }
 
       if (event.getPacket() instanceof ServerboundPlayerCommandPacket packet && this.command.getValue()) {
-         this.a("ClientCommand - mode: %s", packet.getAction().name());
+         this.logMessage("ClientCommand - mode: %s", packet.getAction().name());
       }
 
       if (event.getPacket() instanceof ServerboundClientCommandPacket packet && this.status.getValue()) {
-         this.a("ClientStatus - mode: %s", packet.getAction().name());
+         this.logMessage("ClientStatus - mode: %s", packet.getAction().name());
       }
 
       if (event.getPacket() instanceof ServerboundContainerClickPacket packet && this.clickSlot.getValue()) {
-         this.a(
+         this.logMessage(
             "ClickSlot - type: %s, slot: %s, button: %s, id: %s", packet.containerInput().name(), packet.slotNum(), packet.buttonNum(), packet.containerId()
          );
       }
 
       if (event.getPacket() instanceof ServerboundAcceptTeleportationPacket packet && this.teleportConfirm.getValue()) {
-         this.a("TeleportConfirm - id: %s", packet.getId());
+         this.logMessage("TeleportConfirm - id: %s", packet.getId());
       }
    }
 

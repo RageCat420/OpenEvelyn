@@ -55,61 +55,61 @@ public final class PopWarmup {
       lastMenu = 0L;
    }
 
-   public static void idle(Canvas canvas, int var1, int var2) {
-      if (var1 >= 32 && var2 >= 60) {
+   public static void idle(Canvas canvas, int width, int height) {
+      if (width >= 32 && height >= 60) {
          schedule();
          if (fonts.isDone() && !fonts.isCompletedExceptionally()) {
-            long var3 = System.nanoTime();
-            if (lastMenu != 0L && var3 - lastMenu > 90000000000L) {
+            long now = System.nanoTime();
+            if (lastMenu != 0L && now - lastMenu > 90000000000L) {
                PrismStyle.releaseMenuLayers();
                stage = 5;
                lastMenu = 0L;
             } else {
                ClickGui clickGui = ClickGui.INSTANCE;
-               float var6 = Math.max(0.65F, Math.min(1.25F, clickGui.guiScale.get().intValue() / 100.0F));
-               boolean var7 = clickGui.daylightMode.get();
-               if (var1 != lastW || var2 != lastH || var6 != lastScale || var7 != lastLight) {
-                  lastW = var1;
-                  lastH = var2;
-                  lastScale = var6;
-                  lastLight = var7;
+               float guiScale2 = Math.max(0.65F, Math.min(1.25F, clickGui.guiScale.get().intValue() / 100.0F));
+               boolean lightMode = clickGui.daylightMode.get();
+               if (width != lastW || height != lastH || guiScale2 != lastScale || lightMode != lastLight) {
+                  lastW = width;
+                  lastH = height;
+                  lastScale = guiScale2;
+                  lastLight = lightMode;
                   stage = 0;
                }
 
                if (stage < 4) {
                   if (lastMenu == 0L) {
-                     lastMenu = var3;
+                     lastMenu = now;
                   }
 
-                  int var8 = stage++;
-                  float var9 = var1 / var6;
-                  float var10 = var2 / var6;
-                  int var11 = canvas.save();
+                  int currentStage = stage++;
+                  float scaledWidth = width / guiScale2;
+                  float scaledHeight = height / guiScale2;
+                  int save2 = canvas.save();
 
                   try {
-                     canvas.scale(var6, var6);
+                     canvas.scale(guiScale2, guiScale2);
                      canvas.clipRect(Rect.makeXYWH(0.0F, 0.0F, 0.0F, 0.0F));
-                     float var12 = (var10 < 220.0F ? 4 : 8) + (EvelynUiPolicy.TOUCH ? 27 : 21) + 6;
-                     boolean var13 = EvelynUiPolicy.singleColumn(var9);
-                     float var14 = var13 ? Math.max(1.0F, Math.min(370.0F, var9 - 12.0F)) : Math.max(1.0F, Math.min(260.0F, (var9 - 38.0F) * 0.47F));
-                     float var15 = Math.min(var13 ? 430.0F : 400.0F, Math.max(1.0F, var10 - var12 - 6.0F));
-                     switch (var8) {
+                     float topInset = (scaledHeight < 220.0F ? 4 : 8) + (EvelynUiPolicy.TOUCH ? 27 : 21) + 6;
+                     boolean isSingleColumn = EvelynUiPolicy.singleColumn(scaledWidth);
+                     float panelWidth = isSingleColumn ? Math.max(1.0F, Math.min(370.0F, scaledWidth - 12.0F)) : Math.max(1.0F, Math.min(260.0F, (scaledWidth - 38.0F) * 0.47F));
+                     float panelHeight = Math.min(isSingleColumn ? 430.0F : 400.0F, Math.max(1.0F, scaledHeight - topInset - 6.0F));
+                     switch (currentStage) {
                         case 0:
                            SkijaUi.textWidth("参数设置", 6.0F);
                            SkijaUi.boldTextWidth("客户端", 9.0F);
                            break;
                         case 1:
-                           PrismStyle.backdrop(canvas, var9, var10, 0.0F, 0.0F, true, var7);
+                           PrismStyle.backdrop(canvas, scaledWidth, scaledHeight, 0.0F, 0.0F, true, lightMode);
                            break;
                         case 2:
-                           PrismStyle.panelGlass(canvas, 0.0F, 0.0F, var14, var15, 9.0F, -1.0F, -1.0F, 1.0F, var7);
+                           PrismStyle.panelGlass(canvas, 0.0F, 0.0F, panelWidth, panelHeight, 9.0F, -1.0F, -1.0F, 1.0F, lightMode);
                            break;
                         default:
-                           PrismStyle.panelGlass(canvas, 0.0F, 0.0F, var14, var15, 8.0F, -1.0F, -1.0F, 1.0F, var7);
-                           PrismStyle.panelGlass(canvas, 0.0F, 0.0F, 28.0F, 28.0F, 6.0F, -1.0F, -1.0F, 1.0F, var7);
+                           PrismStyle.panelGlass(canvas, 0.0F, 0.0F, panelWidth, panelHeight, 8.0F, -1.0F, -1.0F, 1.0F, lightMode);
+                           PrismStyle.panelGlass(canvas, 0.0F, 0.0F, 28.0F, 28.0F, 6.0F, -1.0F, -1.0F, 1.0F, lightMode);
                      }
                   } finally {
-                     canvas.restoreToCount(var11);
+                     canvas.restoreToCount(save2);
                   }
                }
             }

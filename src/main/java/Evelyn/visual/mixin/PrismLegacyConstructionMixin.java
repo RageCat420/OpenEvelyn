@@ -10,14 +10,14 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(targets = "Evelyn.client.features.construction.ConstructionScreen", remap = false)
 abstract class PrismLegacyConstructionMixin {
    @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"), require = 1)
-   private void prism$panel(GuiGraphicsExtractor graphics, int var2, int var3, int var4, int var5, int var6) {
+   private void prism$panel(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int color) {
       if (!MenuThemes.prismForScreen()) {
-         graphics.fill(var2, var3, var4, var5, var6);
+         graphics.fill(x1, y1, x2, y2, color);
       } else {
-         if (var4 - var2 > 8 && var5 - var3 > 6) {
-            PrismNative.panel(graphics, var2, var3, var4 - var2, var5 - var3, var6 >>> 24, false);
+         if (x2 - x1 > 8 && y2 - y1 > 6) {
+            PrismNative.panel(graphics, x1, y1, x2 - x1, y2 - y1, color >>> 24, false);
          } else {
-            graphics.fill(var2, var3, var4, var5, PrismNative.materialColor(var6));
+            graphics.fill(x1, y1, x2, y2, PrismNative.materialColor(color));
          }
       }
    }

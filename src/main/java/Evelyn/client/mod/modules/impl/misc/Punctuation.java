@@ -44,8 +44,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class Punctuation extends Module {
    public static Punctuation INSTANCE;
-   private static final int a = 8;
-   private static final byte b = 1;
+   private static final int SALT_LENGTH = 8;
+   private static final byte PAYLOAD_VERSION = 1;
    private final BooleanSetting sound = this.add(new BooleanSetting("Sound", true));
    private final SliderSetting clearTime = this.add(
       new SliderSetting(
@@ -78,7 +78,7 @@ public class Punctuation extends Module {
    private final Queue<String> queue = new ConcurrentLinkedQueue<>();
    private String text2 = "";
    private final Timer timer2 = new Timer();
-   private boolean m = false;
+   private boolean enemySpotKeyHeld = false;
 
    public Punctuation() {
       super("Punctuation", Module.Category.Misc);
@@ -108,7 +108,7 @@ public class Punctuation extends Module {
    public void onUpdate(UpdateEvent event) {
       this.waypoint.values().removeIf(t -> t.timer.passedS(this.clearTime.getValue()));
       if (this.enemySpot.isPressed() && mc.screen == null) {
-         if (!this.m) {
+         if (!this.enemySpotKeyHeld) {
             Entity cam = mc.getCameraEntity();
             if (cam != null && cam.pick(256.0, 0.0F, false) instanceof BlockHitResult blockHitResult
                )
@@ -150,7 +150,7 @@ public class Punctuation extends Module {
 
                            for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
                               String playerName = entry.getProfile().name();
-                              if (!playerName.equals(self) && this.a(playerName)) {
+                              if (!playerName.equals(self) && this.isFriend(playerName)) {
                                  this.queue.add(playerName);
                               }
                            }
@@ -166,9 +166,9 @@ public class Punctuation extends Module {
             }
          }
 
-         this.m = true;
+         this.enemySpotKeyHeld = true;
       } else {
-         this.m = false;
+         this.enemySpotKeyHeld = false;
       }
 
       if (!this.queue.isEmpty() && this.sendMode.getValue() == Punctuation.SendMode.Friend && this.timer2.passedS(this.friendDelay.getValue())) {
@@ -182,7 +182,7 @@ public class Punctuation extends Module {
       }
    }
 
-   private boolean a(String name) {
+   private boolean isFriend(String name) {
       try {
          return FlowerClient.FRIEND.isFriend(name);
       } catch (Exception error) {
@@ -317,7 +317,7 @@ public class Punctuation extends Module {
       return false;
    }
 
-   private static byte[] a(byte[] data, String userKey, String salt) {
+   private static byte[] xorWithKeystream(byte[] data, String userKey, String salt) {
       try {
          MessageDigest md = MessageDigest.getInstance("SHA-256");
          md.update(userKey.getBytes(StandardCharsets.UTF_8));
@@ -350,27 +350,27 @@ public class Punctuation extends Module {
       return CryptUtil.decrypt(strToDecrypt, this.key.getValue());
    }
 
-   private static void a(byte[] b, int off, int v) {
+   private static void writeIntBigEndian(byte[] b, int off, int v) {
       b[off] = (byte)(v >> 24);
       b[off + 1] = (byte)(v >> 16);
       b[off + 2] = (byte)(v >> 8);
       b[off + 3] = (byte)v;
    }
 
-   private static void a(byte[] b, int off, short v) {
+   private static void writeShortBigEndian(byte[] b, int off, short v) {
       b[off] = (byte)(v >> 8);
       b[off + 1] = (byte)v;
    }
 
-   private static int a(byte[] b, int off) {
+   private static int readIntBigEndian(byte[] b, int off) {
       return (b[off] & 0xFF) << 24 | (b[off + 1] & 0xFF) << 16 | (b[off + 2] & 0xFF) << 8 | b[off + 3] & 0xFF;
    }
 
-   private static short b(byte[] b, int off) {
+   private static short readShortBigEndian(byte[] b, int off) {
       return (short)((b[off] & 255) << 8 | b[off + 1] & 0xFF);
    }
 
-   private static String a(byte[] b) {
+   private static String toHexString(byte[] b) {
       StringBuilder sb = new StringBuilder(b.length * 2);
 
       for (byte v : b) {

@@ -559,8 +559,8 @@ public class DamageUtils {
       }
    }
 
-   private static boolean validExposureCoordinate(double value, double limit) {
-      return Double.isFinite(value) && Math.abs(value) <= limit;
+   private static boolean validExposureCoordinate(double coordinate, double limit) {
+      return Double.isFinite(coordinate) && Math.abs(coordinate) <= limit;
    }
 
    private static int exposureSampleCount(double start, double end, double step) {

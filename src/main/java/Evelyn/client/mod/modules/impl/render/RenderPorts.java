@@ -66,13 +66,13 @@ public final class RenderPorts {
       return null;
    }
 
-   static double number(Module module, String text, double var2) {
-      return find(module, text) instanceof SliderSetting sliderSetting ? sliderSetting.getValue() : var2;
+   static double number(Module module, String text, double defaultValue) {
+      return find(module, text) instanceof SliderSetting sliderSetting ? sliderSetting.getValue() : defaultValue;
    }
 
-   static int argb(Color color, double var1) {
-      int var3 = (int)Math.max(0L, Math.min(255L, Math.round(color.getAlpha() * var1)));
-      return var3 << 24 | color.getRGB() & 16777215;
+   static int argb(Color color, double alpha) {
+      int alphaChannel = (int)Math.max(0L, Math.min(255L, Math.round(color.getAlpha() * alpha)));
+      return alphaChannel << 24 | color.getRGB() & 16777215;
    }
 
    public static void installHoles(Module module) {
@@ -82,7 +82,7 @@ public final class RenderPorts {
       holeLineWidth = module.add(new SliderSetting("GlowLineWidth", 1.5, 0.5, 5.0, 0.1, () -> holeStyle.getValue() == RenderPorts.HoleStyle.Glow));
    }
 
-   public static boolean drawHoles(PoseStack poseStack, List<BlockPos> list, ColorSetting colorSetting3, ColorSetting colorSetting2, ColorSetting colorSetting, double var5) {
+   public static boolean drawHoles(PoseStack poseStack, List<BlockPos> list, ColorSetting colorSetting3, ColorSetting colorSetting2, ColorSetting colorSetting, double height) {
       Minecraft client = Minecraft.getInstance();
       if (holeStyle == null || holeStyle.getValue() != RenderPorts.HoleStyle.Glow || client.player == null) {
          return false;
@@ -91,27 +91,27 @@ public final class RenderPorts {
       if (!list.isEmpty() && (colorSetting3.booleanValue || colorSetting.booleanValue)) {
          Vec3 vec = client.gameRenderer.getMainCamera().position();
          Vec3 vec2 = client.player.position();
-         double var10 = number(holes, "StartFade", 5.0);
-         double var12 = number(holes, "Distance", 6.0);
-         float var14 = holeGlowHeight.getValueFloat();
+         double number2 = number(holes, "StartFade", 5.0);
+         double number3 = number(holes, "Distance", 6.0);
+         float holeGlowHeight2 = holeGlowHeight.getValueFloat();
          if (colorSetting3.booleanValue) {
             BufferBuilder bufferBuilder2 = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
 
             for (BlockPos pos : list) {
-               int var18 = argb(colorSetting3.getValue(), distanceFade(vec2, pos, var10, var12));
-               if (var18 >>> 24 != 0) {
-                  int var19 = var18 & 16777215;
-                  float var20 = (float)(pos.getX() - vec.x);
-                  float var21 = (float)(pos.getY() - vec.y) + 0.003F;
-                  float var22 = (float)(pos.getZ() - vec.z);
-                  float var23 = var20 + 1.0F;
-                  float var24 = var22 + 1.0F;
-                  float var25 = var21 + var14;
-                  quad(bufferBuilder2, poseStack, var20, var21, var22, var20, var21, var24, var23, var21, var24, var23, var21, var22, var18, var18);
-                  quad(bufferBuilder2, poseStack, var20, var21, var22, var23, var21, var22, var23, var25, var22, var20, var25, var22, var18, var19);
-                  quad(bufferBuilder2, poseStack, var23, var21, var24, var20, var21, var24, var20, var25, var24, var23, var25, var24, var18, var19);
-                  quad(bufferBuilder2, poseStack, var20, var21, var24, var20, var21, var22, var20, var25, var22, var20, var25, var24, var18, var19);
-                  quad(bufferBuilder2, poseStack, var23, var21, var22, var23, var21, var24, var23, var25, var24, var23, var25, var22, var18, var19);
+               int colorSetting32 = argb(colorSetting3.getValue(), distanceFade(vec2, pos, number2, number3));
+               if (colorSetting32 >>> 24 != 0) {
+                  int transparentColor = colorSetting32 & 16777215;
+                  float x2 = (float)(pos.getX() - vec.x);
+                  float y2 = (float)(pos.getY() - vec.y) + 0.003F;
+                  float z2 = (float)(pos.getZ() - vec.z);
+                  float maxX = x2 + 1.0F;
+                  float maxZ = z2 + 1.0F;
+                  float topY = y2 + holeGlowHeight2;
+                  quad(bufferBuilder2, poseStack, x2, y2, z2, x2, y2, maxZ, maxX, y2, maxZ, maxX, y2, z2, colorSetting32, colorSetting32);
+                  quad(bufferBuilder2, poseStack, x2, y2, z2, maxX, y2, z2, maxX, topY, z2, x2, topY, z2, colorSetting32, transparentColor);
+                  quad(bufferBuilder2, poseStack, maxX, y2, maxZ, x2, y2, maxZ, x2, topY, maxZ, maxX, topY, maxZ, colorSetting32, transparentColor);
+                  quad(bufferBuilder2, poseStack, x2, y2, maxZ, x2, y2, z2, x2, topY, z2, x2, topY, maxZ, colorSetting32, transparentColor);
+                  quad(bufferBuilder2, poseStack, maxX, y2, z2, maxX, y2, maxZ, maxX, topY, maxZ, maxX, topY, z2, colorSetting32, transparentColor);
                }
             }
 
@@ -120,24 +120,24 @@ public final class RenderPorts {
 
          if (colorSetting.booleanValue) {
             BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.LINES, DefaultVertexFormat.POSITION_COLOR_NORMAL_LINE_WIDTH);
-            float var32 = holeLineWidth.getValueFloat();
+            float holeLineWidth2 = holeLineWidth.getValueFloat();
 
             for (BlockPos pos2 : list) {
-               int var35 = argb(colorSetting.getValue(), distanceFade(vec2, pos2, var10, var12));
-               if (var35 >>> 24 != 0) {
-                  double var36 = pos2.getX() - vec.x;
-                  double var37 = pos2.getY() - vec.y + 0.003;
-                  double var38 = pos2.getZ() - vec.z;
-                  double var26 = var36 + 1.0;
-                  double var28 = var38 + 1.0;
-                  WorldGeometry.line(poseStack, bufferBuilder, var36, var37, var38, var26, var37, var38, var35, var32);
-                  WorldGeometry.line(poseStack, bufferBuilder, var26, var37, var38, var26, var37, var28, var35, var32);
-                  WorldGeometry.line(poseStack, bufferBuilder, var26, var37, var28, var36, var37, var28, var35, var32);
-                  WorldGeometry.line(poseStack, bufferBuilder, var36, var37, var28, var36, var37, var38, var35, var32);
+               int colorSetting4 = argb(colorSetting.getValue(), distanceFade(vec2, pos2, number2, number3));
+               if (colorSetting4 >>> 24 != 0) {
+                  double x3 = pos2.getX() - vec.x;
+                  double y3 = pos2.getY() - vec.y + 0.003;
+                  double z3 = pos2.getZ() - vec.z;
+                  double maxXD = x3 + 1.0;
+                  double maxZD = z3 + 1.0;
+                  WorldGeometry.line(poseStack, bufferBuilder, x3, y3, z3, maxXD, y3, z3, colorSetting4, holeLineWidth2);
+                  WorldGeometry.line(poseStack, bufferBuilder, maxXD, y3, z3, maxXD, y3, maxZD, colorSetting4, holeLineWidth2);
+                  WorldGeometry.line(poseStack, bufferBuilder, maxXD, y3, maxZD, x3, y3, maxZD, colorSetting4, holeLineWidth2);
+                  WorldGeometry.line(poseStack, bufferBuilder, x3, y3, maxZD, x3, y3, z3, colorSetting4, holeLineWidth2);
 
                   for (int index = 0; index < 4; index++) {
                      fadingEdge(
-                        bufferBuilder, poseStack, (float)((index & 1) == 0 ? var36 : var26), (float)var37, (float)((index & 2) == 0 ? var38 : var28), var14, var35, var32
+                        bufferBuilder, poseStack, (float)((index & 1) == 0 ? x3 : maxXD), (float)y3, (float)((index & 2) == 0 ? z3 : maxZD), holeGlowHeight2, colorSetting4, holeLineWidth2
                      );
                   }
                }
@@ -152,38 +152,38 @@ public final class RenderPorts {
       }
    }
 
-   private static double distanceFade(Vec3 vec, BlockPos pos, double var2, double var4) {
-      double var6 = vec.distanceTo(pos.getCenter());
-      return !(var6 <= var2) && !(var4 <= var2) ? Math.max(0.0, 1.0 - (var6 - var2) / (var4 - var2)) : 1.0;
+   private static double distanceFade(Vec3 vec, BlockPos pos, double startFade, double endDistance) {
+      double distance = vec.distanceTo(pos.getCenter());
+      return !(distance <= startFade) && !(endDistance <= startFade) ? Math.max(0.0, 1.0 - (distance - startFade) / (endDistance - startFade)) : 1.0;
    }
 
    private static void quad(
       VertexConsumer vertexConsumer,
       PoseStack poseStack,
-      float var2,
-      float var3,
-      float var4,
-      float var5,
-      float var6,
-      float var7,
-      float var8,
-      float var9,
-      float var10,
-      float var11,
-      float var12,
-      float var13,
-      int var14,
-      int var15
+      float x1,
+      float y1,
+      float z1,
+      float x2,
+      float y2,
+      float z2,
+      float x3,
+      float y3,
+      float z3,
+      float x4,
+      float y4,
+      float z4,
+      int color1,
+      int color2
    ) {
-      vertexConsumer.addVertex(poseStack.last().pose(), var2, var3, var4).setColor(var14);
-      vertexConsumer.addVertex(poseStack.last().pose(), var5, var6, var7).setColor(var14);
-      vertexConsumer.addVertex(poseStack.last().pose(), var8, var9, var10).setColor(var15);
-      vertexConsumer.addVertex(poseStack.last().pose(), var11, var12, var13).setColor(var15);
+      vertexConsumer.addVertex(poseStack.last().pose(), x1, y1, z1).setColor(color1);
+      vertexConsumer.addVertex(poseStack.last().pose(), x2, y2, z2).setColor(color1);
+      vertexConsumer.addVertex(poseStack.last().pose(), x3, y3, z3).setColor(color2);
+      vertexConsumer.addVertex(poseStack.last().pose(), x4, y4, z4).setColor(color2);
    }
 
-   private static void fadingEdge(VertexConsumer vertexConsumer, PoseStack poseStack, float var2, float var3, float var4, float var5, int var6, float var7) {
-      vertexConsumer.addVertex(poseStack.last().pose(), var2, var3, var4).setColor(var6).setNormal(poseStack.last(), 0.0F, 1.0F, 0.0F).setLineWidth(var7);
-      vertexConsumer.addVertex(poseStack.last().pose(), var2, var3 + var5, var4).setColor(var6 & 16777215).setNormal(poseStack.last(), 0.0F, 1.0F, 0.0F).setLineWidth(var7);
+   private static void fadingEdge(VertexConsumer vertexConsumer, PoseStack poseStack, float x, float y, float z, float height, int color, float lineWidth) {
+      vertexConsumer.addVertex(poseStack.last().pose(), x, y, z).setColor(color).setNormal(poseStack.last(), 0.0F, 1.0F, 0.0F).setLineWidth(lineWidth);
+      vertexConsumer.addVertex(poseStack.last().pose(), x, y + height, z).setColor(color & 16777215).setNormal(poseStack.last(), 0.0F, 1.0F, 0.0F).setLineWidth(lineWidth);
    }
 
    public static void installHighlight(Module module) {
@@ -202,12 +202,12 @@ public final class RenderPorts {
          && find(module, "Fill") instanceof ColorSetting colorSetting2
          && find(module, "Box") instanceof ColorSetting colorSetting
          && find(module, "Depth") instanceof BooleanSetting booleanSetting) {
-         long var26 = System.nanoTime();
-         double var8 = Math.min(0.1, (var26 - lastHighlight) / 1.0E9);
-         boolean var10 = var26 - lastHighlight > 500000000L;
-         lastHighlight = var26;
-         long var11 = System.currentTimeMillis();
-         if (var10) {
+         long now = System.nanoTime();
+         double deltaSeconds = Math.min(0.1, (now - lastHighlight) / 1.0E9);
+         boolean resetTrails = now - lastHighlight > 500000000L;
+         lastHighlight = now;
+         long now2 = System.currentTimeMillis();
+         if (resetTrails) {
             TRAILS.clear();
             hasCurrent = false;
          }
@@ -220,16 +220,16 @@ public final class RenderPorts {
                pos = blockHitResult.getBlockPos().immutable();
                AABB box2 = voxelShape.bounds().move(pos);
                double[] array = new double[]{box2.minX, box2.minY, box2.minZ, box2.maxX, box2.maxY, box2.maxZ};
-               double var19 = Math.abs(array[0] - current[0]) + Math.abs(array[1] - current[1]) + Math.abs(array[2] - current[2]);
-               double var21 = slide.getValue() && hasCurrent && !(var19 > 12.0) ? 1.0 - Math.exp(-var8 * slideSpeed.getValue()) : 1.0;
+               double boxShift = Math.abs(array[0] - current[0]) + Math.abs(array[1] - current[1]) + Math.abs(array[2] - current[2]);
+               double slide2 = slide.getValue() && hasCurrent && !(boxShift > 12.0) ? 1.0 - Math.exp(-deltaSeconds * slideSpeed.getValue()) : 1.0;
 
                for (int index = 0; index < 6; index++) {
-                  current[index] = current[index] + (array[index] - current[index]) * var21;
+                  current[index] = current[index] + (array[index] - current[index]) * slide2;
                }
 
                hasCurrent = true;
                TRAILS.remove(pos);
-               TRAILS.put(pos, new RenderPorts.Trail(new AABB(current[0], current[1], current[2], current[3], current[4], current[5]), var11));
+               TRAILS.put(pos, new RenderPorts.Trail(new AABB(current[0], current[1], current[2], current[3], current[4], current[5]), now2));
             }
          }
 
@@ -237,12 +237,12 @@ public final class RenderPorts {
             hasCurrent = false;
          }
 
-         double var27 = trail.getValue() ? trailTime.getValue() : 0.0;
+         double trail2 = trail.getValue() ? trailTime.getValue() : 0.0;
          Iterator iterator2 = TRAILS.entrySet().iterator();
 
          while (iterator2.hasNext()) {
             Entry entry = (Entry)iterator2.next();
-            if (!((BlockPos)entry.getKey()).equals(pos) && var11 - ((RenderPorts.Trail)entry.getValue()).time() >= var27) {
+            if (!((BlockPos)entry.getKey()).equals(pos) && now2 - ((RenderPorts.Trail)entry.getValue()).time() >= trail2) {
                iterator2.remove();
             }
          }
@@ -260,7 +260,7 @@ public final class RenderPorts {
                   poseStack,
                   bufferBuilder2,
                   ((RenderPorts.Trail)entry2.getValue()).box().inflate(0.002).move(vec),
-                  argb(colorSetting2.getValue(), trailAlpha(entry2, pos, var11, var27))
+                  argb(colorSetting2.getValue(), trailAlpha(entry2, pos, now2, trail2))
                );
             }
 
@@ -275,7 +275,7 @@ public final class RenderPorts {
                   poseStack,
                   bufferBuilder,
                   ((RenderPorts.Trail)entry3.getValue()).box().inflate(0.002).move(vec),
-                  argb(colorSetting.getValue(), trailAlpha(entry3, pos, var11, var27)),
+                  argb(colorSetting.getValue(), trailAlpha(entry3, pos, now2, trail2)),
                   highlightWidth.getValueFloat()
                );
             }
@@ -289,13 +289,13 @@ public final class RenderPorts {
       }
    }
 
-   private static double trailAlpha(Entry<BlockPos, RenderPorts.Trail> entry, BlockPos pos, long var2, double var4) {
+   private static double trailAlpha(Entry<BlockPos, RenderPorts.Trail> entry, BlockPos pos, long nowMillis, double trailDuration) {
       if (((BlockPos)entry.getKey()).equals(pos)) {
          return 1.0;
       }
 
-      double var6 = 1.0 - (var2 - ((RenderPorts.Trail)entry.getValue()).time()) / Math.max(1.0, var4);
-      return Math.max(0.0, var6 * var6);
+      double entry2 = 1.0 - (nowMillis - ((RenderPorts.Trail)entry.getValue()).time()) / Math.max(1.0, trailDuration);
+      return Math.max(0.0, entry2 * entry2);
    }
 
    public static void installShader(Module module) {
@@ -315,9 +315,9 @@ public final class RenderPorts {
 
    public static void shaderUniforms(NativePostEffect nativePostEffect) {
       if (nativePostEffect != null && patternSpeed != null) {
-         long var1 = System.nanoTime();
-         patternTime = patternTime + Math.max(0.0, Math.min(0.1, (var1 - lastPattern) / 1.0E9)) * patternSpeed.getValue();
-         lastPattern = var1;
+         long now = System.nanoTime();
+         patternTime = patternTime + Math.max(0.0, Math.min(0.1, (now - lastPattern) / 1.0E9)) * patternSpeed.getValue();
+         lastPattern = now;
          RenderTarget renderTarget = Minecraft.getInstance().getMainRenderTarget();
          nativePostEffect.setUniformValue("u_Resolution", Math.max(1, renderTarget.width), Math.max(1, renderTarget.height));
          nativePostEffect.setUniformValue("u_StyleTime", (float)patternTime);

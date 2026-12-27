@@ -80,7 +80,7 @@ public class AutoLog extends Module {
       )
    );
    private final BooleanSetting autoDisable = this.add(new BooleanSetting("AutoDisable", true));
-   private static final String m = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+   private static final String ALPHANUMERIC_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
    private final Random random = new Random();
 
    public AutoLog() {
@@ -104,38 +104,38 @@ public class AutoLog extends Module {
                   if (!(yDiff <= this.safeRange.getValue())
                      && !(yDiff > this.antiRange.getValue())
                      && !(horizontalDist > this.antiHRange.getValue())
-                     && (!this.ignoreElytra.getValue() || !this.a(player))) {
-                     this.b(player);
+                     && (!this.ignoreElytra.getValue() || !this.isWearingElytra(player))) {
+                     this.handleMaceAttacker(player);
                      return;
                   }
                }
             }
          }
 
-         this.a();
+         this.checkLogoutConditions();
       }
    }
 
-   private boolean a(Player player) {
+   private boolean isWearingElytra(Player player) {
       ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
       return chestplate.getItem() == Items.ELYTRA;
    }
 
-   private void b(Player attacker) {
+   private void handleMaceAttacker(Player attacker) {
       if (mc.getConnection() != null) {
          String name = attacker.getGameProfile().name();
          mc.getConnection().send(EntityPackets.attack(mc.player, false));
          CommandManager.sendMessage("§4[AutoLog] §fMace: " + name);
          if (this.antiMaceMsg.getValue()) {
             try {
-               mc.getConnection().sendChat("@" + name + " 牺牲自己的老冯尝试使用重锤砸我被我巧妙地躲开了. " + this.a(this.randomLen.getValueInt()));
+               mc.getConnection().sendChat("@" + name + " 牺牲自己的老冯尝试使用重锤砸我被我巧妙地躲开了. " + this.generateRandomSuffix(this.randomLen.getValueInt()));
             } catch (Exception error) {
             }
          }
       }
    }
 
-   private void a(String reason) {
+   private void triggerLogout(String reason) {
       if (mc.getConnection() != null) {
          loggedOut = true;
          CommandManager.sendMessage("§4[AutoLog] §f" + reason);
@@ -143,18 +143,18 @@ public class AutoLog extends Module {
       }
    }
 
-   private void a() {
+   private void checkLogoutConditions() {
       if (this.totemLess.getValue()) {
          int totem = InventoryUtil.getItemCount(Items.TOTEM_OF_UNDYING);
          if (totem <= this.totems.getValueInt()) {
-            this.a("Low Totems (" + totem + ")");
+            this.triggerLogout("Low Totems (" + totem + ")");
          }
       }
 
       if (this.lowArmor.getValue()) {
          for (ItemStack armor : InventoryView.armor(mc.player.getInventory())) {
             if (!armor.isEmpty() && EntityUtil.getDamagePercent(armor) < 5) {
-               this.a("Armor Durability Low");
+               this.triggerLogout("Armor Durability Low");
             }
          }
       }
@@ -163,7 +163,7 @@ public class AutoLog extends Module {
    @EventListener
    public void onPop(TotemEvent event) {
       if (this.booleanSetting.getValue() && event.getPlayer() == mc.player) {
-         this.a("Totem Popped");
+         this.triggerLogout("Totem Popped");
       }
    }
 
@@ -177,11 +177,11 @@ public class AutoLog extends Module {
    @Override
    public void onEnable() {
       if (this.logOnEnable.getValue()) {
-         this.a("Enabled");
+         this.triggerLogout("Enabled");
       }
    }
 
-   private String a(int length) {
+   private String generateRandomSuffix(int length) {
       if (length <= 0) {
          return "";
       }

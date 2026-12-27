@@ -14,14 +14,14 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class IrcChatHUD extends Module implements HudElement {
    public static IrcChatHUD INSTANCE;
-   private static final int a = 300;
-   private static final int b = 18;
-   private static final int c = 6;
-   private static final int d = 5;
-   private static final int e = 3;
+   private static final int MAX_MESSAGES = 300;
+   private static final int HEADER_HEIGHT = 18;
+   private static final int PADDING_X = 6;
+   private static final int PADDING_Y = 5;
+   private static final int SCROLLBAR_WIDTH = 3;
    private static final List<String> messages = Collections.synchronizedList(new ArrayList<>());
-   private int f = 8;
-   private int g = 120;
+   private int elementX = 8;
+   private int elementY = 120;
    private HudElement.AlignMode alignMode = HudElement.AlignMode.LEFT;
    public final SliderSetting width = this.add(
       new SliderSetting(
@@ -60,14 +60,14 @@ public class IrcChatHUD extends Module implements HudElement {
 
    public static boolean routeMessage(String text) {
       if (INSTANCE != null && INSTANCE.isOn()) {
-         INSTANCE.a(text);
+         INSTANCE.addMessage(text);
          return true;
       } else {
          return false;
       }
    }
 
-   private void a(String text) {
+   private void addMessage(String text) {
       if (text != null && !text.isBlank()) {
          synchronized (messages) {
             messages.add(text);
@@ -100,26 +100,26 @@ public class IrcChatHUD extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.f - this.getElementWidth() : this.f;
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX - this.getElementWidth() : this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.f = x + this.getElementWidth();
+         this.elementX = x + this.getElementWidth();
       } else {
-         this.f = x;
+         this.elementX = x;
       }
    }
 
    @Override
    public int getElementY() {
-      return this.g;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.g = y;
+      this.elementY = y;
    }
 
    @Override
@@ -146,9 +146,9 @@ public class IrcChatHUD extends Module implements HudElement {
    public void setAlignMode(HudElement.AlignMode mode) {
       if (mode != this.alignMode) {
          if (mode == HudElement.AlignMode.RIGHT && this.alignMode == HudElement.AlignMode.LEFT) {
-            this.f = this.f + this.getElementWidth();
+            this.elementX = this.elementX + this.getElementWidth();
          } else if (mode == HudElement.AlignMode.LEFT && this.alignMode == HudElement.AlignMode.RIGHT) {
-            this.f = this.f - this.getElementWidth();
+            this.elementX = this.elementX - this.getElementWidth();
          }
 
          this.alignMode = mode;
@@ -157,15 +157,15 @@ public class IrcChatHUD extends Module implements HudElement {
 
    @Override
    public int getRightAnchorX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.f : this.f + this.getElementWidth();
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX : this.elementX + this.getElementWidth();
    }
 
    @Override
    public void setRightAnchorX(int rightX) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.f = rightX;
+         this.elementX = rightX;
       } else {
-         this.f = rightX - this.getElementWidth();
+         this.elementX = rightX - this.getElementWidth();
       }
    }
 
@@ -183,7 +183,7 @@ public class IrcChatHUD extends Module implements HudElement {
          context.fill(x, y, x + w, y + 1, 687865855);
          context.fill(x, y + h - 1, x + w, y + h, 402653184);
          TextUtil.drawString(context, "IRC Chat", x + 6, y + 5, -1, this.shadow.getValue());
-         List<String> wrapped = this.a(Math.max(30, w - 12 - 3 - 4));
+         List<String> wrapped = this.wrapMessages(Math.max(30, w - 12 - 3 - 4));
          int lineH = Math.max(9, (int)FontManager.getFontHeight() + 1);
          int viewportH = Math.max(0, bodyH - 10);
          int visibleLines = Math.max(1, viewportH / lineH);
@@ -208,11 +208,11 @@ public class IrcChatHUD extends Module implements HudElement {
          }
 
          context.disableScissor();
-         this.a(context, x, bodyY, w, bodyH, visibleLines, wrapped.size(), offset, maxOffset);
+         this.renderScrollbar(context, x, bodyY, w, bodyH, visibleLines, wrapped.size(), offset, maxOffset);
       }
    }
 
-   private List<String> a(int maxWidth) {
+   private List<String> wrapMessages(int maxWidth) {
       List<String> snapshot;
       synchronized (messages) {
          snapshot = new ArrayList<>(messages);
@@ -221,13 +221,13 @@ public class IrcChatHUD extends Module implements HudElement {
       List<String> out = new ArrayList<>();
 
       for (String msg : snapshot) {
-         out.addAll(this.a(msg, maxWidth));
+         out.addAll(this.wrapMessage(msg, maxWidth));
       }
 
       return out;
    }
 
-   private List<String> a(String text, int maxWidth) {
+   private List<String> wrapMessage(String text, int maxWidth) {
       List<String> out = new ArrayList<>();
       StringBuilder line = new StringBuilder();
       String activeColor = "";
@@ -239,12 +239,12 @@ public class IrcChatHUD extends Module implements HudElement {
             line.append(c).append(code);
             activeColor = "" + c + code;
          } else if (c == '\n') {
-            this.a(out, line);
+            this.appendWrappedLine(out, line);
             line = new StringBuilder(activeColor);
          } else {
             String candidate = line.toString() + c;
-            if (FontManager.getWidth(candidate) > maxWidth && this.a(line) > 0) {
-               this.a(out, line);
+            if (FontManager.getWidth(candidate) > maxWidth && this.countVisibleChars(line) > 0) {
+               this.appendWrappedLine(out, line);
                line = new StringBuilder(activeColor);
             }
 
@@ -252,11 +252,11 @@ public class IrcChatHUD extends Module implements HudElement {
          }
       }
 
-      this.a(out, line);
+      this.appendWrappedLine(out, line);
       return out;
    }
 
-   private void a(List<String> out, StringBuilder line) {
+   private void appendWrappedLine(List<String> out, StringBuilder line) {
       if (line.length() == 0) {
          out.add("");
       } else {
@@ -264,7 +264,7 @@ public class IrcChatHUD extends Module implements HudElement {
       }
    }
 
-   private int a(StringBuilder line) {
+   private int countVisibleChars(StringBuilder line) {
       int count = 0;
 
       for (int i = 0; i < line.length(); i++) {
@@ -278,7 +278,7 @@ public class IrcChatHUD extends Module implements HudElement {
       return count;
    }
 
-   private void a(GuiGraphicsExtractor context, int x, int bodyY, int w, int bodyH, int visibleLines, int totalLines, int offset, int maxOffset) {
+   private void renderScrollbar(GuiGraphicsExtractor context, int x, int bodyY, int w, int bodyH, int visibleLines, int totalLines, int offset, int maxOffset) {
       if (totalLines > visibleLines && bodyH > 18) {
          int trackX = x + w - 3 - 3;
          int trackY = bodyY + 5;

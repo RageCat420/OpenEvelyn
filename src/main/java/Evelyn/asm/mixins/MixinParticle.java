@@ -13,8 +13,8 @@ public abstract class MixinParticle extends Particle {
    }
 
    @Shadow
-   public abstract void setColor(float var1, float var2, float var3);
+   public abstract void setColor(float red, float green, float blue);
 
    @Shadow
-   protected abstract void setAlpha(float var1);
+   protected abstract void setAlpha(float alpha);
 }

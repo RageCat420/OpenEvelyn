@@ -77,12 +77,12 @@ public class ItemAlert extends Module {
          1.0
       )
    );
-   private long j = 0L;
-   private long k = 0L;
-   private long l = 0L;
-   private boolean m = false;
-   private boolean n = false;
-   private boolean o = false;
+   private long lastTotemAlertTime = 0L;
+   private long lastPotionAlertTime = 0L;
+   private long lastArmorAlertTime = 0L;
+   private boolean totemLow = false;
+   private boolean potionLow = false;
+   private boolean armorLow = false;
 
    public ItemAlert() {
       super("ItemAlert", Module.Category.Player);
@@ -92,59 +92,59 @@ public class ItemAlert extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
-         long var2 = System.currentTimeMillis();
+         long now = System.currentTimeMillis();
          long cooldownValue = this.cooldown.getValueInt() * 1000L;
          if (this.totemAlert.getValue()) {
-            int var6 = InventoryUtil.getItemCount(Items.TOTEM_OF_UNDYING);
-            boolean totemThreshold2 = var6 <= this.totemThreshold.getValueInt();
-            if (totemThreshold2 && !this.m && var2 - this.j > cooldownValue) {
-               this.a("low_totem.mp3");
-               this.j = var2;
+            int totemCount = InventoryUtil.getItemCount(Items.TOTEM_OF_UNDYING);
+            boolean totemThreshold2 = totemCount <= this.totemThreshold.getValueInt();
+            if (totemThreshold2 && !this.totemLow && now - this.lastTotemAlertTime > cooldownValue) {
+               this.playSound("low_totem.mp3");
+               this.lastTotemAlertTime = now;
             }
 
-            this.m = totemThreshold2;
+            this.totemLow = totemThreshold2;
          }
 
          if (this.potionAlert.getValue()) {
-            int var10 = InventoryUtil.getItemCount(Items.SPLASH_POTION);
-            boolean potionThreshold2 = var10 <= this.potionThreshold.getValueInt();
-            if (potionThreshold2 && !this.n && var2 - this.k > cooldownValue) {
-               this.a("shengui.mp3");
-               this.k = var2;
+            int potionCount = InventoryUtil.getItemCount(Items.SPLASH_POTION);
+            boolean potionThreshold2 = potionCount <= this.potionThreshold.getValueInt();
+            if (potionThreshold2 && !this.potionLow && now - this.lastPotionAlertTime > cooldownValue) {
+               this.playSound("shengui.mp3");
+               this.lastPotionAlertTime = now;
             }
 
-            this.n = potionThreshold2;
+            this.potionLow = potionThreshold2;
          }
 
          if (this.armorAlert.isOpen()) {
-            if (this.armorSmart.getValue() && !this.a()) {
-               this.o = false;
+            if (this.armorSmart.getValue() && !this.isEnemyNearby()) {
+               this.armorLow = false;
                return;
             }
 
-            boolean var11 = false;
+            boolean isArmorLow = false;
 
             for (ItemStack stack : InventoryView.armor(mc.player)) {
                if (stack != null && !stack.isEmpty()) {
-                  int var9 = EntityUtil.getDamagePercent(stack);
-                  if (var9 <= this.armorThreshold.getValue()) {
-                     var11 = true;
+                  int damagePercent = EntityUtil.getDamagePercent(stack);
+                  if (damagePercent <= this.armorThreshold.getValue()) {
+                     isArmorLow = true;
                      break;
                   }
                }
             }
 
-            if (var11 && !this.o && var2 - this.l > cooldownValue) {
-               this.a("low_armor.mp3");
-               this.l = var2;
+            if (isArmorLow && !this.armorLow && now - this.lastArmorAlertTime > cooldownValue) {
+               this.playSound("low_armor.mp3");
+               this.lastArmorAlertTime = now;
             }
 
-            this.o = var11;
+            this.armorLow = isArmorLow;
          }
       }
    }
 
-   private boolean a() {
+   private boolean isEnemyNearby() {
       double armorRangeValue = this.armorRange.getValue();
 
       for (Player targetPlayer : mc.level.players()) {
@@ -156,7 +156,7 @@ public class ItemAlert extends Module {
       return false;
    }
 
-   private void a(String text) {
+   private void playSound(String text) {
       float volumeValue = this.volume.getValueFloat() / 100.0F;
       new Thread(() -> {
          try {
@@ -176,12 +176,12 @@ public class ItemAlert extends Module {
 
    @Override
    public void onDisable() {
-      this.m = false;
-      this.n = false;
-      this.o = false;
-      this.j = 0L;
-      this.k = 0L;
-      this.l = 0L;
+      this.totemLow = false;
+      this.potionLow = false;
+      this.armorLow = false;
+      this.lastTotemAlertTime = 0L;
+      this.lastPotionAlertTime = 0L;
+      this.lastArmorAlertTime = 0L;
    }
 
    @Override

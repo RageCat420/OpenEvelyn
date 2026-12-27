@@ -95,10 +95,10 @@ public class AntiMonkey extends Module {
    private final Set<UUID> set = new HashSet<>();
    private final Timer timer = new Timer();
    private final Timer timer2 = new Timer();
-   private static final double m = 1.5;
-   private static final double n = 0.03;
-   private static final double o = 0.99;
-   private static final double p = 0.8;
+   private static final double PEARL_LAUNCH_SPEED = 1.5;
+   private static final double PEARL_GRAVITY = 0.03;
+   private static final double PEARL_AIR_DRAG = 0.99;
+   private static final double PEARL_WATER_DRAG = 0.8;
 
    public AntiMonkey() {
       super("AntiMonkey", Module.Category.Misc);
@@ -120,33 +120,33 @@ public class AntiMonkey extends Module {
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
          if (this.follow.getValue()) {
-            this.a();
+            this.handleFollow();
          }
 
          if (this.deathLock.getValue()) {
-            this.b();
+            this.handleDeathLock();
          }
       }
    }
 
-   private void a() {
+   private void handleFollow() {
       if (this.timer.passedMs(this.cooldown.getValue() * 1000.0)) {
          Player lockTarget = null;
          if (this.followPlayer.getValue()) {
-            lockTarget = this.a(this.followPlayerRange.getValue());
+            lockTarget = this.findTarget(this.followPlayerRange.getValue());
          }
 
          for (Entity e : FlowerClient.THREAD.getEntities()) {
             if (e instanceof ThrownEnderpearl pearl && !this.set.contains(e.getUUID()) && pearl.getOwner() instanceof Player pearlOwner) {
                if (pearlOwner != mc.player && !FlowerClient.FRIEND.isFriend(pearlOwner)) {
                   if (lockTarget == null || pearlOwner.getUUID().equals(lockTarget.getUUID())) {
-                     Vec3 landing = this.a(pearl);
+                     Vec3 landing = this.predictPearlLanding(pearl);
                      if (landing != null) {
                         if (mc.player.position().distanceTo(landing) < this.range.getValue()) {
                            this.set.add(e.getUUID());
-                        } else if (this.c()) {
-                           float[] rots = this.a(landing);
-                           if (rots != null && this.b(rots[0], rots[1])) {
+                        } else if (this.hasEnderPearl()) {
+                           float[] rots = this.computeAimRotations(landing);
+                           if (rots != null && this.throwPearl(rots[0], rots[1])) {
                               this.set.add(e.getUUID());
                               this.timer.reset();
                               break;
@@ -166,17 +166,17 @@ public class AntiMonkey extends Module {
       }
    }
 
-   private void b() {
+   private void handleDeathLock() {
       if (this.timer2.passedMs(this.dlCooldown.getValue() * 1000.0)) {
-         Player target = this.a(this.dlRange.getValue());
+         Player target = this.findTarget(this.dlRange.getValue());
          if (target != null) {
             Vec3 targetPos = target.position()
                .add(0.0, target.getBbHeight() / 2.0, 0.0);
-            float[] rots = this.a(targetPos);
+            float[] rots = this.computeAimRotations(targetPos);
             if (rots != null) {
-               if (!this.a(rots[0], rots[1], targetPos)) {
-                  if (this.c()) {
-                     if (this.b(rots[0], rots[1])) {
+               if (!this.isAimMissed(rots[0], rots[1], targetPos)) {
+                  if (this.hasEnderPearl()) {
+                     if (this.throwPearl(rots[0], rots[1])) {
                         this.timer2.reset();
                      }
                   }
@@ -186,7 +186,7 @@ public class AntiMonkey extends Module {
       }
    }
 
-   private Player a(double maxDist) {
+   private Player findTarget(double maxDist) {
       Player best = null;
       double bestDist = 1.7976931348623157e+308;
 
@@ -203,7 +203,7 @@ public class AntiMonkey extends Module {
       return best;
    }
 
-   private Vec3 a(ThrownEnderpearl entity) {
+   private Vec3 predictPearlLanding(ThrownEnderpearl entity) {
       double x = entity.getX();
       double y = entity.getY();
       double z = entity.getZ();
@@ -241,12 +241,12 @@ public class AntiMonkey extends Module {
       return null;
    }
 
-   private boolean a(float yaw, float pitch, Vec3 target) {
-      Vec3 hit = this.a(yaw, pitch);
+   private boolean isAimMissed(float yaw, float pitch, Vec3 target) {
+      Vec3 hit = this.predictPlayerPearlLanding(yaw, pitch);
       return hit == null ? true : hit.distanceToSqr(target) > 4.0;
    }
 
-   private Vec3 a(float yaw, float pitch) {
+   private Vec3 predictPlayerPearlLanding(float yaw, float pitch) {
       double x = mc.player.getX();
       double y = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()) - 0.1000000014901161;
       double z = mc.player.getZ();
@@ -288,13 +288,13 @@ public class AntiMonkey extends Module {
       return null;
    }
 
-   private float[] a(Vec3 target) {
+   private float[] computeAimRotations(Vec3 target) {
       float yaw = (float)Math.toDegrees(Math.atan2(target.z - mc.player.getZ(), target.x - mc.player.getX())) - 90.0F;
       float bestPitch = -45.0F;
       double bestError = 1.7976931348623157e+308;
 
       for (float pitch = -45.0F; pitch <= 60.0F; pitch += 2.0F) {
-         double error = this.b(yaw, pitch, target);
+         double error = this.computeLandingError(yaw, pitch, target);
          if (error < bestError) {
             bestError = error;
             bestPitch = pitch;
@@ -305,7 +305,7 @@ public class AntiMonkey extends Module {
          pitch <= bestPitch + 3.0F;
          pitch += 0.5F
       ) {
-         double error = this.b(yaw, pitch, target);
+         double error = this.computeLandingError(yaw, pitch, target);
          if (error < bestError) {
             bestError = error;
             bestPitch = pitch;
@@ -315,12 +315,12 @@ public class AntiMonkey extends Module {
       return new float[]{yaw, bestPitch};
    }
 
-   private double b(float yaw, float pitch, Vec3 target) {
-      Vec3 landing = this.a(yaw, pitch);
+   private double computeLandingError(float yaw, float pitch, Vec3 target) {
+      Vec3 landing = this.predictPlayerPearlLanding(yaw, pitch);
       return landing == null ? 1.7976931348623157e+308 : landing.distanceToSqr(target);
    }
 
-   private boolean c() {
+   private boolean hasEnderPearl() {
       if (mc.player.getMainHandItem().is(Items.ENDER_PEARL) || mc.player.getOffhandItem().is(Items.ENDER_PEARL)) {
          return true;
       } else if (!this.doSwitch.getValue()) {
@@ -330,7 +330,7 @@ public class AntiMonkey extends Module {
       }
    }
 
-   private boolean b(float yaw, float pitch) {
+   private boolean throwPearl(float yaw, float pitch) {
       if (mc.player.getMainHandItem().getItem() == Items.ENDER_PEARL) {
          FlowerClient.ROTATION.snapAt(yaw, pitch);
          sendSequencedPacket(id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, yaw, pitch));

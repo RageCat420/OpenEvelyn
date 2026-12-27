@@ -61,8 +61,8 @@ public final class OnlineProtocol {
 
    private static int coordinate(JsonObject json, String key) {
       try {
-         long value = json.get(key).getAsLong();
-         return value >= -2147483648L && value <= 2147483647L ? (int)value : 0;
+         long coordinateValue = json.get(key).getAsLong();
+         return coordinateValue >= -2147483648L && coordinateValue <= 2147483647L ? (int)coordinateValue : 0;
       } catch (RuntimeException error) {
          return 0;
       }
@@ -210,7 +210,7 @@ public final class OnlineProtocol {
       }
 
       StringBuilder builder = new StringBuilder(base.resolve("/api/index.php").toString()).append("?route=").append(encode(route));
-      query.forEach((key, value) -> builder.append('&').append(encode(key)).append('=').append(encode(value)));
+      query.forEach((key, queryValue) -> builder.append('&').append(encode(key)).append('=').append(encode(queryValue)));
       return URI.create(builder.toString());
    }
 

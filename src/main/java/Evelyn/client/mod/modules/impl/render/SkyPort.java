@@ -71,12 +71,12 @@ public final class SkyPort {
          if (text != null && !BROKEN.contains(text)) {
             RenderSystem.assertOnRenderThread();
             RenderTarget renderTarget2 = client.getMainRenderTarget();
-            int var5 = Math.max(1, renderTarget2.width);
-            int var6 = Math.max(1, renderTarget2.height);
+            int targetWidth = Math.max(1, renderTarget2.width);
+            int targetHeight = Math.max(1, renderTarget2.height);
             if (capture == null) {
-               capture = new TextureTarget("Evelyn sky capture", var5, var6, true);
-            } else if (capture.width != var5 || capture.height != var6) {
-               capture.resize(var5, var6);
+               capture = new TextureTarget("Evelyn sky capture", targetWidth, targetHeight, true);
+            } else if (capture.width != targetWidth || capture.height != targetHeight) {
+               capture.resize(targetWidth, targetHeight);
             }
 
             RenderSystem.getDevice().createCommandEncoder().clearColorAndDepthTextures(capture.getColorTexture(), -16777216, capture.getDepthTexture(), 1.0);
@@ -93,7 +93,7 @@ public final class SkyPort {
                }
 
                tick(ambience.skySpeed.getValueFloat());
-               setUniforms(nativePostEffect, ambience, client, var5, var6);
+               setUniforms(nativePostEffect, ambience, client, targetWidth, targetHeight);
                RenderTarget renderTarget = nativePostEffect.process(capture);
                NativeCompositor.copy(renderTarget, renderTarget2);
                return true;
@@ -110,42 +110,42 @@ public final class SkyPort {
       }
    }
 
-   private static void tick(float var0) {
-      long var1 = System.nanoTime();
-      double var3 = lastNanos == 0L ? 0.0 : Math.max(0.0, Math.min(0.1, (var1 - lastNanos) / 1.0E9));
-      lastNanos = var1;
-      realTime += var3;
-      time = time + var3 * Math.max(0.0F, Math.min(20.0F, var0)) * 0.8;
+   private static void tick(float speed) {
+      long now = System.nanoTime();
+      double deltaSeconds = lastNanos == 0L ? 0.0 : Math.max(0.0, Math.min(0.1, (now - lastNanos) / 1.0E9));
+      lastNanos = now;
+      realTime += deltaSeconds;
+      time = time + deltaSeconds * Math.max(0.0F, Math.min(20.0F, speed)) * 0.8;
    }
 
-   private static void setUniforms(NativePostEffect nativePostEffect, Ambience ambience, Minecraft client, int var3, int var4) {
+   private static void setUniforms(NativePostEffect nativePostEffect, Ambience ambience, Minecraft client, int width, int height) {
       Color color2 = ambience.skyShaderColor.getValue();
       Color color3 = ambience.skyBackgroundColor.getValue();
-      float var7 = color2.getRed() / 255.0F;
-      float var8 = color2.getGreen() / 255.0F;
-      float var9 = color2.getBlue() / 255.0F;
-      float var10 = color2.getAlpha() / 255.0F;
+      float tintRed = color2.getRed() / 255.0F;
+      float tintGreen = color2.getGreen() / 255.0F;
+      float tintBlue = color2.getBlue() / 255.0F;
+      float tintAlpha = color2.getAlpha() / 255.0F;
       Camera camera = client.gameRenderer.getMainCamera();
       Vector3fc vector3fc3 = camera.forwardVector();
       Vector3fc vector3fc2 = camera.upVector();
       Vector3fc vector3fc = camera.leftVector();
-      float var15 = Math.abs(client.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState.projectionMatrix.m11());
-      if (!(var15 > 0.01F) || !Float.isFinite(var15)) {
-         var15 = (float)(1.0 / Math.tan(Math.toRadians(Math.max(1.0F, camera.getFov())) * 0.5));
+      float focalLength = Math.abs(client.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState.projectionMatrix.m11());
+      if (!(focalLength > 0.01F) || !Float.isFinite(focalLength)) {
+         focalLength = (float)(1.0 / Math.tan(Math.toRadians(Math.max(1.0F, camera.getFov())) * 0.5));
       }
 
-      nativePostEffect.setUniformValue("u_Resolution", var3, var4);
-      nativePostEffect.setUniformValue("resolution", var3, var4);
-      int var16 = spaceStyle(ambience.skyMode.getValue());
-      nativePostEffect.setUniformValue("u_Style", Math.max(0, var16));
-      nativePostEffect.setUniformValue("u_Time", (float)(var16 >= 0 ? time * 1.25 : time));
+      nativePostEffect.setUniformValue("u_Resolution", width, height);
+      nativePostEffect.setUniformValue("resolution", width, height);
+      int skyMode2 = spaceStyle(ambience.skyMode.getValue());
+      nativePostEffect.setUniformValue("u_Style", Math.max(0, skyMode2));
+      nativePostEffect.setUniformValue("u_Time", (float)(skyMode2 >= 0 ? time * 1.25 : time));
       nativePostEffect.setUniformValue("time", (float)time);
       nativePostEffect.setUniformValue("u_RealTime", (float)realTime);
-      nativePostEffect.setUniformValue("mixFactor", var10);
-      nativePostEffect.setUniformValue("u_Mix", var10);
-      nativePostEffect.setUniformValue("u_Color", var7, var8, var9, 1.0F);
-      nativePostEffect.setUniformValue("color", var7, var8, var9);
-      nativePostEffect.setUniformValue("u_Tint", var7, var8, var9);
+      nativePostEffect.setUniformValue("mixFactor", tintAlpha);
+      nativePostEffect.setUniformValue("u_Mix", tintAlpha);
+      nativePostEffect.setUniformValue("u_Color", tintRed, tintGreen, tintBlue, 1.0F);
+      nativePostEffect.setUniformValue("color", tintRed, tintGreen, tintBlue);
+      nativePostEffect.setUniformValue("u_Tint", tintRed, tintGreen, tintBlue);
       nativePostEffect.setUniformValue("u_BackgroundColor", color3.getRed() / 255.0F, color3.getGreen() / 255.0F, color3.getBlue() / 255.0F, color3.getAlpha() / 255.0F);
       nativePostEffect.setUniformValue("u_Scale", 1.0F);
       nativePostEffect.setUniformValue("u_SkyMode", 1.0F);
@@ -154,7 +154,7 @@ public final class SkyPort {
       nativePostEffect.setUniformValue("u_Forward", vector3fc3.x(), vector3fc3.y(), vector3fc3.z());
       nativePostEffect.setUniformValue("u_Up", vector3fc2.x(), vector3fc2.y(), vector3fc2.z());
       nativePostEffect.setUniformValue("u_Left", vector3fc.x(), vector3fc.y(), vector3fc.z());
-      nativePostEffect.setUniformValue("u_Focal", var15);
+      nativePostEffect.setUniformValue("u_Focal", focalLength);
       nativePostEffect.setUniformValue("minAlpha", 0.0F);
       nativePostEffect.setUniformValue("radius", 1.0F);
       nativePostEffect.setUniformValue("quality", 1.0F);
@@ -166,9 +166,9 @@ public final class SkyPort {
       private final Ambience ambience;
       private final boolean localOnly;
 
-      public Visible(Ambience ambience2, boolean var2) {
+      public Visible(Ambience ambience2, boolean localScreenOnly) {
          this.ambience = ambience2;
-         this.localOnly = var2;
+         this.localOnly = localScreenOnly;
       }
 
       @Override

@@ -24,7 +24,7 @@ public final class SixModuleRegistry {
    }
 
    private static void add(ModuleManager moduleManager, String text, Supplier<Module> supplier) {
-      if (moduleManager.getModules().stream().noneMatch(var1x -> var1x.getName().equals(text))) {
+      if (moduleManager.getModules().stream().noneMatch(module -> module.getName().equals(text))) {
          moduleManager.addModule((Module)supplier.get());
       }
    }

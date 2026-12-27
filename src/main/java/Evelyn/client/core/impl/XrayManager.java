@@ -15,7 +15,6 @@ import org.apache.commons.io.IOUtils;
 
 public class XrayManager extends Manager {
    private final ArrayList<String> list = new ArrayList<>();
-   public static boolean a;
 
    public XrayManager() {
       this.read();
@@ -56,8 +55,6 @@ public class XrayManager extends Manager {
    }
 
    public void read() {
-      boolean var1 = a;
-
       try {
          File file = getFile("xrays.txt");
          if (!file.exists()) {
@@ -82,9 +79,6 @@ public class XrayManager extends Manager {
 
          for (String text : IOUtils.readLines(new FileInputStream(file), StandardCharsets.UTF_8)) {
             this.add(text);
-            if (var1 || var1) {
-               break;
-            }
          }
       } catch (Exception error) {
          error.printStackTrace();
@@ -92,21 +86,12 @@ public class XrayManager extends Manager {
    }
 
    public void save() {
-      boolean var1 = a;
-
       try {
          File file = getFile("xrays.txt");
          PrintWriter printWriter = new PrintWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8));
 
          for (String text : this.list) {
-            if (var1) {
-               return;
-            }
-
             printWriter.println(text);
-            if (var1) {
-               break;
-            }
          }
 
          printWriter.close();

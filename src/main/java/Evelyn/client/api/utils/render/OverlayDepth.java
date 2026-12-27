@@ -89,11 +89,11 @@ public final class OverlayDepth implements AutoCloseable {
 
                base.getSamplers().forEach(builder::withSampler);
                base.getShaderDefines().flags().forEach(builder::withShaderDefine);
-               base.getShaderDefines().values().forEach((name, value) -> {
+               base.getShaderDefines().values().forEach((name, defineValue) -> {
                   try {
-                     builder.withShaderDefine(name, Integer.parseInt(value));
+                     builder.withShaderDefine(name, Integer.parseInt(defineValue));
                   } catch (NumberFormatException floating) {
-                     builder.withShaderDefine(name, Float.parseFloat(value));
+                     builder.withShaderDefine(name, Float.parseFloat(defineValue));
                   }
                });
                RenderPipeline clone = builder.build();

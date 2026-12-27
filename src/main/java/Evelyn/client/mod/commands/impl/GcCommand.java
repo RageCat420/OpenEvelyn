@@ -4,10 +4,10 @@ import Evelyn.client.mod.commands.Command;
 import java.util.List;
 
 public class GcCommand extends Command {
-   private static final String a;
+   private static final String COMMAND_NAME;
 
    public GcCommand() {
-      super(a, "");
+      super(COMMAND_NAME, "");
    }
 
    @Override
@@ -16,7 +16,7 @@ public class GcCommand extends Command {
    }
 
    @Override
-   public String[] getAutocorrect(int var1, List<String> list) {
+   public String[] getAutocorrect(int count, List<String> list) {
       return null;
    }
 
@@ -25,6 +25,6 @@ public class GcCommand extends Command {
    
    
    static {
-      a = "gc";
+      COMMAND_NAME = "gc";
    }
 }

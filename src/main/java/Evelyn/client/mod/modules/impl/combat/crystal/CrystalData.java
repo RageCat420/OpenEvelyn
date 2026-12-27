@@ -12,8 +12,8 @@ public class CrystalData<T> {
    private final long startTime = System.currentTimeMillis();
    private boolean active = true;
 
-   public CrystalData(T value, Vec3 crystalVec, LivingEntity target, double damageToTarget, double damageToPlayer) {
-      this.value = value;
+   public CrystalData(T payload, Vec3 crystalVec, LivingEntity target, double damageToTarget, double damageToPlayer) {
+      this.value = payload;
       this.crystalVec = crystalVec;
       this.target = target;
       this.damageToTarget = damageToTarget;
@@ -63,8 +63,8 @@ public class CrystalData<T> {
    public static class Immediate<T> extends CrystalData<T> {
       private final String tag;
 
-      public Immediate(String tag, T value, Vec3 crystalVec, LivingEntity target, float damageToTarget, float damageToPlayer) {
-         super(value, crystalVec, target, damageToTarget, damageToPlayer);
+      public Immediate(String tag, T payload, Vec3 crystalVec, LivingEntity target, float damageToTarget, float damageToPlayer) {
+         super(payload, crystalVec, target, damageToTarget, damageToPlayer);
          this.tag = tag;
       }
 

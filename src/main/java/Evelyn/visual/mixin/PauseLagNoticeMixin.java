@@ -21,14 +21,14 @@ abstract class PauseLagNoticeMixin {
    private boolean evelyn$wasLocallyPaused;
 
    @Inject(method = "onRender2D", at = @At("HEAD"), require = 1, remap = false)
-   private void evelyn$pauseNetworkWarning(GuiGraphicsExtractor graphics, float var2, CallbackInfo callbackInfo) {
+   private void evelyn$pauseNetworkWarning(GuiGraphicsExtractor graphics, float partialTick, CallbackInfo callbackInfo) {
       Minecraft client = Minecraft.getInstance();
       IntegratedServer integratedServer = client == null ? null : client.getSingleplayerServer();
-      boolean var6 = integratedServer != null && client.level != null && !integratedServer.isPublished() && client.isPaused();
-      if (var6 || this.evelyn$wasLocallyPaused && integratedServer != null && !integratedServer.isPublished()) {
+      boolean locallyPaused = integratedServer != null && client.level != null && !integratedServer.isPublished() && client.isPaused();
+      if (locallyPaused || this.evelyn$wasLocallyPaused && integratedServer != null && !integratedServer.isPublished()) {
          this.timer.reset();
       }
 
-      this.evelyn$wasLocallyPaused = var6;
+      this.evelyn$wasLocallyPaused = locallyPaused;
    }
 }

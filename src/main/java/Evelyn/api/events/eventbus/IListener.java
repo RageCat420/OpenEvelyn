@@ -1,7 +1,7 @@
 package Evelyn.api.events.eventbus;
 
 public interface IListener {
-   void call(Object value);
+   void call(Object event);
 
    Class<?> getTarget();
 

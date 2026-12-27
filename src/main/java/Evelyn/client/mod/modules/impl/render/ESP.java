@@ -72,8 +72,8 @@ public class ESP extends Module implements RuntimeVisualAccess {
    private final List<BlockPos> list = new ArrayList<>();
    private Object value;
    private BlockPos pos2;
-   private int n;
-   private int o;
+   private int scanIndex;
+   private int scanRadius;
    private final List<BlockPos> list2 = new ArrayList<>();
 
    public ESP() {
@@ -192,7 +192,7 @@ public class ESP extends Module implements RuntimeVisualAccess {
             }
 
             if (this.netherPortalFill.booleanValue || this.netherPortalOutline.booleanValue) {
-               this.a();
+               this.updatePortalPositions();
 
                for (BlockPos pos : this.list) {
                   Render3DUtil.draw3DBox(matrixStack, new AABB(pos), this.netherPortalFill.getValue(), this.netherPortalOutline.getValue(), this.netherPortalOutline.booleanValue, this.netherPortalFill.booleanValue);
@@ -202,7 +202,7 @@ public class ESP extends Module implements RuntimeVisualAccess {
       }
    }
 
-   private void a() {
+   private void updatePortalPositions() {
       if (this.value != mc.level) {
          this.value = mc.level;
          this.pos2 = null;
@@ -211,7 +211,7 @@ public class ESP extends Module implements RuntimeVisualAccess {
       }
 
       int radius = this.portalRange.getValueInt();
-      if (this.pos2 != null && this.o != radius) {
+      if (this.pos2 != null && this.scanRadius != radius) {
          this.pos2 = null;
          this.list2.clear();
       }
@@ -222,26 +222,26 @@ public class ESP extends Module implements RuntimeVisualAccess {
          }
 
          this.pos2 = mc.player.blockPosition();
-         this.o = radius;
-         this.n = 0;
+         this.scanRadius = radius;
+         this.scanIndex = 0;
          this.list2.clear();
       }
 
-      int width = this.o * 2 + 1;
+      int width = this.scanRadius * 2 + 1;
       int total = width * width * width;
       MutableBlockPos pos = new MutableBlockPos();
 
-      for (int limit = Math.min(total, this.n + 8192); this.n < limit; this.n++) {
-         int x = this.n / (width * width) - this.o;
-         int y = this.n / width % width - this.o;
-         int z = this.n % width - this.o;
+      for (int limit = Math.min(total, this.scanIndex + 8192); this.scanIndex < limit; this.scanIndex++) {
+         int x = this.scanIndex / (width * width) - this.scanRadius;
+         int y = this.scanIndex / width % width - this.scanRadius;
+         int z = this.scanIndex % width - this.scanRadius;
          pos.set(this.pos2.getX() + x, this.pos2.getY() + y, this.pos2.getZ() + z);
          if (mc.level.hasChunkAt(pos) && mc.level.getBlockState(pos).is(Blocks.NETHER_PORTAL)) {
             this.list2.add(pos.immutable());
          }
       }
 
-      if (this.n == total) {
+      if (this.scanIndex == total) {
          this.list.clear();
          this.list.addAll(this.list2);
          this.list2.clear();

@@ -14,8 +14,8 @@ import net.minecraft.world.item.ItemStack;
 
 public class BackpackContents extends Module implements HudElement {
    public static BackpackContents INSTANCE;
-   private int a = 100;
-   private int b = 100;
+   private int elementX = 100;
+   private int elementY = 100;
    private final SliderSetting slotSize = this.add(new SliderSetting("SlotSize", 16, 12, 24));
    private final SliderSetting spacing = this.add(new SliderSetting("Spacing", 2, 0, 6));
    private final BooleanSetting showBackground = this.add(new BooleanSetting("ShowBackground", true));
@@ -49,22 +49,22 @@ public class BackpackContents extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.a;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.a = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
@@ -94,8 +94,8 @@ public class BackpackContents extends Module implements HudElement {
          int sp = this.spacing.getValueInt();
          int tw = this.getElementWidth();
          int th = this.getElementHeight();
-         int sx = this.a;
-         int sy = this.b;
+         int sx = this.elementX;
+         int sy = this.elementY;
          if (this.showBackground.getValue()) {
             float percentage = this.blurStrength.getValueInt() / 100.0F;
             float actualRadius = percentage * 20.0F;

@@ -117,8 +117,8 @@ public class HoleESP extends Module {
          this.list6.clear();
 
          for (BlockPos pos : BlockUtil.getSphere(this.distance.getValueFloat(), mc.player.position())) {
-            if (this.b(pos) && this.b(pos.above(2)) && this.b(pos.below())) {
-               Direction side = this.a(pos);
+            if (this.isBedrock(pos) && this.isBedrock(pos.above(2)) && this.isBedrock(pos.below())) {
+               Direction side = this.findSideDirection(pos);
                if (side != null || !this.sideCheck.getValue()) {
                   this.list5.add(pos);
                }
@@ -140,7 +140,7 @@ public class HoleESP extends Module {
       }
    }
 
-   private Direction a(BlockPos pos) {
+   private Direction findSideDirection(BlockPos pos) {
       double distance = 1.7976931348623157e+308;
       Direction side = null;
 
@@ -164,7 +164,7 @@ public class HoleESP extends Module {
       return side;
    }
 
-   private boolean b(BlockPos pos) {
+   private boolean isBedrock(BlockPos pos) {
       return mc.level.getBlockState(pos).getBlock() == Blocks.BEDROCK;
    }
 
@@ -203,16 +203,16 @@ public class HoleESP extends Module {
    public void onRender3D(PoseStack matrixStack) {
       try (Render3DUtil.BoxBatch boxes = Render3DUtil.boxBatch()) {
          this.drawing = true;
-         this.a(matrixStack, this.list8, this.bedrockFill, this.bedrockFade, this.bedrockBox, this.height.getValue());
-         this.a(matrixStack, this.list9, this.airFill, this.airFade, this.airBox, this.airHeight.getValue());
-         this.a(matrixStack, this.list7, this.normalFill, this.normalFade, this.normalBox, this.height.getValue());
-         this.a(matrixStack, this.list10, this.wallFill, this.wallFade, this.wallBox, this.wallHeight.getValue());
-         this.a(matrixStack, this.list11, this.wallSideFill, this.wallSideFade, this.wallSideBox, this.height.getValue());
+         this.renderHoles(matrixStack, this.list8, this.bedrockFill, this.bedrockFade, this.bedrockBox, this.height.getValue());
+         this.renderHoles(matrixStack, this.list9, this.airFill, this.airFade, this.airBox, this.airHeight.getValue());
+         this.renderHoles(matrixStack, this.list7, this.normalFill, this.normalFade, this.normalBox, this.height.getValue());
+         this.renderHoles(matrixStack, this.list10, this.wallFill, this.wallFade, this.wallBox, this.wallHeight.getValue());
+         this.renderHoles(matrixStack, this.list11, this.wallSideFill, this.wallSideFade, this.wallSideBox, this.height.getValue());
          this.drawing = false;
       }
    }
 
-   private void a(PoseStack matrixStack, List<BlockPos> list, ColorSetting fill, ColorSetting fade, ColorSetting box, double height) {
+   private void renderHoles(PoseStack matrixStack, List<BlockPos> list, ColorSetting fill, ColorSetting fade, ColorSetting box, double height) {
       if (!RenderPorts.drawHoles(matrixStack, list, fill, fade, box, height)) {
          for (BlockPos pos : list) {
             double distance = mc.player.position().distanceTo(pos.getCenter());

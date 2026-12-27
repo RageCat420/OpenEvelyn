@@ -33,29 +33,29 @@ public final class FlightRouteState {
    private boolean detour;
    private boolean detourBlocked;
 
-   public void reset(long var1) {
-      this.generation = var1;
+   public void reset(long newGeneration) {
+      this.generation = newGeneration;
       this.sequence = 0L;
       this.cooldowns.clear();
       this.planningSeconds = 0.75;
       this.clearDetour();
    }
 
-   public void exhaustedPartial(LocalFlightWindow.Point point, LocalFlightWindow.Point point2, long var3) {
-      this.cooldown(point, var3);
+   public void exhaustedPartial(LocalFlightWindow.Point point, LocalFlightWindow.Point point2, long nowNanos) {
+      this.cooldown(point, nowNanos);
       if (!this.detour && this.partialEndpoint != null && this.partialEndpoint.equals(point) && this.partialGoal != null && this.partialStart != null) {
-         double var5 = (double)this.partialGoal.x() - this.partialStart.x();
-         double var7 = (double)this.partialGoal.z() - this.partialStart.z();
-         double var9 = Math.hypot(var5, var7);
-         if (!(var9 < 4.0)) {
-            this.obstacleX = var5 / var9;
-            this.obstacleZ = var7 / var9;
+         double deltaX = (double)this.partialGoal.x() - this.partialStart.x();
+         double deltaZ = (double)this.partialGoal.z() - this.partialStart.z();
+         double distance = Math.hypot(deltaX, deltaZ);
+         if (!(distance < 4.0)) {
+            this.obstacleX = deltaX / distance;
+            this.obstacleZ = deltaZ / distance;
             this.detourX = -this.obstacleZ;
             this.detourZ = this.obstacleX;
             this.detour = true;
             this.detourAnchor = point2;
             this.detourProgress = 0.0;
-            this.detourProgressNanos = this.detourObservedNanos = var3;
+            this.detourProgressNanos = this.detourObservedNanos = nowNanos;
             this.detourSides = 1;
             this.detourBlocked = false;
          }
@@ -66,9 +66,9 @@ public final class FlightRouteState {
       return this.detour;
    }
 
-   public Optional<LocalFlightWindow.Point> detourFrontier(LocalFlightWindow.Point point, int var2) {
+   public Optional<LocalFlightWindow.Point> detourFrontier(LocalFlightWindow.Point point, int distance) {
       return this.detour && !this.detourBlocked
-         ? Optional.of(new LocalFlightWindow.Point(point.x() + (int)Math.round(this.detourX * var2), point.y(), point.z() + (int)Math.round(this.detourZ * var2)))
+         ? Optional.of(new LocalFlightWindow.Point(point.x() + (int)Math.round(this.detourX * distance), point.y(), point.z() + (int)Math.round(this.detourZ * distance)))
          : Optional.empty();
    }
 
@@ -77,28 +77,28 @@ public final class FlightRouteState {
       this.partialEndpoint = this.partialGoal = this.partialStart = this.detourAnchor = null;
    }
 
-   public boolean observeDetour(LocalFlightWindow.Point point, long var2, boolean var4) {
+   public boolean observeDetour(LocalFlightWindow.Point point, long nowNanos, boolean blocked) {
       if (this.detour && !this.detourBlocked) {
-         if (var4) {
-            this.detourProgressNanos = this.detourProgressNanos + Math.max(0L, var2 - this.detourObservedNanos);
+         if (blocked) {
+            this.detourProgressNanos = this.detourProgressNanos + Math.max(0L, nowNanos - this.detourObservedNanos);
          }
 
-         this.detourObservedNanos = var2;
-         double var5 = ((double)point.x() - this.detourAnchor.x()) * this.detourX + ((double)point.z() - this.detourAnchor.z()) * this.detourZ;
-         if (var5 > this.detourProgress + 2.0) {
-            this.detourProgress = var5;
-            this.detourProgressNanos = var2;
+         this.detourObservedNanos = nowNanos;
+         double progressAlong = ((double)point.x() - this.detourAnchor.x()) * this.detourX + ((double)point.z() - this.detourAnchor.z()) * this.detourZ;
+         if (progressAlong > this.detourProgress + 2.0) {
+            this.detourProgress = progressAlong;
+            this.detourProgressNanos = nowNanos;
             return false;
          }
 
-         if (!var4 && var2 - this.detourProgressNanos >= 4000000000L) {
+         if (!blocked && nowNanos - this.detourProgressNanos >= 4000000000L) {
             if (this.detourSides < 2) {
                this.detourX = -this.detourX;
                this.detourZ = -this.detourZ;
                this.detourSides++;
                this.detourAnchor = point;
                this.detourProgress = 0.0;
-               this.detourProgressNanos = var2;
+               this.detourProgressNanos = nowNanos;
             } else {
                this.detourBlocked = true;
             }
@@ -118,8 +118,8 @@ public final class FlightRouteState {
       }
    }
 
-   public boolean allowedExit(LocalFlightWindow.Point point2, LocalFlightWindow.Point point, long var3) {
-      if (!this.allowedGoal(point, var3)) {
+   public boolean allowedExit(LocalFlightWindow.Point point2, LocalFlightWindow.Point point, long nowNanos) {
+      if (!this.allowedGoal(point, nowNanos)) {
          return false;
       }
 
@@ -131,24 +131,24 @@ public final class FlightRouteState {
          return false;
       }
 
-      double var5 = (double)point.x() - point2.x();
-      double var7 = (double)point.z() - point2.z();
-      return var5 * this.detourX + var7 * this.detourZ >= 4.0
-         && var5 * this.obstacleX + var7 * this.obstacleZ <= 6.0;
+      double deltaX = (double)point.x() - point2.x();
+      double deltaZ = (double)point.z() - point2.z();
+      return deltaX * this.detourX + deltaZ * this.detourZ >= 4.0
+         && deltaX * this.obstacleX + deltaZ * this.obstacleZ <= 6.0;
    }
 
    public FlightRouteState.Request begin(
-      long var1, LocalFlightWindow.Window window, Set<Long> set, LocalFlightWindow.Goal goal, LocalFlightWindow.Point point, long var7
+      long newGeneration, LocalFlightWindow.Window window, Set<Long> set, LocalFlightWindow.Goal goal, LocalFlightWindow.Point point, long nowNanos
    ) {
-      if (this.generation != var1) {
-         this.reset(var1);
+      if (this.generation != newGeneration) {
+         this.reset(newGeneration);
       }
 
-      return new FlightRouteState.Request(this.generation, ++this.sequence, window, set, goal, point, var7);
+      return new FlightRouteState.Request(this.generation, ++this.sequence, window, set, goal, point, nowNanos);
    }
 
-   public boolean allowedGoal(LocalFlightWindow.Point point, long var2) {
-      this.cooldowns.entrySet().removeIf(var2x -> var2x.getValue() <= var2);
+   public boolean allowedGoal(LocalFlightWindow.Point point, long nowNanos) {
+      this.cooldowns.entrySet().removeIf(cooldownEntry -> cooldownEntry.getValue() <= nowNanos);
 
       for (Entry entry : this.cooldowns.entrySet()) {
          if (LocalFlightWindow.horizontal((LocalFlightWindow.Point)entry.getKey(), point) < 6.0
@@ -160,19 +160,19 @@ public final class FlightRouteState {
       return true;
    }
 
-   public void cooldown(LocalFlightWindow.Point point, long var2) {
+   public void cooldown(LocalFlightWindow.Point point, long nowNanos) {
       this.cooldowns.remove(point);
-      this.cooldowns.put(point, var2 + 4000000000L);
+      this.cooldowns.put(point, nowNanos + 4000000000L);
 
       while (this.cooldowns.size() > 64) {
          this.cooldowns.remove(this.cooldowns.keySet().iterator().next());
       }
    }
 
-   public void reject(FlightRouteState.Request request, long var2) {
+   public void reject(FlightRouteState.Request request, long nowNanos) {
       if (request != null && this.current(request, request.generation)) {
-         this.observeDuration(request, var2);
-         this.cooldown(request.goal.point(), var2);
+         this.observeDuration(request, nowNanos);
+         this.cooldown(request.goal.point(), nowNanos);
       }
    }
 
@@ -185,17 +185,17 @@ public final class FlightRouteState {
          return 0.0;
       }
 
-      double var2 = LocalFlightWindow.distance(point, (LocalFlightWindow.Point)list.get(0));
+      double totalDistance = LocalFlightWindow.distance(point, (LocalFlightWindow.Point)list.get(0));
 
       for (int index = 1; index < list.size(); index++) {
-         var2 += LocalFlightWindow.distance((LocalFlightWindow.Point)list.get(index - 1), (LocalFlightWindow.Point)list.get(index));
+         totalDistance += LocalFlightWindow.distance((LocalFlightWindow.Point)list.get(index - 1), (LocalFlightWindow.Point)list.get(index));
       }
 
-      return var2;
+      return totalDistance;
    }
 
-   public boolean shouldExtend(LocalFlightWindow.Point point, List<LocalFlightWindow.Point> list, double var3, long var5) {
-      double var7 = Math.max(
+   public boolean shouldExtend(LocalFlightWindow.Point point, List<LocalFlightWindow.Point> list, double speed, long nowNanos) {
+      double lookaheadSeconds = Math.max(
          1.25,
          Math.min(
             6.0,
@@ -205,38 +205,38 @@ public final class FlightRouteState {
       return remainingDistance(point, list)
          <= Math.max(
             8.0,
-            Math.max(0.1, var3) * 20.0 * var7
+            Math.max(0.1, speed) * 20.0 * lookaheadSeconds
          );
    }
 
    public Optional<FlightRouteState.Accepted> accept(
       FlightRouteState.Request request,
-      long var2,
+      long expectedGeneration,
       LocalFlightWindow.Point point6,
       LocalFlightWindow.Window window2,
       Set<Long> set,
       List<LocalFlightWindow.Point> list4,
       List<LocalFlightWindow.Point> list2,
-      boolean var9,
+      boolean complete,
       Predicate<LocalFlightWindow.Point> predicate,
       BiPredicate<LocalFlightWindow.Point, LocalFlightWindow.Point> biPredicate,
-      long var12
+      long nowNanos
    ) {
       Objects.requireNonNull(predicate);
       Objects.requireNonNull(biPredicate);
-      if (!this.current(request, var2)) {
+      if (!this.current(request, expectedGeneration)) {
          return Optional.empty();
       }
 
-      this.observeDuration(request, var12);
+      this.observeDuration(request, nowNanos);
       if (list2.isEmpty()) {
-         this.cooldown(request.goal.point(), var12);
+         this.cooldown(request.goal.point(), nowNanos);
          return Optional.empty();
       }
 
       for (LocalFlightWindow.Point point3 : list2) {
          if (!known(point3, request.window, request.chunks)) {
-            this.cooldown(request.goal.point(), var12);
+            this.cooldown(request.goal.point(), nowNanos);
             return Optional.empty();
          }
       }
@@ -261,7 +261,7 @@ public final class FlightRouteState {
                   ArrayList list6 = new ArrayList(list5);
                   list6.addAll(list7.subList(1, list7.size()));
                   if (usable(point6, list6)) {
-                     return this.accepted(request, list6, var9 && index2 + list7.size() == list2.size(), true, var12);
+                     return this.accepted(request, list6, complete && index2 + list7.size() == list2.size(), true, nowNanos);
                   }
                }
             }
@@ -276,19 +276,19 @@ public final class FlightRouteState {
          }
       }
 
-      list.sort(Comparator.comparingDouble(var2x -> LocalFlightWindow.distance(point6, (LocalFlightWindow.Point)list2.get(var2x))));
+      list.sort(Comparator.comparingDouble(pointIndex -> LocalFlightWindow.distance(point6, (LocalFlightWindow.Point)list2.get(pointIndex))));
 
-      for (int var27 : list) {
-         LocalFlightWindow.Point point5 = (LocalFlightWindow.Point)list2.get(var27);
+      for (int candidateIndex : list) {
+         LocalFlightWindow.Point point5 = (LocalFlightWindow.Point)list2.get(candidateIndex);
          if (known(point5, window2, set) && predicate.test(point5) && biPredicate.test(point6, point5)) {
-            List list3 = validatedSuffix(list2, var27, window2, set, predicate, biPredicate);
+            List list3 = validatedSuffix(list2, candidateIndex, window2, set, predicate, biPredicate);
             if (usable(point6, list3)) {
-               return this.accepted(request, list3, var9 && var27 + list3.size() == list2.size(), false, var12);
+               return this.accepted(request, list3, complete && candidateIndex + list3.size() == list2.size(), false, nowNanos);
             }
          }
       }
 
-      this.cooldown(request.goal.point(), var12);
+      this.cooldown(request.goal.point(), nowNanos);
       return Optional.empty();
    }
 
@@ -298,26 +298,26 @@ public final class FlightRouteState {
    }
 
    private Optional<FlightRouteState.Accepted> accepted(
-      FlightRouteState.Request request, List<LocalFlightWindow.Point> list, boolean var3, boolean var4, long var5
+      FlightRouteState.Request request, List<LocalFlightWindow.Point> list, boolean complete, boolean usedOverlap, long nowNanos
    ) {
-      if (!var3) {
-         if (!this.allowedGoal((LocalFlightWindow.Point)list.getLast(), var5)) {
-            this.cooldown(request.goal.point(), var5);
+      if (!complete) {
+         if (!this.allowedGoal((LocalFlightWindow.Point)list.getLast(), nowNanos)) {
+            this.cooldown(request.goal.point(), nowNanos);
             return Optional.empty();
          }
 
-         this.cooldown(request.goal.point(), var5);
+         this.cooldown(request.goal.point(), nowNanos);
          this.partialEndpoint = (LocalFlightWindow.Point)list.getLast();
          this.partialGoal = request.goal.point();
          this.partialStart = request.start;
       }
 
-      return Optional.of(new FlightRouteState.Accepted(list, var3, var3 && request.goal.reachesFinalGoal(), var4));
+      return Optional.of(new FlightRouteState.Accepted(list, complete, complete && request.goal.reachesFinalGoal(), usedOverlap));
    }
 
    private static List<LocalFlightWindow.Point> validatedSuffix(
       List<LocalFlightWindow.Point> list,
-      int var1,
+      int startIndex,
       LocalFlightWindow.Window window,
       Set<Long> set,
       Predicate<LocalFlightWindow.Point> predicate,
@@ -326,7 +326,7 @@ public final class FlightRouteState {
       ArrayList list2 = new ArrayList();
       LocalFlightWindow.Point point = null;
 
-      for (int index = var1; index < list.size(); index++) {
+      for (int index = startIndex; index < list.size(); index++) {
          LocalFlightWindow.Point point2 = (LocalFlightWindow.Point)list.get(index);
          if (!known(point2, window, set) || !predicate.test(point2) || point != null && !biPredicate.test(point, point2)) {
             break;
@@ -339,16 +339,16 @@ public final class FlightRouteState {
       return List.copyOf(list2);
    }
 
-   private boolean current(FlightRouteState.Request request, long var2) {
-      return request != null && request.generation == this.generation && var2 == this.generation && request.sequence == this.sequence;
+   private boolean current(FlightRouteState.Request request, long expectedGeneration) {
+      return request != null && request.generation == this.generation && expectedGeneration == this.generation && request.sequence == this.sequence;
    }
 
-   private void observeDuration(FlightRouteState.Request request, long var2) {
-      double var4 = Math.max(
+   private void observeDuration(FlightRouteState.Request request, long nowNanos) {
+      double elapsedSeconds = Math.max(
          0.001,
-         Math.min(6.0, (var2 - request.startedNanos) / 1e+09)
+         Math.min(6.0, (nowNanos - request.startedNanos) / 1e+09)
       );
-      this.planningSeconds = this.planningSeconds * 0.65 + var4 * 0.35;
+      this.planningSeconds = this.planningSeconds * 0.65 + elapsedSeconds * 0.35;
    }
 
    private static boolean known(LocalFlightWindow.Point point, LocalFlightWindow.Window window, Set<Long> set) {

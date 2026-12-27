@@ -605,8 +605,8 @@ public final class KillEffect extends Module {
       return name.isBlank() ? target.getName().getString() : name;
    }
 
-   private static String ellipsize(String value, int maxCodePoints) {
-      String safe = value == null ? "" : value.strip();
+   private static String ellipsize(String text, int maxCodePoints) {
+      String safe = text == null ? "" : text.strip();
       int count = safe.codePointCount(0, safe.length());
       if (count <= maxCodePoints) {
          return safe;
@@ -620,13 +620,13 @@ public final class KillEffect extends Module {
       return (long)(seconds * 1e+09);
    }
 
-   private static float easeOutCubic(float value) {
-      float remaining = 1.0F - clamp(value);
+   private static float easeOutCubic(float progress) {
+      float remaining = 1.0F - clamp(progress);
       return 1.0F - remaining * remaining * remaining;
    }
 
-   private static float smoothStep(float value) {
-      float clamped = clamp(value);
+   private static float smoothStep(float progress) {
+      float clamped = clamp(progress);
       return clamped * clamped * (3.0F - 2.0F * clamped);
    }
 
@@ -634,8 +634,8 @@ public final class KillEffect extends Module {
       return from + (to - from) * progress;
    }
 
-   private static float clamp(float value) {
-      return Math.max(0.0F, Math.min(1.0F, value));
+   private static float clamp(float input) {
+      return Math.max(0.0F, Math.min(1.0F, input));
    }
 
    private static int withAlpha(int color, float alpha) {

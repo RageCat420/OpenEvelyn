@@ -15,7 +15,7 @@ abstract class EscSodiumPromptMixin {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"),
       require = 2
    )
-   private boolean evelyn$prompt(GuiGraphicsExtractor graphics, int var2, int var3, int var4, int var5, int var6) {
+   private boolean evelyn$prompt(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int color) {
       return !EscPages.active();
    }
 }

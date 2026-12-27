@@ -120,8 +120,8 @@ public final class MaceExecute {
       return silent;
    }
 
-   public static boolean active(boolean var0) {
-      return var0 || silent;
+   public static boolean active(boolean moduleEnabled) {
+      return moduleEnabled || silent;
    }
 
    public static Entity target(Entity entity) {
@@ -129,12 +129,12 @@ public final class MaceExecute {
       return entity;
    }
 
-   public static boolean disableWeb(boolean var0) {
-      return var0 && !silent;
+   public static boolean disableWeb(boolean shouldDisableWeb) {
+      return shouldDisableWeb && !silent;
    }
 
    private static void background(ClientTickEvent event) {
-      boolean var1 = silent;
+      boolean wasSilent = silent;
       silent = owner != null
          && !owner.isOn()
          && autoExecute.getValue()
@@ -146,7 +146,7 @@ public final class MaceExecute {
          && swapsFromInventory();
       if (silent) {
          owner.onTick(event);
-      } else if (var1) {
+      } else if (wasSilent) {
          WINDOW.reset();
          armed = null;
          heldAt = 0L;
@@ -169,21 +169,21 @@ public final class MaceExecute {
       return inventorySwap != null && inventorySwap.getValue();
    }
 
-   static boolean gate(boolean var0, long var1, long var3) {
+   static boolean gate(boolean attackAllowed, long swingAt, long now) {
       armed = null;
       if (execute != null && execute.getValue() && current instanceof Player targetPlayer) {
-         long var13 = freeAt(targetPlayer.getId());
-         long var8 = (long)hold.getValue();
-         MaceExecute.Plan plan2 = Math.max(var1, var13) - var3 > var8
+         long freeAt2 = freeAt(targetPlayer.getId());
+         long hold2 = (long)hold.getValue();
+         MaceExecute.Plan plan2 = Math.max(swingAt, freeAt2) - now > hold2
             ? null
-            : plan(targetPlayer, holding(var3) ? Math.min(0.25F, margin.getValueFloat()) : margin.getValueFloat());
-         boolean var11 = plan2 != null && (plan2.alone() || plan2.crystal != null);
-         int var12 = WINDOW.decide(var3, var0, var1, var13, plan2 != null, var11, var8);
-         if (var12 != 0) {
-            heldAt = var3;
-            if (var12 == 1) {
-               if (!var11) {
-                  place(plan2.base, var3);
+            : plan(targetPlayer, holding(now) ? Math.min(0.25F, margin.getValueFloat()) : margin.getValueFloat());
+         boolean crystalReady = plan2 != null && (plan2.alone() || plan2.crystal != null);
+         int decision = WINDOW.decide(now, attackAllowed, swingAt, freeAt2, plan2 != null, crystalReady, hold2);
+         if (decision != 0) {
+            heldAt = now;
+            if (decision == 1) {
+               if (!crystalReady) {
+                  place(plan2.base, now);
                }
 
                return false;
@@ -192,28 +192,28 @@ public final class MaceExecute {
                return true;
             }
          } else {
-            return var0 && !silent;
+            return attackAllowed && !silent;
          }
       } else {
          WINDOW.reset();
-         return var0 && !silent;
+         return attackAllowed && !silent;
       }
    }
 
-   static boolean holding(long var0) {
-      return var0 - heldAt < 120L;
+   static boolean holding(long now) {
+      return now - heldAt < 120L;
    }
 
-   static void drop(double var0) {
-      if (mc.player != null && mc.player.getY() - var0 > 1.0) {
-         lastDrop = mc.player.getY() - var0;
+   static void drop(double targetY) {
+      if (mc.player != null && mc.player.getY() - targetY > 1.0) {
+         lastDrop = mc.player.getY() - targetY;
       }
    }
 
-   static void sent(Entity entity, long var1) {
+   static void sent(Entity entity, long now) {
       used = (mc.player.getMainHandItem().is(Items.MACE) ? mc.player.getMainHandItem() : picked).copy();
       if (armed != null && armed.target == entity) {
-         armed.sentAt = var1;
+         armed.sentAt = now;
       }
    }
 
@@ -230,28 +230,28 @@ public final class MaceExecute {
       }
    }
 
-   private static long freeAt(int var0) {
-      Long long2 = HURT.get(var0);
+   private static long freeAt(int entityId) {
+      Long long2 = HURT.get(entityId);
       if (long2 == null) {
          return 0L;
       }
 
-      double var2 = FlowerClient.SERVER == null ? 20.0 : FlowerClient.SERVER.getTPS();
-      double var4 = 20.0 / Math.max(10.0, Math.min(20.0, var2 <= 0.0 ? 20.0 : var2));
-      return long2 + (long)(500.0 * var4) - roundTrip() + 60L;
+      double tPS = FlowerClient.SERVER == null ? 20.0 : FlowerClient.SERVER.getTPS();
+      double tpsFactor = 20.0 / Math.max(10.0, Math.min(20.0, tPS <= 0.0 ? 20.0 : tPS));
+      return long2 + (long)(500.0 * tpsFactor) - roundTrip() + 60L;
    }
 
    private static long roundTrip() {
       PlayerInfo info = mc.getConnection() != null && mc.player != null ? mc.getConnection().getPlayerInfo(mc.player.getUUID()) : null;
-      double var1 = Math.max(0.0, MaceTempo.CLOCK.delay() - 25.0);
-      return (long)Math.min(400.0, info == null ? 0.0 : Math.min(info.getLatency(), var1));
+      double latencyCap = Math.max(0.0, MaceTempo.CLOCK.delay() - 25.0);
+      return (long)Math.min(400.0, info == null ? 0.0 : Math.min(info.getLatency(), latencyCap));
    }
 
    static MaceExecute.Plan plan(Player targetPlayer) {
       return plan(targetPlayer, margin.getValueFloat());
    }
 
-   private static MaceExecute.Plan plan(Player targetPlayer, float var1) {
+   private static MaceExecute.Plan plan(Player targetPlayer, float marginValue) {
       if (mc.player != null
          && mc.level != null
          && targetPlayer != mc.player
@@ -260,43 +260,43 @@ public final class MaceExecute {
          && !targetPlayer.isSpectator()
          && !targetPlayer.isBlocking()
          && !FlowerClient.FRIEND.isFriend(targetPlayer)) {
-         int var2 = bestMaceSlot(targetPlayer);
-         if (var2 < 0) {
+         int bestMaceSlot2 = bestMaceSlot(targetPlayer);
+         if (bestMaceSlot2 < 0) {
             return null;
          }
 
-         ItemStack stack = mc.player.getInventory().getItem(var2);
+         ItemStack stack = mc.player.getInventory().getItem(bestMaceSlot2);
          ExecuteMath.Gear gear2 = gear(targetPlayer);
-         float var5 = raw(stack);
-         float var6 = ExecuteMath.mace(var5, level(stack, Enchantments.BREACH), gear2);
+         float raw2 = raw(stack);
+         float maceDamage = ExecuteMath.mace(raw2, level(stack, Enchantments.BREACH), gear2);
          if (hidden(targetPlayer)) {
-            var6 = Math.max(var6, seen(targetPlayer, level(stack, Enchantments.BREACH)));
+            maceDamage = Math.max(maceDamage, seen(targetPlayer, level(stack, Enchantments.BREACH)));
          }
 
-         float var7 = health(targetPlayer);
-         int var8 = (targetPlayer.getMainHandItem().is(Items.TOTEM_OF_UNDYING) ? 1 : 0) + (targetPlayer.getOffhandItem().is(Items.TOTEM_OF_UNDYING) ? 1 : 0);
-         MaceExecute.Plan plan2 = new MaceExecute.Plan(var7, var8 > 0, var6);
-         float var10 = ExecuteMath.needed(var7, var6, var8, var1);
-         if (var10 <= 0.0F) {
+         float health2 = health(targetPlayer);
+         int totemCount = (targetPlayer.getMainHandItem().is(Items.TOTEM_OF_UNDYING) ? 1 : 0) + (targetPlayer.getOffhandItem().is(Items.TOTEM_OF_UNDYING) ? 1 : 0);
+         MaceExecute.Plan plan2 = new MaceExecute.Plan(health2, totemCount > 0, maceDamage);
+         float neededDamage = ExecuteMath.needed(health2, maceDamage, totemCount, marginValue);
+         if (neededDamage <= 0.0F) {
             return plan2;
          }
 
-         float var11 = scale();
-         boolean var12 = var8 == 1;
-         if (!(ExecuteMath.follow(ExecuteMath.crystal(0.0, 1.0F, var11), var5, gear2, var12) < var10)
+         float scale2 = scale();
+         boolean singleTotem = totemCount == 1;
+         if (!(ExecuteMath.follow(ExecuteMath.crystal(0.0, 1.0F, scale2), raw2, gear2, singleTotem) < neededDamage)
             && (!mc.player.hasEffect(MobEffects.WEAKNESS) || mc.player.hasEffect(MobEffects.STRENGTH))) {
             for (EndCrystal crystal2 : mc.level.getEntitiesOfClass(EndCrystal.class, targetPlayer.getBoundingBox().inflate(5.0), Entity::isAlive)) {
                if ((CrystalBot.INSTANCE == null || !CrystalBot.INSTANCE.hiddenCrystals.contains(crystal2.getId()))
                   && !(mc.player.getEyePosition().distanceTo(closest(crystal2.getBoundingBox())) > 5.9)) {
-                  float var15 = follow(targetPlayer, crystal2.position(), var5, gear2, var12, var11);
-                  if (var15 >= var10 && var15 > plan2.follow && bearable(targetPlayer, crystal2.position())) {
+                  float follow2 = follow(targetPlayer, crystal2.position(), raw2, gear2, singleTotem, scale2);
+                  if (follow2 >= neededDamage && follow2 > plan2.follow && bearable(targetPlayer, crystal2.position())) {
                      plan2.crystal = crystal2;
-                     plan2.follow = var15;
+                     plan2.follow = follow2;
                   }
                }
             }
 
-            return plan2.crystal == null && !base(targetPlayer, plan2, var5, gear2, var12, var11, var10) ? null : plan2;
+            return plan2.crystal == null && !base(targetPlayer, plan2, raw2, gear2, singleTotem, scale2, neededDamage) ? null : plan2;
          } else {
             return null;
          }
@@ -312,22 +312,22 @@ public final class MaceExecute {
       );
    }
 
-   private static float follow(Player targetPlayer, Vec3 vec, float var2, ExecuteMath.Gear gear2, boolean var4, float var5) {
-      double var6 = vec.distanceTo(targetPlayer.position());
-      if (ExecuteMath.follow(ExecuteMath.crystal(var6, 1.0F, var5), var2, gear2, var4) <= 0.0F) {
+   private static float follow(Player targetPlayer, Vec3 vec, float rawDamage, ExecuteMath.Gear gear2, boolean singleTotem, float damageScale) {
+      double distance = vec.distanceTo(targetPlayer.position());
+      if (ExecuteMath.follow(ExecuteMath.crystal(distance, 1.0F, damageScale), rawDamage, gear2, singleTotem) <= 0.0F) {
          return 0.0F;
       }
 
-      float var8 = AutoCrystalDamage.getExposure(mc.level, vec, targetPlayer.getBoundingBox());
-      return ExecuteMath.follow(ExecuteMath.crystal(var6, var8, var5), var2, gear2, var4);
+      float exposure = AutoCrystalDamage.getExposure(mc.level, vec, targetPlayer.getBoundingBox());
+      return ExecuteMath.follow(ExecuteMath.crystal(distance, exposure, damageScale), rawDamage, gear2, singleTotem);
    }
 
-   private static boolean base(Player targetPlayer, MaceExecute.Plan plan2, float var2, ExecuteMath.Gear gear2, boolean var4, float var5, float var6) {
+   private static boolean base(Player targetPlayer, MaceExecute.Plan plan2, float rawDamage, ExecuteMath.Gear gear2, boolean singleTotem, float damageScale, float neededDamage) {
       CrystalBot crystalBot = CrystalBot.INSTANCE;
       if (crystalBot != null && (crystalSlot() >= 0 || mc.player.getOffhandItem().is(Items.END_CRYSTAL))) {
-         long var8 = System.currentTimeMillis();
-         AVOID.values().removeIf(var2x -> var2x < var8);
-         double var10 = Math.min(6.0, crystalBot.placeRange.getValue());
+         long now = System.currentTimeMillis();
+         AVOID.values().removeIf(expireTime -> expireTime < now);
+         double placeRange2 = Math.min(6.0, crystalBot.placeRange.getValue());
          Vec3 vec2 = mc.player.getEyePosition();
          Vec3 vec = targetPlayer.position();
          BlockPos pos = BlockPos.containing(vec);
@@ -340,8 +340,8 @@ public final class MaceExecute {
                   BlockState state2 = mc.level.getBlockState(pos2);
                   if ((state2.is(Blocks.OBSIDIAN) || state2.is(Blocks.BEDROCK))
                      && !AVOID.containsKey(pos2)
-                     && vec2.distanceTo(top(pos2)) <= var10
-                     && ExecuteMath.follow(ExecuteMath.crystal(top(pos2).distanceTo(vec), 1.0F, var5), var2, gear2, var4) >= var6
+                     && vec2.distanceTo(top(pos2)) <= placeRange2
+                     && ExecuteMath.follow(ExecuteMath.crystal(top(pos2).distanceTo(vec), 1.0F, damageScale), rawDamage, gear2, singleTotem) >= neededDamage
                      && crystalBot.canPlaceCrystal(pos2)) {
                      list.add(pos2);
                   }
@@ -349,14 +349,14 @@ public final class MaceExecute {
             }
          }
 
-         list.sort(Comparator.comparingDouble(var1x -> top(var1x).distanceToSqr(vec)));
+         list.sort(Comparator.comparingDouble(candidatePos -> top(candidatePos).distanceToSqr(vec)));
 
          for (int index2 = 0; index2 < list.size() && index2 < 12; index2++) {
             Vec3 vec3 = top((BlockPos)list.get(index2));
-            float var23 = follow(targetPlayer, vec3, var2, gear2, var4, var5);
-            if (var23 >= var6 && var23 > plan2.follow && bearable(targetPlayer, vec3)) {
+            float follow2 = follow(targetPlayer, vec3, rawDamage, gear2, singleTotem, damageScale);
+            if (follow2 >= neededDamage && follow2 > plan2.follow && bearable(targetPlayer, vec3)) {
                plan2.base = (BlockPos)list.get(index2);
-               plan2.follow = var23;
+               plan2.follow = follow2;
             }
          }
 
@@ -381,9 +381,9 @@ public final class MaceExecute {
          }
       }
 
-      float var4 = AutoCrystalDamage.calculate(mc.level, mc.player, mc.player.getBoundingBox(), vec, null, false);
-      boolean var5 = mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) || mc.player.getMainHandItem().is(Items.TOTEM_OF_UNDYING);
-      return (CrystalBot.INSTANCE == null || var4 <= CrystalBot.INSTANCE.maxSelfDamage.getValue()) && (var5 || var4 + 1.0F < health(mc.player));
+      float selfDamage = AutoCrystalDamage.calculate(mc.level, mc.player, mc.player.getBoundingBox(), vec, null, false);
+      boolean hasTotem = mc.player.getOffhandItem().is(Items.TOTEM_OF_UNDYING) || mc.player.getMainHandItem().is(Items.TOTEM_OF_UNDYING);
+      return (CrystalBot.INSTANCE == null || selfDamage <= CrystalBot.INSTANCE.maxSelfDamage.getValue()) && (hasTotem || selfDamage + 1.0F < health(mc.player));
    }
 
    private static float scale() {
@@ -392,62 +392,62 @@ public final class MaceExecute {
    }
 
    static ExecuteMath.Gear gear(LivingEntity target2) {
-      int var1 = 0;
-      int var2 = 0;
-      int var3 = 0;
+      int protectionLevel = 0;
+      int blastProtectionLevel = 0;
+      int armorPieceCount = 0;
 
       for (EquipmentSlot equipmentSlot : ARMOR) {
          ItemStack stack = target2.getItemBySlot(equipmentSlot);
          if (!stack.isEmpty()) {
-            var3++;
-            int var9 = level(stack, Enchantments.PROTECTION);
-            var1 += var9;
-            var2 += var9 + 2 * level(stack, Enchantments.BLAST_PROTECTION);
+            armorPieceCount++;
+            int level2 = level(stack, Enchantments.PROTECTION);
+            protectionLevel += level2;
+            blastProtectionLevel += level2 + 2 * level(stack, Enchantments.BLAST_PROTECTION);
          }
       }
 
-      if (var1 == 0 && var2 == 0 && var3 > 0) {
-         var1 = 4 * var3;
-         var2 = var1 + 8;
+      if (protectionLevel == 0 && blastProtectionLevel == 0 && armorPieceCount > 0) {
+         protectionLevel = 4 * armorPieceCount;
+         blastProtectionLevel = protectionLevel + 8;
       }
 
-      byte var10 = 0;
+      byte resistanceLevel = 0;
       if (target2 instanceof Player targetPlayer && FlowerClient.POTION != null) {
          PotionManager.EffectInfo effectInfo = FlowerClient.POTION.getEffect(targetPlayer, MobEffects.RESISTANCE);
-         var10 = (byte)(effectInfo == null ? 0 : (effectInfo.amplifier < 0 ? 3 : effectInfo.amplifier + 1));
+         resistanceLevel = (byte)(effectInfo == null ? 0 : (effectInfo.amplifier < 0 ? 3 : effectInfo.amplifier + 1));
       }
 
-      return new ExecuteMath.Gear(target2.getArmorValue(), (float)target2.getAttributeValue(Attributes.ARMOR_TOUGHNESS), var1, var2, var10);
+      return new ExecuteMath.Gear(target2.getArmorValue(), (float)target2.getAttributeValue(Attributes.ARMOR_TOUGHNESS), protectionLevel, blastProtectionLevel, resistanceLevel);
    }
 
    private static boolean hidden(LivingEntity target2) {
-      boolean var1 = false;
+      boolean hasArmor = false;
 
       for (EquipmentSlot equipmentSlot : ARMOR) {
          ItemStack stack = target2.getItemBySlot(equipmentSlot);
-         var1 |= !stack.isEmpty();
+         hasArmor |= !stack.isEmpty();
          if (level(stack, Enchantments.PROTECTION) > 0 || level(stack, Enchantments.BLAST_PROTECTION) > 0) {
             return false;
          }
       }
 
-      return var1;
+      return hasArmor;
    }
 
-   private static float seen(Player targetPlayer, int var1) {
+   private static float seen(Player targetPlayer, int breachLevel) {
       List<float[]> list = TAKEN.get(targetPlayer.getUUID());
-      float var3 = Float.MAX_VALUE;
-      int var4 = 0;
+      float minDamage = Float.MAX_VALUE;
+      int sampleCount = 0;
       if (list != null) {
          for (float[] array : list) {
-            if ((int)array[0] == var1) {
-               var3 = Math.min(var3, array[1]);
-               var4++;
+            if ((int)array[0] == breachLevel) {
+               minDamage = Math.min(minDamage, array[1]);
+               sampleCount++;
             }
          }
       }
 
-      return var4 < 2 ? 0.0F : var3;
+      return sampleCount < 2 ? 0.0F : minDamage;
    }
 
    private static int level(ItemStack stack, ResourceKey<Enchantment> resourceKey) {
@@ -470,8 +470,8 @@ public final class MaceExecute {
          return float2;
       }
 
-      float var2 = ExecuteMath.drop(lastDrop, level(stack, Enchantments.DENSITY));
-      return cap.getValue() <= 0.0 ? var2 : Math.min(var2, cap.getValueFloat());
+      float rawDamage = ExecuteMath.drop(lastDrop, level(stack, Enchantments.DENSITY));
+      return cap.getValue() <= 0.0 ? rawDamage : Math.min(rawDamage, cap.getValueFloat());
    }
 
    private static Float measured() {
@@ -485,39 +485,39 @@ public final class MaceExecute {
    }
 
    private static int bestMaceSlot(Player targetPlayer) {
-      int var1 = mc.player.getInventory().getSelectedSlot();
-      int var2 = mc.player.containerMenu == mc.player.inventoryMenu ? 36 : 9;
+      int selectedSlot = mc.player.getInventory().getSelectedSlot();
+      int slotLimit = mc.player.containerMenu == mc.player.inventoryMenu ? 36 : 9;
       ExecuteMath.Gear gear2 = targetPlayer == null ? new ExecuteMath.Gear(20.0F, 12.0F, 16, 16, 0) : gear(targetPlayer);
-      int var4 = -1;
-      float var5 = 0.0F;
+      int bestSlot = -1;
+      float bestDamage = 0.0F;
 
-      for (int index = -1; index < var2; index++) {
-         int var7 = index < 0 ? var1 : index;
-         ItemStack stack = mc.player.getInventory().getItem(var7);
+      for (int index = -1; index < slotLimit; index++) {
+         int candidateSlot = index < 0 ? selectedSlot : index;
+         ItemStack stack = mc.player.getInventory().getItem(candidateSlot);
          if (stack.is(Items.MACE)) {
-            float var9 = ExecuteMath.mace(raw(stack), level(stack, Enchantments.BREACH), gear2);
-            if (var4 < 0 || var9 > var5 + 0.05F) {
-               var4 = var7;
-               var5 = var9;
+            float candidateDamage = ExecuteMath.mace(raw(stack), level(stack, Enchantments.BREACH), gear2);
+            if (bestSlot < 0 || candidateDamage > bestDamage + 0.05F) {
+               bestSlot = candidateSlot;
+               bestDamage = candidateDamage;
             }
          }
       }
 
-      return var4;
+      return bestSlot;
    }
 
-   public static int pick(int var0) {
+   public static int pick(int defaultSlot) {
       if (mc.player == null) {
-         return var0;
+         return defaultSlot;
       }
 
-      int var1 = bestMace != null && bestMace.getValue() ? bestMaceSlot(current instanceof Player targetPlayer ? targetPlayer : null) : -1;
-      int var4 = var1 < 0 ? var0 : (var1 != mc.player.getInventory().getSelectedSlot() && var1 < 9 ? MaceTempo.slot(var1) : var1);
-      if (var4 >= 0) {
-         picked = mc.player.getInventory().getItem(var4 >= 36 ? var4 - 36 : var4);
+      int bestMace2 = bestMace != null && bestMace.getValue() ? bestMaceSlot(current instanceof Player targetPlayer ? targetPlayer : null) : -1;
+      int chosenSlot = bestMace2 < 0 ? defaultSlot : (bestMace2 != mc.player.getInventory().getSelectedSlot() && bestMace2 < 9 ? MaceTempo.slot(bestMace2) : bestMace2);
+      if (chosenSlot >= 0) {
+         picked = mc.player.getInventory().getItem(chosenSlot >= 36 ? chosenSlot - 36 : chosenSlot);
       }
 
-      return var4;
+      return chosenSlot;
    }
 
    private static int crystalSlot() {
@@ -526,40 +526,40 @@ public final class MaceExecute {
          : InventoryUtil.findItem(Items.END_CRYSTAL);
    }
 
-   private static void place(BlockPos pos, long var1) {
+   private static void place(BlockPos pos, long now) {
       if (placedBase != null) {
-         if (var1 - placedAt < Math.max(200L, roundTrip() + 130L)) {
+         if (now - placedAt < Math.max(200L, roundTrip() + 130L)) {
             return;
          }
 
-         AVOID.put(placedBase, var1 + 1000L);
-         boolean var3 = placedBase.equals(pos);
+         AVOID.put(placedBase, now + 1000L);
+         boolean matches = placedBase.equals(pos);
          placedBase = null;
-         if (var3) {
+         if (matches) {
             return;
          }
       }
 
-      boolean var12 = mc.player.getOffhandItem().is(Items.END_CRYSTAL);
-      boolean var4 = CrystalBot.INSTANCE.inventorySwap.getValue();
-      int var5 = mc.player.getInventory().getSelectedSlot();
-      int var6 = var12 ? -1 : crystalSlot();
-      if ((var12 || var6 >= 0) && EntityUtil.inInventory()) {
-         if (!var12) {
-            swap(var6, var4);
+      boolean offhandCrystal = mc.player.getOffhandItem().is(Items.END_CRYSTAL);
+      boolean inventorySwap2 = CrystalBot.INSTANCE.inventorySwap.getValue();
+      int selectedSlot = mc.player.getInventory().getSelectedSlot();
+      int crystalSlotIndex = offhandCrystal ? -1 : crystalSlot();
+      if ((offhandCrystal || crystalSlotIndex >= 0) && EntityUtil.inInventory()) {
+         if (!offhandCrystal) {
+            swap(crystalSlotIndex, inventorySwap2);
          }
 
          try {
-            InteractionHand interactionHand = var12 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            InteractionHand interactionHand = offhandCrystal ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
             BlockHitResult blockHitResult = new BlockHitResult(top(pos), Direction.UP, pos, false);
-            Module.sendSequencedPacket(var2 -> new ServerboundUseItemOnPacket(interactionHand, blockHitResult, var2));
+            Module.sendSequencedPacket(sequence -> new ServerboundUseItemOnPacket(interactionHand, blockHitResult, sequence));
             mc.getConnection().send(new ServerboundSwingPacket(interactionHand));
             placedBase = pos;
-            placedAt = var1;
+            placedAt = now;
          } finally {
-            if (!var12) {
-               swap(var4 ? var6 : var5, var4);
-               if (var4) {
+            if (!offhandCrystal) {
+               swap(inventorySwap2 ? crystalSlotIndex : selectedSlot, inventorySwap2);
+               if (inventorySwap2) {
                   EntityUtil.syncInventory();
                }
             }
@@ -567,11 +567,11 @@ public final class MaceExecute {
       }
    }
 
-   private static void swap(int var0, boolean var1) {
-      if (var1) {
-         InventoryUtil.inventorySwap(var0, mc.player.getInventory().getSelectedSlot());
+   private static void swap(int slot, boolean useInventorySwap) {
+      if (useInventorySwap) {
+         InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
-         InventoryUtil.switchToSlot(var0);
+         InventoryUtil.switchToSlot(slot);
       }
    }
 
@@ -585,14 +585,14 @@ public final class MaceExecute {
 
    private static boolean killable(Player targetPlayer) {
       if (mc.player != null && mc.level != null && targetPlayer != mc.player && !(mc.player.distanceToSqr(targetPlayer) > 64.0)) {
-         long var1 = System.currentTimeMillis();
+         long now = System.currentTimeMillis();
          long[] array = LABELS.get(targetPlayer.getId());
-         if (array == null || var1 - array[0] > 100L) {
+         if (array == null || now - array[0] > 100L) {
             if (LABELS.size() > 200) {
                LABELS.clear();
             }
 
-            array = new long[]{var1, plan(targetPlayer) != null ? 1L : 0L};
+            array = new long[]{now, plan(targetPlayer) != null ? 1L : 0L};
             LABELS.put(targetPlayer.getId(), array);
          }
 
@@ -606,29 +606,29 @@ public final class MaceExecute {
    public void onReceive(PacketEvent.MainReceive mainReceive) {
       if (mc.player != null && mc.level != null) {
          Packet packet = mainReceive.getPacket();
-         long var3 = System.currentTimeMillis();
+         long now = System.currentTimeMillis();
          MaceExecute.Shot shot2 = shot;
          if (packet instanceof ClientboundDamageEventPacket clientboundDamageEventPacket) {
             if (HURT.size() > 200) {
                HURT.clear();
             }
 
-            HURT.put(clientboundDamageEventPacket.entityId(), var3);
-            boolean var8 = clientboundDamageEventPacket.sourceCauseId() == mc.player.getId() && clientboundDamageEventPacket.sourceType().is(DamageTypes.MACE_SMASH);
-            boolean var9 = shot2 != null && var3 - shot2.sentAt < 1200L && shot2.target.getId() == clientboundDamageEventPacket.entityId();
-            if (var9 && var8) {
+            HURT.put(clientboundDamageEventPacket.entityId(), now);
+            boolean fromPlayerMace = clientboundDamageEventPacket.sourceCauseId() == mc.player.getId() && clientboundDamageEventPacket.sourceType().is(DamageTypes.MACE_SMASH);
+            boolean matchesShot = shot2 != null && now - shot2.sentAt < 1200L && shot2.target.getId() == clientboundDamageEventPacket.entityId();
+            if (matchesShot && fromPlayerMace) {
                shot2.hit = true;
-               shot2.hitAt = shot2.hitAt == 0L ? var3 : shot2.hitAt;
+               shot2.hitAt = shot2.hitAt == 0L ? now : shot2.hitAt;
             }
 
-            if (var8 && (!var9 || !shot2.crystalSent) && mc.level.getEntity(clientboundDamageEventPacket.entityId()) instanceof Player targetPlayer) {
-               sample = new MaceExecute.Sample(targetPlayer, health(targetPlayer), var3, level(used, Enchantments.BREACH));
+            if (fromPlayerMace && (!matchesShot || !shot2.crystalSent) && mc.level.getEntity(clientboundDamageEventPacket.entityId()) instanceof Player targetPlayer) {
+               sample = new MaceExecute.Sample(targetPlayer, health(targetPlayer), now, level(used, Enchantments.BREACH));
             } else if (sample != null && sample.target.getId() == clientboundDamageEventPacket.entityId()) {
                sample = null;
             }
          } else if (packet instanceof ClientboundEntityEventPacket clientboundEntityEventPacket) {
-            byte var12 = clientboundEntityEventPacket.getEventId();
-            Entity entity = var12 != 35 && var12 != 3 ? null : clientboundEntityEventPacket.getEntity(mc.level);
+            byte eventId = clientboundEntityEventPacket.getEventId();
+            Entity entity = eventId != 35 && eventId != 3 ? null : clientboundEntityEventPacket.getEntity(mc.level);
             if (entity == null) {
                return;
             }
@@ -638,15 +638,15 @@ public final class MaceExecute {
             }
 
             if (shot2 != null && shot2.target.getId() == entity.getId()) {
-               if (var12 == 3) {
+               if (eventId == 3) {
                   shot2.dead = true;
-                  shot2.deadAt = shot2.deadAt == 0L ? var3 : shot2.deadAt;
+                  shot2.deadAt = shot2.deadAt == 0L ? now : shot2.deadAt;
                } else {
                   shot2.pops++;
-                  shot2.popAt = shot2.popAt == 0L ? var3 : shot2.popAt;
+                  shot2.popAt = shot2.popAt == 0L ? now : shot2.popAt;
                }
             }
-         } else if (packet instanceof ClientboundPlayerPositionPacket && shot2 != null && var3 - shot2.sentAt < 800L) {
+         } else if (packet instanceof ClientboundPlayerPositionPacket && shot2 != null && now - shot2.sentAt < 800L) {
             shot2.corrected = true;
          }
       }
@@ -656,21 +656,21 @@ public final class MaceExecute {
    public void onTick(ClientTickEvent event) {
       background(event);
       if (!event.isPost() && mc.player != null && mc.level != null) {
-         long var2 = System.currentTimeMillis();
+         long now = System.currentTimeMillis();
          MaceExecute.Sample sample2 = sample;
          if (sample2 != null) {
-            float var5 = sample2.before - health(sample2.target);
-            if (var5 > 0.5F || var2 - sample2.at > 250L) {
+            float damageDealt = sample2.before - health(sample2.target);
+            if (damageDealt > 0.5F || now - sample2.at > 250L) {
                sample = null;
-               if (var5 > 0.5F && sample2.target.isAlive()) {
+               if (damageDealt > 0.5F && sample2.target.isAlive()) {
                   if (hidden(sample2.target)) {
                      List list = TAKEN.computeIfAbsent(sample2.target.getUUID(), uUID -> new ArrayList<>());
-                     list.add(new float[]{sample2.breach, var5});
+                     list.add(new float[]{sample2.breach, damageDealt});
                      if (list.size() > 3) {
                         list.remove(0);
                      }
                   } else {
-                     measure(ExecuteMath.rawFrom(var5, sample2.breach, gear(sample2.target)));
+                     measure(ExecuteMath.rawFrom(damageDealt, sample2.breach, gear(sample2.target)));
                   }
                }
             }
@@ -679,13 +679,13 @@ public final class MaceExecute {
          MaceExecute.Shot shot2 = shot;
          if (shot2 != null) {
             shot2.dead = shot2.dead | shot2.target.isDeadOrDying();
-            shot2.deadAt = shot2.dead && shot2.deadAt == 0L ? var2 : shot2.deadAt;
-            long var9 = shot2.popAt != 0L ? shot2.popAt : shot2.hitAt;
-            if (shot2.left < 0.0F && var9 != 0L && var2 - var9 >= 100L) {
+            shot2.deadAt = shot2.dead && shot2.deadAt == 0L ? now : shot2.deadAt;
+            long popOrHitTime = shot2.popAt != 0L ? shot2.popAt : shot2.hitAt;
+            if (shot2.left < 0.0F && popOrHitTime != 0L && now - popOrHitTime >= 100L) {
                shot2.left = health(shot2.target);
             }
 
-            if (shot2.dead || var2 - shot2.sentAt > 1200L) {
+            if (shot2.dead || now - shot2.sentAt > 1200L) {
                shot = null;
                if (report.getValue() && owner != null) {
                   owner.sendMessage(describe(shot2));
@@ -695,28 +695,28 @@ public final class MaceExecute {
       }
    }
 
-   private static void measure(float var0) {
-      boolean var1 = measured() == null;
-      MEASURED.add(var0);
+   private static void measure(float rawDamage) {
+      boolean firstSample = measured() == null;
+      MEASURED.add(rawDamage);
       if (MEASURED.size() > 7) {
          MEASURED.remove(0);
       }
 
-      if (var1 && measured() != null && report.getValue() && owner != null) {
+      if (firstSample && measured() != null && report.getValue() && owner != null) {
          owner.sendMessage(String.format(Locale.ROOT, "§7[斩杀] §f实测锤子减伤前伤害 %.1f，之后按这个算", measured()));
       }
    }
 
    private static String describe(MaceExecute.Shot shot2) {
       MaceExecute.Plan plan2 = shot2.plan;
-      long var2 = shot2.hitAt != 0L ? shot2.hitAt : shot2.sentAt + roundTrip();
-      long var4 = shot2.hitAt != 0L ? 100L : 250L;
-      boolean var6 = shot2.popAt != 0L && shot2.popAt - var2 <= var4;
-      boolean var7 = shot2.deadAt != 0L && shot2.deadAt - (var6 ? shot2.popAt : var2) <= var4;
+      long impactTime = shot2.hitAt != 0L ? shot2.hitAt : shot2.sentAt + roundTrip();
+      long comboWindow = shot2.hitAt != 0L ? 100L : 250L;
+      boolean poppedInWindow = shot2.popAt != 0L && shot2.popAt - impactTime <= comboWindow;
+      boolean diedInWindow = shot2.deadAt != 0L && shot2.deadAt - (poppedInWindow ? shot2.popAt : impactTime) <= comboWindow;
       String text;
-      if (var7) {
-         text = var6 ? "§a连招击杀：爆图腾的同时炸死" : "§a连招击杀";
-      } else if (var6) {
+      if (diedInWindow) {
+         text = poppedInWindow ? "§a连招击杀：爆图腾的同时炸死" : "§a连招击杀";
+      } else if (poppedInWindow) {
          text = !shot2.crystalSent
             ? "§e只爆图腾，水晶没发出"
             : (
@@ -736,7 +736,7 @@ public final class MaceExecute {
          text = "§c锤子没生效";
       }
 
-      if (!var7 && shot2.deadAt != 0L) {
+      if (!diedInWindow && shot2.deadAt != 0L) {
          text = text + String.format(Locale.ROOT, " §7（%d 毫秒后被别的攻击打死，不算连招）", shot2.deadAt - shot2.sentAt);
       }
 
@@ -762,10 +762,10 @@ public final class MaceExecute {
       EndCrystal crystal;
       BlockPos base;
 
-      Plan(float var1, boolean var2, float var3) {
-         this.health = var1;
-         this.totem = var2;
-         this.mace = var3;
+      Plan(float targetHealth, boolean hasTotem, float maceDamage) {
+         this.health = targetHealth;
+         this.totem = hasTotem;
+         this.mace = maceDamage;
       }
 
       boolean alone() {
@@ -779,11 +779,11 @@ public final class MaceExecute {
       final long at;
       final int breach;
 
-      Sample(Player targetPlayer, float var2, long var3, int var5) {
+      Sample(Player targetPlayer, float y, long sampleTime, int breachLevel) {
          this.target = targetPlayer;
-         this.before = var2;
-         this.at = var3;
-         this.breach = var5;
+         this.before = y;
+         this.at = sampleTime;
+         this.breach = breachLevel;
       }
    }
 

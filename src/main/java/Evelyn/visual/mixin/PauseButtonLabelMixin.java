@@ -22,10 +22,10 @@ abstract class PauseButtonLabelMixin {
       cancellable = true,
       require = 1
    )
-   private void evelyn$pauseLabel(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
+   private void evelyn$pauseLabel(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
       Button button = (Button)(Object)this;
       if (PauseControls.active(button)) {
-         PauseControls.draw(graphics, button, var2, var3);
+         PauseControls.draw(graphics, button, mouseX, mouseY);
          callbackInfo.cancel();
       }
    }

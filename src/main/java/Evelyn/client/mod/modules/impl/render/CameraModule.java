@@ -81,13 +81,13 @@ public class CameraModule extends Module {
          0.01
       )
    );
-   private double c;
-   private double d;
-   private double e;
-   private double f;
-   private double g;
-   private double h;
-   private static final Identifier i = Identifier.fromNamespaceAndPath("motionblur", "shaders/post/motion_blur.json");
+   private double cameraX;
+   private double cameraY;
+   private double cameraZ;
+   private double prevCameraX;
+   private double prevCameraY;
+   private double prevCameraZ;
+   private static final Identifier MOTION_BLUR_SHADER_ID = Identifier.fromNamespaceAndPath("motionblur", "shaders/post/motion_blur.json");
    public final BooleanSetting motionBlurEnabled = this.add(new BooleanSetting("MotionBlur", false).setParent());
    public final SliderSetting blurAmount = this.add(
       new SliderSetting(
@@ -101,7 +101,7 @@ public class CameraModule extends Module {
    );
    public final BooleanSetting blurDynamicUpdate = this.add(new BooleanSetting("Blur DynamicUpdate", true, this.motionBlurEnabled::isOpen));
    private NativePostEffect nativePostEffect;
-   private float k = -1.0F;
+   private float lastBlurFactor = -1.0F;
 
    public CameraModule() {
       super("Camera", Module.Category.Render);
@@ -109,7 +109,7 @@ public class CameraModule extends Module {
       INSTANCE = this;
       this.blurAmount.injectTask(() -> {
          if (this.isMotionBlurOn() && !this.blurDynamicUpdate.getValue()) {
-            this.c();
+            this.updateBlurUniform();
          }
       });
    }
@@ -117,43 +117,43 @@ public class CameraModule extends Module {
    @Override
    public void onEnable() {
       if (!nullCheck() && this.motionCameraEnabled.getValue()) {
-         this.c = mc.player.getX();
-         this.d = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
-         this.e = mc.player.getZ();
-         this.f = this.c;
-         this.g = this.d;
-         this.h = this.e;
+         this.cameraX = mc.player.getX();
+         this.cameraY = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
+         this.cameraZ = mc.player.getZ();
+         this.prevCameraX = this.cameraX;
+         this.prevCameraY = this.cameraY;
+         this.prevCameraZ = this.cameraZ;
       }
 
       if (this.motionBlurEnabled.getValue()) {
-         this.a();
+         this.initPostEffect();
       }
    }
 
    @Override
    public void onDisable() {
-      this.b();
+      this.releasePostEffect();
    }
 
    @EventListener
    public void onUpdate(ClientTickEvent event) {
       if (!event.isPre() && !nullCheck()) {
          if (this.isMotionCameraOn()) {
-            this.f = this.c;
-            this.g = this.d;
-            this.h = this.e;
+            this.prevCameraX = this.cameraX;
+            this.prevCameraY = this.cameraY;
+            this.prevCameraZ = this.cameraZ;
             double speed = mc.options.getCameraType().isFirstPerson() ? this.motionFirstPersonSpeed.getValue() : this.motionSpeed.getValue();
-            this.c = AnimateUtil.animate(this.c, mc.player.getX(), speed);
-            this.d = AnimateUtil.animate(this.d, mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), speed);
-            this.e = AnimateUtil.animate(this.e, mc.player.getZ(), speed);
+            this.cameraX = AnimateUtil.animate(this.cameraX, mc.player.getX(), speed);
+            this.cameraY = AnimateUtil.animate(this.cameraY, mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), speed);
+            this.cameraZ = AnimateUtil.animate(this.cameraZ, mc.player.getZ(), speed);
          }
 
          if (this.motionBlurEnabled.getValue()) {
             if (this.nativePostEffect == null) {
-               this.a();
+               this.initPostEffect();
             }
          } else if (this.nativePostEffect != null) {
-            this.b();
+            this.releasePostEffect();
          }
       }
    }
@@ -180,10 +180,10 @@ public class CameraModule extends Module {
 
    public void renderMotionBlur(float tickDelta) {
       if (this.isMotionBlurOn() && this.nativePostEffect != null) {
-         float blurFactor = this.d();
+         float blurFactor = this.computeBlurFactor();
          if (!(blurFactor <= 0.0F)) {
-            if (this.blurDynamicUpdate.getValue() || this.k != blurFactor) {
-               this.c();
+            if (this.blurDynamicUpdate.getValue() || this.lastBlurFactor != blurFactor) {
+               this.updateBlurUniform();
             }
 
             this.nativePostEffect.render(tickDelta);
@@ -191,29 +191,29 @@ public class CameraModule extends Module {
       }
    }
 
-   private void a() {
-      this.nativePostEffect = new NativePostEffect(i);
-      this.c();
+   private void initPostEffect() {
+      this.nativePostEffect = new NativePostEffect(MOTION_BLUR_SHADER_ID);
+      this.updateBlurUniform();
    }
 
-   private void b() {
+   private void releasePostEffect() {
       if (this.nativePostEffect != null) {
          this.nativePostEffect.close();
       }
 
       this.nativePostEffect = null;
-      this.k = -1.0F;
+      this.lastBlurFactor = -1.0F;
    }
 
-   private void c() {
+   private void updateBlurUniform() {
       if (this.nativePostEffect != null) {
-         float factor = this.d();
+         float factor = this.computeBlurFactor();
          this.nativePostEffect.setUniformValue("BlendFactor", factor);
-         this.k = factor;
+         this.lastBlurFactor = factor;
       }
    }
 
-   private float d() {
+   private float computeBlurFactor() {
       float amount = (float)this.blurAmount.getValue();
       amount = Math.min(amount, 99.0F);
       return amount / 100.0F;
@@ -247,21 +247,21 @@ public class CameraModule extends Module {
    }
 
    public double getMotionFakeX() {
-      return MathUtil.interpolate(this.f, this.c, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.prevCameraX, this.cameraX, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public double getMotionFakeY() {
-      return MathUtil.interpolate(this.g, this.d, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.prevCameraY, this.cameraY, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public double getMotionFakeZ() {
-      return MathUtil.interpolate(this.h, this.e, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.prevCameraZ, this.cameraZ, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public void setBlurAmount(int amount) {
       this.blurAmount.setValue(Math.min(Math.max(amount, 0), 100));
       if (this.isMotionBlurOn()) {
-         this.c();
+         this.updateBlurUniform();
       }
    }
 

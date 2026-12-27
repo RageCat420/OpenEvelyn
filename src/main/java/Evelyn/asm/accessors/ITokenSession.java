@@ -29,7 +29,7 @@ public interface ITokenSession {
 
    @Mutable
    @Accessor("userApiService")
-   void flowerApi(UserApiService var1);
+   void flowerApi(UserApiService userApiService);
 
    @Mutable
    @Accessor("userPropertiesFuture")

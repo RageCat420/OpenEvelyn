@@ -12,7 +12,6 @@ public class UserConfig {
    private static final Gson GSON;
    private String lastUsername = "";
    private long lastLoginTime = 0L;
-   public static int a;
 
    public static UserConfig load() {
       if (!CONFIG_FILE.exists()) {

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Connection.class)
 public abstract class FlowerVisualPacketMixin {
    @Inject(method = "send(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;Z)V", at = @At("HEAD"))
-   private void flowerPort$observe(Packet<?> packet, ChannelFutureListener channelFutureListener, boolean var3, CallbackInfo callbackInfo) {
+   private void flowerPort$observe(Packet<?> packet, ChannelFutureListener channelFutureListener, boolean flush, CallbackInfo callbackInfo) {
       EventBus.INSTANCE.post(new PacketEvent.Send(packet));
    }
 }

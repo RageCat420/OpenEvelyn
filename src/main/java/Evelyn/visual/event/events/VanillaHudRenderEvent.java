@@ -10,11 +10,11 @@ public final class VanillaHudRenderEvent extends Event {
    private final float width;
    private final float height;
 
-   public VanillaHudRenderEvent(GuiGraphicsExtractor graphics2, DeltaTracker deltaTracker2, float var3, float var4) {
+   public VanillaHudRenderEvent(GuiGraphicsExtractor graphics2, DeltaTracker deltaTracker2, float width2, float height2) {
       this.graphics = graphics2;
       this.deltaTracker = deltaTracker2;
-      this.width = var3;
-      this.height = var4;
+      this.width = width2;
+      this.height = height2;
    }
 
    public GuiGraphicsExtractor graphics() {

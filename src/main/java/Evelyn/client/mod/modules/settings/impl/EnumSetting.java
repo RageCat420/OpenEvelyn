@@ -27,9 +27,9 @@ public class EnumSetting<T extends Enum<T>> extends Setting {
       if (enumString == null) {
          this.value = this.defaultValue;
       } else {
-         Enum<?> value = converter.get(this.defaultValue, enumString);
-         if (value != null) {
-            this.value = (T)value;
+         Enum<?> enumValue = converter.get(this.defaultValue, enumString);
+         if (enumValue != null) {
+            this.value = (T)enumValue;
          } else {
             this.value = this.defaultValue;
          }
@@ -51,13 +51,13 @@ public class EnumSetting<T extends Enum<T>> extends Setting {
       return this.value;
    }
 
-   public void setValue(T value) {
-      this.value = value;
+   public void setValue(T newValue) {
+      this.value = newValue;
    }
 
-   public void setEnumValue(String value) {
+   public void setEnumValue(String enumName) {
       for (T e : this.value.getDeclaringClass().getEnumConstants()) {
-         if (e.name().equalsIgnoreCase(value)) {
+         if (e.name().equalsIgnoreCase(enumName)) {
             this.value = e;
             if (this.injectTask) {
                this.task.run();

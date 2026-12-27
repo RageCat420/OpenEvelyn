@@ -44,14 +44,14 @@ public class PhobosLoadingScreen extends Screen {
       }
    }
 
-   private float easeOutCubic(float value) {
-      float t = Math.max(0.0F, Math.min(1.0F, value));
+   private float easeOutCubic(float progress) {
+      float t = Math.max(0.0F, Math.min(1.0F, progress));
       float inverse = 1.0F - t;
       return 1.0F - inverse * inverse * inverse;
    }
 
-   private float easeInOutCubic(float value) {
-      float t = Math.max(0.0F, Math.min(1.0F, value));
+   private float easeInOutCubic(float progress) {
+      float t = Math.max(0.0F, Math.min(1.0F, progress));
       return t < 0.5F
          ? 4.0F * t * t * t
          : 1.0F

@@ -118,10 +118,10 @@ public class KillLaugh extends Module {
    @EventListener
    public void onPacket(PacketEvent.MainReceive mainReceive) {
       if (mainReceive.getPacket() instanceof ClientboundDamageEventPacket clientboundDamageEventPacket && !Module.nullCheck() && clientboundDamageEventPacket.entityId() != mc.player.getId()) {
-         int var4 = clientboundDamageEventPacket.sourceCauseId();
-         if (var4 == mc.player.getId()) {
+         int sourceCauseId2 = clientboundDamageEventPacket.sourceCauseId();
+         if (sourceCauseId2 == mc.player.getId()) {
             this.credit.damaged(clientboundDamageEventPacket.entityId(), true, now());
-         } else if (var4 != clientboundDamageEventPacket.entityId() && mc.level.getEntity(var4) instanceof Player) {
+         } else if (sourceCauseId2 != clientboundDamageEventPacket.entityId() && mc.level.getEntity(sourceCauseId2) instanceof Player) {
             this.credit.damaged(clientboundDamageEventPacket.entityId(), false, now());
          }
       }
@@ -136,7 +136,7 @@ public class KillLaugh extends Module {
    }
 
    @Override
-   public void onRender2D(GuiGraphicsExtractor graphics, float var2) {
+   public void onRender2D(GuiGraphicsExtractor graphics, float tickDelta) {
       if (this.picture.getValue()) {
          this.show.draw(graphics, this.place.getValue(), this.size.getValueFloat(), this.time.getValue(), this.opacity.getValueFloat(), now());
       }

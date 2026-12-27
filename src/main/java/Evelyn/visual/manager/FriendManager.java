@@ -12,7 +12,6 @@ public final class FriendManager {
    public static final FriendManager INSTANCE = new FriendManager();
    private final Set<String> friends = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
    private final Map<String, String> aliases = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
-   public static boolean a;
 
    private FriendManager() {
    }

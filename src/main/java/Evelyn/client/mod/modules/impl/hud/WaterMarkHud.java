@@ -20,12 +20,12 @@ import org.joml.Matrix3x2fStack;
 
 public class WaterMarkHud extends Module implements HudElement {
    public static WaterMarkHud INSTANCE;
-   private static final Identifier a = Identifier.fromNamespaceAndPath("flower", "textures/images/wurst_128.png");
-   private static final float b = 72.0F;
-   private static final float c = 18.0F;
-   private static final String d = "v7.44 MC1.20";
-   private int e = 2;
-   private int f = 2;
+   private static final Identifier WURST_LOGO_TEXTURE = Identifier.fromNamespaceAndPath("flower", "textures/images/wurst_128.png");
+   private static final float WURST_LOGO_WIDTH = 72.0F;
+   private static final float WURST_LOGO_HEIGHT = 18.0F;
+   private static final String WURST_VERSION_TEXT = "v7.44 MC1.20";
+   private int elementX = 2;
+   private int elementY = 2;
    public final EnumSetting<WaterMarkHud.Mode> mode = this.add(new EnumSetting<>("Mode", WaterMarkHud.Mode.Custom));
    public final EnumSetting<WaterMarkHud.FlowerClientFontMode> flowerFont = this.add(
       new EnumSetting<>("FlowerClientFont", WaterMarkHud.FlowerClientFontMode.Default, () -> this.mode.is(WaterMarkHud.Mode.FlowerClient))
@@ -122,12 +122,12 @@ public class WaterMarkHud extends Module implements HudElement {
    );
    private Identifier id = null;
    private String text2 = "";
-   private long p = 0L;
-   private long q = 0L;
-   private long r = 0L;
-   private boolean s = false;
-   private float t = 0.0F;
-   private float u = 0.0F;
+   private long lastTextureTime = 0L;
+   private long lastGlitchTime = 0L;
+   private long lastGlitchStepTime = 0L;
+   private boolean glitching = false;
+   private float glitchLeftOffset = 0.0F;
+   private float glitchRightOffset = 0.0F;
    private final float[] array = new float[3];
    private final float[] array2 = new float[3];
    private final float[] array3 = new float[3];
@@ -146,11 +146,11 @@ public class WaterMarkHud extends Module implements HudElement {
       return this.title.getValue();
    }
 
-   private String a() {
+   private String buildTitleText() {
       return this.title.getValue().replaceAll("%version%", "4.0").replaceAll("%hackname%", "Alien");
    }
 
-   private Color b() {
+   private Color getTextColor() {
       return this.color.getValue();
    }
 
@@ -166,62 +166,62 @@ public class WaterMarkHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.e;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.e = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.f;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.f = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
       if (this.mode.is(WaterMarkHud.Mode.Wurst)) {
-         return (int)this.e();
+         return (int)this.getWurstWidth();
       }
 
       if (this.mode.is(WaterMarkHud.Mode.FlowerClient)) {
-         return (int)this.d().getWidth(this.a()) + 4;
+         return (int)this.getFlowerClientFont().getWidth(this.buildTitleText()) + 4;
       }
 
       if (this.artist.getValue()) {
-         FontRenderer artistFont = this.g();
+         FontRenderer artistFont = this.getArtistFont();
          if (artistFont != null) {
-            return (int)artistFont.getWidth(this.a()) + 4;
+            return (int)artistFont.getWidth(this.buildTitleText()) + 4;
          }
       }
 
-      return this.j() ? (int)(mc.font.width(this.a()) * this.k()) + 4 : (int)this.h().getWidth(this.a()) + 4;
+      return this.isVanillaFont() ? (int)(mc.font.width(this.buildTitleText()) * this.getFontScale()) + 4 : (int)this.getDefaultFont().getWidth(this.buildTitleText()) + 4;
    }
 
    @Override
    public int getElementHeight() {
       if (this.mode.is(WaterMarkHud.Mode.Wurst)) {
-         return (int)this.f();
+         return (int)this.getWurstHeight();
       }
 
       if (this.mode.is(WaterMarkHud.Mode.FlowerClient)) {
-         return (int)this.d().getFontHeight() + 4;
+         return (int)this.getFlowerClientFont().getFontHeight() + 4;
       }
 
       if (this.artist.getValue()) {
-         FontRenderer artistFont = this.g();
+         FontRenderer artistFont = this.getArtistFont();
          if (artistFont != null) {
             return (int)artistFont.getFontHeight() + 4;
          }
       }
 
-      return this.j() ? (int)(9.0F * this.k()) + 4 : (int)this.h().getFontHeight() + 4;
+      return this.isVanillaFont() ? (int)(9.0F * this.getFontScale()) + 4 : (int)this.getDefaultFont().getFontHeight() + 4;
    }
 
    @Override
@@ -233,64 +233,64 @@ public class WaterMarkHud extends Module implements HudElement {
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
       if (this.isEnabled()) {
          if (this.mode.is(WaterMarkHud.Mode.Wurst)) {
-            this.l();
-            this.a(context);
+            this.cleanupGlowTexture();
+            this.renderWurst(context);
          } else {
-            String text = this.a();
+            String text = this.buildTitleText();
             if (text == null || text.isEmpty()) {
-               this.l();
+               this.cleanupGlowTexture();
             } else if (this.mode.is(WaterMarkHud.Mode.FlowerClient)) {
-               this.l();
-               this.a(context, text);
+               this.cleanupGlowTexture();
+               this.renderFlowerClient(context, text);
             } else {
-               this.b(context, text);
+               this.renderCustom(context, text);
             }
          }
       }
    }
 
-   private void a(GuiGraphicsExtractor context, String text) {
+   private void renderFlowerClient(GuiGraphicsExtractor context, String text) {
       Matrix3x2fStack ms = context.pose();
-      FontRenderer fr = this.d();
+      FontRenderer fr = this.getFlowerClientFont();
       float textWidth = fr.getWidth(text);
       float textHeight = fr.getFontHeight();
       long time = System.currentTimeMillis();
       long interval = (long)this.glitchInterval.getValue();
       long duration = (long)this.glitchDuration.getValue();
       long jitterRate = (long)this.jitterInterval.getValue();
-      long timeSinceLast = time - this.q;
+      long timeSinceLast = time - this.lastGlitchTime;
       if (timeSinceLast > interval) {
-         this.q = time;
-         this.r = time;
-         this.s = true;
-         this.a(textHeight);
-      } else if (this.s && timeSinceLast > duration) {
-         this.s = false;
-         this.c();
-      } else if (this.s && time - this.r > jitterRate) {
-         this.r = time;
-         this.b(textHeight);
+         this.lastGlitchTime = time;
+         this.lastGlitchStepTime = time;
+         this.glitching = true;
+         this.startGlitch(textHeight);
+      } else if (this.glitching && timeSinceLast > duration) {
+         this.glitching = false;
+         this.resetGlitch();
+      } else if (this.glitching && time - this.lastGlitchStepTime > jitterRate) {
+         this.lastGlitchStepTime = time;
+         this.jitterGlitch(textHeight);
       }
 
-      this.a(ms, fr, text, this.e, this.f, this.t, this.u);
-      if (this.s) {
+      this.drawGlitchText(ms, fr, text, this.elementX, this.elementY, this.glitchLeftOffset, this.glitchRightOffset);
+      if (this.glitching) {
          for (int i = 0; i < 3; i++) {
             if (this.array3[i] != 0.0F) {
-               int sx = this.e - 15;
-               int sy = (int)(this.f + this.array[i]);
+               int sx = this.elementX - 15;
+               int sy = (int)(this.elementY + this.array[i]);
                int sw = (int)textWidth + 30;
                int sh = (int)this.array2[i];
                context.enableScissor(sx, sy, sx + sw, sy + sh);
-               this.a(ms, fr, text, this.e + this.array3[i], this.f, this.t * 1.8F, this.u * 1.8F);
+               this.drawGlitchText(ms, fr, text, this.elementX + this.array3[i], this.elementY, this.glitchLeftOffset * 1.8F, this.glitchRightOffset * 1.8F);
                context.disableScissor();
             }
          }
       }
    }
 
-   private void a(float textHeight) {
-      this.t = (float)((Math.random() - 0.5) * 6.0);
-      this.u = (float)((Math.random() - 0.5) * 6.0);
+   private void startGlitch(float textHeight) {
+      this.glitchLeftOffset = (float)((Math.random() - 0.5) * 6.0);
+      this.glitchRightOffset = (float)((Math.random() - 0.5) * 6.0);
 
       for (int i = 0; i < 3; i++) {
          this.array[i] = (float)(Math.random() * textHeight);
@@ -299,9 +299,9 @@ public class WaterMarkHud extends Module implements HudElement {
       }
    }
 
-   private void b(float textHeight) {
-      this.t = (float)((Math.random() - 0.5) * 6.0);
-      this.u = (float)((Math.random() - 0.5) * 6.0);
+   private void jitterGlitch(float textHeight) {
+      this.glitchLeftOffset = (float)((Math.random() - 0.5) * 6.0);
+      this.glitchRightOffset = (float)((Math.random() - 0.5) * 6.0);
       if (Math.random() > 0.5) {
          for (int i = 0; i < 3; i++) {
             this.array3[i] = (float)((Math.random() - 0.5) * 12.0);
@@ -309,16 +309,16 @@ public class WaterMarkHud extends Module implements HudElement {
       }
    }
 
-   private void c() {
-      this.t = 0.0F;
-      this.u = 0.0F;
+   private void resetGlitch() {
+      this.glitchLeftOffset = 0.0F;
+      this.glitchRightOffset = 0.0F;
 
       for (int i = 0; i < 3; i++) {
          this.array3[i] = 0.0F;
       }
    }
 
-   private void a(Matrix3x2fStack ms, FontRenderer fr, String text, float x, float y, float offL, float offR) {
+   private void drawGlitchText(Matrix3x2fStack ms, FontRenderer fr, String text, float x, float y, float offL, float offR) {
       if (offL != 0.0F || offR != 0.0F) {
          fr.drawString(
             ms,
@@ -357,7 +357,7 @@ public class WaterMarkHud extends Module implements HudElement {
       );
    }
 
-   private FontRenderer d() {
+   private FontRenderer getFlowerClientFont() {
       float s = this.size.getValueFloat();
       FontRenderer fr = null;
       if (this.flowerFont.is(WaterMarkHud.FlowerClientFontMode.OXANIUM)) {
@@ -366,18 +366,18 @@ public class WaterMarkHud extends Module implements HudElement {
          fr = FontManager.getOrbitronFont(s);
       }
 
-      return fr != null ? fr : this.h();
+      return fr != null ? fr : this.getDefaultFont();
    }
 
-   private void b(GuiGraphicsExtractor context, String text) {
+   private void renderCustom(GuiGraphicsExtractor context, String text) {
       Matrix3x2fStack ms = context.pose();
-      Color textColor = this.b();
+      Color textColor = this.getTextColor();
       if (!this.glow.getValue()) {
-         this.l();
-         this.a(context, ms, text, textColor);
-      } else if (!this.artist.getValue() && this.j()) {
-         this.l();
-         this.b(context, ms, text, textColor);
+         this.cleanupGlowTexture();
+         this.drawCustomText(context, ms, text, textColor);
+      } else if (!this.artist.getValue() && this.isVanillaFont()) {
+         this.cleanupGlowTexture();
+         this.drawLayeredGlow(context, ms, text, textColor);
       } else {
          Color glowColor = new Color(
             textColor.getRed(), textColor.getGreen(), textColor.getBlue(), Math.min(255, (int)(textColor.getAlpha() * this.glowOpacity.getValue()))
@@ -399,33 +399,33 @@ public class WaterMarkHud extends Module implements HudElement {
             fontSize,
             forceFont
          );
-         boolean needsUpdate = this.id == null || !config.equals(this.text2) || System.currentTimeMillis() - this.p > 5000L;
+         boolean needsUpdate = this.id == null || !config.equals(this.text2) || System.currentTimeMillis() - this.lastTextureTime > 5000L;
          if (needsUpdate) {
-            this.l();
+            this.cleanupGlowTexture();
             this.id = SkijaGlowRenderer.createGlowTexture(
                text, fontSize, textColor, glowColor, this.glowRadius.getValueFloat(), this.glowGradient.getValue(), this.glowGradient.getValue() ? glowColor : null, forceFont
             );
             this.text2 = config;
-            this.p = System.currentTimeMillis();
+            this.lastTextureTime = System.currentTimeMillis();
          }
 
          if (this.id != null && SkijaGlowRenderer.isTextureReady(this.id)) {
-            this.a(context, ms, text);
+            this.drawGlowTexture(context, ms, text);
          } else {
-            this.a(context, ms, text, textColor);
+            this.drawCustomText(context, ms, text, textColor);
          }
       }
    }
 
-   private void a(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text, Color textColor) {
+   private void drawCustomText(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text, Color textColor) {
       if (this.artist.getValue()) {
-         FontRenderer artistFont = this.g();
+         FontRenderer artistFont = this.getArtistFont();
          if (artistFont != null) {
             artistFont.drawString(
                matrixStack,
                text,
-               this.e,
-               this.f,
+               this.elementX,
+               this.elementY,
                textColor.getRed() / 255.0F,
                textColor.getGreen() / 255.0F,
                textColor.getBlue() / 255.0F,
@@ -436,15 +436,15 @@ public class WaterMarkHud extends Module implements HudElement {
          }
       }
 
-      if (this.j()) {
-         this.c(context, matrixStack, text, textColor);
+      if (this.isVanillaFont()) {
+         this.drawVanillaText(context, matrixStack, text, textColor);
       } else {
-         this.h()
+         this.getDefaultFont()
             .drawString(
                matrixStack,
                text,
-               this.e,
-               this.f,
+               this.elementX,
+               this.elementY,
                textColor.getRed() / 255.0F,
                textColor.getGreen() / 255.0F,
                textColor.getBlue() / 255.0F,
@@ -454,12 +454,12 @@ public class WaterMarkHud extends Module implements HudElement {
       }
    }
 
-   private void a(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text) {
-      float textWidth = this.a(text);
-      float textHeight = this.i();
+   private void drawGlowTexture(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text) {
+      float textWidth = this.measureTextWidth(text);
+      float textHeight = this.measureTextHeight();
       float glowPadding = this.glowRadius.getValueFloat() * 3.0F;
       matrixStack.pushMatrix();
-      matrixStack.translate(this.e - glowPadding, this.f + this.glowYOffset.getValueFloat() - glowPadding);
+      matrixStack.translate(this.elementX - glowPadding, this.elementY + this.glowYOffset.getValueFloat() - glowPadding);
       GuiTextures.draw(
          context,
          this.id,
@@ -472,7 +472,7 @@ public class WaterMarkHud extends Module implements HudElement {
       matrixStack.popMatrix();
    }
 
-   private void a(GuiGraphicsExtractor context) {
+   private void renderWurst(GuiGraphicsExtractor context) {
       Matrix3x2fStack matrixStack = context.pose();
       float scale = this.wurstLogoScale.getValueFloat();
       float scaledWidth = 72.0F * scale;
@@ -481,32 +481,32 @@ public class WaterMarkHud extends Module implements HudElement {
       float textWidth = mc.font.width("v7.44 MC1.20") * textScale;
       float backgroundWidth = textWidth + scaledWidth + 3.0F;
       float backgroundHeight = 11.0F * scale;
-      float logoY = this.f + 3.0F * scale;
+      float logoY = this.elementY + 3.0F * scale;
       float backgroundY = logoY + 7.0F - 2.0F * scale;
-      context.fill(this.e, (int)backgroundY, (int)(this.e + backgroundWidth), (int)(backgroundY + backgroundHeight), new Color(255, 255, 255, 80).getRGB());
+      context.fill(this.elementX, (int)backgroundY, (int)(this.elementX + backgroundWidth), (int)(backgroundY + backgroundHeight), new Color(255, 255, 255, 80).getRGB());
       matrixStack.pushMatrix();
-      matrixStack.translate(this.e, logoY);
+      matrixStack.translate(this.elementX, logoY);
       matrixStack.scale(scale, scale);
-      GuiTextures.draw(context, a, 0, 0, 72, 18, -1);
+      GuiTextures.draw(context, WURST_LOGO_TEXTURE, 0, 0, 72, 18, -1);
       matrixStack.popMatrix();
       matrixStack.pushMatrix();
-      matrixStack.translate(this.e + scaledWidth + scale, logoY + 7.0F);
+      matrixStack.translate(this.elementX + scaledWidth + scale, logoY + 7.0F);
       matrixStack.scale(textScale, textScale);
       context.text(mc.font, "v7.44 MC1.20", 0, 0, Color.WHITE.getRGB(), false);
       matrixStack.popMatrix();
    }
 
-   private float e() {
+   private float getWurstWidth() {
       float scale = this.wurstLogoScale.getValueFloat();
       float textScale = 0.95F;
       return mc.font.width("v7.44 MC1.20") * textScale + 72.0F * scale + 3.0F;
    }
 
-   private float f() {
+   private float getWurstHeight() {
       return 21.0F * this.wurstLogoScale.getValueFloat();
    }
 
-   private void b(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text, Color textColor) {
+   private void drawLayeredGlow(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text, Color textColor) {
       float radius = this.glowRadius.getValueFloat();
       float yOffset = this.glowYOffset.getValueFloat();
       int layers = Math.max(1, (int)Math.ceil(radius * 2.0F));
@@ -515,80 +515,80 @@ public class WaterMarkHud extends Module implements HudElement {
          float offset = i * 0.35F;
          int alpha = Math.min(255, (int)(textColor.getAlpha() * this.glowOpacity.getValue() / (i + 1)));
          Color glowColor = new Color(textColor.getRed(), textColor.getGreen(), textColor.getBlue(), alpha);
-         this.a(context, matrixStack, text, glowColor, -offset, yOffset - offset);
-         this.a(context, matrixStack, text, glowColor, offset, yOffset - offset);
-         this.a(context, matrixStack, text, glowColor, -offset, yOffset + offset);
-         this.a(context, matrixStack, text, glowColor, offset, yOffset + offset);
+         this.drawScaledText(context, matrixStack, text, glowColor, -offset, yOffset - offset);
+         this.drawScaledText(context, matrixStack, text, glowColor, offset, yOffset - offset);
+         this.drawScaledText(context, matrixStack, text, glowColor, -offset, yOffset + offset);
+         this.drawScaledText(context, matrixStack, text, glowColor, offset, yOffset + offset);
       }
 
-      this.a(context, matrixStack, text, textColor, 0.0F, yOffset);
+      this.drawScaledText(context, matrixStack, text, textColor, 0.0F, yOffset);
    }
 
-   private void c(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text, Color textColor) {
-      this.a(context, matrixStack, text, textColor, 0.0F, 0.0F);
+   private void drawVanillaText(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text, Color textColor) {
+      this.drawScaledText(context, matrixStack, text, textColor, 0.0F, 0.0F);
    }
 
-   private void a(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text, Color textColor, float offsetX, float offsetY) {
-      float scale = this.k();
+   private void drawScaledText(GuiGraphicsExtractor context, Matrix3x2fStack matrixStack, String text, Color textColor, float offsetX, float offsetY) {
+      float scale = this.getFontScale();
       matrixStack.pushMatrix();
-      matrixStack.translate(this.e + offsetX, this.f + offsetY);
+      matrixStack.translate(this.elementX + offsetX, this.elementY + offsetY);
       matrixStack.scale(scale, scale);
       context.text(mc.font, text, 0, 0, textColor.getRGB(), this.shadow.getValue());
       matrixStack.popMatrix();
    }
 
-   private FontRenderer g() {
+   private FontRenderer getArtistFont() {
       return FontManager.getArtistFont(this.size.getValueFloat());
    }
 
-   private FontRenderer h() {
+   private FontRenderer getDefaultFont() {
       return FontManager.get(this.size.getValueFloat());
    }
 
-   private float a(String text) {
+   private float measureTextWidth(String text) {
       if (this.artist.getValue()) {
-         FontRenderer artistFont = this.g();
+         FontRenderer artistFont = this.getArtistFont();
          if (artistFont != null) {
             return artistFont.getWidth(text);
          }
       }
 
-      return this.j() ? mc.font.width(text) * this.k() : this.h().getWidth(text);
+      return this.isVanillaFont() ? mc.font.width(text) * this.getFontScale() : this.getDefaultFont().getWidth(text);
    }
 
-   private float i() {
+   private float measureTextHeight() {
       if (this.artist.getValue()) {
-         FontRenderer artistFont = this.g();
+         FontRenderer artistFont = this.getArtistFont();
          if (artistFont != null) {
             return artistFont.getFontHeight();
          }
       }
 
-      return this.j() ? 9.0F * this.k() : this.h().getFontHeight();
+      return this.isVanillaFont() ? 9.0F * this.getFontScale() : this.getDefaultFont().getFontHeight();
    }
 
-   private boolean j() {
+   private boolean isVanillaFont() {
       return FontManager.getMode() == Fonts.FontMode.MINECRAFT;
    }
 
-   private float k() {
+   private float getFontScale() {
       return this.size.getValueFloat() / 8.0F;
    }
 
-   private void l() {
+   private void cleanupGlowTexture() {
       if (this.id != null) {
          SkijaGlowRenderer.cleanupTexture(this.id);
          this.id = null;
       }
 
       this.text2 = "";
-      this.p = 0L;
+      this.lastTextureTime = 0L;
    }
 
    @Override
    public void onDisable() {
       super.onDisable();
-      this.l();
+      this.cleanupGlowTexture();
    }
 
    @Override

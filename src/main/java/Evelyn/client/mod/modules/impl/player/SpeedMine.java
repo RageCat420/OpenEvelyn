@@ -264,7 +264,7 @@ public class SpeedMine extends Module {
    private final SliderSetting placeDelay = this.add(new SliderSetting("PlaceDelay", 100, 0, 1000, () -> this.page.is(SpeedMine.Page.Place)));
    private final BooleanSetting checkDouble = this.add(new BooleanSetting("CheckDouble", false, () -> this.page.is(SpeedMine.Page.Render)));
    private final EnumSetting<SpeedMine.Animation> animation = this.add(new EnumSetting<>("Animation", SpeedMine.Animation.Up, () -> this.page.is(SpeedMine.Page.Render)));
-   private final EnumSetting<Easing> ae = this.add(new EnumSetting<>("Ease", Easing.CubicInOut, () -> this.page.is(SpeedMine.Page.Render)));
+   private final EnumSetting<Easing> easeSetting = this.add(new EnumSetting<>("Ease", Easing.CubicInOut, () -> this.page.is(SpeedMine.Page.Render)));
    private final EnumSetting<Easing> fadeEase = this.add(new EnumSetting<>("FadeEase", Easing.CubicInOut, () -> this.page.is(SpeedMine.Page.Render)));
    private final SliderSetting expandLine = this.add(
       new SliderSetting(
@@ -293,12 +293,12 @@ public class SpeedMine extends Module {
    );
    private final BooleanSetting box = this.add(new BooleanSetting("Box", true, () -> this.page.is(SpeedMine.Page.Render)));
    private final BooleanSetting outline = this.add(new BooleanSetting("Outline", true, () -> this.page.is(SpeedMine.Page.Render)));
-   private final Timer an = new Timer();
+   private final Timer breakTimer = new Timer();
    private final Timer sync = new Timer();
-   private final Timer ao = new Timer();
-   private final Timer ap = new Timer();
-   private final Timer aq = new Timer();
-   private final Timer ar = new Timer();
+   private final Timer secondBreakTimer = new Timer();
+   private final Timer stopDelayTimer = new Timer();
+   private final Timer placeDelayTimer = new Timer();
+   private final Timer startDelayTimer = new Timer();
    int lastSlot = -1;
    Vec3 directionVec = null;
    Runnable switchBack;
@@ -319,7 +319,7 @@ public class SpeedMine extends Module {
    public long lastEndBreakTime = 0L;
    int mainSlot = 0;
    int currentPriority = -1;
-   private boolean as = false;
+   private boolean manualTarget = false;
 
    public SpeedMine() {
       super("SpeedMine", Module.Category.Player);
@@ -353,30 +353,30 @@ public class SpeedMine extends Module {
       }
 
       int slot = INSTANCE.getTool(activePos);
-      return slot >= 0 && slot < 9 ? slot : INSTANCE.h(activePos);
+      return slot >= 0 && slot < 9 ? slot : INSTANCE.findHotbarToolSlot(activePos);
    }
 
    public static int getPendingMiningToolSlot(BlockPos pos) {
       if (INSTANCE != null && !INSTANCE.isOff() && mc.player != null && mc.level != null && pos != null) {
          int slot = INSTANCE.getTool(pos);
-         return slot >= 0 && slot < 9 ? slot : INSTANCE.h(pos);
+         return slot >= 0 && slot < 9 ? slot : INSTANCE.findHotbarToolSlot(pos);
       } else {
          return -1;
       }
    }
 
    public void cancelAutomatedMining() {
-      MainHandPacketGuard.run(this::a);
+      MainHandPacketGuard.run(this::abortMining);
    }
 
-   private void a() {
-      if (!nullCheck() && !this.as) {
+   private void abortMining() {
+      if (!nullCheck() && !this.manualTarget) {
          BlockPos main = this.breakPos;
          BlockPos secondary = secondPos;
          boolean abortMain = main != null && this.startPacket;
          boolean abortSecondary = secondary != null && this.secondStartSent && !secondary.equals(main);
-         Direction mainAbortSide = abortMain ? this.a(main, this.breakSide) : null;
-         Direction secondaryAbortSide = abortSecondary ? this.a(secondary, this.secondSide) : null;
+         Direction mainAbortSide = abortMain ? this.resolveFacing(main, this.breakSide) : null;
+         Direction secondaryAbortSide = abortSecondary ? this.resolveFacing(secondary, this.secondSide) : null;
          if (this.switchBack != null) {
             this.switchBack.run();
          }
@@ -435,7 +435,7 @@ public class SpeedMine extends Module {
       if (INSTANCE != null) {
          INSTANCE.secondStartSent = false;
          INSTANCE.secondSent = false;
-         INSTANCE.ao.reset();
+         INSTANCE.secondBreakTimer.reset();
          INSTANCE.secondSide = pos != null && pos.equals(INSTANCE.breakPos) ? INSTANCE.breakSide : null;
       }
    }
@@ -455,10 +455,10 @@ public class SpeedMine extends Module {
    public void onRotate(RotationEvent event) {
       boolean anyEndRotate = this.endRotate.getValue() || this.doubleBreak.getValue() && this.doubleEndRotate.getValue();
       if ((this.rotate.getValue() || anyEndRotate || this.doubleStartRotate.getValue())
-         && this.o()
+         && this.shouldYawStep()
          && this.directionVec != null
          && !this.sync.passedMs(this.syncTime.getValue())) {
-         if (this.h()) {
+         if (this.shouldBoostRotationPriority()) {
             event.setTarget(this.directionVec, this.steps.getValueFloat(), 3.4028235e+38F);
          } else {
             float rotationPriority = this.priority.getValueFloat();
@@ -479,7 +479,7 @@ public class SpeedMine extends Module {
       complete = false;
       this.breakPos = null;
       this.breakSide = null;
-      this.as = false;
+      this.manualTarget = false;
       secondPos = null;
       this.secondSide = null;
       this.secondSent = false;
@@ -495,17 +495,17 @@ public class SpeedMine extends Module {
       complete = false;
       this.breakPos = null;
       this.breakSide = null;
-      this.as = false;
+      this.manualTarget = false;
       this.secondSide = null;
       this.secondSent = false;
       this.secondStartSent = false;
       this.pendingDoubleRotateAfterMain = false;
    }
 
-   private void b() {
+   private void updateDoubleBreakAutoSwitch() {
       if (!MineHold.second(this)) {
          if (this.autoSwitch.getValue() && this.doubleBreak.getValue()) {
-            if (this.c()) {
+            if (this.isMainEndDue()) {
                return;
             }
 
@@ -554,28 +554,28 @@ public class SpeedMine extends Module {
                && HoleKick.canFinishMining(secondPos)
                && !this.secondSent
                && this.secondStartSent
-               && this.ao.passedMs(this.getBreakTime(secondPos, index, this.start.getValue()))) {
+               && this.secondBreakTimer.passedMs(this.getBreakTime(secondPos, index, this.start.getValue()))) {
                if (System.currentTimeMillis() - this.lastEndBreakTime < this.doubleBreakDelay.getValue()) {
                   return;
                }
 
-               Direction secondFacing = this.e();
+               Direction secondFacing = this.resolveSecondSide();
                Vec3 secondEndVec = secondPos.getCenter().relative(secondFacing, 0.5);
                boolean secondEndAllowed = true;
                boolean anyEndRotate = this.endRotate.getValue() || this.doubleBreak.getValue() && this.doubleEndRotate.getValue();
-               if (anyEndRotate && this.o()) {
-                  secondEndAllowed = this.faceVector(secondEndVec, 2) && this.b(secondEndVec);
+               if (anyEndRotate && this.shouldYawStep()) {
+                  secondEndAllowed = this.faceVector(secondEndVec, 2) && this.isRotationWithinFov(secondEndVec);
                   if (!secondEndAllowed) {
                      this.lastSecondRotateTime = System.currentTimeMillis();
                   }
 
                   if (Boolean.getBoolean("flower.speedmine.debug")) {
-                     this.a(
+                     this.sendDebugEvent(
                         "B",
                         "SpeedMine.autoSwitch:326",
                         "double-end-gate",
                         "{\"secondPos\":\""
-                           + this.b(secondPos)
+                           + this.formatPos(secondPos)
                            + "\",\"secondSent\":"
                            + this.secondSent
                            + ",\"secondStartSent\":"
@@ -585,9 +585,9 @@ public class SpeedMine extends Module {
                            + ",\"currentPriority\":"
                            + this.currentPriority
                            + ",\"directionVec\":\""
-                           + this.a(this.directionVec)
+                           + this.formatVec(this.directionVec)
                            + "\",\"targetVec\":\""
-                           + this.a(secondEndVec)
+                           + this.formatVec(secondEndVec)
                            + "\",\"allowed\":"
                            + secondEndAllowed
                            + "}"
@@ -613,7 +613,7 @@ public class SpeedMine extends Module {
                BlockPos pendingSecondPos = secondPos;
                this.secondSwitchBack = () -> {
                   if (pendingSecondPos != null && secondPos != null && pendingSecondPos.equals(secondPos)) {
-                     Direction retryFacing = this.a(pendingSecondPos, this.secondSide);
+                     Direction retryFacing = this.resolveFacing(pendingSecondPos, this.secondSide);
                      if (retryFacing == null) {
                         if (this.swapped) {
                            if (this.silent.getValue()) {
@@ -632,27 +632,27 @@ public class SpeedMine extends Module {
                         Vec3 secondRetryVec = pendingSecondPos.getCenter().relative(retryFacing, 0.5);
                         boolean secondRetryAllowed = true;
                         if (anyEndRotate) {
-                           secondRetryAllowed = this.faceVector(secondRetryVec, 2) && (!this.o() || this.b(secondRetryVec));
+                           secondRetryAllowed = this.faceVector(secondRetryVec, 2) && (!this.shouldYawStep() || this.isRotationWithinFov(secondRetryVec));
                         }
 
                         if (HoleKick.canFinishMining(pendingSecondPos)) {
                            if (anyEndRotate && !secondRetryAllowed) {
                               this.lastSecondRotateTime = System.currentTimeMillis();
                               if (Boolean.getBoolean("flower.speedmine.debug")) {
-                                 this.a(
+                                 this.sendDebugEvent(
                                     "C",
                                     "SpeedMine.secondSwitchBack:359",
                                     "double-end-retry-blocked",
                                     "{\"secondPos\":\""
-                                       + this.b(secondPos)
+                                       + this.formatPos(secondPos)
                                        + "\",\"swapped\":"
                                        + this.swapped
                                        + ",\"currentPriority\":"
                                        + this.currentPriority
                                        + ",\"directionVec\":\""
-                                       + this.a(this.directionVec)
+                                       + this.formatVec(this.directionVec)
                                        + "\",\"targetVec\":\""
-                                       + this.a(secondRetryVec)
+                                       + this.formatVec(secondRetryVec)
                                        + "\",\"pendingAfterMain\":"
                                        + this.pendingDoubleRotateAfterMain
                                        + "}"
@@ -679,27 +679,27 @@ public class SpeedMine extends Module {
                                  this.swapped = false;
                               }
 
-                              if (anyEndRotate && !this.o()) {
+                              if (anyEndRotate && !this.shouldYawStep()) {
                                  FlowerClient.ROTATION.snapBack();
                               }
 
                               this.pendingDoubleRotateAfterMain = false;
                               this.secondSent = true;
                               if (Boolean.getBoolean("flower.speedmine.debug")) {
-                                 this.a(
+                                 this.sendDebugEvent(
                                     "D",
                                     "SpeedMine.secondSwitchBack:393",
                                     "double-end-stop-sent",
                                     "{\"secondPos\":\""
-                                       + this.b(secondPos)
+                                       + this.formatPos(secondPos)
                                        + "\",\"mainSlot\":"
                                        + this.mainSlot
                                        + ",\"swapped\":"
                                        + this.swapped
                                        + ",\"directionVec\":\""
-                                       + this.a(this.directionVec)
+                                       + this.formatVec(this.directionVec)
                                        + "\",\"targetVec\":\""
-                                       + this.a(secondRetryVec)
+                                       + this.formatVec(secondRetryVec)
                                        + "\"}"
                                  );
                               }
@@ -746,10 +746,10 @@ public class SpeedMine extends Module {
    @EventListener
    public void onTick(ClientTickEvent event) {
       boolean pre = event.isPre();
-      MainHandPacketGuard.run(() -> this.a(pre));
+      MainHandPacketGuard.run(() -> this.tickMining(pre));
    }
 
-   private void a(boolean pre) {
+   private void tickMining(boolean pre) {
       if (pre) {
          this.currentPriority = -1;
       }
@@ -758,7 +758,7 @@ public class SpeedMine extends Module {
          if (Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE == null || !Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.shouldPauseCombat()) {
             MineHold.tick(this);
             if (!nullCheck()) {
-               if (this.noWeb.getValue() && this.g(this.breakPos)) {
+               if (this.noWeb.getValue() && this.isCobweb(this.breakPos)) {
                   if (this.breakPos != null && this.breakPos.equals(secondPos)) {
                      setSecondPos(null);
                   }
@@ -773,7 +773,7 @@ public class SpeedMine extends Module {
                   return;
                }
 
-               if (this.noWeb.getValue() && this.g(secondPos)) {
+               if (this.noWeb.getValue() && this.isCobweb(secondPos)) {
                   setSecondPos(null);
                }
 
@@ -790,14 +790,14 @@ public class SpeedMine extends Module {
                   this.secondFinalTime = this.getBreakTime(secondPos, secondSlot, 1.0);
                   if (!this.isAir(secondPos) && !unbreakable(secondPos)) {
                      double time = this.getBreakTime(secondPos, mc.player.getInventory().getSelectedSlot(), 1.0);
-                     if (this.ao.passedMs(time * this.timeOut.getValue()) && System.currentTimeMillis() - this.lastSecondRotateTime > 500L) {
+                     if (this.secondBreakTimer.passedMs(time * this.timeOut.getValue()) && System.currentTimeMillis() - this.lastSecondRotateTime > 500L) {
                         if (Boolean.getBoolean("flower.speedmine.debug")) {
-                           this.a(
+                           this.sendDebugEvent(
                               "E",
                               "SpeedMine.onTick:440",
                               "second-pos-timeout-reset",
                               "{\"secondPos\":\""
-                                 + this.b(secondPos)
+                                 + this.formatPos(secondPos)
                                  + "\",\"secondStartSent\":"
                                  + this.secondStartSent
                                  + ",\"secondSent\":"
@@ -813,12 +813,12 @@ public class SpeedMine extends Module {
                      }
                   } else {
                      if (Boolean.getBoolean("flower.speedmine.debug")) {
-                        this.a(
+                        this.sendDebugEvent(
                            "E",
                            "SpeedMine.onTick:452",
                            "second-pos-invalid-reset",
                            "{\"secondPos\":\""
-                              + this.b(secondPos)
+                              + this.formatPos(secondPos)
                               + "\",\"isAir\":"
                               + this.isAir(secondPos)
                               + ",\"unbreakable\":"
@@ -835,10 +835,10 @@ public class SpeedMine extends Module {
                      this.pendingDoubleRotateAfterMain = false;
                   }
 
-                  if (this.i()) {
-                     int rotatePriority = this.g() < this.f() ? 2 : 1;
-                     Vec3 secondEndVec = secondPos.getCenter().relative(this.e(), 0.5);
-                     if (!this.faceVector(secondEndVec, rotatePriority) || !this.b(secondEndVec)) {
+                  if (this.isSecondEndRotateDue()) {
+                     int rotatePriority = this.getSecondBreakRemainingMs() < this.getMainBreakRemainingMs() ? 2 : 1;
+                     Vec3 secondEndVec = secondPos.getCenter().relative(this.resolveSecondSide(), 0.5);
+                     if (!this.faceVector(secondEndVec, rotatePriority) || !this.isRotationWithinFov(secondEndVec)) {
                         this.lastSecondRotateTime = System.currentTimeMillis();
                      }
                   }
@@ -846,8 +846,8 @@ public class SpeedMine extends Module {
 
                if (secondPos != null && !this.secondStartSent) {
                   boolean canStart = true;
-                  Direction secondFacing = this.e();
-                  if (this.doubleStartRotate.getValue() && this.o()) {
+                  Direction secondFacing = this.resolveSecondSide();
+                  if (this.doubleStartRotate.getValue() && this.shouldYawStep()) {
                      canStart = this.faceVector(secondPos.getCenter().relative(secondFacing, 0.5), 0);
                      if (!canStart) {
                         this.lastSecondRotateTime = System.currentTimeMillis();
@@ -855,14 +855,14 @@ public class SpeedMine extends Module {
                   }
 
                   if (Boolean.getBoolean("flower.speedmine.debug")) {
-                     this.a(
+                     this.sendDebugEvent(
                         "A",
                         "SpeedMine.onTick:468",
                         "double-start-check",
                         "{\"secondPos\":\""
-                           + this.b(secondPos)
+                           + this.formatPos(secondPos)
                            + "\",\"breakPos\":\""
-                           + this.b(this.breakPos)
+                           + this.formatPos(this.breakPos)
                            + "\",\"secondStartSent\":"
                            + this.secondStartSent
                            + ",\"secondSent\":"
@@ -870,26 +870,26 @@ public class SpeedMine extends Module {
                            + ",\"currentPriority\":"
                            + this.currentPriority
                            + ",\"directionVec\":\""
-                           + this.a(this.directionVec)
+                           + this.formatVec(this.directionVec)
                            + "\",\"canStart\":"
                            + canStart
                            + ",\"doubleStartRotate\":"
                            + this.doubleStartRotate.getValue()
                            + ",\"yawStep\":"
-                           + this.o()
+                           + this.shouldYawStep()
                            + "}"
                      );
                   }
 
                   if (canStart) {
-                     this.ao.reset();
+                     this.secondBreakTimer.reset();
                      if (!secondPos.equals(this.breakPos)) {
                         CrystalBot.prepareMiningHand(secondPos);
                         sendSequencedPacket(id -> new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, secondPos, secondFacing, id));
                      }
 
                      this.secondStartSent = true;
-                     if (this.doubleStartRotate.getValue() && !this.o()) {
+                     if (this.doubleStartRotate.getValue() && !this.shouldYawStep()) {
                         FlowerClient.ROTATION.snapBack();
                      }
                   }
@@ -908,7 +908,7 @@ public class SpeedMine extends Module {
                      setSecondPos(null);
                   }
 
-                  this.b();
+                  this.updateDoubleBreakAutoSwitch();
                   if (mc.player.isCreative()) {
                      this.startPacket = false;
                      ghost = false;
@@ -931,15 +931,15 @@ public class SpeedMine extends Module {
                      }
 
                      this.breakFinalTime = this.getBreakTime(this.breakPos, slot);
-                     progress = this.an.getMs() / this.breakFinalTime;
+                     progress = this.breakTimer.getMs() / this.breakFinalTime;
                      if (this.isAir(this.breakPos)) {
                         this.breakNumber = 0;
                      }
 
                      boolean anyEndRotate = this.endRotate.getValue() || this.doubleBreak.getValue() && this.doubleEndRotate.getValue();
-                     int rotatePriority = this.f() <= this.g() ? 2 : 1;
-                     if (this.b(anyEndRotate)) {
-                        this.faceVector(this.breakPos.getCenter().relative(this.d(), 0.5), rotatePriority);
+                     int rotatePriority = this.getMainBreakRemainingMs() <= this.getSecondBreakRemainingMs() ? 2 : 1;
+                     if (this.isMainEndRotateDue(anyEndRotate)) {
+                        this.faceVector(this.breakPos.getCenter().relative(this.resolveBreakSide(), 0.5), rotatePriority);
                      }
 
                      if ((
@@ -981,7 +981,7 @@ public class SpeedMine extends Module {
                                  }
                               }
 
-                              if (this.aq.passedMs(this.placeDelay.getValue()) && BlockUtil.canPlace(this.breakPos) && mc.screen == null) {
+                              if (this.placeDelayTimer.passedMs(this.placeDelay.getValue()) && BlockUtil.canPlace(this.breakPos) && mc.screen == null) {
                                  if (this.enderChest.isPressed()) {
                                     int eChest = this.findBlock(Blocks.ENDER_CHEST);
                                     if (eChest != -1) {
@@ -989,7 +989,7 @@ public class SpeedMine extends Module {
                                        this.doSwap(eChest, eChest);
                                        BlockUtil.placeBlock(this.breakPos, this.placeRotate.getValue(), true);
                                        this.doSwap(oldSlot, eChest);
-                                       this.aq.reset();
+                                       this.placeDelayTimer.reset();
                                     }
                                  } else if (this.obsidian.isPressed()) {
                                     int obsidian = this.findBlock(Blocks.OBSIDIAN);
@@ -1009,7 +1009,7 @@ public class SpeedMine extends Module {
                                           this.doSwap(obsidian, obsidian);
                                           BlockUtil.placeBlock(this.breakPos, this.placeRotate.getValue(), true);
                                           this.doSwap(oldSlot, obsidian);
-                                          this.aq.reset();
+                                          this.placeDelayTimer.reset();
                                        }
                                     }
                                  }
@@ -1017,9 +1017,9 @@ public class SpeedMine extends Module {
 
                               this.breakNumber = 0;
                            } else if (this.canPlaceCrystal(this.breakPos.above()) && this.shouldCrystal()) {
-                              if (this.aq.passedMs(this.placeDelay.getValue())) {
+                              if (this.placeDelayTimer.passedMs(this.placeDelay.getValue())) {
                                  if (this.checkDamage.getValue()) {
-                                    if (this.an.getMs() / this.breakFinalTime >= this.crystalDamage.getValue() && !this.placeCrystal()) {
+                                    if (this.breakTimer.getMs() / this.breakFinalTime >= this.crystalDamage.getValue() && !this.placeCrystal()) {
                                        return;
                                     }
                                  } else if (!this.placeCrystal()) {
@@ -1041,7 +1041,7 @@ public class SpeedMine extends Module {
                               }
                            }
 
-                           if (this.ap.passed((long)this.stopDelay.getValue())) {
+                           if (this.stopDelayTimer.passed((long)this.stopDelay.getValue())) {
                               if (System.currentTimeMillis() - this.lastEndBreakTime < this.doubleBreakDelay.getValue()) {
                                  return;
                               }
@@ -1055,15 +1055,15 @@ public class SpeedMine extends Module {
                                     return;
                                  }
 
-                                 if (HoleKick.canFinishMining(this.breakPos) && this.an.passed((long)this.breakFinalTime)) {
-                                    Direction endFacing = this.d();
+                                 if (HoleKick.canFinishMining(this.breakPos) && this.breakTimer.passed((long)this.breakFinalTime)) {
+                                    Direction endFacing = this.resolveBreakSide();
                                     if (anyEndRotate
-                                       && this.o()
+                                       && this.shouldYawStep()
                                        && (
                                           !this.faceVector(
                                                 this.breakPos.getCenter().relative(endFacing, 0.5), rotatePriority
                                              )
-                                             || !this.b(this.breakPos.getCenter().relative(endFacing, 0.5))
+                                             || !this.isRotationWithinFov(this.breakPos.getCenter().relative(endFacing, 0.5))
                                        )) {
                                        return;
                                     }
@@ -1094,7 +1094,7 @@ public class SpeedMine extends Module {
                                           || this.faceVector(
                                                 this.breakPos.getCenter().relative(endFacing, 0.5), rotatePriority
                                              )
-                                             && this.b(this.breakPos.getCenter().relative(endFacing, 0.5))) {
+                                             && this.isRotationWithinFov(this.breakPos.getCenter().relative(endFacing, 0.5))) {
                                           if (anyEndRotate) {
                                              FlowerClient.ROTATION
                                                 .snapAt(this.breakPos.getCenter().relative(endFacing, 0.5));
@@ -1117,8 +1117,8 @@ public class SpeedMine extends Module {
                                           }
 
                                           this.breakNumber++;
-                                          this.ap.reset();
-                                          this.ar.reset();
+                                          this.stopDelayTimer.reset();
+                                          this.startDelayTimer.reset();
                                           if (this.afterBreak.getValue() && this.shouldCrystal()) {
                                              for (Direction facing : Direction.values()) {
                                                 CombatUtil.attackCrystal(this.breakPos.relative(facing), this.placeRotate.getValue(), true);
@@ -1129,7 +1129,7 @@ public class SpeedMine extends Module {
                                              mc.level.setBlockAndUpdate(this.breakPos, Blocks.AIR.defaultBlockState());
                                           }
 
-                                          if (anyEndRotate && !this.o()) {
+                                          if (anyEndRotate && !this.shouldYawStep()) {
                                              FlowerClient.ROTATION.snapBack();
                                           }
 
@@ -1160,7 +1160,7 @@ public class SpeedMine extends Module {
                                     }
                                  }
                               } else {
-                                 if (!this.ar.passed(this.startDelay.getValueInt())) {
+                                 if (!this.startDelayTimer.passed(this.startDelay.getValueInt())) {
                                     return;
                                  }
 
@@ -1188,7 +1188,7 @@ public class SpeedMine extends Module {
                                     }
                                  }
 
-                                 this.an.reset();
+                                 this.breakTimer.reset();
                                  this.fade.reset();
                                  if (this.swing.getValue()) {
                                     EntityUtil.swingHand(InteractionHand.MAIN_HAND, this.swingMode.getValue());
@@ -1207,11 +1207,11 @@ public class SpeedMine extends Module {
 
                                  CrystalBot.prepareMiningHand(this.breakPos);
                                  sendSequencedPacket(id -> new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, this.breakPos, side, id));
-                                 if (this.rotate.getValue() && !this.o()) {
+                                 if (this.rotate.getValue() && !this.shouldYawStep()) {
                                     FlowerClient.ROTATION.snapBack();
                                  }
 
-                                 this.ar.reset();
+                                 this.startDelayTimer.reset();
                               }
                            }
                         }
@@ -1234,22 +1234,22 @@ public class SpeedMine extends Module {
       }
    }
 
-   private void a(BlockPos breakPos) {
+   private void notifyPlayerWillDestroy(BlockPos breakPos) {
       mc.level.getBlockState(breakPos).getBlock().playerWillDestroy(mc.level, breakPos, mc.level.getBlockState(breakPos), mc.player);
    }
 
-   private boolean c() {
+   private boolean isMainEndDue() {
       boolean anyEndRotate = this.endRotate.getValue() || this.doubleBreak.getValue() && this.doubleEndRotate.getValue();
-      if (!anyEndRotate || !this.o() || this.breakPos == null || !this.startPacket || this.isAir(this.breakPos)) {
+      if (!anyEndRotate || !this.shouldYawStep() || this.breakPos == null || !this.startPacket || this.isAir(this.breakPos)) {
          return false;
       } else if (this.switchBack == null) {
          return false;
       } else {
-         return !this.ap.passed((long)this.stopDelay.getValue()) || !this.an.passed((long)this.breakFinalTime) ? false : !this.onlyGround.getValue() || mc.player.onGround();
+         return !this.stopDelayTimer.passed((long)this.stopDelay.getValue()) || !this.breakTimer.passed((long)this.breakFinalTime) ? false : !this.onlyGround.getValue() || mc.player.onGround();
       }
    }
 
-   private void a(String hypothesisId, String location, String msg, String dataJson) {
+   private void sendDebugEvent(String hypothesisId, String location, String msg, String dataJson) {
       if (Boolean.getBoolean("flower.speedmine.debug")) {
          CompletableFuture.runAsync(
             () -> {
@@ -1290,11 +1290,11 @@ public class SpeedMine extends Module {
       }
    }
 
-   private String b(BlockPos pos) {
+   private String formatPos(BlockPos pos) {
       return pos == null ? "null" : pos.toShortString();
    }
 
-   private String a(Vec3 vec) {
+   private String formatVec(Vec3 vec) {
       return vec == null ? "null" : String.format(Locale.ROOT, "%.3f,%.3f,%.3f", vec.x, vec.y, vec.z);
    }
 
@@ -1313,7 +1313,7 @@ public class SpeedMine extends Module {
          this.doSwap(crystal, crystal);
          BlockUtil.placeCrystal(this.breakPos.above(), this.placeRotate.getValue());
          this.doSwap(oldSlot, crystal);
-         this.aq.reset();
+         this.placeDelayTimer.reset();
          return !this.waitPlace.getValue();
       } else {
          return true;
@@ -1325,13 +1325,13 @@ public class SpeedMine extends Module {
       if (!nullCheck() && !mc.player.isCreative()) {
          event.cancel();
          BlockPos pos = event.getPos().immutable();
-         MainHandPacketGuard.run(() -> this.c(pos));
+         MainHandPacketGuard.run(() -> this.handleAttackBlock(pos));
       }
    }
 
-   private void c(BlockPos pos) {
+   private void handleAttackBlock(BlockPos pos) {
       if (!nullCheck() && !mc.player.isCreative()) {
-         if (this.noWeb.getValue() && this.g(pos)) {
+         if (this.noWeb.getValue() && this.isCobweb(pos)) {
             return;
          }
 
@@ -1343,12 +1343,12 @@ public class SpeedMine extends Module {
             && !(Mth.sqrt((float)mc.player.getEyePosition().distanceToSqr(pos.getCenter())) > this.range.getValue())) {
             this.breakPos = pos;
             this.breakSide = null;
-            this.as = true;
+            this.manualTarget = true;
             this.breakNumber = 0;
             this.startPacket = false;
             ghost = false;
             complete = false;
-            this.an.reset();
+            this.breakTimer.reset();
             this.fade.reset();
             if (!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue()) {
                Direction side = BlockUtil.getClickSide(this.breakPos);
@@ -1371,7 +1371,7 @@ public class SpeedMine extends Module {
                   }
                }
 
-               if (this.ar.passed(this.startDelay.getValueInt())) {
+               if (this.startDelayTimer.passed(this.startDelay.getValueInt())) {
                   if (this.swing.getValue()) {
                      EntityUtil.swingHand(InteractionHand.MAIN_HAND, this.swingMode.getValue());
                   }
@@ -1400,11 +1400,11 @@ public class SpeedMine extends Module {
                   this.breakFinalTime = this.getBreakTime(this.breakPos, slot);
                   CrystalBot.prepareMiningHand(this.breakPos);
                   sendSequencedPacket(id -> new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, this.breakPos, side, id));
-                  if (this.rotate.getValue() && !this.o()) {
+                  if (this.rotate.getValue() && !this.shouldYawStep()) {
                      FlowerClient.ROTATION.snapBack();
                   }
 
-                  this.ar.reset();
+                  this.startDelayTimer.reset();
                }
             }
          }
@@ -1412,17 +1412,17 @@ public class SpeedMine extends Module {
    }
 
    public void mine(BlockPos pos) {
-      MainHandPacketGuard.run(() -> this.d(pos));
+      MainHandPacketGuard.run(() -> this.setMiningTarget(pos));
    }
 
-   private void d(BlockPos pos) {
+   private void setMiningTarget(BlockPos pos) {
       if (!nullCheck()) {
          if (mc.player.isCreative()) {
             mc.gameMode.startDestroyBlock(pos, BlockUtil.getClickSide(pos));
          } else if (this.isOff()) {
             mc.gameMode.startDestroyBlock(pos, BlockUtil.getClickSide(pos));
          } else {
-            if (this.noWeb.getValue() && this.g(pos)) {
+            if (this.noWeb.getValue() && this.isCobweb(pos)) {
                return;
             }
 
@@ -1439,12 +1439,12 @@ public class SpeedMine extends Module {
                && !(Mth.sqrt((float)mc.player.getEyePosition().distanceToSqr(pos.getCenter())) > this.range.getValue())) {
                this.breakPos = pos;
                this.breakSide = null;
-               this.as = false;
+               this.manualTarget = false;
                this.breakNumber = 0;
                this.startPacket = false;
                ghost = false;
                complete = false;
-               this.an.reset();
+               this.breakTimer.reset();
                this.fade.reset();
             }
          }
@@ -1452,7 +1452,7 @@ public class SpeedMine extends Module {
    }
 
    public boolean shouldPauseForManualTarget() {
-      if (!this.as) {
+      if (!this.manualTarget) {
          return false;
       }
 
@@ -1463,12 +1463,12 @@ public class SpeedMine extends Module {
          return true;
       }
 
-      this.as = false;
+      this.manualTarget = false;
       return false;
    }
 
    boolean faceVector(Vec3 directionVec, int priority) {
-      if (!this.o()) {
+      if (!this.shouldYawStep()) {
          FlowerClient.ROTATION.lookAt(directionVec);
          return true;
       }
@@ -1490,17 +1490,17 @@ public class SpeedMine extends Module {
       return FlowerClient.ROTATION.inFov(directionVec, requiredFov);
    }
 
-   private Direction d() {
-      this.breakSide = this.a(this.breakPos, this.breakSide);
+   private Direction resolveBreakSide() {
+      this.breakSide = this.resolveFacing(this.breakPos, this.breakSide);
       return this.breakSide;
    }
 
-   private Direction e() {
-      this.secondSide = this.a(secondPos, this.secondSide);
+   private Direction resolveSecondSide() {
+      this.secondSide = this.resolveFacing(secondPos, this.secondSide);
       return this.secondSide;
    }
 
-   private Direction a(BlockPos pos, Direction cachedFacing) {
+   private Direction resolveFacing(BlockPos pos, Direction cachedFacing) {
       if (pos == null) {
          return null;
       } else {
@@ -1508,7 +1508,7 @@ public class SpeedMine extends Module {
       }
    }
 
-   private boolean b(Vec3 targetVec) {
+   private boolean isRotationWithinFov(Vec3 targetVec) {
       float[] angle = RotationManager.getRotation(targetVec);
       float requiredFov = this.checkFov.getValue() ? this.fov.getValueFloat() : 2.0F;
       float yawDifferent = Mth.degreesDifferenceAbs(angle[0], FlowerClient.ROTATION.getLastYaw());
@@ -1516,58 +1516,58 @@ public class SpeedMine extends Module {
       return yawDifferent * yawDifferent + pitchDifferent * pitchDifferent <= requiredFov * requiredFov;
    }
 
-   private double f() {
+   private double getMainBreakRemainingMs() {
       return this.breakPos != null && this.startPacket && !this.isAir(this.breakPos)
-         ? this.breakFinalTime - this.an.getMs()
+         ? this.breakFinalTime - this.breakTimer.getMs()
          : 1.7976931348623157e+308;
    }
 
-   private double g() {
+   private double getSecondBreakRemainingMs() {
       if (secondPos != null && this.secondStartSent && !this.secondSent && !this.isAir(secondPos)) {
          int secondSlot = this.getTool(secondPos);
          if (secondSlot == -1) {
             secondSlot = mc.player.getInventory().getSelectedSlot();
          }
 
-         return this.getBreakTime(secondPos, secondSlot, this.start.getValue()) - this.ao.getMs();
+         return this.getBreakTime(secondPos, secondSlot, this.start.getValue()) - this.secondBreakTimer.getMs();
       } else {
          return 1.7976931348623157e+308;
       }
    }
 
-   private boolean h() {
+   private boolean shouldBoostRotationPriority() {
       boolean anyEndRotate = this.endRotate.getValue() || this.doubleBreak.getValue() && this.doubleEndRotate.getValue();
       if (!anyEndRotate) {
          return false;
       } else {
-         boolean mainFirst = this.f() <= this.g();
+         boolean mainFirst = this.getMainBreakRemainingMs() <= this.getSecondBreakRemainingMs();
          if (this.currentPriority == 2) {
-            return mainFirst ? this.j() : this.k();
+            return mainFirst ? this.isMainBreakEndImminent() : this.isSecondBreakEndImminent();
          } else if (this.currentPriority == 1) {
-            return mainFirst ? this.k() : this.j();
+            return mainFirst ? this.isSecondBreakEndImminent() : this.isMainBreakEndImminent();
          } else {
             return false;
          }
       }
    }
 
-   private boolean b(boolean anyEndRotate) {
-      if (anyEndRotate && this.o() && this.breakPos != null && this.startPacket && !this.isAir(this.breakPos)) {
-         if (!this.ap.passed((long)this.stopDelay.getValue())) {
+   private boolean isMainEndRotateDue(boolean anyEndRotate) {
+      if (anyEndRotate && this.shouldYawStep() && this.breakPos != null && this.startPacket && !this.isAir(this.breakPos)) {
+         if (!this.stopDelayTimer.passed((long)this.stopDelay.getValue())) {
             return false;
          }
 
-         double remaining = this.breakFinalTime - this.an.getMs();
-         Vec3 targetVec = this.breakPos.getCenter().relative(this.d(), 0.5);
-         return remaining > 0.0 && remaining <= this.c(targetVec);
+         double remaining = this.breakFinalTime - this.breakTimer.getMs();
+         Vec3 targetVec = this.breakPos.getCenter().relative(this.resolveBreakSide(), 0.5);
+         return remaining > 0.0 && remaining <= this.estimateRotationLeadMs(targetVec);
       } else {
          return false;
       }
    }
 
-   private boolean i() {
+   private boolean isSecondEndRotateDue() {
       boolean anyEndRotate = this.endRotate.getValue() || this.doubleBreak.getValue() && this.doubleEndRotate.getValue();
-      if (!anyEndRotate || !this.o() || secondPos == null || !this.secondStartSent || this.secondSent || this.isAir(secondPos)) {
+      if (!anyEndRotate || !this.shouldYawStep() || secondPos == null || !this.secondStartSent || this.secondSent || this.isAir(secondPos)) {
          return false;
       }
 
@@ -1575,7 +1575,7 @@ public class SpeedMine extends Module {
          return false;
       }
 
-      if (this.l() && !this.pendingDoubleRotateAfterMain) {
+      if (this.isMainBreakActive() && !this.pendingDoubleRotateAfterMain) {
          return false;
       }
 
@@ -1585,12 +1585,12 @@ public class SpeedMine extends Module {
       }
 
       double secondStopTime = this.getBreakTime(secondPos, secondSlot, this.start.getValue());
-      double remaining = secondStopTime - this.ao.getMs();
-      Vec3 targetVec = secondPos.getCenter().relative(this.e(), 0.5);
-      return remaining > 0.0 && remaining <= this.c(targetVec);
+      double remaining = secondStopTime - this.secondBreakTimer.getMs();
+      Vec3 targetVec = secondPos.getCenter().relative(this.resolveSecondSide(), 0.5);
+      return remaining > 0.0 && remaining <= this.estimateRotationLeadMs(targetVec);
    }
 
-   private long c(Vec3 targetVec) {
+   private long estimateRotationLeadMs(Vec3 targetVec) {
       float[] targetAngle = RotationManager.getRotation(targetVec);
       float currentYaw = AntiCheat.INSTANCE.serverSide.getValue() ? FlowerClient.ROTATION.getLastYaw() : FlowerClient.ROTATION.rotationYaw;
       float currentPitch = AntiCheat.INSTANCE.serverSide.getValue() ? FlowerClient.ROTATION.getLastPitch() : FlowerClient.ROTATION.rotationPitch;
@@ -1603,8 +1603,8 @@ public class SpeedMine extends Module {
       return Mth.clamp(estimatedMs, 50L, this.syncTime.getValueInt() + 150L);
    }
 
-   private boolean j() {
-      if (!this.o() || this.breakPos == null || !this.startPacket || this.isAir(this.breakPos)) {
+   private boolean isMainBreakEndImminent() {
+      if (!this.shouldYawStep() || this.breakPos == null || !this.startPacket || this.isAir(this.breakPos)) {
          return false;
       }
 
@@ -1612,18 +1612,18 @@ public class SpeedMine extends Module {
          return false;
       }
 
-      if (!this.ap.passed((long)this.stopDelay.getValue())) {
+      if (!this.stopDelayTimer.passed((long)this.stopDelay.getValue())) {
          return false;
       }
 
-      Vec3 targetVec = this.breakPos.getCenter().relative(this.d(), 0.5);
-      double remaining = this.breakFinalTime - this.an.getMs();
-      return remaining <= this.d(targetVec);
+      Vec3 targetVec = this.breakPos.getCenter().relative(this.resolveBreakSide(), 0.5);
+      double remaining = this.breakFinalTime - this.breakTimer.getMs();
+      return remaining <= this.getHalfRotationLeadMs(targetVec);
    }
 
-   private boolean k() {
+   private boolean isSecondBreakEndImminent() {
       boolean anyEndRotate = this.endRotate.getValue() || this.doubleBreak.getValue() && this.doubleEndRotate.getValue();
-      if (!anyEndRotate || !this.o() || secondPos == null || !this.secondStartSent || this.secondSent || this.isAir(secondPos)) {
+      if (!anyEndRotate || !this.shouldYawStep() || secondPos == null || !this.secondStartSent || this.secondSent || this.isAir(secondPos)) {
          return false;
       }
 
@@ -1635,7 +1635,7 @@ public class SpeedMine extends Module {
          return false;
       }
 
-      if (this.l() && !this.pendingDoubleRotateAfterMain) {
+      if (this.isMainBreakActive() && !this.pendingDoubleRotateAfterMain) {
          return false;
       }
 
@@ -1644,17 +1644,17 @@ public class SpeedMine extends Module {
          secondSlot = mc.player.getInventory().getSelectedSlot();
       }
 
-      Vec3 targetVec = secondPos.getCenter().relative(this.e(), 0.5);
-      double remaining = this.getBreakTime(secondPos, secondSlot, this.start.getValue()) - this.ao.getMs();
-      return remaining <= this.d(targetVec);
+      Vec3 targetVec = secondPos.getCenter().relative(this.resolveSecondSide(), 0.5);
+      double remaining = this.getBreakTime(secondPos, secondSlot, this.start.getValue()) - this.secondBreakTimer.getMs();
+      return remaining <= this.getHalfRotationLeadMs(targetVec);
    }
 
-   private long d(Vec3 targetVec) {
-      long leadMs = this.c(targetVec);
+   private long getHalfRotationLeadMs(Vec3 targetVec) {
+      long leadMs = this.estimateRotationLeadMs(targetVec);
       return Mth.clamp(leadMs / 2L, 50L, 125L);
    }
 
-   private boolean l() {
+   private boolean isMainBreakActive() {
       return this.breakPos != null && this.startPacket && !this.isAir(this.breakPos);
    }
 
@@ -1673,21 +1673,21 @@ public class SpeedMine extends Module {
 
             if (!this.checkDouble.getValue() || !secondPos.equals(this.breakPos)) {
                this.fade2.setLength((long)this.secondFinalTime);
-               double ease = this.fade2.ease(this.ae.getValue());
+               double ease = this.fade2.ease(this.easeSetting.getValue());
                if (this.box.getValue()) {
-                  Render3DUtil.drawFill(matrixStack, this.a(secondPos, ease), this.doubleColor.getValue());
+                  Render3DUtil.drawFill(matrixStack, this.buildFillBox(secondPos, ease), this.doubleColor.getValue());
                }
 
                if (this.outline.getValue()) {
-                  Render3DUtil.drawBox(matrixStack, this.b(secondPos, ease), this.doubleOutlineColor.getValue());
+                  Render3DUtil.drawBox(matrixStack, this.buildOutlineBox(secondPos, ease), this.doubleOutlineColor.getValue());
                }
             }
          }
 
          if (this.breakPos != null) {
-            progress = this.an.getMs() / this.breakFinalTime;
+            progress = this.breakTimer.getMs() / this.breakFinalTime;
             this.fade.setLength((long)this.breakFinalTime);
-            double easex = this.fade.ease(this.ae.getValue());
+            double easex = this.fade.ease(this.easeSetting.getValue());
             if (unbreakable(this.breakPos)) {
                if (this.box.getValue()) {
                   Render3DUtil.drawFill(matrixStack, new AABB(this.breakPos), this.startColor.getValue());
@@ -1701,11 +1701,11 @@ public class SpeedMine extends Module {
             }
 
             if (this.box.getValue()) {
-               Render3DUtil.drawFill(matrixStack, this.a(this.breakPos, easex), this.getColor(this.fade.ease(this.fadeEase.getValue())));
+               Render3DUtil.drawFill(matrixStack, this.buildFillBox(this.breakPos, easex), this.getColor(this.fade.ease(this.fadeEase.getValue())));
             }
 
             if (this.outline.getValue()) {
-               Render3DUtil.drawBox(matrixStack, this.b(this.breakPos, easex), this.getOutlineColor(this.fade.ease(this.fadeEase.getValue())));
+               Render3DUtil.drawBox(matrixStack, this.buildOutlineBox(this.breakPos, easex), this.getOutlineColor(this.fade.ease(this.fadeEase.getValue())));
             }
 
             if (this.text.getValue()) {
@@ -1720,7 +1720,7 @@ public class SpeedMine extends Module {
                      this.textScale.getValue(),
                      -1
                   );
-               } else if ((int)this.an.getMs() < this.breakFinalTime) {
+               } else if ((int)this.breakTimer.getMs() < this.breakFinalTime) {
                   Render3DUtil.drawText3D(
                      Component.nullToEmpty(this.format2.format(progress * 100.0) + "%"),
                      this.breakPos.getCenter().x,
@@ -1752,7 +1752,7 @@ public class SpeedMine extends Module {
       }
    }
 
-   private AABB a(BlockPos pos, double ease) {
+   private AABB buildFillBox(BlockPos pos, double ease) {
       switch ((SpeedMine.Animation)this.animation.getValue()) {
          case Center:
             ease = (1.0 - ease) / 2.0;
@@ -1771,7 +1771,7 @@ public class SpeedMine extends Module {
       }
    }
 
-   private AABB b(BlockPos pos, double ease) {
+   private AABB buildOutlineBox(BlockPos pos, double ease) {
       ease = Math.min(ease + this.expandLine.getValue(), 1.0);
       switch ((SpeedMine.Animation)this.animation.getValue()) {
          case Center:
@@ -1795,7 +1795,7 @@ public class SpeedMine extends Module {
    public void onPacketSend(PacketEvent.Send event) {
       if (!nullCheck() && !mc.player.isCreative()) {
          if (event.getPacket() instanceof ServerboundMovePlayerPacket) {
-            boolean bypass = this.m();
+            boolean bypass = this.isWebBypassActive();
             if (this.bypassGround.getValue() && !mc.player.isFallFlying() && this.bypassTime.getValue() > 0.0) {
                if (this.breakPos != null
                   && !this.isAir(this.breakPos)
@@ -1807,7 +1807,7 @@ public class SpeedMine extends Module {
                   }
 
                   double breakTime = this.getBreakTime(this.breakPos, slot) - this.bypassTime.getValue();
-                  if (breakTime <= 0.0 || this.an.passedMs((long)breakTime)) {
+                  if (breakTime <= 0.0 || this.breakTimer.passedMs((long)breakTime)) {
                      bypass = true;
                   }
                }
@@ -1823,7 +1823,7 @@ public class SpeedMine extends Module {
                   }
 
                   double breakTime = this.getBreakTime(secondPos, slot, 1.0) - this.bypassTime.getValue();
-                  if (breakTime <= 0.0 || this.ao.passedMs((long)breakTime)) {
+                  if (breakTime <= 0.0 || this.secondBreakTimer.passedMs((long)breakTime)) {
                      bypass = true;
                   }
                }
@@ -1842,14 +1842,14 @@ public class SpeedMine extends Module {
                   this.startPacket = false;
                   ghost = false;
                   complete = false;
-                  this.an.reset();
+                  this.breakTimer.reset();
                   this.fade.reset();
                }
             }
          } else if (event.getPacket() instanceof ServerboundPlayerActionPacket packetx) {
             if ((packetx.getAction() == Action.START_DESTROY_BLOCK || packetx.getAction() == Action.STOP_DESTROY_BLOCK)
                && (packetx.getPos().equals(this.breakPos) || packetx.getPos().equals(secondPos))) {
-               int toolSlot = this.hotBar.getValue() ? this.h(packetx.getPos()) : -1;
+               int toolSlot = this.hotBar.getValue() ? this.findHotbarToolSlot(packetx.getPos()) : -1;
                if (toolSlot == -1) {
                   toolSlot = mc.player.getInventory().getSelectedSlot();
                }
@@ -1977,9 +1977,9 @@ public class SpeedMine extends Module {
          digSpeed *= (float)mc.player.getAttribute(Attributes.SUBMERGED_MINING_SPEED).getValue();
       }
 
-      boolean webBypass = this.e(pos);
+      boolean webBypass = this.isWebBypassAt(pos);
       boolean groundBypass = webBypass || this.sendGroundPacket;
-      boolean inWeb = this.checkWeb.getValue() && !groundBypass && FlowerClient.PLAYER.isInWeb(mc.player) && this.g(pos);
+      boolean inWeb = this.checkWeb.getValue() && !groundBypass && FlowerClient.PLAYER.isInWeb(mc.player) && this.isCobweb(pos);
       boolean groundedForMining = mc.player.onGround() || groundBypass;
       if ((!groundedForMining || inWeb)
          && INSTANCE.checkGround.getValue()
@@ -1990,23 +1990,23 @@ public class SpeedMine extends Module {
       return digSpeed < 0.0F ? 0.0F : digSpeed;
    }
 
-   private boolean m() {
-      return this.booleanSetting.getValue() && this.n() && FlowerClient.PLAYER.isInWeb(mc.player);
+   private boolean isWebBypassActive() {
+      return this.booleanSetting.getValue() && this.hasActiveBreakTarget() && FlowerClient.PLAYER.isInWeb(mc.player);
    }
 
-   private boolean e(BlockPos pos) {
-      return this.booleanSetting.getValue() && this.f(pos) && FlowerClient.PLAYER.isInWeb(mc.player);
+   private boolean isWebBypassAt(BlockPos pos) {
+      return this.booleanSetting.getValue() && this.isValidBreakTarget(pos) && FlowerClient.PLAYER.isInWeb(mc.player);
    }
 
-   private boolean n() {
-      return this.f(this.breakPos) || this.f(secondPos);
+   private boolean hasActiveBreakTarget() {
+      return this.isValidBreakTarget(this.breakPos) || this.isValidBreakTarget(secondPos);
    }
 
-   private boolean f(BlockPos pos) {
+   private boolean isValidBreakTarget(BlockPos pos) {
       return pos != null && !this.isAir(pos);
    }
 
-   private boolean g(BlockPos pos) {
+   private boolean isCobweb(BlockPos pos) {
       return pos != null && mc.level.getBlockState(pos).getBlock() == Blocks.COBWEB;
    }
 
@@ -2045,7 +2045,7 @@ public class SpeedMine extends Module {
 
    int getTool(BlockPos pos) {
       if (this.hotBar.getValue()) {
-         return this.h(pos);
+         return this.findHotbarToolSlot(pos);
       }
 
       AtomicInteger slot = new AtomicInteger();
@@ -2069,7 +2069,7 @@ public class SpeedMine extends Module {
       return slot.get();
    }
 
-   private int h(BlockPos pos) {
+   private int findHotbarToolSlot(BlockPos pos) {
       int index = -1;
       float currentFastest = 1.0F;
 
@@ -2090,7 +2090,7 @@ public class SpeedMine extends Module {
       return index;
    }
 
-   private boolean o() {
+   private boolean shouldYawStep() {
       return (this.whenElytra.getValue() || !mc.player.isFallFlying() && (!ElytraFlight.INSTANCE.isOn() || !ElytraFlight.INSTANCE.isFallFlying()))
          && this.yawStep.getValue()
          && !Velocity.INSTANCE.noRotation();
@@ -2243,7 +2243,7 @@ public class SpeedMine extends Module {
          return "checkDouble";
       } else if (this.animation == setting) {
          return "animation";
-      } else if (this.ae == setting) {
+      } else if (this.easeSetting == setting) {
          return "ease";
       } else if (this.fadeEase == setting) {
          return "fadeEase";

@@ -35,44 +35,44 @@ public final class AutoCrystalDamage {
 
    public static BlockPos getFirstCollision(Level level, Vec3 vec, Vec3 vec2, BlockPos pos2) {
       if (level != null && vec != null && vec2 != null) {
-         BlockHitResult blockHitResult = (BlockHitResult)BlockGetter.traverseBlocks(vec, vec2, level, (var3x, var4x) -> {
-            BlockPos pos = var4x.immutable();
-            BlockState state2 = pos2 != null && pos2.equals(pos) ? Blocks.OBSIDIAN.defaultBlockState() : var3x.getBlockState(pos);
-            VoxelShape voxelShape = state2.getCollisionShape(var3x, pos);
+         BlockHitResult blockHitResult = (BlockHitResult)BlockGetter.traverseBlocks(vec, vec2, level, (blockGetter, blockPos) -> {
+            BlockPos pos = blockPos.immutable();
+            BlockState state2 = pos2 != null && pos2.equals(pos) ? Blocks.OBSIDIAN.defaultBlockState() : blockGetter.getBlockState(pos);
+            VoxelShape voxelShape = state2.getCollisionShape(blockGetter, pos);
             return voxelShape.isEmpty() ? null : voxelShape.clip(vec, vec2, pos);
-         }, var0x -> null);
+         }, defaultGetter -> null);
          return blockHitResult != null && blockHitResult.getType() != Type.MISS ? blockHitResult.getBlockPos().immutable() : null;
       } else {
          return null;
       }
    }
 
-   public static float calculateNoResistance(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5) {
-      return calculateInternal(level, target, box, vec, pos, var5, false, null, false, pos == null ? Set.of() : Set.of(pos), true);
+   public static float calculateNoResistance(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean throughBlocks) {
+      return calculateInternal(level, target, box, vec, pos, throughBlocks, false, null, false, pos == null ? Set.of() : Set.of(pos), true);
    }
 
-   public static float calculate(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5) {
-      return calculate(level, target, box, vec, pos, var5, true);
+   public static float calculate(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean throughBlocks) {
+      return calculate(level, target, box, vec, pos, throughBlocks, true);
    }
 
-   public static float calculate(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5, boolean var6) {
-      return calculate(level, target, box, vec, pos, var5, var6, null, false, pos == null ? Set.of() : Set.of(pos));
+   public static float calculate(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean throughBlocks, boolean integerDamage) {
+      return calculate(level, target, box, vec, pos, throughBlocks, integerDamage, null, false, pos == null ? Set.of() : Set.of(pos));
    }
 
-   public static float calculate(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5, boolean var6, Set<BlockPos> set) {
-      return calculate(level, target, box, vec, pos, var5, var6, set, false, pos == null ? Set.of() : Set.of(pos));
-   }
-
-   public static float calculate(
-      Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5, boolean var6, Set<BlockPos> set, boolean var8
-   ) {
-      return calculate(level, target, box, vec, pos, var5, var6, set, var8, pos == null ? Set.of() : Set.of(pos));
+   public static float calculate(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean throughBlocks, boolean integerDamage, Set<BlockPos> set) {
+      return calculate(level, target, box, vec, pos, throughBlocks, integerDamage, set, false, pos == null ? Set.of() : Set.of(pos));
    }
 
    public static float calculate(
-      Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5, boolean var6, Set<BlockPos> set, boolean var8, Set<BlockPos> set2
+      Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean throughBlocks, boolean integerDamage, Set<BlockPos> set, boolean ignoreTerrain
    ) {
-      return calculateInternal(level, target, box, vec, pos, var5, var6, set, var8, set2, false);
+      return calculate(level, target, box, vec, pos, throughBlocks, integerDamage, set, ignoreTerrain, pos == null ? Set.of() : Set.of(pos));
+   }
+
+   public static float calculate(
+      Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean throughBlocks, boolean integerDamage, Set<BlockPos> set, boolean ignoreTerrain, Set<BlockPos> set2
+   ) {
+      return calculateInternal(level, target, box, vec, pos, throughBlocks, integerDamage, set, ignoreTerrain, set2, false);
    }
 
    private static float calculateInternal(
@@ -81,12 +81,12 @@ public final class AutoCrystalDamage {
       AABB box,
       Vec3 vec,
       BlockPos pos,
-      boolean var5,
-      boolean var6,
+      boolean throughBlocks,
+      boolean integerDamage,
       Set<BlockPos> set,
-      boolean var8,
+      boolean ignoreTerrain,
       Set<BlockPos> set2,
-      boolean var10
+      boolean noResistance
    ) {
       if (level != null && target != null && box != null && vec != null) {
          if (!(target instanceof Player targetPlayer && (targetPlayer.isCreative() || targetPlayer.isSpectator()))) {
@@ -95,25 +95,25 @@ public final class AutoCrystalDamage {
                box.minY,
                (box.minZ + box.maxZ) * 0.5
             );
-            double var13 = vec.distanceToSqr(vec2);
-            if (var13 > 144.0) {
+            double distanceSqr = vec.distanceToSqr(vec2);
+            if (distanceSqr > 144.0) {
                return 0.0F;
             }
 
-            double var15 = Math.sqrt(var13);
-            float var17 = exposure(level, vec, box, pos, var5, set, var8, set2);
-            if (var17 <= 0.0F) {
+            double distance = Math.sqrt(distanceSqr);
+            float exposure2 = exposure(level, vec, box, pos, throughBlocks, set, ignoreTerrain, set2);
+            if (exposure2 <= 0.0F) {
                return 0.0F;
             }
 
-            double var18 = (1.0 - var15 / 12.0) * var17;
-            double var20 = (var18 * var18 + var18)
+            double effectiveExposure = (1.0 - distance / 12.0) * exposure2;
+            double rawDamage = (effectiveExposure * effectiveExposure + effectiveExposure)
                   * 0.5
                   * 7.0
                   * 12.0
                + 1.0;
-            float var22 = var6 ? (int)var20 : (float)var20;
-            return applyReductions(level.getDifficulty(), var22, target, var10);
+            float damage = integerDamage ? (int)rawDamage : (float)rawDamage;
+            return applyReductions(level.getDifficulty(), damage, target, noResistance);
          } else {
             return 0.0F;
          }
@@ -122,31 +122,31 @@ public final class AutoCrystalDamage {
       }
    }
 
-   public static float calculateEntity(Level level, Entity entity, Vec3 vec2, Set<BlockPos> set, boolean var4) {
+   public static float calculateEntity(Level level, Entity entity, Vec3 vec2, Set<BlockPos> set, boolean ignoreTerrain) {
       if (level != null && entity != null && vec2 != null) {
          if (level.getDifficulty() == Difficulty.PEACEFUL) {
             return 0.0F;
          }
 
          Vec3 vec = entity.position();
-         double var6 = vec2.distanceToSqr(vec);
-         if (var6 > 144.0) {
+         double distanceSqr = vec2.distanceToSqr(vec);
+         if (distanceSqr > 144.0) {
             return 0.0F;
          }
 
-         double var8 = Math.sqrt(var6);
-         float var10 = exposure(level, vec2, entity.getBoundingBox(), null, false, set, var4, Set.of());
-         if (var10 <= 0.0F) {
+         double distance = Math.sqrt(distanceSqr);
+         float exposure2 = exposure(level, vec2, entity.getBoundingBox(), null, false, set, ignoreTerrain, Set.of());
+         if (exposure2 <= 0.0F) {
             return 0.0F;
          }
 
-         double var11 = (1.0 - var8 / 12.0) * var10;
-         double var13 = (var11 * var11 + var11)
+         double effectiveExposure = (1.0 - distance / 12.0) * exposure2;
+         double rawDamage = (effectiveExposure * effectiveExposure + effectiveExposure)
                * 0.5
                * 7.0
                * 12.0
             + 1.0;
-         return Math.max(0.0F, (int)var13);
+         return Math.max(0.0F, (int)rawDamage);
       } else {
          return 0.0F;
       }
@@ -156,57 +156,57 @@ public final class AutoCrystalDamage {
       return level != null && vec != null && box != null ? exposure(level, vec, box, null, false, null, false, Set.of()) : 0.0F;
    }
 
-   private static float exposure(Level level, Vec3 vec, AABB box, BlockPos pos, boolean var4, Set<BlockPos> set, boolean var6, Set<BlockPos> set2) {
-      double var8 = 1.0
+   private static float exposure(Level level, Vec3 vec, AABB box, BlockPos pos, boolean throughBlocks, Set<BlockPos> set, boolean ignoreTerrain, Set<BlockPos> set2) {
+      double width = 1.0
          / ((box.maxX - box.minX) * 2.0 + 1.0);
-      double var10 = 1.0
+      double height = 1.0
          / ((box.maxY - box.minY) * 2.0 + 1.0);
-      double var12 = 1.0
+      double depth = 1.0
          / ((box.maxZ - box.minZ) * 2.0 + 1.0);
-      double var14 = (1.0 - Math.floor(1.0 / var8) * var8)
+      double xOffset = (1.0 - Math.floor(1.0 / width) * width)
          / 2.0;
-      double var16 = (1.0 - Math.floor(1.0 / var12) * var12)
+      double zOffset = (1.0 - Math.floor(1.0 / depth) * depth)
          / 2.0;
-      if (!(var8 < 0.0) && !(var10 < 0.0) && !(var12 < 0.0)) {
-         int var18 = 0;
-         int var19 = 0;
+      if (!(width < 0.0) && !(height < 0.0) && !(depth < 0.0)) {
+         int visibleSamples = 0;
+         int totalSamples = 0;
 
-         for (double var20 = 0.0; var20 <= 1.0; var20 += var8) {
-            for (double var22 = 0.0; var22 <= 1.0; var22 += var10) {
-               for (double var24 = 0.0; var24 <= 1.0; var24 += var12) {
-                  double var26 = Mth.lerp(var20, box.minX, box.maxX) + var14;
-                  double var28 = Mth.lerp(var22, box.minY + 0.01, box.maxY);
-                  double var30 = Mth.lerp(var24, box.minZ, box.maxZ) + var16;
-                  Vec3 vec2 = new Vec3(var26, var28, var30);
-                  if (raycastVisible(level, vec2, vec, pos, var4, set, var6, set2)) {
-                     var18++;
+         for (double progress = 0.0; progress <= 1.0; progress += width) {
+            for (double progress2 = 0.0; progress2 <= 1.0; progress2 += height) {
+               for (double progress3 = 0.0; progress3 <= 1.0; progress3 += depth) {
+                  double sampleX = Mth.lerp(progress, box.minX, box.maxX) + xOffset;
+                  double sampleY = Mth.lerp(progress2, box.minY + 0.01, box.maxY);
+                  double sampleZ = Mth.lerp(progress3, box.minZ, box.maxZ) + zOffset;
+                  Vec3 vec2 = new Vec3(sampleX, sampleY, sampleZ);
+                  if (raycastVisible(level, vec2, vec, pos, throughBlocks, set, ignoreTerrain, set2)) {
+                     visibleSamples++;
                   }
 
-                  var19++;
+                  totalSamples++;
                }
             }
          }
 
-         return var19 == 0 ? 0.0F : (float)var18 / var19;
+         return totalSamples == 0 ? 0.0F : (float)visibleSamples / totalSamples;
       } else {
          return 0.0F;
       }
    }
 
-   private static boolean raycastVisible(Level level, Vec3 vec, Vec3 vec2, BlockPos pos, boolean var4, Set<BlockPos> set, boolean var6, Set<BlockPos> set2) {
+   private static boolean raycastVisible(Level level, Vec3 vec, Vec3 vec2, BlockPos pos, boolean throughBlocks, Set<BlockPos> set, boolean ignoreTerrain, Set<BlockPos> set2) {
       BlockHitResult blockHitResult = (BlockHitResult)BlockGetter.traverseBlocks(
          vec,
          vec2,
          level,
-         (var4x, var5x) -> {
-            BlockPos var6x = var5x.immutable();
-            BlockState var7x = set2 != null && set2.contains(var6x) || pos != null && pos.equals(var6x)
+         (blockGetter, rawPos) -> {
+            BlockPos blockPos = rawPos.immutable();
+            BlockState blockState = set2 != null && set2.contains(blockPos) || pos != null && pos.equals(blockPos)
                ? Blocks.OBSIDIAN.defaultBlockState()
-               : var4x.getBlockState(var6x);
-            VoxelShape var8x = var7x.getCollisionShape(var4x, var6x);
-            return var8x.isEmpty() ? null : var8x.clip(vec, vec2, var6x);
+               : blockGetter.getBlockState(blockPos);
+            VoxelShape collisionShape = blockState.getCollisionShape(blockGetter, blockPos);
+            return collisionShape.isEmpty() ? null : collisionShape.clip(vec, vec2, blockPos);
          },
-         var0x -> null
+         defaultGetter -> null
       );
       if (blockHitResult != null && blockHitResult.getType() != Type.MISS) {
          BlockPos pos2 = blockHitResult.getBlockPos();
@@ -217,60 +217,60 @@ public final class AutoCrystalDamage {
          BlockState state2 = set2 != null && set2.contains(pos2) || pos != null && pos.equals(pos2)
             ? Blocks.OBSIDIAN.defaultBlockState()
             : level.getBlockState(pos2);
-         return var6 && state2.getBlock().getExplosionResistance() < 35.0F
+         return ignoreTerrain && state2.getBlock().getExplosionResistance() < 35.0F
             ? true
-            : var4 && state2.getBlock().getExplosionResistance() < 600.0F;
+            : throughBlocks && state2.getBlock().getExplosionResistance() < 600.0F;
       } else {
          return true;
       }
    }
 
-   private static float applyReductions(Difficulty difficulty, float var1, LivingEntity target, boolean var3) {
+   private static float applyReductions(Difficulty difficulty, float damage, LivingEntity target, boolean noResistance) {
       if (difficulty == Difficulty.PEACEFUL) {
          return 0.0F;
       }
 
       if (target instanceof Player) {
          if (difficulty == Difficulty.EASY) {
-            var1 = Math.min(var1 * 0.5F + 1.0F, var1);
+            damage = Math.min(damage * 0.5F + 1.0F, damage);
          } else if (difficulty == Difficulty.HARD) {
-            var1 *= 1.5F;
+            damage *= 1.5F;
          }
       }
 
-      float var4 = target.getArmorValue();
-      float var5 = (float)target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
-      float var6 = 2.0F + var5 / 4.0F;
-      float var7 = Mth.clamp(var4 - var1 / var6, var4 * 0.2F, 20.0F);
-      var1 *= 1.0F - var7 / 25.0F;
-      if (!var3) {
+      float armorValue = target.getArmorValue();
+      float toughness = (float)target.getAttributeValue(Attributes.ARMOR_TOUGHNESS);
+      float armorDivisor = 2.0F + toughness / 4.0F;
+      float effectiveArmor = Mth.clamp(armorValue - damage / armorDivisor, armorValue * 0.2F, 20.0F);
+      damage *= 1.0F - effectiveArmor / 25.0F;
+      if (!noResistance) {
          MobEffectInstance effect = target.getEffect(MobEffects.RESISTANCE);
          if (effect != null) {
-            int var9 = (effect.getAmplifier() + 1) * 5;
-            var1 = Math.max(var1 * (25 - var9) / 25.0F, 0.0F);
-            if (var1 <= 0.0F) {
+            int resistancePercent = (effect.getAmplifier() + 1) * 5;
+            damage = Math.max(damage * (25 - resistancePercent) / 25.0F, 0.0F);
+            if (damage <= 0.0F) {
                return 0.0F;
             }
          }
       }
 
-      int var18 = 0;
+      int protectionPoints = 0;
 
       for (EquipmentSlot equipmentSlot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET}) {
          ItemStack stack = target.getItemBySlot(equipmentSlot);
          if (!stack.isEmpty()) {
             for (Entry entry : stack.getEnchantments().entrySet()) {
                if (((Holder)entry.getKey()).is(Enchantments.BLAST_PROTECTION)) {
-                  var18 += entry.getIntValue() * 2;
+                  protectionPoints += entry.getIntValue() * 2;
                } else if (((Holder)entry.getKey()).is(Enchantments.PROTECTION)) {
-                  var18 += entry.getIntValue();
+                  protectionPoints += entry.getIntValue();
                }
             }
          }
       }
 
-      float var20 = Mth.clamp(var18, 0.0F, 20.0F);
-      var1 *= 1.0F - var20 / 25.0F;
-      return Math.max(var1, 0.0F);
+      float clampedProtection = Mth.clamp(protectionPoints, 0.0F, 20.0F);
+      damage *= 1.0F - clampedProtection / 25.0F;
+      return Math.max(damage, 0.0F);
    }
 }

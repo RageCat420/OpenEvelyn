@@ -16,12 +16,12 @@ public class MathUtil implements Wrapper {
       return num < min ? min : Math.min(num, max);
    }
 
-   public static double clamp(double value, double min, double max) {
-      return value < min ? min : Math.min(value, max);
+   public static double clamp(double num, double min, double max) {
+      return num < min ? min : Math.min(num, max);
    }
 
-   public static double round(double value, int places) {
-      BigDecimal bd = new BigDecimal(value);
+   public static double round(double num, int places) {
+      BigDecimal bd = new BigDecimal(num);
       bd = bd.setScale(places, RoundingMode.HALF_UP);
       return bd.doubleValue();
    }

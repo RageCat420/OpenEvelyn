@@ -7,17 +7,17 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 @Mixin(LocalPlayer.class)
 public interface IClientPlayerEntity {
    @Accessor("positionReminder")
-   void setTicksSinceLastPositionPacketSent(int var1);
+   void setTicksSinceLastPositionPacketSent(int ticksSinceLastPositionPacket);
 
    @Accessor("yRotLast")
    float getLastYaw();
 
    @Accessor("yRotLast")
-   void setLastYaw(float var1);
+   void setLastYaw(float lastYaw);
 
    @Accessor("xRotLast")
    float getLastPitch();
 
    @Accessor("xRotLast")
-   void setLastPitch(float var1);
+   void setLastPitch(float lastPitch);
 }

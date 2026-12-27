@@ -8,11 +8,11 @@ public final class KeyInputEvent extends CancellableEvent {
    private final int action;
    private final int modifiers;
 
-   public KeyInputEvent(int var1, int var2, int var3, int var4) {
-      this.key = var1;
-      this.scancode = var2;
-      this.action = var3;
-      this.modifiers = var4;
+   public KeyInputEvent(int keyCode, int scanCode, int actionType, int modifierFlags) {
+      this.key = keyCode;
+      this.scancode = scanCode;
+      this.action = actionType;
+      this.modifiers = modifierFlags;
    }
 
    public int key() {

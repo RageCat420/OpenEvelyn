@@ -115,8 +115,8 @@ public final class NativeGuiPostRenderer extends PictureInPictureRenderer<Native
          builder.withSampler(sampler);
       }
 
-      for (String flag : base.getShaderDefines().flags()) {
-         builder.withShaderDefine(flag);
+      for (String define : base.getShaderDefines().flags()) {
+         builder.withShaderDefine(define);
       }
 
       this.preserveAlpha = builder.build();

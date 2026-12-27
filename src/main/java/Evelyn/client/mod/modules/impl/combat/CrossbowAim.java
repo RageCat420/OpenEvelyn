@@ -24,10 +24,10 @@ import net.minecraft.world.phys.Vec3;
 public class CrossbowAim extends Module {
    public static CrossbowAim INSTANCE;
    private Entity target;
-   private static final double a = 3.15;
-   private static final double b = 0.05;
-   private static final double c = 0.99;
-   private static final int d = 120;
+   private static final double ARROW_SPEED = 3.15;
+   private static final double ARROW_GRAVITY = 0.05;
+   private static final double ARROW_DRAG = 0.99;
+   private static final int MAX_SIMULATION_TICKS = 120;
    private final EnumSetting<CrossbowAim.Mode> mode = this.add(new EnumSetting<>("Mode", CrossbowAim.Mode.LowestDistance));
    private final SliderSetting range = this.add(
       new SliderSetting(
@@ -58,7 +58,7 @@ public class CrossbowAim extends Module {
    private final SliderSetting priority = this.add(
       new SliderSetting("Priority", 5.0, 0.0, 10.0)
    );
-   private long l;
+   private long lastDebugTime;
 
    public CrossbowAim() {
       super("CrossbowAim", Module.Category.Combat);
@@ -76,27 +76,27 @@ public class CrossbowAim extends Module {
       this.target = null;
    }
 
-   private boolean a() {
+   private boolean isHoldingCrossbow() {
       return mc.player.getMainHandItem().getItem() instanceof CrossbowItem || mc.player.getOffhandItem().getItem() instanceof CrossbowItem;
    }
 
-   private boolean b() {
-      return Evelyn.client.mod.modules.impl.exploit.BowSpam.INSTANCE != null && Evelyn.client.mod.modules.impl.exploit.BowSpam.INSTANCE.isOn() && this.a();
+   private boolean isBowSpamActive() {
+      return Evelyn.client.mod.modules.impl.exploit.BowSpam.INSTANCE != null && Evelyn.client.mod.modules.impl.exploit.BowSpam.INSTANCE.isOn() && this.isHoldingCrossbow();
    }
 
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!event.isPost() && !nullCheck()) {
-         if (!this.b()) {
+         if (!this.isBowSpamActive()) {
             this.target = null;
          } else {
-            if (!this.deadLock.getValue() || this.target == null || !this.c(this.target) || TargetPriority.compare(this.c(), this.target) < 0) {
-               this.target = this.c();
+            if (!this.deadLock.getValue() || this.target == null || !this.isTargetStillValid(this.target) || TargetPriority.compare(this.findBestTarget(), this.target) < 0) {
+               this.target = this.findBestTarget();
             }
 
-            this.d();
+            this.sendSlowFallDebug();
             if (this.target != null) {
-               float[] rot = this.a(this.target);
+               float[] rot = this.computeRotations(this.target);
                if (rot != null) {
                   mc.player.setYRot(rot[0]);
                   mc.player.setXRot(rot[1]);
@@ -109,11 +109,11 @@ public class CrossbowAim extends Module {
    @EventListener
    public void onRotate(RotationEvent event) {
       if (!nullCheck() && this.target != null) {
-         if (this.b()) {
-            if (!this.c(this.target)) {
+         if (this.isBowSpamActive()) {
+            if (!this.isTargetStillValid(this.target)) {
                this.target = null;
             } else {
-               float[] rot = this.a(this.target);
+               float[] rot = this.computeRotations(this.target);
                if (rot != null) {
                   event.setRotation(rot[0], rot[1], this.rotationSpeed.getValueFloat(), this.priority.getValueFloat());
                }
@@ -122,15 +122,15 @@ public class CrossbowAim extends Module {
       }
    }
 
-   private float[] a(Entity target) {
-      return this.predict.getValue() ? this.e(target) : this.a(this.d(target));
+   private float[] computeRotations(Entity target) {
+      return this.predict.getValue() ? this.predictRotations(target) : this.computeRotationTo(this.getTargetPoint(target));
    }
 
-   private Entity c() {
+   private Entity findBestTarget() {
       Entity bestTarget = null;
 
       for (Player entity : mc.level.players()) {
-         if (this.b(entity)) {
+         if (this.isValidTarget(entity)) {
             if (bestTarget == null) {
                bestTarget = entity;
             } else if (TargetPriority.compare(entity, bestTarget) < 0) {
@@ -160,13 +160,13 @@ public class CrossbowAim extends Module {
       return bestTarget;
    }
 
-   private boolean b(Entity entity) {
+   private boolean isValidTarget(Entity entity) {
       if (entity instanceof Player player) {
          if (player == mc.player) {
             return false;
          } else if (FlowerClient.FRIEND.isFriend(player)) {
             return false;
-         } else if (this.a(player)) {
+         } else if (this.isSlowFallingIgnored(player)) {
             return false;
          } else {
             return !entity.isAlive() ? false : mc.player.getEyePosition().distanceTo(entity.position()) <= this.range.getValue();
@@ -176,18 +176,18 @@ public class CrossbowAim extends Module {
       }
    }
 
-   private boolean c(Entity entity) {
-      return entity != null && !entity.isRemoved() && this.b(entity);
+   private boolean isTargetStillValid(Entity entity) {
+      return entity != null && !entity.isRemoved() && this.isValidTarget(entity);
    }
 
-   private boolean a(Player player) {
+   private boolean isSlowFallingIgnored(Player player) {
       return this.ignoreSlowFalling.getValue()
          && (player.hasEffect(MobEffects.SLOW_FALLING) || FlowerClient.POTION != null && FlowerClient.POTION.hasEffect(player, MobEffects.SLOW_FALLING));
    }
 
-   private void d() {
-      if (this.ignoreSlowFalling.getValue() && this.slowFallDebug.getValue() && System.currentTimeMillis() - this.l >= 2000L) {
-         this.l = System.currentTimeMillis();
+   private void sendSlowFallDebug() {
+      if (this.ignoreSlowFalling.getValue() && this.slowFallDebug.getValue() && System.currentTimeMillis() - this.lastDebugTime >= 2000L) {
+         this.lastDebugTime = System.currentTimeMillis();
          Player nearest = null;
          double nearestDistance = this.range.getValue() * this.range.getValue();
 
@@ -217,7 +217,7 @@ public class CrossbowAim extends Module {
       }
    }
 
-   private Vec3 d(Entity entity) {
+   private Vec3 getTargetPoint(Entity entity) {
       Vec3 eyePos = mc.player.getEyePosition();
       AABB box = entity.getBoundingBox();
       double heightOffset = entity instanceof Player
@@ -229,7 +229,7 @@ public class CrossbowAim extends Module {
       return new Vec3(closestX, targetY, closestZ);
    }
 
-   private float[] a(Vec3 vec) {
+   private float[] computeRotationTo(Vec3 vec) {
       Vec3 eyes = mc.player.getEyePosition();
       double diffX = vec.x - eyes.x;
       double diffY = vec.y - eyes.y;
@@ -240,7 +240,7 @@ public class CrossbowAim extends Module {
       return new float[]{yaw, pitch};
    }
 
-   private float[] e(Entity target) {
+   private float[] predictRotations(Entity target) {
       Vec3 start = mc.player.getEyePosition();
       AABB box = target.getBoundingBox();
       Vec3 targetPos = new Vec3(
@@ -280,7 +280,7 @@ public class CrossbowAim extends Module {
          for (int b = 0; b < 30; b++) {
             double m1 = lo + (hi - lo) / 3.0;
             double m2 = hi - (hi - lo) / 3.0;
-            if (this.a(start, yaw, m1, targetPos, targetVel)[0] < this.a(start, yaw, m2, targetPos, targetVel)[0]) {
+            if (this.simulateArrow(start, yaw, m1, targetPos, targetVel)[0] < this.simulateArrow(start, yaw, m2, targetPos, targetVel)[0]) {
                hi = m2;
             } else {
                lo = m1;
@@ -288,13 +288,13 @@ public class CrossbowAim extends Module {
          }
 
          pitch = (lo + hi) / 2.0;
-         t = this.a(start, yaw, pitch, targetPos, targetVel)[1];
+         t = this.simulateArrow(start, yaw, pitch, targetPos, targetVel)[1];
       }
 
       return new float[]{(float)yaw, (float)pitch};
    }
 
-   private double[] a(Vec3 start, double yawDeg, double pitchDeg, Vec3 targetPos, Vec3 targetVel) {
+   private double[] simulateArrow(Vec3 start, double yawDeg, double pitchDeg, Vec3 targetPos, Vec3 targetVel) {
       double yawR = Math.toRadians(yawDeg);
       double pitchR = Math.toRadians(pitchDeg);
       double vx = -Math.sin(yawR) * Math.cos(pitchR) * 3.15;

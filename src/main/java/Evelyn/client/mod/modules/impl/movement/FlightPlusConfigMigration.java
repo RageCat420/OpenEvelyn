@@ -34,8 +34,8 @@ public final class FlightPlusConfigMigration {
          if (key.equals("Mode")) {
             result.add("ElytraFlight+_Mode:Control");
          } else if (key.equals("state")) {
-            String value = line.substring(separator + 1).strip();
-            boolean explicitBoolean = value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false");
+            String stateValue = line.substring(separator + 1).strip();
+            boolean explicitBoolean = stateValue.equalsIgnoreCase("true") || stateValue.equalsIgnoreCase("false");
             result.add(explicitBoolean ? "ElytraFlight+_state:false" : line);
          } else if (RETAINED.contains(key)) {
             result.add(line);

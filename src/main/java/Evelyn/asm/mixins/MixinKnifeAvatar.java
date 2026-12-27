@@ -15,7 +15,7 @@ public abstract class MixinKnifeAvatar {
       method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V",
       at = @At("TAIL")
    )
-   private void evelyn$stance(Avatar avatar, AvatarRenderState avatarRenderState, float var3, CallbackInfo callbackInfo) {
-      KnifeHooks.extract(avatar, avatarRenderState, var3);
+   private void evelyn$stance(Avatar avatar, AvatarRenderState avatarRenderState, float partialTick, CallbackInfo callbackInfo) {
+      KnifeHooks.extract(avatar, avatarRenderState, partialTick);
    }
 }

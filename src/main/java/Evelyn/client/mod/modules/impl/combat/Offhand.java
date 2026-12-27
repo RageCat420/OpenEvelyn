@@ -48,7 +48,7 @@ public class Offhand extends Module {
          0.0,
          36.0,
          0.1,
-         this::d
+         this::isSmartMode
       )
    );
    private final SliderSetting turtleTime = this.add(
@@ -58,7 +58,7 @@ public class Offhand extends Module {
             0.0,
             30.0,
             0.1,
-            this::d
+            this::isSmartMode
          )
          .setSuffix("s")
    );
@@ -69,7 +69,7 @@ public class Offhand extends Module {
             1.0,
             20.0,
             0.1,
-            this::d
+            this::isSmartMode
          )
          .setSuffix("m")
    );
@@ -80,11 +80,11 @@ public class Offhand extends Module {
             0.0,
             30.0,
             0.1,
-            this::d
+            this::isSmartMode
          )
          .setSuffix("s")
    );
-   private final BooleanSetting maceDog = this.add(new BooleanSetting("MaceDog", true, this::d));
+   private final BooleanSetting maceDog = this.add(new BooleanSetting("MaceDog", true, this::isSmartMode));
    private final SliderSetting maceDogRange = this.add(
       new SliderSetting(
             "MaceDogRange",
@@ -92,7 +92,7 @@ public class Offhand extends Module {
             0.0,
             64.0,
             0.1,
-            () -> this.d() && this.maceDog.getValue()
+            () -> this.isSmartMode() && this.maceDog.getValue()
          )
          .setSuffix("m")
    );
@@ -118,7 +118,7 @@ public class Offhand extends Module {
          this.antiMiss::getValue
       )
    );
-   private int k = Integer.MIN_VALUE;
+   private int lastMinePacketTick = Integer.MIN_VALUE;
    private final SmartOffhandSafety smartOffhandSafety = new SmartOffhandSafety();
    private Player targetPlayer;
    private final BooleanSetting safe = this.add(new BooleanSetting("Safe", true).setParent());
@@ -159,7 +159,7 @@ public class Offhand extends Module {
             50.0,
             1000.0,
             10.0,
-            this::i
+            this::isPickSwapMode
          )
          .setSuffix("ms")
    );
@@ -175,7 +175,7 @@ public class Offhand extends Module {
    private final EnumSetting<Timing> timing = this.add(new EnumSetting<>("Timing", Timing.All));
    private final Timer timer = new Timer();
    private final Timer timer2 = new Timer();
-   private boolean F = false;
+   private boolean swapPending = false;
    private Item item2 = Items.AIR;
 
    @EventListener
@@ -184,12 +184,12 @@ public class Offhand extends Module {
          if (event.getPacket() instanceof ServerboundPlayerActionPacket packet
             && (packet.getAction() == Action.START_DESTROY_BLOCK || packet.getAction() == Action.STOP_DESTROY_BLOCK)
             && mc.player.getMainHandItem().is(ItemTags.PICKAXES)) {
-            this.k = mc.player.tickCount;
+            this.lastMinePacketTick = mc.player.tickCount;
          }
       }
    }
 
-   private boolean a() {
+   private boolean isAntiMissTriggered() {
       if (this.antiMiss.getValue() && FlowerClient.MACE_DOG != null) {
          int count = 0;
          double rangeSq = this.antiMissRange.getValue() * this.antiMissRange.getValue();
@@ -212,12 +212,12 @@ public class Offhand extends Module {
       }
    }
 
-   private boolean b() {
+   private boolean isEatingOrMining() {
       DataComponentType<FoodProperties> food = DataComponents.FOOD;
       if (mc.player.isUsingItem() && mc.player.getUseItem().has(food)) {
          return true;
       } else if (!mc.options.keyUse.isDown() || !mc.player.getMainHandItem().has(food) && !mc.player.getOffhandItem().has(food)) {
-         return this.k == mc.player.tickCount
+         return this.lastMinePacketTick == mc.player.tickCount
             ? true
             : mc.options.keyAttack.isDown()
                && mc.player.getMainHandItem().is(ItemTags.PICKAXES)
@@ -230,10 +230,10 @@ public class Offhand extends Module {
 
    @EventListener(priority = -10000)
    public void antiMissHold(ClientTickEvent event) {
-      if (!nullCheck() && this.a() && !this.b()) {
+      if (!nullCheck() && this.isAntiMissTriggered() && !this.isEatingOrMining()) {
          MainHandPacketGuard.run(
             () -> {
-               if (!nullCheck() && !this.b() && !mc.player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)) {
+               if (!nullCheck() && !this.isEatingOrMining() && !mc.player.getMainHandItem().is(Items.TOTEM_OF_UNDYING)) {
                   int hotbar = InventoryUtil.findItem(Items.TOTEM_OF_UNDYING);
                   if (hotbar >= 0) {
                      InventoryUtil.switchToSlot(hotbar);
@@ -260,10 +260,10 @@ public class Offhand extends Module {
 
    @Override
    public void onEnable() {
-      this.k = Integer.MIN_VALUE;
+      this.lastMinePacketTick = Integer.MIN_VALUE;
       this.smartOffhandSafety.reset();
       this.targetPlayer = mc.player;
-      this.F = false;
+      this.swapPending = false;
       this.item2 = Items.AIR;
       this.timer2.reset();
    }
@@ -272,7 +272,7 @@ public class Offhand extends Module {
    public void onDisable() {
       this.smartOffhandSafety.reset();
       this.targetPlayer = null;
-      this.F = false;
+      this.swapPending = false;
       this.item2 = Items.AIR;
    }
 
@@ -287,12 +287,12 @@ public class Offhand extends Module {
             mc.player.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
          }
 
-         this.F = false;
+         this.swapPending = false;
          this.item2 = Items.AIR;
       }
    }
 
-   private boolean c() {
+   private boolean hasLethalCrystal() {
       if (!this.lethalCrystal.getValue()) {
          return false;
       }
@@ -322,18 +322,18 @@ public class Offhand extends Module {
             this.targetPlayer = mc.player;
          }
 
-         if (this.d()) {
+         if (this.isSmartMode()) {
             if ((!this.timing.is(Timing.Pre) || !event.isPost()) && (!this.timing.is(Timing.Post) || !event.isPre())) {
-               MainHandPacketGuard.run(this::g);
+               MainHandPacketGuard.run(this::updateSmartOffhand);
             }
          } else {
             if (!nullCheck()
                && (!this.timing.is(Timing.Pre) || !event.isPost())
                && (!this.timing.is(Timing.Post) || !event.isPre())
                && this.timer.passed(this.delay.getValueInt())
-               && (EntityUtil.inInventory() || this.i())) {
+               && (EntityUtil.inInventory() || this.isPickSwapMode())) {
                boolean switchMainHandTotem = mc.player.getOffhandItem().getItem() != Items.TOTEM_OF_UNDYING || this.withOffhand.getValue();
-               boolean unsafe = EntityUtil.getHealth(mc.player) < this.safeHealth.getValue() || this.c();
+               boolean unsafe = EntityUtil.getHealth(mc.player) < this.safeHealth.getValue() || this.hasLethalCrystal();
                if (this.mainHandTotem.getValue()) {
                   int totemSlot = InventoryUtil.findItemInventorySlot(Items.TOTEM_OF_UNDYING);
                   if (totemSlot != -1 && mc.player.getInventory().getItem(this.sliderSetting.getValueInt() - 1).getItem() != Items.TOTEM_OF_UNDYING) {
@@ -372,7 +372,7 @@ public class Offhand extends Module {
                if (this.safe.getValue()) {
                   if (unsafe) {
                      if (!this.mainHandTotem.getValue() || !switchMainHandTotem) {
-                        this.a(Items.TOTEM_OF_UNDYING);
+                        this.swapToOffhand(Items.TOTEM_OF_UNDYING);
                         this.timer.reset();
                         return;
                      }
@@ -399,25 +399,25 @@ public class Offhand extends Module {
                   )
                   && mc.options.keyUse.isDown()
                   && this.gapSwitch.getValue()) {
-                  this.a(Items.GOLDEN_APPLE);
+                  this.swapToOffhand(Items.GOLDEN_APPLE);
                   this.timer.reset();
                } else {
                   EnumSetting<Offhand.OffhandItem> item = this.enumSetting;
                   Offhand.OffhandItem i = item.getValue();
                   if (i == Offhand.OffhandItem.Shield) {
-                     this.a(Items.SHIELD);
+                     this.swapToOffhand(Items.SHIELD);
                      this.timer.reset();
                   } else if (i == Offhand.OffhandItem.Chorus) {
-                     this.a(Items.CHORUS_FRUIT);
+                     this.swapToOffhand(Items.CHORUS_FRUIT);
                      this.timer.reset();
                   } else if (i == Offhand.OffhandItem.Crystal) {
-                     this.a(Items.END_CRYSTAL);
+                     this.swapToOffhand(Items.END_CRYSTAL);
                      this.timer.reset();
                   } else if (i == Offhand.OffhandItem.Totem) {
-                     this.a(Items.TOTEM_OF_UNDYING);
+                     this.swapToOffhand(Items.TOTEM_OF_UNDYING);
                      this.timer.reset();
                   } else if (i == Offhand.OffhandItem.Gapple) {
-                     this.a(Items.GOLDEN_APPLE);
+                     this.swapToOffhand(Items.GOLDEN_APPLE);
                      this.timer.reset();
                   }
                }
@@ -426,11 +426,11 @@ public class Offhand extends Module {
       }
    }
 
-   private boolean d() {
+   private boolean isSmartMode() {
       return this.enumSetting.is(Offhand.OffhandItem.Smart);
    }
 
-   private boolean e() {
+   private boolean hasMaceDogNearby() {
       if (this.maceDog.getValue() && FlowerClient.MACE_DOG != null) {
          double rangeSq = this.maceDogRange.getValue() * this.maceDogRange.getValue();
 
@@ -450,7 +450,7 @@ public class Offhand extends Module {
       }
    }
 
-   private boolean f() {
+   private boolean hasMaceEnemyNearby() {
       double rangeSq = this.maceRange.getValue() * this.maceRange.getValue();
 
       for (Player player : mc.level.players()) {
@@ -467,28 +467,28 @@ public class Offhand extends Module {
       return false;
    }
 
-   private void g() {
-      if (this.isOn() && !nullCheck() && this.d() && mc.getConnection() != null) {
-         if (EntityUtil.inInventory() || this.i()) {
-            Item desired = this.h();
+   private void updateSmartOffhand() {
+      if (this.isOn() && !nullCheck() && this.isSmartMode() && mc.getConnection() != null) {
+         if (EntityUtil.inInventory() || this.isPickSwapMode()) {
+            Item desired = this.getDesiredOffhandItem();
             boolean danger = desired == Items.TOTEM_OF_UNDYING;
             if (danger || this.timer.passed(this.delay.getValueInt())) {
-               if (danger && this.F && this.item2 != desired) {
-                  this.F = false;
+               if (danger && this.swapPending && this.item2 != desired) {
+                  this.swapPending = false;
                   this.item2 = Items.AIR;
                }
 
-               this.a(desired);
+               this.swapToOffhand(desired);
                this.timer.reset();
             }
          }
       }
    }
 
-   private Item h() {
+   private Item getDesiredOffhandItem() {
       MobEffectInstance resistance = mc.player.getEffect(MobEffects.RESISTANCE);
       boolean turtleEffect = resistance != null && resistance.getAmplifier() >= 2;
-      boolean danger = this.e()
+      boolean danger = this.hasMaceDogNearby()
          || CrystalBot.INSTANCE == null
          || !CrystalBot.INSTANCE.isOn()
          || this.smartOffhandSafety
@@ -499,14 +499,14 @@ public class Offhand extends Module {
                resistance != null && resistance.isInfiniteDuration(),
                resistance == null ? 0 : resistance.getDuration(),
                this.turtleTime.getValue(),
-               this.f(),
+               this.hasMaceEnemyNearby(),
                this.popTime.getValue()
             );
       return danger ? Items.TOTEM_OF_UNDYING : Items.END_CRYSTAL;
    }
 
-   private void a(Item item) {
-      int itemSlot = item == Items.GOLDEN_APPLE ? this.j() : this.findItemInventorySlot(item);
+   private void swapToOffhand(Item item) {
+      int itemSlot = item == Items.GOLDEN_APPLE ? this.findGoldenAppleSlot() : this.findItemInventorySlot(item);
       if (itemSlot != -1) {
          switch ((Offhand.SwapMode)this.swapMode.getValue()) {
             case ClickSlot:
@@ -521,9 +521,9 @@ public class Offhand extends Module {
                break;
             case Pick:
             case PacketSwap:
-               if (this.F) {
+               if (this.swapPending) {
                   if (mc.player.getOffhandItem().getItem() == this.item2) {
-                     this.F = false;
+                     this.swapPending = false;
                      this.item2 = Items.AIR;
                      return;
                   }
@@ -532,24 +532,24 @@ public class Offhand extends Module {
                      return;
                   }
 
-                  this.F = false;
+                  this.swapPending = false;
                }
 
                InventoryView.pickMenuSlot(itemSlot);
                mc.getConnection().send(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN, 0));
                InventoryView.pickMenuSlot(itemSlot);
-               this.F = true;
+               this.swapPending = true;
                this.item2 = item;
                this.timer2.reset();
          }
       }
    }
 
-   private boolean i() {
+   private boolean isPickSwapMode() {
       return this.swapMode.is(Offhand.SwapMode.Pick) || this.swapMode.is(Offhand.SwapMode.PacketSwap);
    }
 
-   private int j() {
+   private int findGoldenAppleSlot() {
       return this.findItemInventorySlot(Items.ENCHANTED_GOLDEN_APPLE) != -1
          ? this.findItemInventorySlot(Items.ENCHANTED_GOLDEN_APPLE)
          : this.findItemInventorySlot(Items.GOLDEN_APPLE);

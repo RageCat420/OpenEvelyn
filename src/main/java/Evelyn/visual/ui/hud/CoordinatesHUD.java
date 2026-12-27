@@ -80,49 +80,49 @@ public final class CoordinatesHUD extends EpsilonHudModule {
    protected void renderHud(Render2DEvent event) {
       if (!this.noPlayer() && !Evelyn.client.mod.modules.impl.client.StreamerMode.isActive()) {
          float scaleValue = this.scale.get().floatValue();
-         boolean var3 = Level.NETHER.equals(this.mc.level.dimension());
-         double var4 = this.mc.player.getX();
-         double var6 = this.mc.player.getY();
-         double var8 = this.mc.player.getZ();
+         boolean matches = Level.NETHER.equals(this.mc.level.dimension());
+         double x = this.mc.player.getX();
+         double y = this.mc.player.getY();
+         double z = this.mc.player.getZ();
          String text5 = "XYZ";
-         String text4 = this.triple(var4, var6, var8);
-         String text3 = var3 ? "OW" : "N";
-         String text2 = var3
-            ? this.pair(var4 * 8.0, var8 * 8.0)
-            : this.pair(var4 / 8.0, var8 / 8.0);
-         float var14 = 6.8F * scaleValue;
-         float var15 = 8.2F * scaleValue;
-         float var16 = 3.0F * scaleValue;
-         float var17 = 11.0F * scaleValue;
-         float var18 = (this.dimensionCoordinates.get() ? 31.0F : 20.0F) * scaleValue;
-         float var19 = SkijaUi.textWidth(text5, var14) + var16 + SkijaUi.boldTextWidth(HudRenderUtil.stableDigits(text4), var15);
-         this.fusionContentWidth = var19 + 12.0F * scaleValue;
-         float var20 = var19;
+         String text4 = this.triple(x, y, z);
+         String text3 = matches ? "OW" : "N";
+         String text2 = matches
+            ? this.pair(x * 8.0, z * 8.0)
+            : this.pair(x / 8.0, z / 8.0);
+         float labelFontSize = 6.8F * scaleValue;
+         float valueFontSize = 8.2F * scaleValue;
+         float labelGap = 3.0F * scaleValue;
+         float lineHeight = 11.0F * scaleValue;
+         float panelHeight = (this.dimensionCoordinates.get() ? 31.0F : 20.0F) * scaleValue;
+         float mainRowWidth = SkijaUi.textWidth(text5, labelFontSize) + labelGap + SkijaUi.boldTextWidth(HudRenderUtil.stableDigits(text4), valueFontSize);
+         this.fusionContentWidth = mainRowWidth + 12.0F * scaleValue;
+         float contentWidth = mainRowWidth;
          if (this.dimensionCoordinates.get()) {
-            var20 = Math.max(var20, SkijaUi.textWidth(text3, var14) + var16 + SkijaUi.boldTextWidth(HudRenderUtil.stableDigits(text2), var15));
+            contentWidth = Math.max(contentWidth, SkijaUi.textWidth(text3, labelFontSize) + labelGap + SkijaUi.boldTextWidth(HudRenderUtil.stableDigits(text2), valueFontSize));
          }
 
-         float var21 = var20 + 12.0F * scaleValue;
-         float var22 = this.renderX(event, var21);
-         float var23 = this.renderY(event, var18);
-         this.updateBounds(var21, var18);
-         float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, var18 * 0.5F);
+         float panelWidth = contentWidth + 12.0F * scaleValue;
+         float panelX = this.renderX(event, panelWidth);
+         float panelY = this.renderY(event, panelHeight);
+         this.updateBounds(panelWidth, panelHeight);
+         float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, panelHeight * 0.5F);
          if (!HudFusionManager.isFused(this, event)) {
             if (this.blur.get()) {
-               HudRenderUtil.blur(event.canvas(), var22, var23, var21, var18, borderRadiusValue, this.blurStrength.get().intValue() * 0.55F);
+               HudRenderUtil.blur(event.canvas(), panelX, panelY, panelWidth, panelHeight, borderRadiusValue, this.blurStrength.get().intValue() * 0.55F);
             }
 
             if (this.background.get()) {
-               HudRenderUtil.coloredSurface(event.canvas(), var22, var23, var21, var18, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
+               HudRenderUtil.coloredSurface(event.canvas(), panelX, panelY, panelWidth, panelHeight, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
             }
 
             if (this.border.get()) {
                HudRenderUtil.border(
                   event.canvas(),
-                  var22,
-                  var23,
-                  var21,
-                  var18,
+                  panelX,
+                  panelY,
+                  panelWidth,
+                  panelHeight,
                   borderRadiusValue,
                   this.borderWidth.get().floatValue() * scaleValue,
                   1.0F,
@@ -135,20 +135,20 @@ public final class CoordinatesHUD extends EpsilonHudModule {
             }
          }
 
-         boolean var25 = HudFusionManager.isFused(this, event);
+         boolean fused = HudFusionManager.isFused(this, event);
          Rect rect = HudFusionManager.contentBounds(this, event);
          Runnable action = () -> {
-            float var14x = rect.getLeft() + 5.0F * scaleValue;
-            float var15x = var14x + SkijaUi.textWidth(text5, var14) + var16;
-            float var16x = var25 ? rect.getTop() : var23 + 4.0F * scaleValue;
-            float var17x = var25 ? rect.getHeight() : var17;
-            SkijaUi.text(event.canvas(), text5, var14x, var16x, var17x, UiTheme.TEXT_FAINT, var14);
-            SkijaUi.boldText(event.canvas(), text4, var15x, var16x, var17x, UiTheme.TEXT, var15);
-            if (this.dimensionCoordinates.get() && !var25) {
-               float var18x = var23 + 15.0F * scaleValue;
-               float var19x = var14x + SkijaUi.textWidth(text3, var14) + var16;
-               SkijaUi.text(event.canvas(), text3, var14x, var18x, var17, UiTheme.TEXT_FAINT, var14);
-               SkijaUi.boldText(event.canvas(), text2, var19x, var18x, var17, UiTheme.TEXT, var15);
+            float labelX = rect.getLeft() + 5.0F * scaleValue;
+            float valueX = labelX + SkijaUi.textWidth(text5, labelFontSize) + labelGap;
+            float rowY = fused ? rect.getTop() : panelY + 4.0F * scaleValue;
+            float rowHeight = fused ? rect.getHeight() : lineHeight;
+            SkijaUi.text(event.canvas(), text5, labelX, rowY, rowHeight, UiTheme.TEXT_FAINT, labelFontSize);
+            SkijaUi.boldText(event.canvas(), text4, valueX, rowY, rowHeight, UiTheme.TEXT, valueFontSize);
+            if (this.dimensionCoordinates.get() && !fused) {
+               float dimensionY = panelY + 15.0F * scaleValue;
+               float dimensionX = labelX + SkijaUi.textWidth(text3, labelFontSize) + labelGap;
+               SkijaUi.text(event.canvas(), text3, labelX, dimensionY, lineHeight, UiTheme.TEXT_FAINT, labelFontSize);
+               SkijaUi.boldText(event.canvas(), text2, dimensionX, dimensionY, lineHeight, UiTheme.TEXT, valueFontSize);
             }
          };
          if (this.glow.get()) {
@@ -168,14 +168,14 @@ public final class CoordinatesHUD extends EpsilonHudModule {
       }
    }
 
-   private String triple(double var1, double var3, double var5) {
+   private String triple(double x, double y, double z) {
       String text = "% ." + this.decimals.get() + "f  % ." + this.decimals.get() + "f  % ." + this.decimals.get() + "f";
-      return String.format(Locale.ROOT, text, var1, var3, var5).trim();
+      return String.format(Locale.ROOT, text, x, y, z).trim();
    }
 
-   private String pair(double var1, double var3) {
+   private String pair(double x, double z) {
       String text = "% ." + this.decimals.get() + "f  % ." + this.decimals.get() + "f";
-      return String.format(Locale.ROOT, text, var1, var3).trim();
+      return String.format(Locale.ROOT, text, x, z).trim();
    }
 
    @Override
@@ -219,12 +219,12 @@ public final class CoordinatesHUD extends EpsilonHudModule {
    }
 
    @Override
-   public float hudFusionContentHeight(float var1) {
-      return Math.min(this.hudHeight(var1), 20.0F * this.scale.get().floatValue());
+   public float hudFusionContentHeight(float screenHeight) {
+      return Math.min(this.hudHeight(screenHeight), 20.0F * this.scale.get().floatValue());
    }
 
    @Override
-   public float hudFusionContentWidth(float var1) {
-      return Math.min(this.hudWidth(var1), Math.max(4.0F, this.fusionContentWidth));
+   public float hudFusionContentWidth(float screenWidth) {
+      return Math.min(this.hudWidth(screenWidth), Math.max(4.0F, this.fusionContentWidth));
    }
 }

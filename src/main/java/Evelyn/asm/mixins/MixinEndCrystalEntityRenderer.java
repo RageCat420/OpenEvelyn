@@ -34,8 +34,8 @@ public abstract class MixinEndCrystalEntityRenderer {
    private void cancelVanilla(EndCrystalRenderState endCrystalRenderState, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState cameraRenderState, CallbackInfo callbackInfo) {
       this.flower$current = endCrystalRenderState;
       if (CrystalChams.INSTANCE == null || !CrystalChams.INSTANCE.applies(endCrystalRenderState)) {
-         boolean var6 = ShaderModule.INSTANCE != null && ShaderModule.INSTANCE.isCapturing();
-         if (!var6 && Chams.INSTANCE != null && Chams.INSTANCE.shouldCancelVanillaCrystal()) {
+         boolean capturing = ShaderModule.INSTANCE != null && ShaderModule.INSTANCE.isCapturing();
+         if (!capturing && Chams.INSTANCE != null && Chams.INSTANCE.shouldCancelVanillaCrystal()) {
             callbackInfo.cancel();
          }
       }
@@ -45,21 +45,21 @@ public abstract class MixinEndCrystalEntityRenderer {
       method = "submit(Lnet/minecraft/client/renderer/entity/state/EndCrystalRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
       at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;scale(FFF)V")
    )
-   private void crystalScale(PoseStack poseStack, float var2, float var3, float var4) {
+   private void crystalScale(PoseStack poseStack, float xScale, float yScale, float zScale) {
       if (CrystalChams.INSTANCE != null && CrystalChams.INSTANCE.applies(this.flower$current)) {
-         float var6 = CrystalChams.INSTANCE.scale.getValueFloat();
-         poseStack.scale(var2 * var6, var3 * var6, var4 * var6);
+         float scale2 = CrystalChams.INSTANCE.scale.getValueFloat();
+         poseStack.scale(xScale * scale2, yScale * scale2, zScale * scale2);
       } else {
-         float var5 = 1.0F;
+         float totalScale = 1.0F;
          if (CrystalModel.INSTANCE != null && CrystalModel.INSTANCE.isOn()) {
-            var5 *= CrystalModel.INSTANCE.scale.getValueFloat();
+            totalScale *= CrystalModel.INSTANCE.scale.getValueFloat();
          }
 
          if (Chams.INSTANCE != null && Chams.INSTANCE.isOn() && Chams.INSTANCE.crystal.getValue()) {
-            var5 *= Chams.INSTANCE.crystalScale.getValueFloat();
+            totalScale *= Chams.INSTANCE.crystalScale.getValueFloat();
          }
 
-         poseStack.scale(var2 * var5, var3 * var5, var4 * var5);
+         poseStack.scale(xScale * totalScale, yScale * totalScale, zScale * totalScale);
       }
    }
 
@@ -67,11 +67,11 @@ public abstract class MixinEndCrystalEntityRenderer {
       method = "submit(Lnet/minecraft/client/renderer/entity/state/EndCrystalRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/EndCrystalRenderer;getY(F)F")
    )
-   private float beamHeight(float var1) {
+   private float beamHeight(float ticks) {
       if (CrystalChams.INSTANCE != null && CrystalChams.INSTANCE.applies(this.flower$current)) {
-         return CrystalChams.INSTANCE.bobY(var1);
+         return CrystalChams.INSTANCE.bobY(ticks);
       } else {
-         return CrystalModel.INSTANCE != null && CrystalModel.INSTANCE.isOn() ? CrystalModel.INSTANCE.getYOffset(var1) : EndCrystalRenderer.getY(var1);
+         return CrystalModel.INSTANCE != null && CrystalModel.INSTANCE.isOn() ? CrystalModel.INSTANCE.getYOffset(ticks) : EndCrystalRenderer.getY(ticks);
       }
    }
 
@@ -83,15 +83,15 @@ public abstract class MixinEndCrystalEntityRenderer {
       )
    )
    private <S> void flower$modelAlpha(
-      SubmitNodeCollector submitNodeCollector, Model<S> model2, S var3, PoseStack poseStack, Identifier id, int var6, int var7, int var8, CrumblingOverlay crumblingOverlay
+      SubmitNodeCollector submitNodeCollector, Model<S> model2, S state, PoseStack poseStack, Identifier id, int lightCoords, int overlayCoords, int outlineColor, CrumblingOverlay crumblingOverlay
    ) {
       CrystalChams crystalChams = CrystalChams.INSTANCE;
-      if (crystalChams != null && crystalChams.applies(var3)) {
-         int var11 = Math.clamp(crystalChams.modelAlpha.getValueInt(), 0, 255);
-         RenderType renderType2 = var11 < 255 ? RenderTypes.entityTranslucent(id) : model2.renderType(id);
-         submitNodeCollector.submitModel(model2, var3, poseStack, renderType2, var6, var7, var11 << 24 | 16777215, null, var8, crumblingOverlay);
+      if (crystalChams != null && crystalChams.applies(state)) {
+         int modelAlpha2 = Math.clamp(crystalChams.modelAlpha.getValueInt(), 0, 255);
+         RenderType renderType2 = modelAlpha2 < 255 ? RenderTypes.entityTranslucent(id) : model2.renderType(id);
+         submitNodeCollector.submitModel(model2, state, poseStack, renderType2, lightCoords, overlayCoords, modelAlpha2 << 24 | 16777215, null, outlineColor, crumblingOverlay);
       } else {
-         submitNodeCollector.submitModel(model2, var3, poseStack, id, var6, var7, var8, crumblingOverlay);
+         submitNodeCollector.submitModel(model2, state, poseStack, id, lightCoords, overlayCoords, outlineColor, crumblingOverlay);
       }
    }
 }

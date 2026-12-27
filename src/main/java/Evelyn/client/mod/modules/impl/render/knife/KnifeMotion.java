@@ -92,18 +92,18 @@ final class KnifeMotion {
    }
 
    void place(float[] array3, Vector3f[] array2, Quaternionf[] array) {
-      int var4 = 0;
+      int boneIndex = 0;
 
-      for (byte var5 = 0; var4 < 27; var5 += 10) {
-         array2[var4].set(array3[var5], array3[var5 + 1], array3[var5 + 2]);
-         array[var4].set(array3[var5 + 3], array3[var5 + 4], array3[var5 + 5], array3[var5 + 6]).normalize();
-         int var6 = this.parent[var4];
-         if (var6 >= 0) {
-            array[var6].transform(array2[var4]).add(array2[var6]);
-            array[var6].mul(array[var4], array[var4]);
+      for (byte index = 0; boneIndex < 27; index += 10) {
+         array2[boneIndex].set(array3[index], array3[index + 1], array3[index + 2]);
+         array[boneIndex].set(array3[index + 3], array3[index + 4], array3[index + 5], array3[index + 6]).normalize();
+         int parent2 = this.parent[boneIndex];
+         if (parent2 >= 0) {
+            array[parent2].transform(array2[boneIndex]).add(array2[parent2]);
+            array[parent2].mul(array[boneIndex], array[boneIndex]);
          }
 
-         var4++;
+         boneIndex++;
       }
    }
 }

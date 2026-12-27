@@ -43,7 +43,7 @@ public abstract class FlowerVisualMinecraftMixin implements MinecraftSessionAcce
    }
 
    @Inject(method = "renderFrame(Z)V", at = @At("HEAD"), require = 1)
-   private void flowerPort$beginVisualFrame(boolean var1, CallbackInfo callbackInfo) {
+   private void flowerPort$beginVisualFrame(boolean tick, CallbackInfo callbackInfo) {
       MenuThemes.beginFrame();
    }
 
@@ -52,7 +52,7 @@ public abstract class FlowerVisualMinecraftMixin implements MinecraftSessionAcce
       at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen()V", shift = Shift.AFTER),
       require = 1
    )
-   private void flowerPort$render(boolean var1, CallbackInfo callbackInfo) {
+   private void flowerPort$render(boolean tick, CallbackInfo callbackInfo) {
       Minecraft client = (Minecraft)(Object)this;
       if (client.getOverlay() instanceof LoadingOverlay) {
          if (MenuThemes.isScreenThemeSetsuna()) {

@@ -16,8 +16,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class FPSHud extends Module implements HudElement {
    public static FPSHud INSTANCE;
-   private int a = 2;
-   private int b = 50;
+   private int elementX = 2;
+   private int elementY = 50;
    private HudElement.AlignMode alignMode = HudElement.AlignMode.LEFT;
    private final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    private final ColorSetting color = this.add(new ColorSetting("Color", new Color(208, 0, 0)));
@@ -65,8 +65,8 @@ public class FPSHud extends Module implements HudElement {
          )
          .setSuffix("ms")
    );
-   private int k = 0;
-   private long l = 0L;
+   private int fakeFps = 0;
+   private long lastFakeFpsUpdate = 0L;
    private final Random random = new Random();
 
    public FPSHud() {
@@ -75,7 +75,7 @@ public class FPSHud extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private String a() {
+   private String getFpsText() {
       int fps = FlowerClient.FPS != null ? FlowerClient.FPS.getFps() : mc.getFps();
       if (!this.enableFake.getValue()) {
          return "FPS §f" + fps;
@@ -85,7 +85,7 @@ public class FPSHud extends Module implements HudElement {
       if (this.fakeMode.getValue() == FPSHud.FakeMode.Multiplier) {
          displayFps = (int)(fps * this.multiplier.getValue());
       } else if (this.fakeMode.getValue() == FPSHud.FakeMode.Custom) {
-         if (System.currentTimeMillis() - this.l >= this.updateDelay.getValue()) {
+         if (System.currentTimeMillis() - this.lastFakeFpsUpdate >= this.updateDelay.getValue()) {
             int min = (int)this.minFps.getValue();
             int max = (int)this.maxFps.getValue();
             if (min > max) {
@@ -95,15 +95,15 @@ public class FPSHud extends Module implements HudElement {
             }
 
             if (min == max) {
-               this.k = min;
+               this.fakeFps = min;
             } else {
-               this.k = min + this.random.nextInt(max - min + 1);
+               this.fakeFps = min + this.random.nextInt(max - min + 1);
             }
 
-            this.l = System.currentTimeMillis();
+            this.lastFakeFpsUpdate = System.currentTimeMillis();
          }
 
-         displayFps = this.k;
+         displayFps = this.fakeFps;
       }
 
       return "FPS §f" + displayFps;
@@ -121,31 +121,31 @@ public class FPSHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a - this.getElementWidth() : this.a;
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX - this.getElementWidth() : this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.a = x + this.getElementWidth();
+         this.elementX = x + this.getElementWidth();
       } else {
-         this.a = x;
+         this.elementX = x;
       }
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      return (int)FontManager.getWidth(this.a()) + 4;
+      return (int)FontManager.getWidth(this.getFpsText()) + 4;
    }
 
    @Override
@@ -167,9 +167,9 @@ public class FPSHud extends Module implements HudElement {
    public void setAlignMode(HudElement.AlignMode mode) {
       if (mode != this.alignMode) {
          if (mode == HudElement.AlignMode.RIGHT && this.alignMode == HudElement.AlignMode.LEFT) {
-            this.a = this.a + this.getElementWidth();
+            this.elementX = this.elementX + this.getElementWidth();
          } else if (mode == HudElement.AlignMode.LEFT && this.alignMode == HudElement.AlignMode.RIGHT) {
-            this.a = this.a - this.getElementWidth();
+            this.elementX = this.elementX - this.getElementWidth();
          }
 
          this.alignMode = mode;
@@ -178,22 +178,22 @@ public class FPSHud extends Module implements HudElement {
 
    @Override
    public int getRightAnchorX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a : this.a + this.getElementWidth();
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX : this.elementX + this.getElementWidth();
    }
 
    @Override
    public void setRightAnchorX(int rightX) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.a = rightX;
+         this.elementX = rightX;
       } else {
-         this.a = rightX - this.getElementWidth();
+         this.elementX = rightX - this.getElementWidth();
       }
    }
 
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
       int renderX = this.getElementX();
-      TextUtil.drawString(context, this.a(), renderX, this.b, this.color.getValue().getRGB(), this.shadow.getValue());
+      TextUtil.drawString(context, this.getFpsText(), renderX, this.elementY, this.color.getValue().getRGB(), this.shadow.getValue());
    }
 
    @Override

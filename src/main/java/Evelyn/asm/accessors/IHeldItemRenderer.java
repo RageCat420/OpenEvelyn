@@ -11,13 +11,13 @@ public interface IHeldItemRenderer {
    float getEquippedProgressMainHand();
 
    @Accessor("mainHandHeight")
-   void setEquippedProgressMainHand(float var1);
+   void setEquippedProgressMainHand(float progress);
 
    @Accessor("offHandHeight")
    float getEquippedProgressOffHand();
 
    @Accessor("offHandHeight")
-   void setEquippedProgressOffHand(float var1);
+   void setEquippedProgressOffHand(float progress);
 
    @Accessor("mainHandItem")
    void setItemStackMainHand(ItemStack stack);

@@ -14,38 +14,38 @@ public class SliderSetting extends Setting {
    public Runnable task = null;
    public boolean injectTask = false;
 
-   public SliderSetting(String name, double value, double min, double max, double increment) {
+   public SliderSetting(String name, double initialValue, double min, double max, double increment) {
       super(name);
-      this.value = value;
-      this.defaultValue = value;
+      this.value = initialValue;
+      this.defaultValue = initialValue;
       this.minValue = min;
       this.maxValue = max;
       this.increment = increment;
    }
 
-   public SliderSetting(String name, double value, double min, double max) {
-      this(name, value, min, max, 0.1);
+   public SliderSetting(String name, double initialValue, double min, double max) {
+      this(name, initialValue, min, max, 0.1);
    }
 
-   public SliderSetting(String name, int value, int min, int max) {
-      this(name, value, min, max, 1.0);
+   public SliderSetting(String name, int initialValue, int min, int max) {
+      this(name, initialValue, min, max, 1.0);
    }
 
-   public SliderSetting(String name, double value, double min, double max, double increment, BooleanSupplier visibilityIn) {
+   public SliderSetting(String name, double initialValue, double min, double max, double increment, BooleanSupplier visibilityIn) {
       super(name, visibilityIn);
-      this.value = value;
-      this.defaultValue = value;
+      this.value = initialValue;
+      this.defaultValue = initialValue;
       this.minValue = min;
       this.maxValue = max;
       this.increment = increment;
    }
 
-   public SliderSetting(String name, double value, double min, double max, BooleanSupplier visibilityIn) {
-      this(name, value, min, max, 0.1, visibilityIn);
+   public SliderSetting(String name, double initialValue, double min, double max, BooleanSupplier visibilityIn) {
+      this(name, initialValue, min, max, 0.1, visibilityIn);
    }
 
-   public SliderSetting(String name, int value, int min, int max, BooleanSupplier visibilityIn) {
-      this(name, value, min, max, 1.0, visibilityIn);
+   public SliderSetting(String name, int initialValue, int min, int max, BooleanSupplier visibilityIn) {
+      this(name, initialValue, min, max, 1.0, visibilityIn);
    }
 
    public double getDefaultValue() {
@@ -64,16 +64,16 @@ public class SliderSetting extends Setting {
       return (int)this.value;
    }
 
-   public void setValue(double value) {
-      double rounded = Math.round(value / this.getIncrement()) * this.getIncrement();
+   public void setValue(double newValue) {
+      double rounded = Math.round(newValue / this.getIncrement()) * this.getIncrement();
       this.value = Math.max(this.getMin(), Math.min(this.getMax(), rounded));
       if (this.injectTask) {
          this.task.run();
       }
    }
 
-   public void setValueUnclamped(double value) {
-      this.value = Math.round(value / this.getIncrement()) * this.getIncrement();
+   public void setValueUnclamped(double newValue) {
+      this.value = Math.round(newValue / this.getIncrement()) * this.getIncrement();
       if (this.injectTask) {
          this.task.run();
       }

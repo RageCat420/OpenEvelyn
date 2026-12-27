@@ -18,8 +18,8 @@ final class KnifeClips {
    final int bones;
    private final Map<String, KnifeClips.Clip> clips = new HashMap<>();
 
-   private KnifeClips(int var1) {
-      this.bones = var1;
+   private KnifeClips(int slotId) {
+      this.bones = slotId;
    }
 
    static KnifeClips model(DataInputStream dataInputStream, Predicate<String> predicate) throws IOException {
@@ -30,19 +30,19 @@ final class KnifeClips {
       }
    }
 
-   static KnifeClips rows(DataInputStream dataInputStream, int var1, Predicate<String> predicate) throws IOException {
-      KnifeClips knifeClips = new KnifeClips(var1);
-      int var4 = KnifeMesh.count(dataInputStream, 2048);
+   static KnifeClips rows(DataInputStream dataInputStream, int boneCount, Predicate<String> predicate) throws IOException {
+      KnifeClips knifeClips = new KnifeClips(boneCount);
+      int clipCount = KnifeMesh.count(dataInputStream, 2048);
 
-      for (int index = 0; index < var4; index++) {
+      for (int index = 0; index < clipCount; index++) {
          String text = dataInputStream.readUTF();
-         float var7 = dataInputStream.readFloat();
-         int var8 = KnifeMesh.count(dataInputStream, 24000);
-         long var9 = (long)var8 * knifeClips.bones * 10L;
+         float readFloat2 = dataInputStream.readFloat();
+         int frameCount = KnifeMesh.count(dataInputStream, 24000);
+         long floatCount = (long)frameCount * knifeClips.bones * 10L;
          if (!predicate.test(text)) {
-            dataInputStream.skipNBytes(var9 * 4L);
+            dataInputStream.skipNBytes(floatCount * 4L);
          } else {
-            knifeClips.put(text, var7, var8, KnifeMesh.floats(dataInputStream, size(var9)));
+            knifeClips.put(text, readFloat2, frameCount, KnifeMesh.floats(dataInputStream, size(floatCount)));
          }
       }
 
@@ -55,55 +55,55 @@ final class KnifeClips {
       }
 
       KnifeClips knifeClips = new KnifeClips(5);
-      int var3 = KnifeMesh.count(dataInputStream, 2048);
+      int clipCount = KnifeMesh.count(dataInputStream, 2048);
 
-      for (int index = 0; index < var3; index++) {
+      for (int index = 0; index < clipCount; index++) {
          String text = dataInputStream.readUTF();
-         float var6 = dataInputStream.readFloat();
-         int var7 = KnifeMesh.count(dataInputStream, 24000);
+         float readFloat2 = dataInputStream.readFloat();
+         int frameCount = KnifeMesh.count(dataInputStream, 24000);
          if (!predicate.test(text)) {
-            dataInputStream.skipNBytes(var7 * 5L * 16L * 4L);
+            dataInputStream.skipNBytes(frameCount * 5L * 16L * 4L);
          } else {
-            float[] array = new float[size(var7 * 5L * 10L)];
+            float[] array = new float[size(frameCount * 5L * 10L)];
             Matrix4f matrix4f = new Matrix4f();
             Vector3f vector3f = new Vector3f();
             Quaternionf quaternionf = new Quaternionf();
 
-            for (byte var12 = 0; var12 < array.length; var12 += 10) {
+            for (byte index2 = 0; index2 < array.length; index2 += 10) {
                matrix4f.set(KnifeMesh.floats(dataInputStream, 16));
                matrix4f.getTranslation(vector3f);
-               array[var12] = vector3f.x;
-               array[var12 + 1] = vector3f.y;
-               array[var12 + 2] = vector3f.z;
+               array[index2] = vector3f.x;
+               array[index2 + 1] = vector3f.y;
+               array[index2 + 2] = vector3f.z;
                matrix4f.getNormalizedRotation(quaternionf);
-               array[var12 + 3] = quaternionf.x;
-               array[var12 + 4] = quaternionf.y;
-               array[var12 + 5] = quaternionf.z;
-               array[var12 + 6] = quaternionf.w;
+               array[index2 + 3] = quaternionf.x;
+               array[index2 + 4] = quaternionf.y;
+               array[index2 + 5] = quaternionf.z;
+               array[index2 + 6] = quaternionf.w;
                matrix4f.getScale(vector3f);
-               array[var12 + 7] = vector3f.x;
-               array[var12 + 8] = vector3f.y;
-               array[var12 + 9] = vector3f.z;
+               array[index2 + 7] = vector3f.x;
+               array[index2 + 8] = vector3f.y;
+               array[index2 + 9] = vector3f.z;
             }
 
-            knifeClips.put(text, var6, var7, array);
+            knifeClips.put(text, readFloat2, frameCount, array);
          }
       }
 
       return knifeClips;
    }
 
-   private static int size(long var0) throws IOException {
-      if (var0 > 8000000L) {
+   private static int size(long count) throws IOException {
+      if (count > 8000000L) {
          throw new IOException("clip too long");
       } else {
-         return (int)var0;
+         return (int)count;
       }
    }
 
-   private void put(String text, float var2, int var3, float[] array) {
-      if (var3 > 0) {
-         this.clips.put(text, new KnifeClips.Clip(var2 > 0.0F ? var2 : 30.0F, var3, array));
+   private void put(String text, float fps, int frames, float[] array) {
+      if (frames > 0) {
+         this.clips.put(text, new KnifeClips.Clip(fps > 0.0F ? fps : 30.0F, frames, array));
       }
    }
 
@@ -116,72 +116,72 @@ final class KnifeClips {
       return clip == null ? 0.0 : clip.seconds();
    }
 
-   boolean sample(String text, double var2, boolean var4, float[] array) {
+   boolean sample(String text, double y, boolean looping, float[] array) {
       KnifeClips.Clip clip = this.clips.get(text);
       if (clip == null) {
          return false;
       }
 
-      int var7 = this.bones * 10;
-      double var8 = clip.seconds();
-      double var10 = var8 <= 0.0 ? 0.0 : (var4 ? var2 % var8 : Math.min(var2, var8)) * clip.fps;
-      int var12 = Math.max(0, Math.min(clip.frames - 1, (int)var10));
-      int var13 = Math.min(clip.frames - 1, var12 + 1);
-      mix(clip.data, var12 * var7, clip.data, var13 * var7, (float)Math.max(0.0, Math.min(1.0, var10 - var12)), array, this.bones);
+      int bones2 = this.bones * 10;
+      double seconds2 = clip.seconds();
+      double framePosition = seconds2 <= 0.0 ? 0.0 : (looping ? y % seconds2 : Math.min(y, seconds2)) * clip.fps;
+      int frameIndex = Math.max(0, Math.min(clip.frames - 1, (int)framePosition));
+      int nextFrameIndex = Math.min(clip.frames - 1, frameIndex + 1);
+      mix(clip.data, frameIndex * bones2, clip.data, nextFrameIndex * bones2, (float)Math.max(0.0, Math.min(1.0, framePosition - frameIndex)), array, this.bones);
       return true;
    }
 
-   static void mix(float[] array, int var1, float[] array2, int var3, float var4, float[] array3, int var6) {
-      int var7 = 0;
+   static void mix(float[] array, int fromOffset, float[] array2, int toOffset, float blend, float[] array3, int boneCount) {
+      int boneIndex = 0;
 
-      for (byte var8 = 0; var7 < var6; var8 += 10) {
+      for (byte index2 = 0; boneIndex < boneCount; index2 += 10) {
          for (int index = 0; index < 10; index++) {
             if (index < 3 || index > 6) {
-               array3[var8 + index] = array[var1 + var8 + index] + (array2[var3 + var8 + index] - array[var1 + var8 + index]) * var4;
+               array3[index2 + index] = array[fromOffset + index2 + index] + (array2[toOffset + index2 + index] - array[fromOffset + index2 + index]) * blend;
             }
          }
 
-         int var20 = var1 + var8 + 3;
-         int var10 = var3 + var8 + 3;
-         float var11 = array[var20] * array2[var10] + array[var20 + 1] * array2[var10 + 1] + array[var20 + 2] * array2[var10 + 2] + array[var20 + 3] * array2[var10 + 3];
-         float var12 = var11 < 0.0F ? -1.0F : 1.0F;
-         float var13 = 1.0F - var4;
-         float var14 = var4 * var12;
-         if (var11 * var12 < 0.95F) {
-            double var15 = Math.acos(Math.min(1.0F, var11 * var12));
-            double var17 = Math.sin(var15);
-            var13 = (float)(Math.sin((1.0F - var4) * var15) / var17);
-            var14 = (float)(Math.sin(var4 * var15) / var17) * var12;
+         int fromQuatOffset = fromOffset + index2 + 3;
+         int toQuatOffset = toOffset + index2 + 3;
+         float dot = array[fromQuatOffset] * array2[toQuatOffset] + array[fromQuatOffset + 1] * array2[toQuatOffset + 1] + array[fromQuatOffset + 2] * array2[toQuatOffset + 2] + array[fromQuatOffset + 3] * array2[toQuatOffset + 3];
+         float sign = dot < 0.0F ? -1.0F : 1.0F;
+         float fromWeight = 1.0F - blend;
+         float toWeight = blend * sign;
+         if (dot * sign < 0.95F) {
+            double angle = Math.acos(Math.min(1.0F, dot * sign));
+            double sinAngle = Math.sin(angle);
+            fromWeight = (float)(Math.sin((1.0F - blend) * angle) / sinAngle);
+            toWeight = (float)(Math.sin(blend * angle) / sinAngle) * sign;
          }
 
-         float var21 = array[var20] * var13 + array2[var10] * var14;
-         float var16 = array[var20 + 1] * var13 + array2[var10 + 1] * var14;
-         float var22 = array[var20 + 2] * var13 + array2[var10 + 2] * var14;
-         float var18 = array[var20 + 3] * var13 + array2[var10 + 3] * var14;
-         float var19 = (float)Math.sqrt(var21 * var21 + var16 * var16 + var22 * var22 + var18 * var18);
-         var19 = var19 > 1.0E-6F ? var19 : 1.0F;
-         array3[var8 + 3] = var21 / var19;
-         array3[var8 + 4] = var16 / var19;
-         array3[var8 + 5] = var22 / var19;
-         array3[var8 + 6] = var18 / var19;
-         var7++;
+         float qx = array[fromQuatOffset] * fromWeight + array2[toQuatOffset] * toWeight;
+         float qy = array[fromQuatOffset + 1] * fromWeight + array2[toQuatOffset + 1] * toWeight;
+         float qz = array[fromQuatOffset + 2] * fromWeight + array2[toQuatOffset + 2] * toWeight;
+         float qw = array[fromQuatOffset + 3] * fromWeight + array2[toQuatOffset + 3] * toWeight;
+         float distance = (float)Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
+         distance = distance > 1.0E-6F ? distance : 1.0F;
+         array3[index2 + 3] = qx / distance;
+         array3[index2 + 4] = qy / distance;
+         array3[index2 + 5] = qz / distance;
+         array3[index2 + 6] = qw / distance;
+         boneIndex++;
       }
    }
 
-   static Matrix4f matrix(float[] array, int var1) {
-      int var2 = var1 * 10;
+   static Matrix4f matrix(float[] array, int boneIndex) {
+      int offset = boneIndex * 10;
       return new Matrix4f()
          .translationRotateScale(
-            array[var2],
-            array[var2 + 1],
-            array[var2 + 2],
-            array[var2 + 3],
-            array[var2 + 4],
-            array[var2 + 5],
-            array[var2 + 6],
-            array[var2 + 7],
-            array[var2 + 8],
-            array[var2 + 9]
+            array[offset],
+            array[offset + 1],
+            array[offset + 2],
+            array[offset + 3],
+            array[offset + 4],
+            array[offset + 5],
+            array[offset + 6],
+            array[offset + 7],
+            array[offset + 8],
+            array[offset + 9]
          );
    }
 

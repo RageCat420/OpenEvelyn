@@ -235,7 +235,7 @@ public class Aura extends Module {
    );
    private final Timer tick = new Timer();
    public Vec3 directionVec = null;
-   private int E = -1;
+   private int selectedWeaponSlot = -1;
 
    public Aura() {
       super("Aura", Module.Category.Combat);
@@ -255,8 +255,8 @@ public class Aura extends Module {
       return this.fakeBlockSpeed.getValueInt();
    }
 
-   private int a(Entity currentTarget) {
-      int maceSlot = this.b(currentTarget);
+   private int findSilentWeaponSlot(Entity currentTarget) {
+      int maceSlot = this.findMaceSlot(currentTarget);
       if (maceSlot != -1) {
          return maceSlot;
       }
@@ -289,16 +289,16 @@ public class Aura extends Module {
       return -1;
    }
 
-   private int b(Entity currentTarget) {
+   private int findMaceSlot(Entity currentTarget) {
       if (!this.maceAura.getValue()) {
          return -1;
       }
 
       double fallDist = mc.player.fallDistance;
       if (fallDist > 1.5) {
-         int maceSlot = this.a(MaceItem.class);
+         int maceSlot = this.findItemSlot(MaceItem.class);
          if (maceSlot != -1) {
-            double damage = this.a(fallDist, mc.player.getInventory().getItem(maceSlot));
+            double damage = this.computeMaceDamage(fallDist, mc.player.getInventory().getItem(maceSlot));
             if (damage >= this.minBonusDamage.getValueFloat()) {
                return maceSlot;
             }
@@ -306,8 +306,8 @@ public class Aura extends Module {
       }
 
       if (this.maceBreach.getValue() && currentTarget instanceof LivingEntity && ((LivingEntity)currentTarget).getArmorValue() > 0) {
-         int maceSlot = this.a(MaceItem.class);
-         if (maceSlot != -1 && this.a(mc.player.getInventory().getItem(maceSlot), "breach") > 0) {
+         int maceSlot = this.findItemSlot(MaceItem.class);
+         if (maceSlot != -1 && this.getEnchantmentLevel(mc.player.getInventory().getItem(maceSlot), "breach") > 0) {
             return maceSlot;
          }
       }
@@ -315,7 +315,7 @@ public class Aura extends Module {
       return -1;
    }
 
-   private int a(Class<? extends Item> itemClass) {
+   private int findItemSlot(Class<? extends Item> itemClass) {
       for (int i = 0; i < 9; i++) {
          if (itemClass.isInstance(mc.player.getInventory().getItem(i).getItem())) {
             return i;
@@ -325,7 +325,7 @@ public class Aura extends Module {
       return -1;
    }
 
-   private int a(ItemStack stack, String enchantName) {
+   private int getEnchantmentLevel(ItemStack stack, String enchantName) {
       ItemEnchantments enchants = (ItemEnchantments)stack.get(DataComponents.ENCHANTMENTS);
       if (enchants != null) {
          for (Holder<Enchantment> entry : enchants.keySet()) {
@@ -338,8 +338,8 @@ public class Aura extends Module {
       return 0;
    }
 
-   private float a(double fallDistance, ItemStack itemStack) {
-      int densityLevel = this.a(itemStack, "density");
+   private float computeMaceDamage(double fallDistance, ItemStack itemStack) {
+      int densityLevel = this.getEnchantmentLevel(itemStack, "density");
       int h = (int)Math.floor(Math.max(0.0, fallDistance));
       float i = h <= 3.0F
          ? 4.0F * h
@@ -356,7 +356,7 @@ public class Aura extends Module {
       return damage;
    }
 
-   private float a(int slot) {
+   private float getSlotAttackSpeed(int slot) {
       ItemStack stack = mc.player.getInventory().getItem(slot);
       double baseSpeed = 4.0;
       if (stack.isEmpty()) {
@@ -384,34 +384,34 @@ public class Aura extends Module {
       return (float)baseSpeed;
    }
 
-   private float a(float attackSpeed) {
+   private float speedToCooldownTicks(float attackSpeed) {
       return (float)(1.0 / attackSpeed * 20.0);
    }
 
-   private float a() {
-      if (this.switchMode.getValue() == Aura.SwitchMode.Silent && this.E != -1) {
-         float weaponSpeed = this.a(this.E);
-         return this.a(weaponSpeed);
+   private float getCurrentCooldownPerTick() {
+      if (this.switchMode.getValue() == Aura.SwitchMode.Silent && this.selectedWeaponSlot != -1) {
+         float weaponSpeed = this.getSlotAttackSpeed(this.selectedWeaponSlot);
+         return this.speedToCooldownTicks(weaponSpeed);
       } else {
          return getAttackCooldownProgressPerTick();
       }
    }
 
-   private void c(Entity attackTarget) {
+   private void silentAttack(Entity attackTarget) {
       int originalSlot = mc.player.getInventory().getSelectedSlot();
-      int weaponSlot = this.E;
+      int weaponSlot = this.selectedWeaponSlot;
       if (weaponSlot != -1) {
          if (weaponSlot == originalSlot) {
-            this.d(attackTarget);
+            this.sendAttack(attackTarget);
          } else {
             mc.getConnection().send(new ServerboundSetCarriedItemPacket(weaponSlot));
-            this.d(attackTarget);
+            this.sendAttack(attackTarget);
             mc.getConnection().send(new ServerboundSetCarriedItemPacket(originalSlot));
          }
       }
    }
 
-   private void d(Entity attackTarget) {
+   private void sendAttack(Entity attackTarget) {
       mc.getConnection().send(EntityPackets.attack(attackTarget, mc.player.isShiftKeyDown()));
       mc.player.resetAttackStrengthTicker();
       EntityUtil.swingHand(InteractionHand.MAIN_HAND, this.swingMode.getValue());
@@ -465,7 +465,7 @@ public class Aura extends Module {
       }
    }
 
-   private static float[] a(Vec3 fromEye, Vec3 to) {
+   private static float[] computeRotation(Vec3 fromEye, Vec3 to) {
       double dx = to.x - fromEye.x;
       double dy = to.y - fromEye.y;
       double dz = to.z - fromEye.z;
@@ -544,7 +544,7 @@ public class Aura extends Module {
    public void onTick(ClientTickEvent event) {
       if (!nullCheck() && (!this.timing.is(Timing.Pre) || !event.isPost()) && (!this.timing.is(Timing.Post) || !event.isPre())) {
          boolean isSilent = this.switchMode.getValue() == Aura.SwitchMode.Silent;
-         if (!isSilent && this.weaponOnly.getValue() && !EntityUtil.isHoldingWeapon(mc.player) && this.b(null) == -1) {
+         if (!isSilent && this.weaponOnly.getValue() && !EntityUtil.isHoldingWeapon(mc.player) && this.findMaceSlot(null) == -1) {
             target = null;
             return;
          }
@@ -563,15 +563,15 @@ public class Aura extends Module {
 
          if (target != null) {
             if (isSilent) {
-               this.E = this.a(target);
-               if (this.E == -1) {
+               this.selectedWeaponSlot = this.findSilentWeaponSlot(target);
+               if (this.selectedWeaponSlot == -1) {
                   target = null;
                   return;
                }
             }
 
             if (inRange) {
-               this.c();
+               this.tryAttack();
             }
          }
       }
@@ -579,8 +579,8 @@ public class Aura extends Module {
 
    @EventListener
    public void onRotate(RotationEvent event) {
-      if (target != null && this.rotate.getValue() && this.rotateMode.getValue() == Aura.RotateMode.Normal && this.d()) {
-         this.directionVec = this.e(target);
+      if (target != null && this.rotate.getValue() && this.rotateMode.getValue() == Aura.RotateMode.Normal && this.isYawStepActive()) {
+         this.directionVec = this.getClosestPoint(target);
          event.setTarget(this.directionVec, this.steps.getValueFloat(), this.priority.getValueFloat());
       }
    }
@@ -595,13 +595,13 @@ public class Aura extends Module {
       }
    }
 
-   private boolean b() {
+   private boolean canAttack() {
       if (Blink.INSTANCE.isOn() && Blink.INSTANCE.pauseModule.getValue()) {
          return false;
       } else {
          int at = (int)(this.tick.getMs() / 50L);
          at = (int)(at * FlowerClient.SERVER.getTPSFactor());
-         float cooldownPerTick = this.a();
+         float cooldownPerTick = this.getCurrentCooldownPerTick();
          if (!(Math.max(at / cooldownPerTick, 0.0F) >= this.cooldown.getValue())) {
             return false;
          } else {
@@ -612,9 +612,9 @@ public class Aura extends Module {
       }
    }
 
-   private void c() {
-      if (this.b()) {
-         Vec3 hitVec = this.e(target);
+   private void tryAttack() {
+      if (this.canAttack()) {
+         Vec3 hitVec = this.getClosestPoint(target);
          if (this.rotate.getValue() && this.rotateMode.getValue() == Aura.RotateMode.Normal && !this.faceVector(hitVec)) {
             return;
          }
@@ -623,20 +623,20 @@ public class Aura extends Module {
          this.animation.from = 1.0;
          boolean isSilent = this.switchMode.getValue() == Aura.SwitchMode.Silent;
          if (!isSilent) {
-            int maceSlot = this.b(target);
+            int maceSlot = this.findMaceSlot(target);
             if (maceSlot != -1 && mc.player.getInventory().getSelectedSlot() != maceSlot) {
                mc.player.getInventory().setSelectedSlot(maceSlot);
             }
          }
 
          if (this.rotate.getValue() && this.rotateMode.getValue() == Aura.RotateMode.C06) {
-            float[] rp = a(mc.player.getEyePosition(), hitVec);
+            float[] rp = computeRotation(mc.player.getEyePosition(), hitVec);
             mc.getConnection()
                .send(new PosRot(mc.player.getX(), mc.player.getY(), mc.player.getZ(), rp[0], rp[1], mc.player.onGround(), mc.player.horizontalCollision));
             if (isSilent) {
-               this.c(target);
+               this.silentAttack(target);
             } else {
-               this.d(target);
+               this.sendAttack(target);
             }
 
             mc.getConnection()
@@ -652,30 +652,30 @@ public class Aura extends Module {
                   )
                );
          } else if (isSilent) {
-            this.c(target);
+            this.silentAttack(target);
          } else {
-            this.d(target);
+            this.sendAttack(target);
          }
 
          this.tick.reset();
-         if (this.rotate.getValue() && this.rotateMode.getValue() == Aura.RotateMode.Normal && !this.d()) {
+         if (this.rotate.getValue() && this.rotateMode.getValue() == Aura.RotateMode.Normal && !this.isYawStepActive()) {
             FlowerClient.ROTATION.snapBack();
          }
       }
    }
 
-   private Vec3 e(Entity entity) {
+   private Vec3 getClosestPoint(Entity entity) {
       return MathUtil.getClosestPointToBox(mc.player.getEyePosition(), entity.getBoundingBox());
    }
 
-   private boolean d() {
+   private boolean isYawStepActive() {
       return this.whenElytra.getValue() || !mc.player.isFallFlying() && (!ElytraFlight.INSTANCE.isOn() || !ElytraFlight.INSTANCE.isFallFlying())
          ? this.yawStep.getValue() && !Velocity.INSTANCE.noRotation()
          : false;
    }
 
    public boolean faceVector(Vec3 directionVec) {
-      if (!this.d()) {
+      if (!this.isYawStepActive()) {
          FlowerClient.ROTATION.lookAt(directionVec);
          return true;
       } else {
@@ -690,8 +690,8 @@ public class Aura extends Module {
       double maxHealth = 36.0;
 
       for (Entity entity : TargetPriority.ordered(FlowerClient.THREAD.getEntities())) {
-         if (this.f(entity)) {
-            Vec3 hitVec = this.e(entity);
+         if (this.isValidTarget(entity)) {
+            Vec3 hitVec = this.getClosestPoint(entity);
             if (!(mc.player.getEyePosition().distanceTo(hitVec) > range)
                && (mc.player.hasLineOfSight(entity) || !(mc.player.getEyePosition().distanceTo(hitVec) > this.wallRange.getValue()))
                && CombatUtil.isValid(entity)
@@ -721,7 +721,7 @@ public class Aura extends Module {
       return target;
    }
 
-   private boolean f(Entity entity) {
+   private boolean isValidTarget(Entity entity) {
       if (FakePlayer.isFakePlayer(entity)) {
          return false;
       } else if (entity instanceof Slime) {

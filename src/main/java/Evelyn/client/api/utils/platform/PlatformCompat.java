@@ -95,22 +95,22 @@ public final class PlatformCompat {
          return false;
       }
 
-      String value = values.get(key);
-      return value != null && !value.isBlank();
+      String text = values.get(key);
+      return text != null && !text.isBlank();
    }
 
    private static String joinValues(Map<String, String> values) {
       if (values != null && !values.isEmpty()) {
          StringBuilder joined = new StringBuilder();
-         values.forEach((key, value) -> joined.append(normalize(key)).append('=').append(normalize(value)).append('\n'));
+         values.forEach((key, entryValue) -> joined.append(normalize(key)).append('=').append(normalize(entryValue)).append('\n'));
          return joined.toString();
       } else {
          return "";
       }
    }
 
-   private static String normalize(String value) {
-      return value == null ? "" : value.toLowerCase(Locale.ROOT).trim();
+   private static String normalize(String text) {
+      return text == null ? "" : text.toLowerCase(Locale.ROOT).trim();
    }
 
    public enum Platform {

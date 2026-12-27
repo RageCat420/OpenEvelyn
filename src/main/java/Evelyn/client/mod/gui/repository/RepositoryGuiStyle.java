@@ -95,7 +95,7 @@ public final class RepositoryGuiStyle {
          () -> this.isOld.getAsBoolean() && this.blur.isOpen()
       )
    );
-   public final BooleanSetting elements = this.add(new BooleanSetting("RepoElements", false, this.isOld).setParent().injectTask(this::a));
+   public final BooleanSetting elements = this.add(new BooleanSetting("RepoElements", false, this.isOld).setParent().injectTask(this::toggleElementsGroup));
    public final BooleanSetting line = this.add(new BooleanSetting("RepoLine", true, () -> this.isOld.getAsBoolean() && this.elements.isOpen()));
    public final ColorSetting gear = this.add(
       new ColorSetting("RepoGear", new Color(115, 101, 159, 255), () -> this.isOld.getAsBoolean() && this.elements.isOpen()).injectBoolean(true)
@@ -103,7 +103,7 @@ public final class RepositoryGuiStyle {
    public final ColorSetting bind = this.add(
       new ColorSetting("RepoBind", new Color(255, 255, 255, 255), () -> this.isOld.getAsBoolean() && this.elements.isOpen()).injectBoolean(false)
    );
-   public final BooleanSetting colors = this.add(new BooleanSetting("RepoColors", false, this.isOld).setParent().injectTask(this::b));
+   public final BooleanSetting colors = this.add(new BooleanSetting("RepoColors", false, this.isOld).setParent().injectTask(this::toggleColorsGroup));
    public final ColorSetting topBarColor = this.add(
       new ColorSetting("RepoTopBarColor", new Color(125, 125, 220, 255), () -> this.isOld.getAsBoolean() && this.colors.isOpen())
    );
@@ -271,12 +271,12 @@ public final class RepositoryGuiStyle {
       return ClickGui.getInstance().repositoryStyle;
    }
 
-   public void a() {
+   public void toggleElementsGroup() {
       this.elements.setValueWithoutTask(false);
       this.elements.setOpen(!this.elements.isOpen());
    }
 
-   public void b() {
+   public void toggleColorsGroup() {
       this.colors.setValueWithoutTask(false);
       this.colors.setOpen(!this.colors.isOpen());
    }

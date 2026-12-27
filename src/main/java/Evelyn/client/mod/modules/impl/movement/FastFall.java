@@ -53,7 +53,7 @@ public class FastFall extends Module {
    );
    private final Timer timer2 = new Timer();
    boolean onGround = false;
-   private boolean f;
+   private boolean timerActive;
 
    public FastFall() {
       super("FastFall", "Miyagi son simulator", Module.Category.Movement);
@@ -62,7 +62,7 @@ public class FastFall extends Module {
 
    @Override
    public void onDisable() {
-      this.f = false;
+      this.timerActive = false;
    }
 
    @Override
@@ -72,7 +72,7 @@ public class FastFall extends Module {
 
    @EventListener(priority = -100)
    public void onMove(MoveEvent event) {
-      if (!nullCheck() && mc.player.onGround() && this.anchor.getValue() && this.a() != 0 && this.a() <= this.height.getValue() && this.b()) {
+      if (!nullCheck() && mc.player.onGround() && this.anchor.getValue() && this.getDistanceToGround() != 0 && this.getDistanceToGround() <= this.height.getValue() && this.isAirBelow()) {
          event.setX(event.getX() * 0.05);
          event.setZ(event.getZ() * 0.05);
       }
@@ -80,7 +80,7 @@ public class FastFall extends Module {
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      if ((!(this.height.getValue() > 0.0) || !(this.a() > this.height.getValue()))
+      if ((!(this.height.getValue() > 0.0) || !(this.getDistanceToGround() > this.height.getValue()))
          && !mc.player.isInWall()
          && !mc.player.isUnderWater()
          && !mc.player.isInLava()
@@ -97,28 +97,28 @@ public class FastFall extends Module {
          if (this.useTimerSetting.getValue()) {
             if (!mc.player.onGround()) {
                if (this.onGround) {
-                  this.f = true;
+                  this.timerActive = true;
                }
 
                if (MovementUtil.getMotionY() >= 0.0) {
-                  this.f = false;
+                  this.timerActive = false;
                }
 
                this.onGround = false;
             } else {
-               this.f = false;
+               this.timerActive = false;
                MovementUtil.setMotionY(-0.08);
                this.onGround = true;
             }
          } else {
-            this.f = false;
+            this.timerActive = false;
          }
       }
    }
 
    @EventListener
    public void onTimer(TimerEvent event) {
-      if (!nullCheck() && !mc.player.onGround() && this.f) {
+      if (!nullCheck() && !mc.player.onGround() && this.timerActive) {
          event.set(this.timer.getValueFloat());
       }
    }
@@ -130,7 +130,7 @@ public class FastFall extends Module {
       }
    }
 
-   private int a() {
+   private int getDistanceToGround() {
       int retval = 0;
       int y = (int)Math.round(mc.player.getY()) - 1;
 
@@ -147,7 +147,7 @@ public class FastFall extends Module {
       return retval;
    }
 
-   private boolean b() {
+   private boolean isAirBelow() {
       AABB bbox = mc.player.getBoundingBox();
       Vec3 basepos = bbox.getCenter();
       double minX = bbox.minX;

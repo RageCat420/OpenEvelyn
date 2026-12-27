@@ -31,14 +31,14 @@ public enum Category {
    }
 
    public static int guiVisibleCount() {
-      int var0 = 0;
+      int count = 0;
 
       for (Category category2 : values()) {
          if (category2.guiVisible) {
-            var0++;
+            count++;
          }
       }
 
-      return var0;
+      return count;
    }
 }

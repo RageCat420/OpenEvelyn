@@ -327,45 +327,45 @@ public class ElytraFlightPlus extends Module {
             if (mc.player.getMainHandItem().getItem() == Items.FIREWORK_ROCKET) {
                if (this.packetInteract.getValue()) {
                   sendSequencedPacket(
-                     var0 -> new ServerboundUseItemPacket(
-                        InteractionHand.MAIN_HAND, var0, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch()
+                     sequence -> new ServerboundUseItemPacket(
+                        InteractionHand.MAIN_HAND, sequence, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch()
                      )
                   );
                } else {
                   mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                }
             } else {
-               int var4;
-               if (this.inventory.getValue() && (var4 = InventoryUtil.findItemInventorySlot(Items.FIREWORK_ROCKET)) != -1) {
-                  InventoryUtil.inventorySwap(var4, mc.player.getInventory().getSelectedSlot());
+               int fireworkSlot;
+               if (this.inventory.getValue() && (fireworkSlot = InventoryUtil.findItemInventorySlot(Items.FIREWORK_ROCKET)) != -1) {
+                  InventoryUtil.inventorySwap(fireworkSlot, mc.player.getInventory().getSelectedSlot());
                   if (this.packetInteract.getValue()) {
                      sendSequencedPacket(
-                        var0 -> new ServerboundUseItemPacket(
-                           InteractionHand.MAIN_HAND, var0, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch()
+                        swapSequence -> new ServerboundUseItemPacket(
+                           InteractionHand.MAIN_HAND, swapSequence, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch()
                         )
                      );
                   } else {
                      mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                   }
 
-                  InventoryUtil.inventorySwap(var4, mc.player.getInventory().getSelectedSlot());
+                  InventoryUtil.inventorySwap(fireworkSlot, mc.player.getInventory().getSelectedSlot());
                   EntityUtil.syncInventory();
                } else {
-                  var4 = InventoryUtil.findItem(Items.FIREWORK_ROCKET);
-                  if (var4 != -1) {
-                     int var6 = mc.player.getInventory().getSelectedSlot();
-                     InventoryUtil.switchToSlot(var4);
+                  fireworkSlot = InventoryUtil.findItem(Items.FIREWORK_ROCKET);
+                  if (fireworkSlot != -1) {
+                     int selectedSlot = mc.player.getInventory().getSelectedSlot();
+                     InventoryUtil.switchToSlot(fireworkSlot);
                      if (this.packetInteract.getValue()) {
                         sendSequencedPacket(
-                           var0 -> new ServerboundUseItemPacket(
-                              InteractionHand.MAIN_HAND, var0, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch()
+                           switchSequence -> new ServerboundUseItemPacket(
+                              InteractionHand.MAIN_HAND, switchSequence, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch()
                            )
                         );
                      } else {
                         mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
                      }
 
-                     InventoryUtil.switchToSlot(var6);
+                     InventoryUtil.switchToSlot(selectedSlot);
                   }
                }
             }
@@ -465,14 +465,14 @@ public class ElytraFlightPlus extends Module {
       if (this.forcedJump) {
          this.forcedJump = false;
          Key key = InputConstants.getKey(mc.options.keyJump.saveString());
-         boolean var2 = false;
+         boolean jumpHeld = false;
          if (mc.getWindow() != null && key != InputConstants.UNKNOWN && key.getValue() >= 0) {
-            var2 = key.getType() == Type.MOUSE
+            jumpHeld = key.getType() == Type.MOUSE
                ? GLFW.glfwGetMouseButton(mc.getWindow().handle(), key.getValue()) == 1
                : key.getType() == Type.KEYSYM && InputConstants.isKeyDown(mc.getWindow(), key.getValue());
          }
 
-         mc.options.keyJump.setDown(var2);
+         mc.options.keyJump.setDown(jumpHeld);
       }
    }
 
@@ -482,13 +482,13 @@ public class ElytraFlightPlus extends Module {
             return;
          }
 
-         float var1 = (float)Math.toRadians(mc.player.getYRot());
+         float yawRadians = (float)Math.toRadians(mc.player.getYRot());
          if (mc.options.keyUp.isDown()) {
             mc.player
                .push(
-                  -Mth.sin(var1) * this.boost.getValueFloat() / 10.0F,
+                  -Mth.sin(yawRadians) * this.boost.getValueFloat() / 10.0F,
                   0.0,
-                  Mth.cos(var1) * this.boost.getValueFloat() / 10.0F
+                  Mth.cos(yawRadians) * this.boost.getValueFloat() / 10.0F
                );
          }
       }
@@ -553,8 +553,8 @@ public class ElytraFlightPlus extends Module {
             if (!this.resistanceAdapt.getValue()) {
                this.resistanceActive = false;
             } else {
-               boolean var2 = mc.player.hasEffect(MobEffects.RESISTANCE) && mc.player.getEffect(MobEffects.RESISTANCE).getAmplifier() >= 2;
-               if (var2) {
+               boolean hasResistance = mc.player.hasEffect(MobEffects.RESISTANCE) && mc.player.getEffect(MobEffects.RESISTANCE).getAmplifier() >= 2;
+               if (hasResistance) {
                   if (!this.resistanceActive) {
                      this.resistanceActive = true;
                      this.resistanceSpeed = this.resistanceInitialSpeed.getValue();
@@ -563,10 +563,10 @@ public class ElytraFlightPlus extends Module {
                   }
 
                   ItemStack stack3 = mc.player.getItemBySlot(EquipmentSlot.CHEST);
-                  boolean var4 = this.lastChestplate == null || stack3.getItem() != this.lastChestplate.getItem();
-                  double var5 = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 72.0;
-                  boolean var7 = var5 < 20.0;
-                  if (var4 || var7) {
+                  boolean chestplateChanged = this.lastChestplate == null || stack3.getItem() != this.lastChestplate.getItem();
+                  double x = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 72.0;
+                  boolean lowSpeed = x < 20.0;
+                  if (chestplateChanged || lowSpeed) {
                      this.resistanceSpeed = this.resistanceInitialSpeed.getValue();
                      this.resistanceTimer.reset();
                      this.lastChestplate = stack3;
@@ -591,10 +591,10 @@ public class ElytraFlightPlus extends Module {
                }
 
                ItemStack stack = mc.player.getItemBySlot(EquipmentSlot.CHEST);
-               boolean var19 = this.lastChestplateMinus == null || stack.getItem() != this.lastChestplateMinus.getItem();
-               double var21 = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 72.0;
-               boolean var6 = var21 < 20.0;
-               if (var19 || var6) {
+               boolean minusChestplateChanged = this.lastChestplateMinus == null || stack.getItem() != this.lastChestplateMinus.getItem();
+               double x2 = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo) * 72.0;
+               boolean lowMinusSpeed = x2 < 20.0;
+               if (minusChestplateChanged || lowMinusSpeed) {
                   this.resistanceMinusSpeed = this.resistanceMinusInitialSpeed.getValue();
                   this.resistanceMinusTimer.reset();
                   this.lastChestplateMinus = stack;
@@ -641,13 +641,13 @@ public class ElytraFlightPlus extends Module {
                }
             }
 
-            double var18 = mc.player.getX() - mc.player.xo;
-            double var23 = mc.player.getY() - mc.player.yo;
-            double var25 = mc.player.getZ() - mc.player.zo;
-            double var8 = Math.sqrt(var18 * var18 + var25 * var25 + var23 * var23) / 1000.0;
-            double var10 = 1.388888888888889e-05;
-            float var12 = FlowerClient.TIMER.get();
-            double var13 = var8 / var10 * var12;
+            double x3 = mc.player.getX() - mc.player.xo;
+            double y2 = mc.player.getY() - mc.player.yo;
+            double z = mc.player.getZ() - mc.player.zo;
+            double distance = Math.sqrt(x3 * x3 + z * z + y2 * y2) / 1000.0;
+            double hoursPerTick = 1.388888888888889e-05;
+            float timerFactor = FlowerClient.TIMER.get();
+            double speedKmh = distance / hoursPerTick * timerFactor;
             if (this.mode.getValue() == ElytraFlightPlus.Mode.Boost) {
                this.boost();
             }
@@ -656,12 +656,12 @@ public class ElytraFlightPlus extends Module {
                if (!mc.player.onGround()) {
                   this.packetDelayInt++;
                   if (!(this.packetDelayInt <= this.packetDelay.getValue())) {
-                     int var15 = InventoryUtil.findItem(Items.ELYTRA);
-                     if (var15 != -1) {
-                        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, var15, ContainerInput.SWAP, mc.player);
+                     int elytraSlot = InventoryUtil.findItem(Items.ELYTRA);
+                     if (elytraSlot != -1) {
+                        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, elytraSlot, ContainerInput.SWAP, mc.player);
                         mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, Action.START_FALL_FLYING));
                         mc.player.startFallFlying();
-                        if ((!this.checkSpeed.getValue() || var13 <= this.minSpeed.getValue())
+                        if ((!this.checkSpeed.getValue() || speedKmh <= this.minSpeed.getValue())
                            && this.firework.getValue()
                            && this.fireworkTimer.passed(this.delay.getValueInt())
                            && (MovementUtil.isMoving() || this.mode.is(ElytraFlightPlus.Mode.Rotation) && mc.options.keyJump.isDown())
@@ -671,16 +671,16 @@ public class ElytraFlightPlus extends Module {
                            this.fireworkTimer.reset();
                         }
 
-                        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, var15, ContainerInput.SWAP, mc.player);
+                        mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, elytraSlot, ContainerInput.SWAP, mc.player);
                         this.packetDelayInt = 0;
                      } else {
-                        var15 = InventoryUtil.findItemInventorySlot(Items.ELYTRA);
-                        if (var15 != -1) {
-                           mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, var15, 0, ContainerInput.PICKUP, mc.player);
+                        elytraSlot = InventoryUtil.findItemInventorySlot(Items.ELYTRA);
+                        if (elytraSlot != -1) {
+                           mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, elytraSlot, 0, ContainerInput.PICKUP, mc.player);
                            mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, 0, ContainerInput.PICKUP, mc.player);
                            mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, Action.START_FALL_FLYING));
                            mc.player.startFallFlying();
-                           if ((!this.checkSpeed.getValue() || var13 <= this.minSpeed.getValue())
+                           if ((!this.checkSpeed.getValue() || speedKmh <= this.minSpeed.getValue())
                               && this.firework.getValue()
                               && this.fireworkTimer.passed(this.delay.getValueInt())
                               && (MovementUtil.isMoving() || this.mode.is(ElytraFlightPlus.Mode.Rotation) && mc.options.keyJump.isDown())
@@ -691,14 +691,14 @@ public class ElytraFlightPlus extends Module {
                            }
 
                            mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, 0, ContainerInput.PICKUP, mc.player);
-                           mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, var15, 0, ContainerInput.PICKUP, mc.player);
+                           mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, elytraSlot, 0, ContainerInput.PICKUP, mc.player);
                            this.packetDelayInt = 0;
                         }
                      }
                   }
                }
             } else {
-               if ((!this.checkSpeed.getValue() || var13 <= this.minSpeed.getValue())
+               if ((!this.checkSpeed.getValue() || speedKmh <= this.minSpeed.getValue())
                   && this.firework.getValue()
                   && this.fireworkTimer.passed(this.delay.getValueInt())
                   && (MovementUtil.isMoving() || this.mode.is(ElytraFlightPlus.Mode.Rotation) && mc.options.keyJump.isDown())
@@ -730,18 +730,18 @@ public class ElytraFlightPlus extends Module {
       }
    }
 
-   protected final Vec3 getRotationVector(float var1, float var2) {
-      float var3 = var1 * 0.017453292F;
-      float var4 = -var2 * 0.017453292F;
-      float var5 = Mth.cos(var4);
-      float var6 = Mth.sin(var4);
-      float var7 = Mth.cos(var3);
-      float var8 = Mth.sin(var3);
-      return new Vec3(var6 * var7, -var8, var5 * var7);
+   protected final Vec3 getRotationVector(float yaw2, float pitch2) {
+      float yawRad = yaw2 * 0.017453292F;
+      float negPitchRad = -pitch2 * 0.017453292F;
+      float cosPitch = Mth.cos(negPitchRad);
+      float sinPitch = Mth.sin(negPitchRad);
+      float cosYaw = Mth.cos(yawRad);
+      float sinYaw = Mth.sin(yawRad);
+      return new Vec3(sinPitch * cosYaw, -sinYaw, cosPitch * cosYaw);
    }
 
-   public Vec3 getRotationVec(float var1) {
-      return this.getRotationVector(-this.upPitch.getValueFloat(), mc.player.getViewYRot(var1));
+   public Vec3 getRotationVec(float partialTick) {
+      return this.getRotationVector(-this.upPitch.getValueFloat(), mc.player.getViewYRot(partialTick));
    }
 
    @EventListener
@@ -750,9 +750,9 @@ public class ElytraFlightPlus extends Module {
          this.releaseJump();
       } else {
          if (!nullCheck() && this.autoStop.getValue() && this.isFallFlying()) {
-            int var2 = mc.player.chunkPosition().x();
-            int var3 = mc.player.chunkPosition().z();
-            if (!mc.level.getChunkSource().hasChunk(var2, var3)) {
+            int chunkX = mc.player.chunkPosition().x();
+            int chunkZ = mc.player.chunkPosition().z();
+            if (!mc.level.getChunkSource().hasChunk(chunkX, chunkZ)) {
                event.cancel();
             }
          }
@@ -880,8 +880,8 @@ public class ElytraFlightPlus extends Module {
                   this.setZ(array3[1]);
                } else {
                   Vec3 vec = this.getRotationVec(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
-                  double var3 = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
-                  double var5 = Math.sqrt(this.getX() * this.getX() + this.getZ() * this.getZ());
+                  double distance = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
+                  double distance2 = Math.sqrt(this.getX() * this.getX() + this.getZ() * this.getZ());
                   if (InputCompatibility.sneaking(mc.player.input)) {
                      this.setY(-this.sneakDownSpeed.getValue());
                   } else if (!InputCompatibility.jumping(mc.player.input)) {
@@ -889,11 +889,11 @@ public class ElytraFlightPlus extends Module {
                   }
 
                   if (InputCompatibility.jumping(mc.player.input)) {
-                     if (var5 > this.upFactor.getValue() / this.upFactor.getMax()) {
-                        double var7 = var5 * 0.01325;
-                        this.setY(this.getY() + var7 * 3.2);
-                        this.setX(this.getX() - vec.x * var7 / var3);
-                        this.setZ(this.getZ() - vec.z * var7 / var3);
+                     if (distance2 > this.upFactor.getValue() / this.upFactor.getMax()) {
+                        double boostAmount = distance2 * 0.01325;
+                        this.setY(this.getY() + boostAmount * 3.2);
+                        this.setX(this.getX() - vec.x * boostAmount / distance);
+                        this.setZ(this.getZ() - vec.z * boostAmount / distance);
                      } else {
                         double[] array2 = MovementUtil.directionSpeed(this.getCurrentSpeed());
                         this.setX(array2[0]);
@@ -901,9 +901,9 @@ public class ElytraFlightPlus extends Module {
                      }
                   }
 
-                  if (var3 > 0.0) {
-                     this.setX(this.getX() + (vec.x / var3 * var5 - this.getX()) * 0.1);
-                     this.setZ(this.getZ() + (vec.z / var3 * var5 - this.getZ()) * 0.1);
+                  if (distance > 0.0) {
+                     this.setX(this.getX() + (vec.x / distance * distance2 - this.getX()) * 0.1);
+                     this.setZ(this.getZ() + (vec.z / distance * distance2 - this.getZ()) * 0.1);
                   }
 
                   if (!InputCompatibility.jumping(mc.player.input)) {
@@ -918,10 +918,10 @@ public class ElytraFlightPlus extends Module {
                      this.setZ(this.getZ() * 0.9900000095367432);
                   }
 
-                  double var12 = Math.sqrt(this.getX() * this.getX() + this.getZ() * this.getZ());
-                  if (this.speedLimit.getValue() && var12 > this.maxSpeed.getValue()) {
-                     this.setX(this.getX() * this.maxSpeed.getValue() / var12);
-                     this.setZ(this.getZ() * this.maxSpeed.getValue() / var12);
+                  double distance3 = Math.sqrt(this.getX() * this.getX() + this.getZ() * this.getZ());
+                  if (this.speedLimit.getValue() && distance3 > this.maxSpeed.getValue()) {
+                     this.setX(this.getX() * this.maxSpeed.getValue() / distance3);
+                     this.setZ(this.getZ() * this.maxSpeed.getValue() / distance3);
                   }
 
                   event.cancel();
@@ -936,24 +936,24 @@ public class ElytraFlightPlus extends Module {
       return MovementUtil.getMotionX();
    }
 
-   private void setX(double var1) {
-      MovementUtil.setMotionX(var1);
+   private void setX(double x) {
+      MovementUtil.setMotionX(x);
    }
 
    private double getY() {
       return MovementUtil.getMotionY();
    }
 
-   private void setY(double var1) {
-      MovementUtil.setMotionY(var1);
+   private void setY(double y) {
+      MovementUtil.setMotionY(y);
    }
 
    private double getZ() {
       return MovementUtil.getMotionZ();
    }
 
-   private void setZ(double var1) {
-      MovementUtil.setMotionZ(var1);
+   private void setZ(double z) {
+      MovementUtil.setMotionZ(z);
    }
 
    private double getCurrentSpeed() {
@@ -966,13 +966,13 @@ public class ElytraFlightPlus extends Module {
 
    private void getInfinitePitch() {
       this.lastInfinitePitch = this.infinitePitch;
-      double var1 = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo);
+      double x = Math.hypot(mc.player.getX() - mc.player.xo, mc.player.getZ() - mc.player.zo);
       if (mc.player.getY() < this.infiniteMaxHeight.getValue()) {
-         if (var1 * 72.0 < this.infiniteMinSpeed.getValue() && !this.down) {
+         if (x * 72.0 < this.infiniteMinSpeed.getValue() && !this.down) {
             this.down = true;
          }
 
-         if (var1 * 72.0 > this.infiniteMaxSpeed.getValue() && this.down) {
+         if (x * 72.0 > this.infiniteMaxSpeed.getValue() && this.down) {
             this.down = false;
          }
       } else {

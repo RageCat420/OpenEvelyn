@@ -264,18 +264,18 @@ public class AutoRegear extends Module {
    private final Timer timer5 = new Timer();
    public BlockPos placePos = null;
    private BlockPos pos2;
-   private boolean J = false;
-   private boolean K = false;
-   private boolean L = false;
-   private boolean M = false;
-   private boolean N = false;
-   private boolean O = false;
-   private int P = 0;
+   private boolean shulkerScreenOpen = false;
+   private boolean placeKeyPressed = false;
+   private boolean timedOut = false;
+   private boolean enderChestMode = false;
+   private boolean armorRegearDone = false;
+   private boolean xCarryHandled = false;
+   private int placeAttempts = 0;
    private final Map<Integer, Item> map = new HashMap<>();
    private Vector3f vector3f = null;
    private final List<AutoRegear.Pulse> list2 = new ArrayList<>();
    private final List<Runnable> list3 = new ArrayList<>();
-   private int U = 0;
+   private int actionIndex = 0;
    public boolean silentScreenActive = false;
 
    public AutoRegear() {
@@ -284,7 +284,7 @@ public class AutoRegear extends Module {
       INSTANCE = this;
    }
 
-   private boolean a() {
+   private boolean isAutoElytraActive() {
       return ElytraFlight.INSTANCE != null
          && ElytraFlight.INSTANCE.isOn()
          && AutoArmor.INSTANCE != null
@@ -292,9 +292,9 @@ public class AutoRegear extends Module {
          && AutoArmor.INSTANCE.autoElytra.getValue();
    }
 
-   private Map<Integer, Item> b() {
+   private Map<Integer, Item> buildEffectiveKit() {
       Map<Integer, Item> effective = new HashMap<>(this.map);
-      if (!this.a()) {
+      if (!this.isAutoElytraActive()) {
          return effective;
       }
 
@@ -329,7 +329,7 @@ public class AutoRegear extends Module {
       }
    }
 
-   private boolean a(Item item) {
+   private boolean isArmorItem(Item item) {
       return item == Items.NETHERITE_HELMET
          || item == Items.NETHERITE_CHESTPLATE
          || item == Items.NETHERITE_LEGGINGS
@@ -358,7 +358,7 @@ public class AutoRegear extends Module {
          || item == Items.ELYTRA;
    }
 
-   private boolean b(Item item) {
+   private boolean isWeaponItem(Item item) {
       return item == Items.NETHERITE_SWORD
          || item == Items.DIAMOND_SWORD
          || item == Items.IRON_SWORD
@@ -373,15 +373,15 @@ public class AutoRegear extends Module {
          || item == Items.WOODEN_PICKAXE;
    }
 
-   private int c(Item item) {
-      if (this.a(item)) {
+   private int getItemCoinValue(Item item) {
+      if (this.isArmorItem(item)) {
          return this.armorCoin.getValueInt();
       } else {
-         return this.b(item) ? this.weaponCoin.getValueInt() : this.regearItemCoin.getValueInt();
+         return this.isWeaponItem(item) ? this.weaponCoin.getValueInt() : this.regearItemCoin.getValueInt();
       }
    }
 
-   private boolean a(Item item1, Item item2) {
+   private boolean isCompatibleItem(Item item1, Item item2) {
       if (item1 == item2) {
          return true;
       }
@@ -391,7 +391,7 @@ public class AutoRegear extends Module {
       return p1 && p2;
    }
 
-   private boolean b(Item item1, Item item2) {
+   private boolean isSameItem(Item item1, Item item2) {
       return item1 == item2;
    }
 
@@ -401,7 +401,7 @@ public class AutoRegear extends Module {
 
    public boolean isWorking() {
       return this.isOn()
-         && (this.hasActiveShulkerScreen() || this.silentScreenActive || this.M || this.J || this.K || !this.timer2.passed(2000L) || !this.timer3.passed(2000L));
+         && (this.hasActiveShulkerScreen() || this.silentScreenActive || this.enderChestMode || this.shulkerScreenOpen || this.placeKeyPressed || !this.timer2.passed(2000L) || !this.timer3.passed(2000L));
    }
 
    @EventListener
@@ -420,7 +420,7 @@ public class AutoRegear extends Module {
       }
    }
 
-   private void c() {
+   private void closeSilentScreen() {
       if (mc.player != null) {
          mc.player.closeContainer();
       }
@@ -428,7 +428,7 @@ public class AutoRegear extends Module {
       this.silentScreenActive = false;
    }
 
-   private BlockPos d() {
+   private BlockPos findNearbyShulker() {
       for (BlockPos pos : BlockUtil.getSphere((float)this.range.getValue())) {
          if (mc.level.getBlockState(pos).getBlock() instanceof ShulkerBoxBlock && (mc.level.isEmptyBlock(pos.above()) || BlockUtil.canReplace(pos.above()))) {
             return pos;
@@ -438,7 +438,7 @@ public class AutoRegear extends Module {
       return null;
    }
 
-   private BlockPos e() {
+   private BlockPos findNearbyEnderChest() {
       for (BlockPos pos : BlockUtil.getSphere((float)this.range.getValue())) {
          if (mc.level.getBlockState(pos).getBlock() == Blocks.ENDER_CHEST && (mc.level.isEmptyBlock(pos.above()) || BlockUtil.canReplace(pos.above()))) {
             return pos;
@@ -450,7 +450,7 @@ public class AutoRegear extends Module {
 
    @Override
    public void onEnable() {
-      this.J = false;
+      this.shulkerScreenOpen = false;
       this.pos2 = null;
       this.timeoutTimer.reset();
       this.timer2.reset();
@@ -458,25 +458,25 @@ public class AutoRegear extends Module {
       this.timer4.reset();
       this.timer5.reset();
       this.placePos = null;
-      this.L = false;
-      this.M = false;
-      this.N = false;
-      this.O = false;
+      this.timedOut = false;
+      this.enderChestMode = false;
+      this.armorRegearDone = false;
+      this.xCarryHandled = false;
       this.list3.clear();
-      this.U = 0;
+      this.actionIndex = 0;
       this.list2.clear();
       this.vector3f = null;
       this.silentScreenActive = false;
-      this.P = 0;
-      if (!this.a(this.kitName.getValue()) && this.take.getValue()) {
+      this.placeAttempts = 0;
+      if (!this.loadKit(this.kitName.getValue()) && this.take.getValue()) {
          this.disable();
-      } else if (!this.xCarryRegear.getValue() || !this.f()) {
+      } else if (!this.xCarryRegear.getValue() || !this.hasShulkerInCraftSlots()) {
          if (!nullCheck()) {
-            BlockPos nearbyShulker = this.d();
+            BlockPos nearbyShulker = this.findNearbyShulker();
             if (nearbyShulker != null) {
                this.placePos = nearbyShulker;
             } else if (this.place.getValue()) {
-               this.k();
+               this.tryOpenOrPlaceShulker();
             }
          }
       }
@@ -497,16 +497,16 @@ public class AutoRegear extends Module {
          }
       }
 
-      this.J = false;
+      this.shulkerScreenOpen = false;
       this.pos2 = null;
-      this.M = false;
-      this.N = false;
-      this.O = false;
+      this.enderChestMode = false;
+      this.armorRegearDone = false;
+      this.xCarryHandled = false;
       this.list3.clear();
-      this.U = 0;
+      this.actionIndex = 0;
       this.list2.clear();
       this.vector3f = null;
-      this.P = 0;
+      this.placeAttempts = 0;
       if (this.silentScreenActive && mc.player != null) {
          mc.player.closeContainer();
       }
@@ -517,49 +517,49 @@ public class AutoRegear extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (this.placeKey.isPressed() && mc.screen == null && !this.silentScreenActive) {
-         if (!this.K) {
-            this.J = false;
+         if (!this.placeKeyPressed) {
+            this.shulkerScreenOpen = false;
             this.pos2 = null;
             this.timeoutTimer.reset();
             this.timer2.reset();
             this.timer3.reset();
             this.timer4.reset();
             this.timer5.reset();
-            this.M = false;
-            this.N = false;
-            this.O = false;
+            this.enderChestMode = false;
+            this.armorRegearDone = false;
+            this.xCarryHandled = false;
             this.list3.clear();
-            this.U = 0;
-            this.P = 0;
-            this.k();
+            this.actionIndex = 0;
+            this.placeAttempts = 0;
+            this.tryOpenOrPlaceShulker();
          }
 
-         this.K = true;
+         this.placeKeyPressed = true;
       } else {
-         this.K = false;
+         this.placeKeyPressed = false;
       }
 
-      if (this.xCarryRegear.getValue() && !this.O) {
-         if (this.g()) {
+      if (this.xCarryRegear.getValue() && !this.xCarryHandled) {
+         if (this.handleXCarryMove()) {
             return;
          }
 
-         this.O = true;
+         this.xCarryHandled = true;
          if (!nullCheck()) {
-            BlockPos nearbyShulker = this.d();
+            BlockPos nearbyShulker = this.findNearbyShulker();
             if (nearbyShulker != null) {
                this.placePos = nearbyShulker;
             } else if (this.place.getValue()) {
-               this.k();
+               this.tryOpenOrPlaceShulker();
             }
          }
       }
 
-      if (this.M) {
+      if (this.enderChestMode) {
          if (mc.player.containerMenu instanceof ChestMenu container) {
             if (this.findBestShulker() != -1) {
                mc.player.closeContainer();
-               this.M = false;
+               this.enderChestMode = false;
                this.pos2 = null;
                this.timer2.reset();
                if (!this.autoContinue.getValue()) {
@@ -572,14 +572,14 @@ public class AutoRegear extends Module {
             if (this.timer2.passed(this.enderChestDelay.getValueInt())) {
                int bestSlot = -1;
                if (this.checkKitType.getValue()) {
-                  Map<Integer, Item> effectiveKit = this.b();
-                  List<Item> missingItems = this.a(effectiveKit);
+                  Map<Integer, Item> effectiveKit = this.buildEffectiveKit();
+                  List<Item> missingItems = this.findMissingKitItems(effectiveKit);
                   int maxScore = -1;
 
                   for (int i = 0; i < container.getContainer().getContainerSize(); i++) {
                      ItemStack stack = container.getSlot(i).getItem();
-                     if (this.a(stack)) {
-                        int score = this.a(stack, missingItems);
+                     if (this.isShulkerBoxStack(stack)) {
+                        int score = this.scoreShulkerContents(stack, missingItems);
                         if (score > maxScore) {
                            maxScore = score;
                            bestSlot = i;
@@ -588,7 +588,7 @@ public class AutoRegear extends Module {
                   }
                } else {
                   for (int i = 0; i < container.getContainer().getContainerSize(); i++) {
-                     if (this.a(container.getSlot(i).getItem())) {
+                     if (this.isShulkerBoxStack(container.getSlot(i).getItem())) {
                         bestSlot = i;
                         break;
                      }
@@ -624,26 +624,26 @@ public class AutoRegear extends Module {
             return;
          }
 
-         this.M = false;
+         this.enderChestMode = false;
          this.pos2 = null;
       }
 
       if (this.hasActiveShulkerScreen()) {
          ShulkerBoxMenu shulker = (ShulkerBoxMenu)mc.player.containerMenu;
-         this.J = true;
+         this.shulkerScreenOpen = true;
          this.pos2 = this.pos2 == null ? this.placePos : this.pos2;
          if (this.silentDisplay.getValue()) {
             this.silentScreenActive = true;
          }
 
          if (this.take.getValue()) {
-            Map<Integer, Item> effectiveKit = this.b();
+            Map<Integer, Item> effectiveKit = this.buildEffectiveKit();
             if (!this.timer4.passed((long)this.regearDelay.getValue())) {
                return;
             }
 
-            if (this.regearArmor.getValue() && !this.N) {
-               this.a(shulker, effectiveKit);
+            if (this.regearArmor.getValue() && !this.armorRegearDone) {
+               this.processArmorRegear(shulker, effectiveKit);
                return;
             }
 
@@ -653,15 +653,15 @@ public class AutoRegear extends Module {
             for (totalActed = false; actionsThisCycle < this.perAction.getValueInt(); totalActed = true) {
                boolean actedThisStep = false;
                if (this.returnExtras.getValue() && !actedThisStep) {
-                  actedThisStep = this.c(shulker, effectiveKit);
+                  actedThisStep = this.returnExtraItems(shulker, effectiveKit);
                }
 
                if (!actedThisStep) {
-                  actedThisStep = this.d(shulker, effectiveKit);
+                  actedThisStep = this.takeDesiredItem(shulker, effectiveKit);
                }
 
                if (!actedThisStep) {
-                  actedThisStep = this.e(shulker, effectiveKit);
+                  actedThisStep = this.refillOrFillSlot(shulker, effectiveKit);
                }
 
                if (!actedThisStep) {
@@ -675,9 +675,9 @@ public class AutoRegear extends Module {
                this.timeoutTimer.reset();
                this.timer4.reset();
             } else if (this.autoDisable.getValue() && this.timeoutTimer.passed(this.disableTime.getValueInt())) {
-               this.L = true;
+               this.timedOut = true;
                if (this.silentScreenActive) {
-                  this.c();
+                  this.closeSilentScreen();
                } else {
                   mc.player.closeContainer();
                }
@@ -685,12 +685,12 @@ public class AutoRegear extends Module {
                this.disable();
             }
          }
-      } else if (this.J) {
-         this.J = false;
+      } else if (this.shulkerScreenOpen) {
+         this.shulkerScreenOpen = false;
          this.silentScreenActive = false;
-         this.N = false;
+         this.armorRegearDone = false;
          this.list3.clear();
-         this.U = 0;
+         this.actionIndex = 0;
          if (this.booleanSetting.getValue() && this.pos2 != null && mc.level.getBlockState(this.pos2).getBlock() instanceof ShulkerBoxBlock && SpeedMine.INSTANCE != null) {
             SpeedMine.INSTANCE.mine(this.pos2);
          }
@@ -700,27 +700,27 @@ public class AutoRegear extends Module {
          }
       } else {
          boolean foundExisting = false;
-         if (this.open.getValue() && !this.M && this.timer3.passed(this.openDelay.getValueInt())) {
-            foundExisting = this.i();
+         if (this.open.getValue() && !this.enderChestMode && this.timer3.passed(this.openDelay.getValueInt())) {
+            foundExisting = this.tryOpenNearbyContainer();
             if (foundExisting) {
                this.timer3.reset();
             }
          }
 
          if (!foundExisting && this.place.getValue()) {
-            this.k();
+            this.tryOpenOrPlaceShulker();
          }
       }
    }
 
-   private boolean f() {
+   private boolean hasShulkerInCraftSlots() {
       if (mc.player == null) {
          return false;
       }
 
       for (int craftSlot = 1; craftSlot <= 4; craftSlot++) {
          ItemStack stack = mc.player.inventoryMenu.getSlot(craftSlot).getItem();
-         if (this.a(stack)) {
+         if (this.isShulkerBoxStack(stack)) {
             return true;
          }
       }
@@ -728,7 +728,7 @@ public class AutoRegear extends Module {
       return false;
    }
 
-   private boolean g() {
+   private boolean handleXCarryMove() {
       if (mc.player == null) {
          return false;
       }
@@ -739,10 +739,10 @@ public class AutoRegear extends Module {
 
       for (int craftSlot = 1; craftSlot <= 4; craftSlot++) {
          ItemStack craftStack = mc.player.inventoryMenu.getSlot(craftSlot).getItem();
-         if (this.a(craftStack)) {
-            int emptySlot = this.h();
+         if (this.isShulkerBoxStack(craftStack)) {
+            int emptySlot = this.findEmptyInventorySlot();
             if (emptySlot == -1) {
-               this.O = true;
+               this.xCarryHandled = true;
                return false;
             }
 
@@ -761,7 +761,7 @@ public class AutoRegear extends Module {
       return false;
    }
 
-   private int h() {
+   private int findEmptyInventorySlot() {
       if (mc.player == null) {
          return -1;
       }
@@ -775,24 +775,24 @@ public class AutoRegear extends Module {
       return -1;
    }
 
-   private void a(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
-      if (this.list3.isEmpty() && this.U == 0) {
-         this.b(shulker, kit);
+   private void processArmorRegear(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
+      if (this.list3.isEmpty() && this.actionIndex == 0) {
+         this.buildArmorSwapActions(shulker, kit);
          if (this.list3.isEmpty()) {
-            this.N = true;
+            this.armorRegearDone = true;
             return;
          }
       }
 
-      if (this.U >= this.list3.size()) {
-         this.N = true;
+      if (this.actionIndex >= this.list3.size()) {
+         this.armorRegearDone = true;
          this.list3.clear();
-         this.U = 0;
+         this.actionIndex = 0;
          this.timeoutTimer.reset();
       } else {
-         for (int actionsThisCycle = 0; actionsThisCycle < this.perAction.getValueInt() && this.U < this.list3.size(); actionsThisCycle++) {
-            this.list3.get(this.U).run();
-            this.U++;
+         for (int actionsThisCycle = 0; actionsThisCycle < this.perAction.getValueInt() && this.actionIndex < this.list3.size(); actionsThisCycle++) {
+            this.list3.get(this.actionIndex).run();
+            this.actionIndex++;
          }
 
          this.timer4.reset();
@@ -800,7 +800,7 @@ public class AutoRegear extends Module {
       }
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean isPosBeingMined(BlockPos pos) {
       if (SpeedMine.INSTANCE != null && SpeedMine.INSTANCE.isOn() && pos.equals(SpeedMine.getBreakPos())) {
          return true;
       }
@@ -822,7 +822,7 @@ public class AutoRegear extends Module {
       return false;
    }
 
-   private void b(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
+   private void buildArmorSwapActions(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
       this.list3.clear();
 
       for (int i = 36; i < 40; i++) {
@@ -845,7 +845,7 @@ public class AutoRegear extends Module {
                      int finalSlotId = slotId;
                      int armorSlot = i;
                      int hotbar = mc.player.getInventory().getSelectedSlot();
-                     this.list3.add(() -> this.a(shulker.containerId, finalSlotId, hotbar, ContainerInput.SWAP));
+                     this.list3.add(() -> this.sendContainerInput(shulker.containerId, finalSlotId, hotbar, ContainerInput.SWAP));
                      this.list3
                         .add(
                            () -> {
@@ -861,7 +861,7 @@ public class AutoRegear extends Module {
                               }
                            }
                         );
-                     this.list3.add(() -> this.a(shulker.containerId, finalSlotId, hotbar, ContainerInput.SWAP));
+                     this.list3.add(() -> this.sendContainerInput(shulker.containerId, finalSlotId, hotbar, ContainerInput.SWAP));
                   }
                }
             }
@@ -869,7 +869,7 @@ public class AutoRegear extends Module {
       }
    }
 
-   private List<Item> a(Map<Integer, Item> kit) {
+   private List<Item> findMissingKitItems(Map<Integer, Item> kit) {
       List<Item> missing = new ArrayList<>();
 
       for (Entry<Integer, Item> entry : kit.entrySet()) {
@@ -878,7 +878,7 @@ public class AutoRegear extends Module {
          if (desired != Items.AIR && slot >= 0 && slot < mc.player.getInventory().getContainerSize()) {
             ItemStack currentStack = mc.player.getInventory().getItem(slot);
             boolean isMissing = false;
-            if (!this.a(currentStack.getItem(), desired)) {
+            if (!this.isCompatibleItem(currentStack.getItem(), desired)) {
                isMissing = true;
             } else if (currentStack.isStackable() && currentStack.getCount() < currentStack.getMaxStackSize()) {
                isMissing = true;
@@ -888,7 +888,7 @@ public class AutoRegear extends Module {
                boolean alreadyListed = false;
 
                for (Item m : missing) {
-                  if (this.a(m, desired)) {
+                  if (this.isCompatibleItem(m, desired)) {
                      alreadyListed = true;
                      break;
                   }
@@ -904,23 +904,23 @@ public class AutoRegear extends Module {
       return missing;
    }
 
-   private int a(ItemStack shulkerStack, List<Item> missingItems) {
+   private int scoreShulkerContents(ItemStack shulkerStack, List<Item> missingItems) {
       int score = 0;
 
-      for (ItemStack itemInBox : this.b(shulkerStack)) {
+      for (ItemStack itemInBox : this.readShulkerContents(shulkerStack)) {
          if (!itemInBox.isEmpty()) {
             Item item = itemInBox.getItem();
             boolean isNeeded = false;
 
             for (Item missing : missingItems) {
-               if (this.a(missing, item)) {
+               if (this.isCompatibleItem(missing, item)) {
                   isNeeded = true;
                   break;
                }
             }
 
             if (isNeeded) {
-               score += this.c(item);
+               score += this.getItemCoinValue(item);
             }
          }
       }
@@ -932,22 +932,22 @@ public class AutoRegear extends Module {
       if (!this.checkKitType.getValue()) {
          for (int i = 0; i < 36; i++) {
             ItemStack stack = mc.player.getInventory().getItem(i);
-            if (this.a(stack)) {
+            if (this.isShulkerBoxStack(stack)) {
                return i < 9 ? i + 36 : i;
             }
          }
 
          return -1;
       } else {
-         Map<Integer, Item> effectiveKit = this.b();
-         List<Item> missingItems = this.a(effectiveKit);
+         Map<Integer, Item> effectiveKit = this.buildEffectiveKit();
+         List<Item> missingItems = this.findMissingKitItems(effectiveKit);
          int bestSlot = -1;
          int maxScore = -1;
 
          for (int i = 0; i < 36; i++) {
             ItemStack stack = mc.player.getInventory().getItem(i);
-            if (this.a(stack)) {
-               int score = this.a(stack, missingItems);
+            if (this.isShulkerBoxStack(stack)) {
+               int score = this.scoreShulkerContents(stack, missingItems);
                if (score > maxScore) {
                   maxScore = score;
                   bestSlot = i < 9 ? i + 36 : i;
@@ -970,18 +970,18 @@ public class AutoRegear extends Module {
       return -1;
    }
 
-   private boolean a(ItemStack stack) {
+   private boolean isShulkerBoxStack(ItemStack stack) {
       return !stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof ShulkerBoxBlock;
    }
 
-   private List<ItemStack> b(ItemStack itemStack) {
+   private List<ItemStack> readShulkerContents(ItemStack itemStack) {
       return new ArrayList<>(Arrays.asList(ContainerContents.read(itemStack, 27, mc.player.registryAccess())));
    }
 
    @EventListener
    public void onRender3D(Render3DEvent event) {
       this.vector3f = null;
-      if (this.silentDisplay.getValue() && this.J && mc.player != null) {
+      if (this.silentDisplay.getValue() && this.shulkerScreenOpen && mc.player != null) {
          if (this.hasActiveShulkerScreen()) {
             BlockPos targetPos = this.pos2 != null ? this.pos2 : this.placePos;
             if (targetPos != null) {
@@ -994,7 +994,7 @@ public class AutoRegear extends Module {
 
    @EventListener
    public void onRender2D(Render2DEvent event) {
-      if (this.vector3f != null && this.silentDisplay.getValue() && this.J) {
+      if (this.vector3f != null && this.silentDisplay.getValue() && this.shulkerScreenOpen) {
          if (this.hasActiveShulkerScreen()) {
             ShulkerBoxMenu handler = (ShulkerBoxMenu)mc.player.containerMenu;
             GuiGraphicsExtractor context = event.drawContext;
@@ -1034,7 +1034,7 @@ public class AutoRegear extends Module {
                      context.itemDecorations(mc.font, stack, slotX, slotY);
                   }
 
-                  this.a(matrices, slotX + 9, slotY + 9, i);
+                  this.drawSlotPulse(matrices, slotX + 9, slotY + 9, i);
                }
 
                matrices.popMatrix();
@@ -1044,7 +1044,7 @@ public class AutoRegear extends Module {
       }
    }
 
-   private void a(Matrix3x2fc ms, float centerX, float centerY, int slotId) {
+   private void drawSlotPulse(Matrix3x2fc ms, float centerX, float centerY, int slotId) {
       for (AutoRegear.Pulse p : this.list2) {
          if (p.slotId == slotId) {
             float progress = Math.min(1.0F, (float)p.timer.getMs() / (float)p.maxTime);
@@ -1059,14 +1059,14 @@ public class AutoRegear extends Module {
       }
    }
 
-   private void a(int syncId, int slotId, int button, ContainerInput type) {
+   private void sendContainerInput(int syncId, int slotId, int button, ContainerInput type) {
       mc.gameMode.handleContainerInput(syncId, slotId, button, type, mc.player);
       if (slotId >= 0 && slotId < 27) {
          this.list2.add(new AutoRegear.Pulse(slotId));
       }
    }
 
-   private boolean a(String name) {
+   private boolean loadKit(String name) {
       this.map.clear();
 
       try {
@@ -1096,19 +1096,19 @@ public class AutoRegear extends Module {
       }
    }
 
-   private boolean c(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
+   private boolean returnExtraItems(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
       for (int playerSlot = 0; playerSlot < 36; playerSlot++) {
          int windowSlot = playerSlot < 9 ? 54 + playerSlot : 27 + (playerSlot - 9);
          ItemStack currentStack = shulker.getSlot(windowSlot).getItem();
          if (!currentStack.isEmpty()) {
             Item currentItem = currentStack.getItem();
             Item desiredItem = kit.getOrDefault(playerSlot, Items.AIR);
-            if (!this.a(currentItem, desiredItem)
-               && !this.a(currentItem, playerSlot, kit)
+            if (!this.isCompatibleItem(currentItem, desiredItem)
+               && !this.isItemNeededAtOtherSlot(currentItem, playerSlot, kit)
                && !(currentItem instanceof BlockItem blockItem && blockItem.getBlock() instanceof ShulkerBoxBlock)) {
-               int emptyShulkerSlot = this.a(shulker);
+               int emptyShulkerSlot = this.findEmptyShulkerSlot(shulker);
                if (emptyShulkerSlot != -1) {
-                  this.a(shulker.containerId, windowSlot, 0, ContainerInput.QUICK_MOVE);
+                  this.sendContainerInput(shulker.containerId, windowSlot, 0, ContainerInput.QUICK_MOVE);
                   return true;
                }
             }
@@ -1118,19 +1118,19 @@ public class AutoRegear extends Module {
       return false;
    }
 
-   private boolean d(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
+   private boolean takeDesiredItem(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
       for (int playerSlot = 0; playerSlot < 36; playerSlot++) {
          Item desiredItem = kit.getOrDefault(playerSlot, Items.AIR);
          if (desiredItem != Items.AIR) {
             int windowSlot = playerSlot < 9 ? 54 + playerSlot : 27 + (playerSlot - 9);
             ItemStack currentStack = shulker.getSlot(windowSlot).getItem();
-            if (!this.a(currentStack.getItem(), desiredItem)) {
-               int sourcePlayerSlot = this.a(shulker, desiredItem, playerSlot, kit);
+            if (!this.isCompatibleItem(currentStack.getItem(), desiredItem)) {
+               int sourcePlayerSlot = this.findSourcePlayerSlot(shulker, desiredItem, playerSlot, kit);
                if (sourcePlayerSlot != -1) {
                   int sourceWindowSlot = sourcePlayerSlot < 9 ? 54 + sourcePlayerSlot : 27 + (sourcePlayerSlot - 9);
-                  this.a(shulker.containerId, windowSlot, 0, ContainerInput.PICKUP);
-                  this.a(shulker.containerId, sourceWindowSlot, 0, ContainerInput.PICKUP);
-                  this.a(shulker.containerId, windowSlot, 0, ContainerInput.PICKUP);
+                  this.sendContainerInput(shulker.containerId, windowSlot, 0, ContainerInput.PICKUP);
+                  this.sendContainerInput(shulker.containerId, sourceWindowSlot, 0, ContainerInput.PICKUP);
+                  this.sendContainerInput(shulker.containerId, windowSlot, 0, ContainerInput.PICKUP);
                   return true;
                }
             }
@@ -1140,7 +1140,7 @@ public class AutoRegear extends Module {
       return false;
    }
 
-   private boolean e(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
+   private boolean refillOrFillSlot(ShulkerBoxMenu shulker, Map<Integer, Item> kit) {
       for (Entry<Integer, Item> entry : kit.entrySet()) {
          int playerSlot = entry.getKey();
          if (playerSlot < 36) {
@@ -1149,25 +1149,25 @@ public class AutoRegear extends Module {
                int windowSlot = playerSlot < 9 ? 54 + playerSlot : 27 + (playerSlot - 9);
                ItemStack currentStack = shulker.getSlot(windowSlot).getItem();
                if (!currentStack.isEmpty()) {
-                  if (this.a(currentStack.getItem(), desired) && currentStack.getCount() < currentStack.getMaxStackSize()) {
-                     int shulkerSlot = this.a(shulker, currentStack);
+                  if (this.isCompatibleItem(currentStack.getItem(), desired) && currentStack.getCount() < currentStack.getMaxStackSize()) {
+                     int shulkerSlot = this.findMatchingShulkerSlot(shulker, currentStack);
                      if (shulkerSlot != -1) {
-                        this.a(shulker.containerId, shulkerSlot, 0, ContainerInput.PICKUP);
-                        this.a(shulker.containerId, windowSlot, 0, ContainerInput.PICKUP);
+                        this.sendContainerInput(shulker.containerId, shulkerSlot, 0, ContainerInput.PICKUP);
+                        this.sendContainerInput(shulker.containerId, windowSlot, 0, ContainerInput.PICKUP);
                         if (!shulker.getCarried().isEmpty()) {
-                           this.a(shulker.containerId, shulkerSlot, 0, ContainerInput.PICKUP);
+                           this.sendContainerInput(shulker.containerId, shulkerSlot, 0, ContainerInput.PICKUP);
                         }
 
                         return true;
                      }
                   }
                } else {
-                  int shulkerSlot = this.a(shulker, desired);
+                  int shulkerSlot = this.findBestShulkerSlotFor(shulker, desired);
                   if (shulkerSlot != -1) {
-                     this.a(shulker.containerId, shulkerSlot, 0, ContainerInput.PICKUP);
-                     this.a(shulker.containerId, windowSlot, 0, ContainerInput.PICKUP);
+                     this.sendContainerInput(shulker.containerId, shulkerSlot, 0, ContainerInput.PICKUP);
+                     this.sendContainerInput(shulker.containerId, windowSlot, 0, ContainerInput.PICKUP);
                      if (!shulker.getCarried().isEmpty()) {
-                        this.a(shulker.containerId, shulkerSlot, 0, ContainerInput.PICKUP);
+                        this.sendContainerInput(shulker.containerId, shulkerSlot, 0, ContainerInput.PICKUP);
                      }
 
                      return true;
@@ -1180,16 +1180,16 @@ public class AutoRegear extends Module {
       return false;
    }
 
-   private boolean a(Item item, int currentSlot, Map<Integer, Item> kit) {
+   private boolean isItemNeededAtOtherSlot(Item item, int currentSlot, Map<Integer, Item> kit) {
       for (Entry<Integer, Item> entry : kit.entrySet()) {
          int slotIndex = entry.getKey();
          if (slotIndex < 36 && slotIndex != currentSlot) {
             Item needed = entry.getValue();
-            if (this.a(needed, item)) {
+            if (this.isCompatibleItem(needed, item)) {
                int windowSlot = slotIndex < 9 ? 54 + slotIndex : 27 + (slotIndex - 9);
                if (mc.player.containerMenu instanceof ShulkerBoxMenu shulker) {
                   ItemStack stackInSlot = shulker.getSlot(windowSlot).getItem();
-                  if (!this.a(stackInSlot.getItem(), needed)) {
+                  if (!this.isCompatibleItem(stackInSlot.getItem(), needed)) {
                      return true;
                   }
                }
@@ -1200,14 +1200,14 @@ public class AutoRegear extends Module {
       return false;
    }
 
-   private int a(ShulkerBoxMenu shulker, Item item, int ignoreSlot, Map<Integer, Item> kit) {
+   private int findSourcePlayerSlot(ShulkerBoxMenu shulker, Item item, int ignoreSlot, Map<Integer, Item> kit) {
       for (int i = 0; i < 36; i++) {
          if (i != ignoreSlot) {
             int windowSlot = i < 9 ? 54 + i : 27 + (i - 9);
             ItemStack stack = shulker.getSlot(windowSlot).getItem();
-            if (this.a(stack.getItem(), item)) {
+            if (this.isCompatibleItem(stack.getItem(), item)) {
                Item neededAtSource = kit.getOrDefault(i, Items.AIR);
-               if (!this.a(neededAtSource, item)) {
+               if (!this.isCompatibleItem(neededAtSource, item)) {
                   return i;
                }
             }
@@ -1217,13 +1217,13 @@ public class AutoRegear extends Module {
       return -1;
    }
 
-   private int a(ShulkerBoxMenu shulker, Item desired) {
+   private int findBestShulkerSlotFor(ShulkerBoxMenu shulker, Item desired) {
       int bestSlot = -1;
       int bestCount = -1;
 
       for (int i = 0; i < 27; i++) {
          ItemStack stack = shulker.getSlot(i).getItem();
-         if (this.a(stack.getItem(), desired) && stack.getCount() > bestCount) {
+         if (this.isCompatibleItem(stack.getItem(), desired) && stack.getCount() > bestCount) {
             bestCount = stack.getCount();
             bestSlot = i;
          }
@@ -1232,10 +1232,10 @@ public class AutoRegear extends Module {
       return bestSlot;
    }
 
-   private int a(ShulkerBoxMenu shulker, ItemStack targetStack) {
+   private int findMatchingShulkerSlot(ShulkerBoxMenu shulker, ItemStack targetStack) {
       for (int i = 0; i < 27; i++) {
          ItemStack shulkerStack = shulker.getSlot(i).getItem();
-         if (this.b(shulkerStack.getItem(), targetStack.getItem()) && ItemStack.isSameItemSameComponents(shulkerStack, targetStack)) {
+         if (this.isSameItem(shulkerStack.getItem(), targetStack.getItem()) && ItemStack.isSameItemSameComponents(shulkerStack, targetStack)) {
             return i;
          }
       }
@@ -1243,7 +1243,7 @@ public class AutoRegear extends Module {
       return -1;
    }
 
-   private int a(ShulkerBoxMenu shulker) {
+   private int findEmptyShulkerSlot(ShulkerBoxMenu shulker) {
       for (int i = 0; i < 27; i++) {
          if (shulker.getSlot(i).getItem().isEmpty()) {
             return i;
@@ -1253,16 +1253,16 @@ public class AutoRegear extends Module {
       return -1;
    }
 
-   private boolean b(BlockPos pos) {
+   private boolean canPlaceAt(BlockPos pos) {
       return mc.level.isEmptyBlock(pos) && mc.level.isEmptyBlock(pos.above());
    }
 
-   private boolean i() {
+   private boolean tryOpenNearbyContainer() {
       if (this.placePos != null) {
          boolean isShulker = mc.level.getBlockState(this.placePos).getBlock() instanceof ShulkerBoxBlock;
          boolean isEChest = mc.level.getBlockState(this.placePos).getBlock() == Blocks.ENDER_CHEST;
-         if ((isShulker || isEChest && this.enderChest.getValue() && this.M)
-            && (!(mc.level.getBlockState(this.placePos).getBlock() instanceof EnderChestBlock) || this.M)
+         if ((isShulker || isEChest && this.enderChest.getValue() && this.enderChestMode)
+            && (!(mc.level.getBlockState(this.placePos).getBlock() instanceof EnderChestBlock) || this.enderChestMode)
             && (mc.level.isEmptyBlock(this.placePos.above()) || BlockUtil.canReplace(this.placePos.above()))) {
             this.pos2 = this.placePos;
             BlockUtil.clickBlock(this.placePos, BlockUtil.getClickSide(this.placePos), false);
@@ -1282,7 +1282,7 @@ public class AutoRegear extends Module {
       return false;
    }
 
-   private BlockPos j() {
+   private BlockPos findBestPlacePos() {
       BlockPos bestPos = null;
       double bestScore = -1000.0;
 
@@ -1292,7 +1292,7 @@ public class AutoRegear extends Module {
             && (mc.level.isEmptyBlock(pos.above()) || BlockUtil.canReplace(pos.above()))
             && mc.level.getEntities((Entity)null, new AABB(pos)).isEmpty()) {
             double dist = Mth.sqrt((float)mc.player.distanceToSqr(pos.getCenter()));
-            if (!(dist < 1.0) && !this.a(pos)) {
+            if (!(dist < 1.0) && !this.isPosBeingMined(pos)) {
                int surroundCount = 0;
                if (!mc.level.getBlockState(pos.north()).canBeReplaced()) {
                   surroundCount++;
@@ -1322,7 +1322,7 @@ public class AutoRegear extends Module {
       return bestPos;
    }
 
-   private void a(int targetSlot, int oldSlot, BlockPos targetPos) {
+   private void placeFromSlot(int targetSlot, int oldSlot, BlockPos targetPos) {
       if (this.inventory.getValue()) {
          InventoryUtil.inventorySwap(targetSlot, oldSlot);
          BlockUtil.clickBlock(targetPos.below(), Direction.UP, false);
@@ -1338,16 +1338,16 @@ public class AutoRegear extends Module {
       }
    }
 
-   private void k() {
-      if (this.d() == null) {
+   private void tryOpenOrPlaceShulker() {
+      if (this.findNearbyShulker() == null) {
          if (this.placePos == null || !(mc.level.getBlockState(this.placePos).getBlock() instanceof ShulkerBoxBlock)) {
             if (this.timer2.passed(this.placeDelay.getValueInt())) {
                int shulkerSlot = this.findBestShulker();
                if (shulkerSlot == -1) {
                   if (this.enderChest.getValue()) {
-                     BlockPos existingEChest = this.e();
+                     BlockPos existingEChest = this.findNearbyEnderChest();
                      if (existingEChest != null) {
-                        this.M = true;
+                        this.enderChestMode = true;
                         this.pos2 = existingEChest;
                         this.placePos = existingEChest;
                         BlockUtil.clickBlock(existingEChest, BlockUtil.getClickSide(existingEChest), false);
@@ -1357,7 +1357,7 @@ public class AutoRegear extends Module {
 
                      int eChestSlot = this.findEnderChestItem();
                      if (eChestSlot != -1) {
-                        this.a(eChestSlot);
+                        this.placeEnderChest(eChestSlot);
                         return;
                      }
                   }
@@ -1371,13 +1371,13 @@ public class AutoRegear extends Module {
 
                   switch (effectiveType) {
                      case Random:
-                        this.a(shulkerSlot, oldSlot);
+                        this.placeShulkerRandom(shulkerSlot, oldSlot);
                         break;
                      case Burrow:
-                        this.b(shulkerSlot, oldSlot, playerFeet);
+                        this.placeShulkerBurrow(shulkerSlot, oldSlot, playerFeet);
                         break;
                      case Tower:
-                        this.c(shulkerSlot, oldSlot, playerFeet);
+                        this.placeShulkerTower(shulkerSlot, oldSlot, playerFeet);
                   }
                }
             }
@@ -1385,21 +1385,21 @@ public class AutoRegear extends Module {
       }
    }
 
-   private void a(int eChestSlot) {
+   private void placeEnderChest(int eChestSlot) {
       int oldSlot = mc.player.getInventory().getSelectedSlot();
-      BlockPos bestPos = this.j();
+      BlockPos bestPos = this.findBestPlacePos();
       if (bestPos != null) {
-         this.M = true;
-         this.a(eChestSlot, oldSlot, bestPos);
+         this.enderChestMode = true;
+         this.placeFromSlot(eChestSlot, oldSlot, bestPos);
          this.placePos = bestPos;
          this.timer2.reset();
       }
    }
 
-   private void b(int shulkerSlot, int oldSlot, BlockPos playerFeet) {
-      if (mc.player.onGround() && mc.level.getBlockState(playerFeet).canBeReplaced() && !this.a(playerFeet)) {
-         this.P++;
-         if (this.P > this.placeTryCount.getValueInt()) {
+   private void placeShulkerBurrow(int shulkerSlot, int oldSlot, BlockPos playerFeet) {
+      if (mc.player.onGround() && mc.level.getBlockState(playerFeet).canBeReplaced() && !this.isPosBeingMined(playerFeet)) {
+         this.placeAttempts++;
+         if (this.placeAttempts > this.placeTryCount.getValueInt()) {
             this.disable();
          } else {
             mc.getConnection()
@@ -1442,7 +1442,7 @@ public class AutoRegear extends Module {
                      MovementPackets.horizontalCollision()
                   )
                );
-            this.a(shulkerSlot, oldSlot, playerFeet);
+            this.placeFromSlot(shulkerSlot, oldSlot, playerFeet);
             List<BlockPos> list = new ArrayList<>();
 
             for (double x = mc.player.position().x() - this.smartX.getValue();
@@ -1466,7 +1466,7 @@ public class AutoRegear extends Module {
             BlockPos bestSmartPos = null;
 
             for (BlockPos pos : list) {
-               if (this.b(pos)
+               if (this.canPlaceAt(pos)
                   && !(
                      Mth.sqrt(
                            (float)mc.player
@@ -1512,13 +1512,13 @@ public class AutoRegear extends Module {
       }
    }
 
-   private void c(int shulkerSlot, int oldSlot, BlockPos playerFeet) {
+   private void placeShulkerTower(int shulkerSlot, int oldSlot, BlockPos playerFeet) {
       if (mc.player.onGround()
          && mc.level.getBlockState(playerFeet).canBeReplaced()
          && mc.level.getBlockState(playerFeet.above(2)).canBeReplaced()
-         && !this.a(playerFeet)) {
-         this.P++;
-         if (this.P > this.placeTryCount.getValueInt()) {
+         && !this.isPosBeingMined(playerFeet)) {
+         this.placeAttempts++;
+         if (this.placeAttempts > this.placeTryCount.getValueInt()) {
             this.disable();
          } else {
             mc.getConnection()
@@ -1562,17 +1562,17 @@ public class AutoRegear extends Module {
                   )
                );
             mc.player.setPos(mc.player.getX(), mc.player.getY() + 1.0, mc.player.getZ());
-            this.a(shulkerSlot, oldSlot, playerFeet);
+            this.placeFromSlot(shulkerSlot, oldSlot, playerFeet);
             this.placePos = playerFeet;
             this.timer2.reset();
          }
       }
    }
 
-   private void a(int shulkerSlot, int oldSlot) {
-      BlockPos bestPos = this.j();
+   private void placeShulkerRandom(int shulkerSlot, int oldSlot) {
+      BlockPos bestPos = this.findBestPlacePos();
       if (bestPos != null) {
-         this.a(shulkerSlot, oldSlot, bestPos);
+         this.placeFromSlot(shulkerSlot, oldSlot, bestPos);
          this.placePos = bestPos;
          this.timer2.reset();
       }

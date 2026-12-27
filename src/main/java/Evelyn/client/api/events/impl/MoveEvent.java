@@ -13,12 +13,12 @@ public class MoveEvent extends Event {
    private MoveEvent() {
    }
 
-   public static MoveEvent get(double var0, double var2, double var4) {
+   public static MoveEvent get(double newX, double newY, double newZ) {
       instance.modify = false;
       instance.horizontalModified = false;
-      instance.x = var0;
-      instance.y = var2;
-      instance.z = var4;
+      instance.x = newX;
+      instance.y = newY;
+      instance.z = newZ;
       instance.setCancelled(false);
       return instance;
    }
@@ -27,29 +27,29 @@ public class MoveEvent extends Event {
       return this.x;
    }
 
-   public void setX(double var1) {
+   public void setX(double x2) {
       this.modify = true;
       this.horizontalModified = true;
-      this.x = var1;
+      this.x = x2;
    }
 
    public double getY() {
       return this.y;
    }
 
-   public void setY(double var1) {
+   public void setY(double y2) {
       this.modify = true;
-      this.y = var1;
+      this.y = y2;
    }
 
    public double getZ() {
       return this.z;
    }
 
-   public void setZ(double var1) {
+   public void setZ(double z2) {
       this.modify = true;
       this.horizontalModified = true;
-      this.z = var1;
+      this.z = z2;
    }
 
    public boolean isHorizontalModified() {

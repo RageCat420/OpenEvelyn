@@ -57,27 +57,27 @@ public class Sorter extends Module {
    @Override
    public void onEnable() {
       if (mc.player != null) {
-         this.a(this.kitName.getValue());
+         this.loadKit(this.kitName.getValue());
       }
    }
 
    @Override
    public void onLogin() {
-      this.a(this.kitName.getValue());
+      this.loadKit(this.kitName.getValue());
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (mc.player != null && mc.level != null && mc.gameMode != null && !this.map.isEmpty()) {
          if (mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()) {
-            if (this.i()) {
-               if (FlowerClient.MODULE != null && this.xCarry.getValue() && this.timer2.passed(this.xCarryDelay.getValueInt()) && this.a()) {
+            if (this.isSafeArea()) {
+               if (FlowerClient.MODULE != null && this.xCarry.getValue() && this.timer2.passed(this.xCarryDelay.getValueInt()) && this.processXCarry()) {
                   this.timer2.reset();
                } else {
                   if (this.timer.passed(this.delay.getValueInt())) {
-                     if (this.j()) {
+                     if (this.dropExtraItems()) {
                         this.timer.reset();
-                     } else if (this.k()) {
+                     } else if (this.moveToDesiredSlot()) {
                         this.timer.reset();
                      }
                   }
@@ -87,22 +87,22 @@ public class Sorter extends Module {
       }
    }
 
-   private boolean a() {
+   private boolean processXCarry() {
       switch ((Sorter.XCarryMode)this.xCarryMode.getValue()) {
          case NetheriteArmor:
-            return this.b();
+            return this.processNetheriteArmor();
          case Crystal:
-            return this.a(Items.END_CRYSTAL);
+            return this.processCrystalKeep(Items.END_CRYSTAL);
          case TurtlePotion:
-            return this.c();
+            return this.processTurtlePotion();
          case Totem:
-            return this.d();
+            return this.processTotem();
          default:
             return false;
       }
    }
 
-   private boolean b() {
+   private boolean processNetheriteArmor() {
       Item[] targets = new Item[]{Items.NETHERITE_HELMET, Items.NETHERITE_CHESTPLATE, Items.NETHERITE_LEGGINGS, Items.NETHERITE_BOOTS};
       int targetSets = this.armorKeepSets.getValueInt();
 
@@ -110,25 +110,25 @@ public class Sorter extends Module {
          int craftSlot = i + 1;
          Item target = targets[i];
          ItemStack craftStack = mc.player.inventoryMenu.getSlot(craftSlot).getItem();
-         int count = this.b(target);
+         int count = this.countArmorItems(target);
          if (count < targetSets) {
             if (craftStack.getItem() == target) {
-               this.a(craftSlot);
+               this.quickMoveSlot(craftSlot);
                return true;
             }
          } else if (count > targetSets) {
             if (craftStack.isEmpty()) {
-               int invSlot = this.d(target);
+               int invSlot = this.findInventorySlot(target);
                if (invSlot != -1) {
-                  this.a(invSlot, craftSlot);
+                  this.moveSlotToSlot(invSlot, craftSlot);
                   return true;
                }
             } else if (craftStack.getItem() != target) {
-               this.a(craftSlot);
+               this.quickMoveSlot(craftSlot);
                return true;
             }
          } else if (!craftStack.isEmpty() && craftStack.getItem() != target) {
-            this.a(craftSlot);
+            this.quickMoveSlot(craftSlot);
             return true;
          }
       }
@@ -136,37 +136,37 @@ public class Sorter extends Module {
       return false;
    }
 
-   private boolean a(Item targetItem) {
-      int total = this.c(targetItem);
+   private boolean processCrystalKeep(Item targetItem) {
+      int total = this.countInventoryItems(targetItem);
       int targetCount = this.crystalKeepStacks.getValueInt() * 64;
 
       for (int i = 1; i <= 4; i++) {
          ItemStack craftStack = mc.player.inventoryMenu.getSlot(i).getItem();
          if (total < targetCount) {
             if (craftStack.is(targetItem)) {
-               this.a(i);
+               this.quickMoveSlot(i);
                return true;
             }
          } else if (total > targetCount) {
             if (!craftStack.isEmpty() && !craftStack.is(targetItem)) {
-               this.a(i);
+               this.quickMoveSlot(i);
                return true;
             }
 
-            int invSlot = this.a(targetItem, total, targetCount);
+            int invSlot = this.findBestStackSlot(targetItem, total, targetCount);
             if (invSlot != -1) {
                if (craftStack.isEmpty()) {
-                  this.a(invSlot, i);
+                  this.moveSlotToSlot(invSlot, i);
                   return true;
                }
 
                if (craftStack.getCount() < 64) {
-                  this.b(invSlot, i);
+                  this.swapSlots(invSlot, i);
                   return true;
                }
             }
          } else if (!craftStack.isEmpty() && !craftStack.is(targetItem)) {
-            this.a(i);
+            this.quickMoveSlot(i);
             return true;
          }
       }
@@ -174,31 +174,31 @@ public class Sorter extends Module {
       return false;
    }
 
-   private boolean c() {
-      int count = this.e();
+   private boolean processTurtlePotion() {
+      int count = this.countTurtlePotions();
       int targetCount = this.turtleKeepAmount.getValueInt();
 
       for (int i = 1; i <= 4; i++) {
          ItemStack craftStack = mc.player.inventoryMenu.getSlot(i).getItem();
-         boolean isTurtle = this.a(craftStack);
+         boolean isTurtle = this.isTurtlePotion(craftStack);
          if (count < targetCount) {
             if (isTurtle) {
-               this.a(i);
+               this.quickMoveSlot(i);
                return true;
             }
          } else if (count > targetCount) {
             if (craftStack.isEmpty()) {
-               int invSlot = this.g();
+               int invSlot = this.findTurtlePotionSlot();
                if (invSlot != -1) {
-                  this.a(invSlot, i);
+                  this.moveSlotToSlot(invSlot, i);
                   return true;
                }
             } else if (!isTurtle) {
-               this.a(i);
+               this.quickMoveSlot(i);
                return true;
             }
          } else if (!craftStack.isEmpty() && !isTurtle) {
-            this.a(i);
+            this.quickMoveSlot(i);
             return true;
          }
       }
@@ -206,8 +206,8 @@ public class Sorter extends Module {
       return false;
    }
 
-   private boolean d() {
-      int count = this.f();
+   private boolean processTotem() {
+      int count = this.countTotems();
       int targetCount = this.totemKeepAmount.getValueInt();
 
       for (int i = 1; i <= 4; i++) {
@@ -215,22 +215,22 @@ public class Sorter extends Module {
          boolean isTotem = craftStack.getItem() == Items.TOTEM_OF_UNDYING;
          if (count < targetCount) {
             if (isTotem) {
-               this.a(i);
+               this.quickMoveSlot(i);
                return true;
             }
          } else if (count > targetCount) {
             if (craftStack.isEmpty()) {
-               int invSlot = this.h();
+               int invSlot = this.findTotemSlot();
                if (invSlot != -1) {
-                  this.a(invSlot, i);
+                  this.moveSlotToSlot(invSlot, i);
                   return true;
                }
             } else if (!isTotem) {
-               this.a(i);
+               this.quickMoveSlot(i);
                return true;
             }
          } else if (!craftStack.isEmpty() && !isTotem) {
-            this.a(i);
+            this.quickMoveSlot(i);
             return true;
          }
       }
@@ -238,24 +238,24 @@ public class Sorter extends Module {
       return false;
    }
 
-   private void a(int slot) {
+   private void quickMoveSlot(int slot) {
       mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, slot, 0, ContainerInput.QUICK_MOVE, mc.player);
    }
 
-   private void a(int invSlot, int emptyCraftSlot) {
+   private void moveSlotToSlot(int invSlot, int emptyCraftSlot) {
       int syncId = mc.player.inventoryMenu.containerId;
       mc.gameMode.handleContainerInput(syncId, invSlot, 0, ContainerInput.PICKUP, mc.player);
       mc.gameMode.handleContainerInput(syncId, emptyCraftSlot, 0, ContainerInput.PICKUP, mc.player);
    }
 
-   private void b(int invSlot, int craftSlot) {
+   private void swapSlots(int invSlot, int craftSlot) {
       int syncId = mc.player.inventoryMenu.containerId;
       mc.gameMode.handleContainerInput(syncId, invSlot, 0, ContainerInput.PICKUP, mc.player);
       mc.gameMode.handleContainerInput(syncId, craftSlot, 0, ContainerInput.PICKUP, mc.player);
       mc.gameMode.handleContainerInput(syncId, invSlot, 0, ContainerInput.PICKUP, mc.player);
    }
 
-   private int b(Item item) {
+   private int countArmorItems(Item item) {
       int count = 0;
 
       for (int i = 5; i <= 44; i++) {
@@ -267,7 +267,7 @@ public class Sorter extends Module {
       return count;
    }
 
-   private int c(Item item) {
+   private int countInventoryItems(Item item) {
       int count = 0;
 
       for (int i = 9; i <= 44; i++) {
@@ -280,11 +280,11 @@ public class Sorter extends Module {
       return count;
    }
 
-   private int e() {
+   private int countTurtlePotions() {
       int count = 0;
 
       for (int i = 9; i <= 44; i++) {
-         if (this.a(mc.player.inventoryMenu.getSlot(i).getItem())) {
+         if (this.isTurtlePotion(mc.player.inventoryMenu.getSlot(i).getItem())) {
             count++;
          }
       }
@@ -292,7 +292,7 @@ public class Sorter extends Module {
       return count;
    }
 
-   private int f() {
+   private int countTotems() {
       int count = 0;
 
       for (int i = 9; i <= 45; i++) {
@@ -304,7 +304,7 @@ public class Sorter extends Module {
       return count;
    }
 
-   private int d(Item item) {
+   private int findInventorySlot(Item item) {
       for (int i = 9; i <= 44; i++) {
          if (mc.player.inventoryMenu.getSlot(i).getItem().getItem() == item) {
             return i;
@@ -314,7 +314,7 @@ public class Sorter extends Module {
       return -1;
    }
 
-   private int a(Item targetItem, int total, int targetCount) {
+   private int findBestStackSlot(Item targetItem, int total, int targetCount) {
       int bestSlot = -1;
       int maxCount = -1;
 
@@ -329,9 +329,9 @@ public class Sorter extends Module {
       return bestSlot;
    }
 
-   private int g() {
+   private int findTurtlePotionSlot() {
       for (int i = 9; i <= 44; i++) {
-         if (this.a(mc.player.inventoryMenu.getSlot(i).getItem())) {
+         if (this.isTurtlePotion(mc.player.inventoryMenu.getSlot(i).getItem())) {
             return i;
          }
       }
@@ -339,7 +339,7 @@ public class Sorter extends Module {
       return -1;
    }
 
-   private int h() {
+   private int findTotemSlot() {
       for (int i = 9; i <= 44; i++) {
          if (mc.player.inventoryMenu.getSlot(i).getItem().getItem() == Items.TOTEM_OF_UNDYING) {
             return i;
@@ -349,7 +349,7 @@ public class Sorter extends Module {
       return -1;
    }
 
-   private boolean a(ItemStack stack) {
+   private boolean isTurtlePotion(ItemStack stack) {
       if (stack.isEmpty()) {
          return false;
       }
@@ -365,7 +365,7 @@ public class Sorter extends Module {
       return false;
    }
 
-   private boolean i() {
+   private boolean isSafeArea() {
       if (this.safeRange.getValue() <= 0.0) {
          return true;
       }
@@ -391,53 +391,53 @@ public class Sorter extends Module {
       }
    }
 
-   private boolean e(Item item) {
+   private boolean isPiston(Item item) {
       return item == Items.PISTON || item == Items.STICKY_PISTON;
    }
 
-   private boolean f(Item item) {
+   private boolean isLeatherChestplate(Item item) {
       return item == Items.LEATHER_CHESTPLATE;
    }
 
-   private boolean g(Item item) {
+   private boolean isChainmailChestplate(Item item) {
       return item == Items.CHAINMAIL_CHESTPLATE;
    }
 
-   private boolean h(Item item) {
+   private boolean isIronChestplate(Item item) {
       return item == Items.IRON_CHESTPLATE;
    }
 
-   private boolean i(Item item) {
+   private boolean isGoldenChestplate(Item item) {
       return item == Items.GOLDEN_CHESTPLATE;
    }
 
-   private boolean j(Item item) {
+   private boolean isDiamondChestplate(Item item) {
       return item == Items.DIAMOND_CHESTPLATE;
    }
 
-   private boolean k(Item item) {
+   private boolean isNetheriteChestplate(Item item) {
       return item == Items.NETHERITE_CHESTPLATE;
    }
 
-   private boolean l(Item item) {
+   private boolean isShulkerBox(Item item) {
       return BuiltInRegistries.ITEM.getKey(item).getPath().contains("shulker_box");
    }
 
-   private boolean m(Item item) {
-      return item == Items.ELYTRA || this.f(item) || this.g(item) || this.h(item) || this.i(item) || this.j(item) || this.k(item);
+   private boolean isChestplateOrElytra(Item item) {
+      return item == Items.ELYTRA || this.isLeatherChestplate(item) || this.isChainmailChestplate(item) || this.isIronChestplate(item) || this.isGoldenChestplate(item) || this.isDiamondChestplate(item) || this.isNetheriteChestplate(item);
    }
 
-   private boolean a(Item item1, Item item2) {
+   private boolean areItemsEquivalent(Item item1, Item item2) {
       if (item1 == item2) {
          return true;
-      } else if (this.e(item1) && this.e(item2)) {
+      } else if (this.isPiston(item1) && this.isPiston(item2)) {
          return true;
       } else {
-         return this.m(item1) && this.m(item2) ? true : this.l(item1) && this.l(item2);
+         return this.isChestplateOrElytra(item1) && this.isChestplateOrElytra(item2) ? true : this.isShulkerBox(item1) && this.isShulkerBox(item2);
       }
    }
 
-   private boolean j() {
+   private boolean dropExtraItems() {
       if (!this.dropExtras.getValue()) {
          return false;
       }
@@ -447,8 +447,8 @@ public class Sorter extends Module {
          if (!stack.isEmpty()) {
             Item currentItem = stack.getItem();
             Item desiredItem = this.map.getOrDefault(slot, Items.AIR);
-            if (!this.a(currentItem, desiredItem) && !this.n(currentItem)) {
-               this.b(slot);
+            if (!this.areItemsEquivalent(currentItem, desiredItem) && !this.isNeededElsewhere(currentItem)) {
+               this.dropSlot(slot);
                return true;
             }
          }
@@ -457,15 +457,15 @@ public class Sorter extends Module {
       return false;
    }
 
-   private boolean k() {
+   private boolean moveToDesiredSlot() {
       for (int i = 0; i < 36; i++) {
          if (this.map.containsKey(i)) {
             Item targetItem = this.map.get(i);
             ItemStack currentStack = mc.player.getInventory().getItem(i);
-            if (!this.a(currentStack.getItem(), targetItem) && targetItem != Items.AIR) {
-               int sourceSlot = this.a(targetItem, i);
+            if (!this.areItemsEquivalent(currentStack.getItem(), targetItem) && targetItem != Items.AIR) {
+               int sourceSlot = this.findSourceSlot(targetItem, i);
                if (sourceSlot != -1) {
-                  this.c(i, sourceSlot);
+                  this.swapInventorySlots(i, sourceSlot);
                   return true;
                }
             }
@@ -475,15 +475,15 @@ public class Sorter extends Module {
       return false;
    }
 
-   private boolean n(Item item) {
+   private boolean isNeededElsewhere(Item item) {
       for (Entry<Integer, Item> entry : this.map.entrySet()) {
          int slotIndex = entry.getKey();
          if (slotIndex < 36) {
             Item needed = entry.getValue();
-            boolean isNeeded = this.a(needed, item);
+            boolean isNeeded = this.areItemsEquivalent(needed, item);
             if (isNeeded) {
                ItemStack stackInSlot = mc.player.getInventory().getItem(slotIndex);
-               boolean hasNeeded = this.a(stackInSlot.getItem(), needed);
+               boolean hasNeeded = this.areItemsEquivalent(stackInSlot.getItem(), needed);
                if (!hasNeeded) {
                   return true;
                }
@@ -494,14 +494,14 @@ public class Sorter extends Module {
       return false;
    }
 
-   private int a(Item targetItem, int ignoreSlot) {
+   private int findSourceSlot(Item targetItem, int ignoreSlot) {
       for (int i = 0; i < 36; i++) {
          if (i != ignoreSlot) {
             ItemStack stack = mc.player.getInventory().getItem(i);
-            boolean itemMatches = this.a(stack.getItem(), targetItem);
+            boolean itemMatches = this.areItemsEquivalent(stack.getItem(), targetItem);
             if (itemMatches) {
                Item neededAtSource = this.map.getOrDefault(i, Items.AIR);
-               boolean sourceNeedsThis = this.a(neededAtSource, targetItem);
+               boolean sourceNeedsThis = this.areItemsEquivalent(neededAtSource, targetItem);
                if (!sourceNeedsThis) {
                   return i;
                }
@@ -512,16 +512,16 @@ public class Sorter extends Module {
       return -1;
    }
 
-   private void b(int slot) {
-      int uiSlot = this.c(slot);
+   private void dropSlot(int slot) {
+      int uiSlot = this.toMenuSlot(slot);
       if (uiSlot != -1) {
          mc.gameMode.handleContainerInput(mc.player.inventoryMenu.containerId, uiSlot, 1, ContainerInput.THROW, mc.player);
       }
    }
 
-   private void c(int slotA, int slotB) {
-      int uiSlotA = this.c(slotA);
-      int uiSlotB = this.c(slotB);
+   private void swapInventorySlots(int slotA, int slotB) {
+      int uiSlotA = this.toMenuSlot(slotA);
+      int uiSlotB = this.toMenuSlot(slotB);
       if (uiSlotA != -1 && uiSlotB != -1) {
          int syncId = mc.player.inventoryMenu.containerId;
          mc.gameMode.handleContainerInput(syncId, uiSlotA, 0, ContainerInput.PICKUP, mc.player);
@@ -530,7 +530,7 @@ public class Sorter extends Module {
       }
    }
 
-   private int c(int inventoryIndex) {
+   private int toMenuSlot(int inventoryIndex) {
       if (inventoryIndex < 0 || inventoryIndex > 35) {
          return -1;
       } else {
@@ -538,7 +538,7 @@ public class Sorter extends Module {
       }
    }
 
-   private void a(String name) {
+   private void loadKit(String name) {
       this.map.clear();
 
       if (!name.matches("[a-zA-Z0-9_ .-]+") || name.equals(".") || name.equals("..")) {

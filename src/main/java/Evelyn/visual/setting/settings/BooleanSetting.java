@@ -5,8 +5,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonPrimitive;
 
 public class BooleanSetting extends Setting<Boolean> {
-   public BooleanSetting(String text, boolean var2) {
-      super(text, var2);
+   public BooleanSetting(String text, boolean defaultValue) {
+      super(text, defaultValue);
    }
 
    public void toggle() {

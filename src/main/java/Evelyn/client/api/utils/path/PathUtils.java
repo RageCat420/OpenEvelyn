@@ -58,13 +58,13 @@ public class PathUtils implements Wrapper {
                double bigY = Math.max(lastDashLoc.y(), pathElm.y());
                double bigZ = Math.max(lastDashLoc.z(), pathElm.z());
 
-               label65:
+               positionSearch:
                for (int x = (int)smallX; x <= bigX; x++) {
                   for (int y = (int)smallY; y <= bigY; y++) {
                      for (int z = (int)smallZ; z <= bigZ; z++) {
                         if (!AStarCustomPathFinder.checkPositionValidity(x, y, z, false)) {
                            canContinue = false;
-                           break label65;
+                           break positionSearch;
                         }
                      }
                   }

@@ -19,17 +19,17 @@ public class Skybox extends Module {
    public final ColorSetting stars1Color = this.add(new ColorSetting("Stars1", new Color(255, 255, 255)));
    public final ColorSetting stars2Color = this.add(new ColorSetting("Stars2", new Color(242, 163, 237)));
    public final BooleanSetting stars = this.add(new BooleanSetting("Stars", true));
-   private static final CustomSkyRenderer a = new CustomSkyRenderer();
+   private static final CustomSkyRenderer SKY_RENDERER = new CustomSkyRenderer();
 
    public Skybox() {
       super("Skybox", "Custom skybox", Module.Category.Render);
       INSTANCE = this;
-      ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)client -> a.close());
+      ClientLifecycleEvents.CLIENT_STOPPING.register((ClientStopping)client -> SKY_RENDERER.close());
    }
 
    public void renderSky(Matrix4f positionMatrix, Matrix4f projectionMatrix, float tickDelta) {
       if (mc.level != null) {
-         a.render(mc.level, tickDelta, positionMatrix, projectionMatrix);
+         SKY_RENDERER.render(mc.level, tickDelta, positionMatrix, projectionMatrix);
       }
    }
 

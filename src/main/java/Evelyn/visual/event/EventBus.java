@@ -18,53 +18,53 @@ public final class EventBus {
    private EventBus() {
    }
 
-   public void subscribe(Object value) {
-      for (Method method : this.scan(value.getClass())) {
+   public void subscribe(Object listener) {
+      for (Method method : this.scan(listener.getClass())) {
          Class type = method.getParameterTypes()[0];
-         EventBus.Handler handler = new EventBus.Handler(value, method, method.getAnnotation(Listen.class).priority());
+         EventBus.Handler handler = new EventBus.Handler(listener, method, method.getAnnotation(Listen.class).priority());
          CopyOnWriteArrayList<EventBus.Handler> list = this.handlers.computeIfAbsent(type, type2 -> new CopyOnWriteArrayList<>());
          this.insertByPriority(list, handler);
       }
    }
 
-   public void unsubscribe(Object value) {
+   public void unsubscribe(Object listener) {
       for (CopyOnWriteArrayList<EventBus.Handler> list : this.handlers.values()) {
-         list.removeIf(var1x -> var1x.target == value);
+         list.removeIf(registeredHandler -> registeredHandler.target == listener);
       }
    }
 
-   public <T extends Event> T post(T var1) {
-      return this.postTo((T)var1, value -> true);
+   public <T extends Event> T post(T event) {
+      return this.postTo((T)event, target -> true);
    }
 
-   public <T extends Event> T postTo(T var1, Predicate<Object> predicate) {
-      CopyOnWriteArrayList<EventBus.Handler> list = this.handlers.get(var1.getClass());
+   public <T extends Event> T postTo(T event, Predicate<Object> predicate) {
+      CopyOnWriteArrayList<EventBus.Handler> list = this.handlers.get(event.getClass());
       if (list == null) {
-         return (T)var1;
+         return (T)event;
       }
 
-      boolean var4 = var1 instanceof CancellableEvent;
+      boolean instance = event instanceof CancellableEvent;
 
       for (EventBus.Handler handler : list) {
          if (predicate.test(handler.target)) {
-            handler.invoke(var1);
-            if (var4 && ((CancellableEvent)var1).isCancelled()) {
+            handler.invoke(event);
+            if (instance && ((CancellableEvent)event).isCancelled()) {
                break;
             }
          }
       }
 
-      return (T)var1;
+      return (T)event;
    }
 
    private void insertByPriority(CopyOnWriteArrayList<EventBus.Handler> list, EventBus.Handler handler) {
-      int var3 = 0;
+      int index = 0;
 
-      while (var3 < list.size() && ((EventBus.Handler)list.get(var3)).priority >= handler.priority) {
-         var3++;
+      while (index < list.size() && ((EventBus.Handler)list.get(index)).priority >= handler.priority) {
+         index++;
       }
 
-      list.add(var3, handler);
+      list.add(index, handler);
    }
 
    private List<Method> scan(Class<?> type) {
@@ -99,10 +99,10 @@ public final class EventBus {
       private final Method method;
       private final int priority;
 
-      private Handler(Object value, Method method2, int var3) {
-         this.target = value;
+      private Handler(Object listener, Method method2, int z) {
+         this.target = listener;
          this.method = method2;
-         this.priority = var3;
+         this.priority = z;
       }
 
       private void invoke(Event event) {

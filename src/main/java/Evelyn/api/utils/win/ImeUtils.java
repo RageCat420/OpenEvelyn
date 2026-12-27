@@ -128,11 +128,11 @@ public class ImeUtils {
 
       void TSF_Cleanup();
 
-      int TSF_GetComposition(Pointer pointer, int var2);
+      int TSF_GetComposition(Pointer pointer, int maxLength);
 
       int TSF_GetCandidateCount();
 
-      int TSF_GetCandidate(int var1, Pointer pointer, int var3);
+      int TSF_GetCandidate(int index, Pointer pointer, int maxLength);
    }
 
    public interface Win32API extends Library {

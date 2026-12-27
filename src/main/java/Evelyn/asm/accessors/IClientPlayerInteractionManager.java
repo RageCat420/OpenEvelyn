@@ -10,5 +10,5 @@ public interface IClientPlayerInteractionManager {
    int getLastSelectedSlot();
 
    @Accessor("carriedIndex")
-   void setLastSelectedSlot(int var1);
+   void setLastSelectedSlot(int slot);
 }

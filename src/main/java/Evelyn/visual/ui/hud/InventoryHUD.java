@@ -39,39 +39,39 @@ public final class InventoryHUD extends EpsilonHudModule {
    private void onVanillaHud(VanillaHudRenderEvent vanillaHudRenderEvent) {
       if (!this.noPlayer()) {
          float scaleValue = this.scale.get().floatValue();
-         float var3 = 176.0F * scaleValue;
-         float var4 = 62.0F * scaleValue;
-         float var5 = Math.round(this.renderX(vanillaHudRenderEvent.width(), var3));
-         float var6 = Math.round(this.renderY(vanillaHudRenderEvent.height(), var4));
-         this.updateBounds(var3, var4);
+         float panelWidth = 176.0F * scaleValue;
+         float panelHeight = 62.0F * scaleValue;
+         float panelX = Math.round(this.renderX(vanillaHudRenderEvent.width(), panelWidth));
+         float panelY = Math.round(this.renderY(vanillaHudRenderEvent.height(), panelHeight));
+         this.updateBounds(panelWidth, panelHeight);
          GuiGraphicsExtractor graphics2 = vanillaHudRenderEvent.graphics();
          graphics2.pose().pushMatrix();
-         graphics2.pose().translate(var5, var6);
+         graphics2.pose().translate(panelX, panelY);
          graphics2.pose().scale(scaleValue, scaleValue);
-         int var8 = this.applyOpacity(-771093747);
-         int var9 = this.applyOpacity(1075650597);
+         int panelColor = this.applyOpacity(-771093747);
+         int slotColor = this.applyOpacity(1075650597);
          if (MenuThemes.isPrism()) {
-            PrismNative.panel(graphics2, 0, 0, 176, 62, var8 >>> 24, false);
+            PrismNative.panel(graphics2, 0, 0, 176, 62, panelColor >>> 24, false);
          } else {
-            graphics2.fill(0, 0, 176, 62, var8);
+            graphics2.fill(0, 0, 176, 62, panelColor);
          }
 
          for (int index = 0; index < 3; index++) {
             for (int index2 = 0; index2 < 9; index2++) {
-               int var12 = 3 + index2 * 19;
-               int var13 = 3 + index * 19;
+               int slotX = 3 + index2 * 19;
+               int slotY = 3 + index * 19;
                if (MenuThemes.isPrism()) {
-                  PrismNative.panel(graphics2, var12, var13, 18, 18, var9 >>> 24, false);
+                  PrismNative.panel(graphics2, slotX, slotY, 18, 18, slotColor >>> 24, false);
                } else {
-                  graphics2.fill(var12, var13, var12 + 18, var13 + 18, var9);
+                  graphics2.fill(slotX, slotY, slotX + 18, slotY + 18, slotColor);
                }
 
                ItemStack stack = this.mc.player.getInventory().getItem(9 + index * 9 + index2);
                if (!stack.isEmpty()) {
-                  int var15 = var12 + 1;
-                  int var16 = var13 + 1;
-                  graphics2.item(stack, var15, var16);
-                  graphics2.itemDecorations(this.mc.font, stack, var15, var16, this.showCount.get() ? null : "");
+                  int itemX = slotX + 1;
+                  int itemY = slotY + 1;
+                  graphics2.item(stack, itemX, itemY);
+                  graphics2.itemDecorations(this.mc.font, stack, itemX, itemY, this.showCount.get() ? null : "");
                }
             }
          }

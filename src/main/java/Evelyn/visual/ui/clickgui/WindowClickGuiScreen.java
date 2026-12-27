@@ -177,15 +177,15 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       if (this.panels.isEmpty()) {
          loadPanelMemoryFromDisk();
          Category[] array = new Category[]{Category.COMBAT, Category.MISC, Category.RENDER, Category.MOVEMENT, Category.PLAYER, Category.CLIENT};
-         float var2 = 12.0F;
+         float panelY = 12.0F;
 
          for (int index = 0; index < array.length; index++) {
             Category category2 = array[index];
-            this.panels.add(new WindowClickGuiScreen.ModulePanel(category2, ModuleManager.INSTANCE.menuModulesIn(category2), 12.0F, var2));
-            var2 += 24.0F;
+            this.panels.add(new WindowClickGuiScreen.ModulePanel(category2, ModuleManager.INSTANCE.menuModulesIn(category2), 12.0F, panelY));
+            panelY += 24.0F;
          }
 
-         this.panels.add(new WindowClickGuiScreen.ConfigPanel(12.0F, var2));
+         this.panels.add(new WindowClickGuiScreen.ConfigPanel(12.0F, panelY));
          this.restorePanelMemory();
       }
 
@@ -212,43 +212,43 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       this.searchResults.clampScroll(this.logicalHeight());
    }
 
-   public void extractBackground(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
+   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
       graphics.blurBeforeThisStratum();
       graphics.fill(0, 0, this.width, this.height, 604047887);
    }
 
-   public void extractRenderState(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
-      this.renderMouseX = (float)this.logical(var2);
-      this.renderMouseY = (float)this.logical(var3);
+   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
+      this.renderMouseX = (float)this.logical(mouseX);
+      this.renderMouseY = (float)this.logical(mouseY);
       if (SkijaRenderer.hasFailed()) {
          graphics.fill(0, 0, this.width, this.height, BACKDROP);
          graphics.text(this.font, "Skija renderer failed - check latest.log", 8, 8, TEXT, false);
-         this.searchBox.extractRenderState(graphics, var2, var3, var4);
+         this.searchBox.extractRenderState(graphics, mouseX, mouseY, delta);
       }
    }
 
    @Override
    public void renderSkija(Canvas canvas) {
-      long var2 = System.nanoTime();
+      long now = System.nanoTime();
       this.animationDelta = Math.min(
-         0.05F, Math.max(0.0F, (float)(var2 - this.lastFrame) / 1e+09F)
+         0.05F, Math.max(0.0F, (float)(now - this.lastFrame) / 1e+09F)
       );
-      this.lastFrame = var2;
-      float var4 = this.logicalWidth();
-      float var5 = this.logicalHeight();
+      this.lastFrame = now;
+      float logicalWidth2 = this.logicalWidth();
+      float logicalHeight2 = this.logicalHeight();
       this.clampPanels();
       canvas.save();
       canvas.scale(this.activeScale, this.activeScale);
       SkijaUi.fill(
-         canvas, 0.0F, 0.0F, var4 + 1.0F, var5 + 1.0F, BACKDROP
+         canvas, 0.0F, 0.0F, logicalWidth2 + 1.0F, logicalHeight2 + 1.0F, BACKDROP
       );
 
       if (this.searchResults != null) {
          this.placeSearchResults();
-         this.searchResults.render(canvas, var5);
+         this.searchResults.render(canvas, logicalHeight2);
       } else {
          for (WindowClickGuiScreen.Panel panel : this.panels) {
-            panel.render(canvas, var5);
+            panel.render(canvas, logicalHeight2);
          }
       }
 
@@ -256,48 +256,48 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       this.searchBox.draw(canvas, accent());
    }
 
-   public boolean mouseClicked(MouseButtonEvent event, boolean var2) {
-      float var3 = (float)this.logical(event.x());
-      float var4 = (float)this.logical(event.y());
-      int var5 = event.button();
+   public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+      float mouseX = (float)this.logical(event.x());
+      float mouseY = (float)this.logical(event.y());
+      int button2 = event.button();
       this.finishTextEditing();
       this.capturingModule = null;
       this.capturingKeybind = null;
-      if (this.searchBox.handleClick(this, event, var2)) {
+      if (this.searchBox.handleClick(this, event, doubleClick)) {
          return true;
       }
       if (this.searchResults != null) {
-         return this.searchResults.mouseClicked(var3, var4, var5, this.logicalHeight());
+         return this.searchResults.mouseClicked(mouseX, mouseY, button2, this.logicalHeight());
       }
 
       for (int index = this.panels.size() - 1; index >= 0; index--) {
          WindowClickGuiScreen.Panel panel = this.panels.get(index);
-         if (panel.mouseClicked(var3, var4, var5, this.logicalHeight())) {
+         if (panel.mouseClicked(mouseX, mouseY, button2, this.logicalHeight())) {
             this.panels.remove(index);
             this.panels.add(panel);
             return true;
          }
       }
 
-      return super.mouseClicked(event, var2);
+      return super.mouseClicked(event, doubleClick);
    }
 
-   public boolean mouseDragged(MouseButtonEvent event, double var2, double var4) {
-      float var6 = (float)this.logical(event.x());
-      float var7 = (float)this.logical(event.y());
+   public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+      float mouseX = (float)this.logical(event.x());
+      float mouseY = (float)this.logical(event.y());
       if (this.draggingPanel != null) {
-         this.draggingPanel.x = var6 - this.dragOffsetX;
-         this.draggingPanel.y = var7 - this.dragOffsetY;
+         this.draggingPanel.x = mouseX - this.dragOffsetX;
+         this.draggingPanel.y = mouseY - this.dragOffsetY;
          this.draggingPanel.clampPosition(this.logicalWidth(), this.logicalHeight());
          return true;
       } else if (this.draggingNumber != null) {
-         this.updateNumber(var6);
+         this.updateNumber(mouseX);
          return true;
       } else if (this.draggingColor != null) {
-         this.updateColor(var6);
+         this.updateColor(mouseX);
          return true;
       } else {
-         return super.mouseDragged(event, var2, var4);
+         return super.mouseDragged(event, deltaX, deltaY);
       }
    }
 
@@ -311,24 +311,24 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       return super.mouseReleased(event);
    }
 
-   public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
-      float var9 = (float)this.logical(var1);
-      float var10 = (float)this.logical(var3);
-      if (this.searchBox.isMouseOver(var1, var3)) {
+   public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+      float logicalMouseX = (float)this.logical(mouseX);
+      float logicalMouseY = (float)this.logical(mouseY);
+      if (this.searchBox.isMouseOver(mouseX, mouseY)) {
          return true;
       }
       if (this.searchResults != null) {
-         return this.searchResults.scrollAt(var9, var10, (float)var7, this.logicalHeight());
+         return this.searchResults.scrollAt(logicalMouseX, logicalMouseY, (float)verticalAmount, this.logicalHeight());
       }
 
       for (int index = this.panels.size() - 1; index >= 0; index--) {
          WindowClickGuiScreen.Panel panel = this.panels.get(index);
-         if (panel.scrollAt(var9, var10, (float)var7, this.logicalHeight())) {
+         if (panel.scrollAt(logicalMouseX, logicalMouseY, (float)verticalAmount, this.logicalHeight())) {
             return true;
          }
       }
 
-      return super.mouseScrolled(var1, var3, var5, var7);
+      return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
    }
 
    public boolean keyPressed(KeyEvent keyEvent) {
@@ -400,37 +400,37 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       return false;
    }
 
-   private void beginNumberDrag(Setting<?> setting, float var2, float var3, float var4) {
+   private void beginNumberDrag(Setting<?> setting, float trackX, float trackWidth, float mouseX) {
       this.draggingNumber = setting;
-      this.draggingTrackX = var2;
-      this.draggingTrackWidth = var3;
-      this.updateNumber(var4);
+      this.draggingTrackX = trackX;
+      this.draggingTrackWidth = trackWidth;
+      this.updateNumber(mouseX);
    }
 
-   private void updateNumber(float var1) {
-      float var2 = clamp((var1 - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F);
+   private void updateNumber(float mouseX) {
+      float clamped = clamp((mouseX - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F);
       if (this.draggingNumber instanceof IntSetting intSetting) {
-         double var9 = Math.round((intSetting.max() - intSetting.min()) * var2 / intSetting.step());
-         intSetting.set((int)Math.round(intSetting.min() + var9 * intSetting.step()));
+         double intStepCount = Math.round((intSetting.max() - intSetting.min()) * clamped / intSetting.step());
+         intSetting.set((int)Math.round(intSetting.min() + intStepCount * intSetting.step()));
       } else if (this.draggingNumber instanceof DoubleSetting doubleSetting) {
-         double var11 = doubleSetting.min() + (doubleSetting.max() - doubleSetting.min()) * var2;
-         double var7 = Math.round((var11 - doubleSetting.min()) / doubleSetting.step());
-         doubleSetting.set(doubleSetting.min() + var7 * doubleSetting.step());
+         double rawValue = doubleSetting.min() + (doubleSetting.max() - doubleSetting.min()) * clamped;
+         double doubleStepCount = Math.round((rawValue - doubleSetting.min()) / doubleSetting.step());
+         doubleSetting.set(doubleSetting.min() + doubleStepCount * doubleSetting.step());
       }
    }
 
-   private void updateColor(float var1) {
+   private void updateColor(float mouseX) {
       if (this.draggingColor != null && this.draggingColorChannel >= 0) {
-         int var2 = Math.round(
-            clamp((var1 - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F)
+         int channelValue = Math.round(
+            clamp((mouseX - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F)
                * 255.0F
          );
          Color color = this.draggingColor.get();
-         int var4 = this.draggingColorChannel == 0 ? var2 : color.getRed();
-         int var5 = this.draggingColorChannel == 1 ? var2 : color.getGreen();
-         int var6 = this.draggingColorChannel == 2 ? var2 : color.getBlue();
-         int var7 = this.draggingColorChannel == 3 ? var2 : color.getAlpha();
-         this.draggingColor.set(new Color(var4, var5, var6, var7));
+         int red = this.draggingColorChannel == 0 ? channelValue : color.getRed();
+         int green = this.draggingColorChannel == 1 ? channelValue : color.getGreen();
+         int blue = this.draggingColorChannel == 2 ? channelValue : color.getBlue();
+         int alpha = this.draggingColorChannel == 3 ? channelValue : color.getAlpha();
+         this.draggingColor.set(new Color(red, green, blue, alpha));
       }
    }
 
@@ -544,14 +544,14 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
    private void insertText(String text) {
       if (text != null && !text.isEmpty()) {
          StringBuilder builder = new StringBuilder();
-         text.codePoints().filter(var0 -> var0 >= 32 && var0 != 127).forEach(builder::appendCodePoint);
+         text.codePoints().filter(codePoint -> codePoint >= 32 && codePoint != 127).forEach(builder::appendCodePoint);
          if (this.selectAll) {
             this.editText = "";
             this.editCursor = 0;
          }
 
-         int var3 = this.textTarget == WindowClickGuiScreen.TextTarget.COLOR ? 9 : 128;
-         int count = var3 - this.editText.length();
+         int textTarget2 = this.textTarget == WindowClickGuiScreen.TextTarget.COLOR ? 9 : 128;
+         int count = textTarget2 - this.editText.length();
          if (count <= 0) {
             this.selectAll = false;
          } else {
@@ -607,11 +607,11 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
    }
 
    private void clampPanels() {
-      float var1 = this.logicalWidth();
-      float var2 = this.logicalHeight();
+      float logicalWidth2 = this.logicalWidth();
+      float logicalHeight2 = this.logicalHeight();
 
       for (WindowClickGuiScreen.Panel panel : this.panels) {
-         panel.clampPosition(var1, var2);
+         panel.clampPosition(logicalWidth2, logicalHeight2);
       }
    }
 
@@ -756,19 +756,19 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
    }
 
    private float configuredScale() {
-      float var1 = clamp(
+      float guiScale2 = clamp(
          ClickGui.INSTANCE.guiScale.get().intValue() / 100.0F, 0.65F, 1.25F
       );
       if (this.width <= 0) {
-         return var1;
+         return guiScale2;
       }
 
-      float var2 = this.width / 736.0F;
-      return clamp(Math.min(var1, var2), 0.5F, 1.25F);
+      float width2 = this.width / 736.0F;
+      return clamp(Math.min(guiScale2, width2), 0.5F, 1.25F);
    }
 
-   private double logical(double var1) {
-      return var1 / this.activeScale;
+   private double logical(double screenCoord) {
+      return screenCoord / this.activeScale;
    }
 
    private float logicalWidth() {
@@ -832,56 +832,56 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       return argb(255, color.getRed(), color.getGreen(), color.getBlue());
    }
 
-   private static String fit(String text2, float var1, boolean var2) {
+   private static String fit(String text2, float maxWidth, boolean bold) {
       String text = Objects.requireNonNullElse(text2, "");
-      if (var1 <= 0.0F) {
+      if (maxWidth <= 0.0F) {
          return "";
       }
 
-      if (textWidth(text, var2) <= var1) {
+      if (textWidth(text, bold) <= maxWidth) {
          return text;
       }
 
       String text3 = "...";
 
-      while (!text.isEmpty() && textWidth(text + text3, var2) > var1) {
+      while (!text.isEmpty() && textWidth(text + text3, bold) > maxWidth) {
          text = text.substring(0, text.length() - 1);
       }
 
       return text.isEmpty() ? "" : text + text3;
    }
 
-   private static float textWidth(String text, boolean var1) {
-      return var1 ? SkijaUi.boldTextWidth(text, 9.0F) : SkijaUi.textWidth(text, 9.0F);
+   private static float textWidth(String text, boolean bold) {
+      return bold ? SkijaUi.boldTextWidth(text, 9.0F) : SkijaUi.textWidth(text, 9.0F);
    }
 
-   private static void drawText(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      SkijaUi.text(canvas, text2, var2 + 1.0F, var3 + 1.0F, var4, shadowColor(var5), var6);
-      SkijaUi.text(canvas, text2, var2, var3, var4, var5, var6);
+   private static void drawText(Canvas canvas, String text2, float x, float y, float height, int color, float fontSize) {
+      SkijaUi.text(canvas, text2, x + 1.0F, y + 1.0F, height, shadowColor(color), fontSize);
+      SkijaUi.text(canvas, text2, x, y, height, color, fontSize);
    }
 
-   private static void drawBoldText(Canvas canvas, String text, float var2, float var3, float var4, int var5, float var6) {
-      SkijaUi.boldText(canvas, text, var2 + 1.0F, var3 + 1.0F, var4, shadowColor(var5), var6);
-      SkijaUi.boldText(canvas, text, var2, var3, var4, var5, var6);
+   private static void drawBoldText(Canvas canvas, String text, float x, float y, float height, int color, float fontSize) {
+      SkijaUi.boldText(canvas, text, x + 1.0F, y + 1.0F, height, shadowColor(color), fontSize);
+      SkijaUi.boldText(canvas, text, x, y, height, color, fontSize);
    }
 
-   private static int shadowColor(int var0) {
-      return var0 & 0xFF000000 | (var0 & 16579836) >> 2;
+   private static int shadowColor(int color) {
+      return color & 0xFF000000 | (color & 16579836) >> 2;
    }
 
-   private static void drawCentered(Canvas canvas, String text, float var2, float var3, float var4, float var5, int var6) {
-      float var7 = SkijaUi.textWidth(text, 9.0F);
-      drawText(canvas, text, var2 + (var4 - var7) * 0.5F, var3, var5, var6, 9.0F);
+   private static void drawCentered(Canvas canvas, String text, float x, float y, float width, float height, int color) {
+      float textW = SkijaUi.textWidth(text, 9.0F);
+      drawText(canvas, text, x + (width - textW) * 0.5F, y, height, color, 9.0F);
    }
 
-   private static void drawGradientRect(Canvas canvas, float var1, float var2, float var3, float var4, int var5, int var6) {
-      if (!(var3 <= 0.0F) && !(var4 <= 0.0F)) {
+   private static void drawGradientRect(Canvas canvas, float top, float right, float bottom, float height, int endColor, int gradientEndColor) {
+      if (!(bottom <= 0.0F) && !(height <= 0.0F)) {
          try {
-            Shader shader = Shader.makeLinearGradient(var1, var2, var1 + var3, var2, new int[]{var5, var6});
+            Shader shader = Shader.makeLinearGradient(top, right, top + bottom, right, new int[]{endColor, gradientEndColor});
 
             try {
                GRADIENT_PAINT.setShader(shader).setColor(-1).setAlpha(255);
-               canvas.drawRect(Rect.makeXYWH(var1, var2, var3, var4), GRADIENT_PAINT);
+               canvas.drawRect(Rect.makeXYWH(top, right, bottom, height), GRADIENT_PAINT);
             } catch (Throwable error) {
                if (shader != null) {
                   try {
@@ -903,29 +903,29 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       }
    }
 
-   private static void drawSliderLayer(Canvas canvas, float var1, float var2, float var3, float var4, float var5, float var6, int var7) {
-      if (!(var2 <= var1)) {
-         if (!(var4 <= var1) && !(var3 >= var2)) {
-            float var8 = Math.min(var2, var3);
-            if (var8 > var1) {
-               float var9 = Math.max(var1, var8 - 5.0F);
-               if (var9 > var1) {
-                  SkijaUi.fill(canvas, var1, var5, var9 - var1, var6, var7);
+   private static void drawSliderLayer(Canvas canvas, float trackStartX, float trackEndX, float knobLeft, float knobRight, float y, float height, int color) {
+      if (!(trackEndX <= trackStartX)) {
+         if (!(knobRight <= trackStartX) && !(knobLeft >= trackEndX)) {
+            float leftFillEnd = Math.min(trackEndX, knobLeft);
+            if (leftFillEnd > trackStartX) {
+               float leftFadeStart = Math.max(trackStartX, leftFillEnd - 5.0F);
+               if (leftFadeStart > trackStartX) {
+                  SkijaUi.fill(canvas, trackStartX, y, leftFadeStart - trackStartX, height, color);
                }
 
-               drawGradientRect(canvas, var9, var5, var8 - var9, var6, var7, withAlpha(var7, 0));
+               drawGradientRect(canvas, leftFadeStart, y, leftFillEnd - leftFadeStart, height, color, withAlpha(color, 0));
             }
 
-            float var11 = Math.max(var1, var4);
-            if (var2 > var11) {
-               float var10 = Math.min(var2, var11 + 5.0F);
-               drawGradientRect(canvas, var11, var5, var10 - var11, var6, withAlpha(var7, 0), var7);
-               if (var2 > var10) {
-                  SkijaUi.fill(canvas, var10, var5, var2 - var10, var6, var7);
+            float rightFillStart = Math.max(trackStartX, knobRight);
+            if (trackEndX > rightFillStart) {
+               float rightFadeEnd = Math.min(trackEndX, rightFillStart + 5.0F);
+               drawGradientRect(canvas, rightFillStart, y, rightFadeEnd - rightFillStart, height, withAlpha(color, 0), color);
+               if (trackEndX > rightFadeEnd) {
+                  SkijaUi.fill(canvas, rightFadeEnd, y, trackEndX - rightFadeEnd, height, color);
                }
             }
          } else {
-            SkijaUi.fill(canvas, var1, var5, var2 - var1, var6, var7);
+            SkijaUi.fill(canvas, trackStartX, y, trackEndX - trackStartX, height, color);
          }
       }
    }
@@ -948,38 +948,38 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       return TranslationKey.of("setsuna.gui." + text2, text).get();
    }
 
-   private static boolean inside(double var0, double var2, float var4, float var5, float var6, float var7) {
-      return var0 >= var4 && var0 < var4 + var6 && var2 >= var5 && var2 < var5 + var7;
+   private static boolean inside(double pointX, double pointY, float rectX, float rectY, float rectWidth, float rectHeight) {
+      return pointX >= rectX && pointX < rectX + rectWidth && pointY >= rectY && pointY < rectY + rectHeight;
    }
 
-   private static float clamp(float var0, float var1, float var2) {
-      return Math.max(var1, Math.min(var2, var0));
+   private static float clamp(float num, float min2, float max2) {
+      return Math.max(min2, Math.min(max2, num));
    }
 
-   private static float animateTowards(float var0, float var1, float var2, float var3) {
-      if (Math.abs(var1 - var0) < 0.002F) {
-         return var1;
+   private static float animateTowards(float current, float target, float speed, float deltaTime) {
+      if (Math.abs(target - current) < 0.002F) {
+         return target;
       }
 
-      float var4 = 1.0F - (float)Math.exp(-var2 * Math.max(0.0F, var3));
-      return var0 + (var1 - var0) * var4;
+      float factor = 1.0F - (float)Math.exp(-speed * Math.max(0.0F, deltaTime));
+      return current + (target - current) * factor;
    }
 
-   private static int argb(int var0, int var1, int var2, int var3) {
-      return var0 << 24 | var1 << 16 | var2 << 8 | var3;
+   private static int argb(int alpha, int red, int green, int blue) {
+      return alpha << 24 | red << 16 | green << 8 | blue;
    }
 
-   private static int withAlpha(int var0, int var1) {
-      return Math.max(0, Math.min(255, var1)) << 24 | var0 & 16777215;
+   private static int withAlpha(int color, int alpha) {
+      return Math.max(0, Math.min(255, alpha)) << 24 | color & 16777215;
    }
 
-   private static int mixColor(int var0, int var1, float var2) {
-      float var3 = clamp(var2, 0.0F, 1.0F);
-      int var4 = Math.round((var0 >>> 24 & 0xFF) + ((var1 >>> 24 & 0xFF) - (var0 >>> 24 & 0xFF)) * var3);
-      int var5 = Math.round((var0 >>> 16 & 0xFF) + ((var1 >>> 16 & 0xFF) - (var0 >>> 16 & 0xFF)) * var3);
-      int var6 = Math.round((var0 >>> 8 & 0xFF) + ((var1 >>> 8 & 0xFF) - (var0 >>> 8 & 0xFF)) * var3);
-      int var7 = Math.round((var0 & 0xFF) + ((var1 & 0xFF) - (var0 & 0xFF)) * var3);
-      return argb(var4, var5, var6, var7);
+   private static int mixColor(int fromColor, int toColor, float progress) {
+      float clamped = clamp(progress, 0.0F, 1.0F);
+      int alpha = Math.round((fromColor >>> 24 & 0xFF) + ((toColor >>> 24 & 0xFF) - (fromColor >>> 24 & 0xFF)) * clamped);
+      int red = Math.round((fromColor >>> 16 & 0xFF) + ((toColor >>> 16 & 0xFF) - (fromColor >>> 16 & 0xFF)) * clamped);
+      int green = Math.round((fromColor >>> 8 & 0xFF) + ((toColor >>> 8 & 0xFF) - (fromColor >>> 8 & 0xFF)) * clamped);
+      int blue = Math.round((fromColor & 0xFF) + ((toColor & 0xFF) - (fromColor & 0xFF)) * clamped);
+      return argb(alpha, red, green, blue);
    }
 
    private final class ConfigPanel extends WindowClickGuiScreen.Panel {
@@ -996,12 +996,12 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       }
 
       @Override
-      protected void renderContent(Canvas canvas, float var2, float var3, float var4) {
+      protected void renderContent(Canvas canvas, float contentY, float bodyTop, float bodyHeight) {
          WindowClickGuiScreen.drawText(
             canvas,
             WindowClickGuiScreen.tr("current_colon", "Current:"),
             this.x + 5.0F,
-            var2,
+            contentY,
             16.0F,
             WindowClickGuiScreen.TEXT_DIM,
             9.0F
@@ -1010,16 +1010,16 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
             canvas,
             WindowClickGuiScreen.fit(WindowClickGuiScreen.currentConfigName(), 60.0F, false),
             this.x + 52.0F,
-            var2,
+            contentY,
             16.0F,
             WindowClickGuiScreen.CONFIG_GREEN,
             9.0F
          );
-         float var5 = var2 + 16.0F;
+         float nameFieldY = contentY + 16.0F;
          SkijaUi.fill(
             canvas,
             this.x + 5.0F,
-            var5 + 1.0F,
+            nameFieldY + 1.0F,
             this.panelWidth - 10.0F,
             14.0F,
             WindowClickGuiScreen.argb(235, 42, 44, 50)
@@ -1033,26 +1033,26 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
             canvas,
             WindowClickGuiScreen.fit(text, this.panelWidth - 16.0F, false),
             this.x + 7.0F,
-            var5,
+            nameFieldY,
             16.0F,
             this.name.isEmpty() ? WindowClickGuiScreen.TEXT_OFF : WindowClickGuiScreen.TEXT,
             9.0F
          );
-         float var7 = var2 + 32.0F;
-         float var8 = (this.panelWidth - 17.0F) * 0.5F;
+         float buttonsY = contentY + 32.0F;
+         float buttonWidth = (this.panelWidth - 17.0F) * 0.5F;
          SkijaUi.fill(
             canvas,
             this.x + 5.0F,
-            var7 + 1.0F,
-            var8,
+            buttonsY + 1.0F,
+            buttonWidth,
             14.0F,
             WindowClickGuiScreen.argb(240, 48, 116, 60)
          );
          SkijaUi.fill(
             canvas,
-            this.x + 12.0F + var8,
-            var7 + 1.0F,
-            var8,
+            this.x + 12.0F + buttonWidth,
+            buttonsY + 1.0F,
+            buttonWidth,
             14.0F,
             WindowClickGuiScreen.argb(240, 55, 90, 139)
          );
@@ -1060,96 +1060,96 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
             canvas,
             WindowClickGuiScreen.tr("save", "Save"),
             this.x + 5.0F,
-            var7,
-            var8,
+            buttonsY,
+            buttonWidth,
             16.0F,
             WindowClickGuiScreen.TEXT
          );
          WindowClickGuiScreen.drawCentered(
             canvas,
             WindowClickGuiScreen.tr("load", "Load"),
-            this.x + 12.0F + var8,
-            var7,
-            var8,
+            this.x + 12.0F + buttonWidth,
+            buttonsY,
+            buttonWidth,
             16.0F,
             WindowClickGuiScreen.TEXT
          );
-         float var9 = var2 + 50.0F;
+         float listY = contentY + 50.0F;
 
          for (String text2 : WindowClickGuiScreen.configProfiles()) {
-            this.drawSettingSection(canvas, var9, 17.0F);
+            this.drawSettingSection(canvas, listY, 17.0F);
             WindowClickGuiScreen.drawText(
                canvas,
                WindowClickGuiScreen.fit(text2, this.panelWidth - 24.0F, false),
                this.x + 7.0F,
-               var9,
+               listY,
                17.0F,
                WindowClickGuiScreen.TEXT,
                9.0F
             );
-            float var12 = this.x + this.panelWidth - 21.0F;
+            float deleteX = this.x + this.panelWidth - 21.0F;
             SkijaUi.fill(
                canvas,
-               var12,
-               var9 + 2.0F,
+               deleteX,
+               listY + 2.0F,
                15.0F,
                13.0F,
                WindowClickGuiScreen.DELETE_BACKGROUND
             );
             WindowClickGuiScreen.drawCentered(
-               canvas, "x", var12, var9, 15.0F, 17.0F, WindowClickGuiScreen.TEXT
+               canvas, "x", deleteX, listY, 15.0F, 17.0F, WindowClickGuiScreen.TEXT
             );
-            var9 += 17.0F;
+            listY += 17.0F;
          }
       }
 
       @Override
-      protected boolean clickContent(float var1, float var2, int var3) {
-         float var4 = this.y + 20.0F;
+      protected boolean clickContent(float mouseX, float mouseY, int button) {
+         float contentTop = this.y + 20.0F;
          if (WindowClickGuiScreen.inside(
-               var1,
-               var2,
+               mouseX,
+               mouseY,
                this.x + 5.0F,
-               var4 + 16.0F,
+               contentTop + 16.0F,
                this.panelWidth - 10.0F,
                16.0F
             )
-            && var3 == 0) {
+            && button == 0) {
             WindowClickGuiScreen.this.focusConfigName(this.name);
             return true;
          }
 
-         float var5 = (this.panelWidth - 17.0F) * 0.5F;
+         float buttonWidth = (this.panelWidth - 17.0F) * 0.5F;
          if (WindowClickGuiScreen.inside(
-               var1, var2, this.x + 5.0F, var4 + 32.0F, var5, 16.0F
+               mouseX, mouseY, this.x + 5.0F, contentTop + 32.0F, buttonWidth, 16.0F
             )
-            && var3 == 0) {
+            && button == 0) {
             WindowClickGuiScreen.configProvider.save(this.configTargetName());
             return true;
          }
 
          if (WindowClickGuiScreen.inside(
-               var1, var2, this.x + 12.0F + var5, var4 + 32.0F, var5, 16.0F
+               mouseX, mouseY, this.x + 12.0F + buttonWidth, contentTop + 32.0F, buttonWidth, 16.0F
             )
-            && var3 == 0) {
+            && button == 0) {
             WindowClickGuiScreen.configProvider.load(this.configTargetName());
             return true;
          }
 
-         float var6 = var4 + 50.0F;
+         float itemY = contentTop + 50.0F;
 
          for (String text : WindowClickGuiScreen.configProfiles()) {
-            if (WindowClickGuiScreen.inside(var1, var2, this.x, var6, this.panelWidth, 17.0F)) {
-               if (var3 == 1 || var1 >= this.x + this.panelWidth - 22.0F) {
+            if (WindowClickGuiScreen.inside(mouseX, mouseY, this.x, itemY, this.panelWidth, 17.0F)) {
+               if (button == 1 || mouseX >= this.x + this.panelWidth - 22.0F) {
                   WindowClickGuiScreen.configProvider.delete(text);
-               } else if (var3 == 0) {
+               } else if (button == 0) {
                   this.name = text;
                }
 
                return true;
             }
 
-            var6 += 17.0F;
+            itemY += 17.0F;
          }
 
          return false;
@@ -1198,11 +1198,11 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       }
 
       @Override
-      protected void renderContent(Canvas canvas, float var2, float var3, float var4) {
+      protected void renderContent(Canvas canvas, float contentY, float bodyTop, float bodyHeight) {
       }
 
       @Override
-      protected boolean clickContent(float var1, float var2, int var3) {
+      protected boolean clickContent(float mouseX, float mouseY, int button) {
          return false;
       }
    }
@@ -1212,9 +1212,9 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       private boolean expanded;
       private float expandProgress;
 
-      private Entry(Module module2, boolean var2) {
+      private Entry(Module module2, boolean initiallyExpanded) {
          this.module = module2;
-         this.expanded = var2;
+         this.expanded = initiallyExpanded;
       }
    }
 
@@ -1241,14 +1241,14 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
 
       @Override
       protected float contentHeight() {
-         float var1 = this.entries.isEmpty() ? 17.0F : 0.0F;
+         float entries2 = this.entries.isEmpty() ? 17.0F : 0.0F;
 
          for (WindowClickGuiScreen.Entry entry : this.entries) {
-            var1 += 17.0F;
-            var1 += this.entryDetailsHeight(entry) * entry.expandProgress;
+            entries2 += 17.0F;
+            entries2 += this.entryDetailsHeight(entry) * entry.expandProgress;
          }
 
-         return var1;
+         return entries2;
       }
 
       @Override
@@ -1263,123 +1263,123 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          }
 
          for (EpsilonHudModule epsilonHudModule : HUD.INSTANCE.components()) {
-            float var3 = this.hudExpandProgress.getOrDefault(epsilonHudModule, 0.0F);
-            float var4 = this.expandedHudComponents.contains(epsilonHudModule) ? 1.0F : 0.0F;
+            float hudExpandProgress2 = this.hudExpandProgress.getOrDefault(epsilonHudModule, 0.0F);
+            float expandedHudComponents2 = this.expandedHudComponents.contains(epsilonHudModule) ? 1.0F : 0.0F;
             this.hudExpandProgress
-               .put(epsilonHudModule, WindowClickGuiScreen.animateTowards(var3, var4, 14.0F, WindowClickGuiScreen.this.animationDelta));
+               .put(epsilonHudModule, WindowClickGuiScreen.animateTowards(hudExpandProgress2, expandedHudComponents2, 14.0F, WindowClickGuiScreen.this.animationDelta));
          }
       }
 
       @Override
-      protected void renderContent(Canvas canvas, float var2, float var3, float var4) {
-         float var5 = var2;
+      protected void renderContent(Canvas canvas, float contentY, float bodyTop, float bodyHeight) {
+         float rowY = contentY;
          if (this.entries.isEmpty()) {
-            drawText(canvas, "No modules found", this.x + 7.0F, var2, 17.0F, TEXT_DIM, 8.0F);
+            drawText(canvas, "No modules found", this.x + 7.0F, contentY, 17.0F, TEXT_DIM, 8.0F);
          }
 
          for (WindowClickGuiScreen.Entry entry : this.entries) {
-            this.renderModule(canvas, entry, var5, var3, var4);
-            var5 += 17.0F;
-            float var8 = this.entryDetailsHeight(entry) * entry.expandProgress;
-            if (!(var8 <= 0.1F)) {
+            this.renderModule(canvas, entry, rowY, bodyTop, bodyHeight);
+            rowY += 17.0F;
+            float detailsHeight = this.entryDetailsHeight(entry) * entry.expandProgress;
+            if (!(detailsHeight <= 0.1F)) {
                canvas.save();
-               canvas.clipRect(Rect.makeXYWH(this.x + 3.0F, var5, this.panelWidth - 6.0F, var8));
-               this.renderEntryDetails(canvas, entry, var5, var3, var4);
+               canvas.clipRect(Rect.makeXYWH(this.x + 3.0F, rowY, this.panelWidth - 6.0F, detailsHeight));
+               this.renderEntryDetails(canvas, entry, rowY, bodyTop, bodyHeight);
                canvas.restore();
-               var5 += var8;
+               rowY += detailsHeight;
             }
          }
       }
 
-      private float renderEntryDetails(Canvas canvas, WindowClickGuiScreen.Entry entry, float var3, float var4, float var5) {
-         float var6 = var3;
-         this.renderModuleKeybind(canvas, entry.module, var3, var4, var5);
-         var3 += 17.0F;
+      private float renderEntryDetails(Canvas canvas, WindowClickGuiScreen.Entry entry, float contentY, float bodyTop, float bodyHeight) {
+         float startY = contentY;
+         this.renderModuleKeybind(canvas, entry.module, contentY, bodyTop, bodyHeight);
+         contentY += 17.0F;
          if (entry.module == HUD.INSTANCE) {
             for (EpsilonHudModule epsilonHudModule : HUD.INSTANCE.components()) {
-               this.renderHudComponent(canvas, epsilonHudModule, var3, var4, var5);
-               var3 += 17.0F;
-               float var9 = this.componentSettingsHeight(epsilonHudModule) * this.hudExpandProgress.getOrDefault(epsilonHudModule, 0.0F);
-               if (!(var9 <= 0.1F)) {
+               this.renderHudComponent(canvas, epsilonHudModule, contentY, bodyTop, bodyHeight);
+               contentY += 17.0F;
+               float settingsHeight = this.componentSettingsHeight(epsilonHudModule) * this.hudExpandProgress.getOrDefault(epsilonHudModule, 0.0F);
+               if (!(settingsHeight <= 0.1F)) {
                   canvas.save();
-                  canvas.clipRect(Rect.makeXYWH(this.x + 3.0F, var3, this.panelWidth - 6.0F, var9));
-                  float var10 = var3;
+                  canvas.clipRect(Rect.makeXYWH(this.x + 3.0F, contentY, this.panelWidth - 6.0F, settingsHeight));
+                  float settingY = contentY;
 
                   for (Setting setting2 : epsilonHudModule.settings()) {
                      if (!this.isHudPosition(epsilonHudModule, setting2) && setting2.visible()) {
-                        this.renderSetting(canvas, setting2, var10, var4, var5, true);
-                        var10 += WindowClickGuiScreen.settingHeight(setting2);
+                        this.renderSetting(canvas, setting2, settingY, bodyTop, bodyHeight, true);
+                        settingY += WindowClickGuiScreen.settingHeight(setting2);
                      }
                   }
 
                   canvas.restore();
-                  var3 += var9;
+                  contentY += settingsHeight;
                }
             }
          } else {
             for (Setting setting : entry.module.settings()) {
                if (setting.visible()) {
-                  this.renderSetting(canvas, setting, var3, var4, var5);
-                  var3 += WindowClickGuiScreen.settingHeight(setting);
+                  this.renderSetting(canvas, setting, contentY, bodyTop, bodyHeight);
+                  contentY += WindowClickGuiScreen.settingHeight(setting);
                }
             }
          }
 
-         return var3 - var6;
+         return contentY - startY;
       }
 
       private float entryDetailsHeight(WindowClickGuiScreen.Entry entry) {
-         float var2 = 17.0F;
+         float totalHeight = 17.0F;
          if (entry.module != HUD.INSTANCE) {
             for (Setting setting : entry.module.settings()) {
                if (setting.visible()) {
-                  var2 += WindowClickGuiScreen.settingHeight(setting);
+                  totalHeight += WindowClickGuiScreen.settingHeight(setting);
                }
             }
 
-            return var2;
+            return totalHeight;
          } else {
             for (EpsilonHudModule epsilonHudModule : HUD.INSTANCE.components()) {
-               var2 += 17.0F
+               totalHeight += 17.0F
                   + this.componentSettingsHeight(epsilonHudModule) * this.hudExpandProgress.getOrDefault(epsilonHudModule, 0.0F);
             }
 
-            return var2;
+            return totalHeight;
          }
       }
 
       private float componentSettingsHeight(EpsilonHudModule epsilonHudModule) {
-         float var2 = 0.0F;
+         float totalHeight = 0.0F;
 
          for (Setting setting : epsilonHudModule.settings()) {
             if (!this.isHudPosition(epsilonHudModule, setting) && setting.visible()) {
-               var2 += WindowClickGuiScreen.settingHeight(setting);
+               totalHeight += WindowClickGuiScreen.settingHeight(setting);
             }
          }
 
-         return var2;
+         return totalHeight;
       }
 
-      private void renderModule(Canvas canvas, WindowClickGuiScreen.Entry entry, float var3, float var4, float var5) {
+      private void renderModule(Canvas canvas, WindowClickGuiScreen.Entry entry, float rowY, float bodyTop, float bodyHeight) {
          Module module2 = entry.module;
          if (OfflineModuleCatalog.isEntry(module2)) {
             float rowHeight = 17.0F;
             String label = OfflineModuleCatalog.statusLabel();
             float nameWidth = this.panelWidth - SkijaUi.textWidth(label, 7.0F) - 16.0F;
             WindowClickGuiScreen.drawText(canvas, WindowClickGuiScreen.fit(module2.displayName(), nameWidth, false),
-               this.x + 6.0F, var3, rowHeight, TEXT, 8.0F);
-            this.drawRight(canvas, label, this.x + this.panelWidth - 5.0F, var3, TEXT, 7.0F);
+               this.x + 6.0F, rowY, rowHeight, TEXT, 8.0F);
+            this.drawRight(canvas, label, this.x + this.panelWidth - 5.0F, rowY, TEXT, 7.0F);
             return;
          }
-         int var7 = module2.isEnabled() ? this.headerColor : -1775639;
+         int labelColor = module2.isEnabled() ? this.headerColor : -1775639;
          String text2 = module2.displayName();
          WindowClickGuiScreen.drawText(
             canvas,
             WindowClickGuiScreen.fit(text2, this.panelWidth - 22.0F, false),
             this.x + 7.0F,
-            var3,
+            rowY,
             17.0F,
-            var7,
+            labelColor,
             9.0F
          );
          String text;
@@ -1390,12 +1390,12 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          }
 
          if (!text.isEmpty()) {
-            float var10 = SkijaUi.textWidth(text, 9.0F);
+            float arrowWidth = SkijaUi.textWidth(text, 9.0F);
             WindowClickGuiScreen.drawText(
                canvas,
                text,
-               this.x + this.panelWidth - 6.0F - var10,
-               var3,
+               this.x + this.panelWidth - 6.0F - arrowWidth,
+               rowY,
                17.0F,
                WindowClickGuiScreen.TEXT,
                9.0F
@@ -1403,13 +1403,13 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          }
       }
 
-      private void renderModuleKeybind(Canvas canvas, Module module, float var3, float var4, float var5) {
-         this.drawSettingSection(canvas, var3, 17.0F);
+      private void renderModuleKeybind(Canvas canvas, Module module, float rowY, float bodyTop, float bodyHeight) {
+         this.drawSettingSection(canvas, rowY, 17.0F);
          WindowClickGuiScreen.drawText(
             canvas,
             WindowClickGuiScreen.tr("keybind", "Keybind"),
             this.x + 7.0F,
-            var3,
+            rowY,
             17.0F,
             WindowClickGuiScreen.TEXT_DIM,
             7.5F
@@ -1422,22 +1422,22 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          this.drawRight(
             canvas,
             WindowClickGuiScreen.fit(text, 45.0F, false),
-            var3,
+            rowY,
             17.0F,
             WindowClickGuiScreen.this.capturingModule == module ? this.headerColor : WindowClickGuiScreen.TEXT,
             7.5F
          );
       }
 
-      private void renderHudComponent(Canvas canvas, EpsilonHudModule epsilonHudModule, float var3, float var4, float var5) {
-         this.drawSettingSection(canvas, var3, 17.0F);
+      private void renderHudComponent(Canvas canvas, EpsilonHudModule epsilonHudModule, float rowY, float bodyTop, float bodyHeight) {
+         this.drawSettingSection(canvas, rowY, 17.0F);
          BooleanSetting booleanSetting = HUD.INSTANCE.componentSetting(epsilonHudModule);
          String text = epsilonHudModule.displayName();
          WindowClickGuiScreen.drawText(
             canvas,
             WindowClickGuiScreen.fit(text, 65.0F, false),
             this.x + 7.0F,
-            var3,
+            rowY,
             17.0F,
             booleanSetting.get() ? WindowClickGuiScreen.TEXT : WindowClickGuiScreen.TEXT_DIM,
             7.5F
@@ -1447,7 +1447,7 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
             canvas,
             text2,
             this.x + this.panelWidth - 31.0F,
-            var3,
+            rowY,
             17.0F,
             WindowClickGuiScreen.TEXT_DIM,
             7.5F
@@ -1455,56 +1455,56 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          SkijaUi.fill(
             canvas,
             this.x + this.panelWidth - 14.0F,
-            var3 + 4.0F,
+            rowY + 4.0F,
             8.0F,
             8.0F,
             booleanSetting.get() ? this.headerColor : WindowClickGuiScreen.TRACK
          );
       }
 
-      private void renderSetting(Canvas canvas, Setting<?> setting, float var3, float var4, float var5) {
-         this.renderSetting(canvas, setting, var3, var4, var5, false);
+      private void renderSetting(Canvas canvas, Setting<?> setting, float rowY, float bodyTop, float bodyHeight) {
+         this.renderSetting(canvas, setting, rowY, bodyTop, bodyHeight, false);
       }
 
-      private void renderSetting(Canvas canvas, Setting<?> setting, float var3, float var4, float var5, boolean var6) {
-         float var7 = WindowClickGuiScreen.settingHeight(setting);
-         this.drawSettingSection(canvas, var3, var7);
+      private void renderSetting(Canvas canvas, Setting<?> setting, float rowY, float bodyTop, float bodyHeight, boolean nested) {
+         float rowHeight = WindowClickGuiScreen.settingHeight(setting);
+         this.drawSettingSection(canvas, rowY, rowHeight);
          if (setting instanceof ButtonSetting) {
             String text2 = WindowClickGuiScreen.fit(setting.displayName(), this.panelWidth - 10.0F, false);
-            float var25 = SkijaUi.textWidth(text2, 9.0F);
+            float buttonLabelWidth = SkijaUi.textWidth(text2, 9.0F);
             WindowClickGuiScreen.drawText(
                canvas,
                text2,
-               this.x + (this.panelWidth - var25) * 0.5F,
-               var3,
+               this.x + (this.panelWidth - buttonLabelWidth) * 0.5F,
+               rowY,
                17.0F,
                this.headerColor,
                9.0F
             );
          } else {
-            float var8 = setting instanceof ColorSetting
-               ? (var6 ? 28.0F : 34.0F)
+            float labelMaxWidth = setting instanceof ColorSetting
+               ? (nested ? 28.0F : 34.0F)
                : (
                   setting instanceof StringSetting && !(setting instanceof FontSetting)
-                     ? (var6 ? 34.0F : 38.0F)
-                     : (var6 ? 56.0F : 62.0F)
+                     ? (nested ? 34.0F : 38.0F)
+                     : (nested ? 56.0F : 62.0F)
                );
             WindowClickGuiScreen.drawText(
                canvas,
-               WindowClickGuiScreen.fit(setting.displayName(), var8, false),
-               this.x + (var6 ? 10.0F : 7.0F),
-               var3,
+               WindowClickGuiScreen.fit(setting.displayName(), labelMaxWidth, false),
+               this.x + (nested ? 10.0F : 7.0F),
+               rowY,
                17.0F,
                WindowClickGuiScreen.TEXT_DIM,
                7.5F
             );
             if (setting instanceof BooleanSetting booleanSetting) {
-               float var17 = this.x + this.panelWidth - 14.0F;
-               float var18 = var3 + 4.0F;
+               float toggleX = this.x + this.panelWidth - 14.0F;
+               float toggleY = rowY + 4.0F;
                SkijaUi.fill(
                   canvas,
-                  var17,
-                  var18,
+                  toggleX,
+                  toggleY,
                   8.0F,
                   8.0F,
                   booleanSetting.get() ? this.headerColor : WindowClickGuiScreen.TRACK
@@ -1513,7 +1513,7 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
                this.drawRight(
                   canvas,
                   WindowClickGuiScreen.fit(fontSetting.displayValue(), 42.0F, false),
-                  var3,
+                  rowY,
                   17.0F,
                   this.headerColor,
                   7.5F
@@ -1522,7 +1522,7 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
                this.drawRight(
                   canvas,
                   WindowClickGuiScreen.fit(enumSetting.displayValue(), 42.0F, false),
-                  var3,
+                  rowY,
                   17.0F,
                   this.headerColor,
                   7.5F
@@ -1531,55 +1531,55 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
                   MusicPresetPreview.draw(
                      canvas,
                      this.x + 4.0F,
-                     var3 + 17.0F,
+                     rowY + 17.0F,
                      Math.max(1.0F, this.panelWidth - 8.0F),
-                     var7 - 17.0F,
+                     rowHeight - 17.0F,
                      1.0F
                   );
                }
             } else if (setting instanceof IntSetting intSetting) {
-               this.renderNumberSlider(canvas, var3, intSetting.fraction(), Integer.toString(intSetting.get()));
+               this.renderNumberSlider(canvas, rowY, intSetting.fraction(), Integer.toString(intSetting.get()));
             } else if (setting instanceof DoubleSetting doubleSetting) {
-               this.renderNumberSlider(canvas, var3, doubleSetting.fraction(), WindowClickGuiScreen.trimZeros(String.format(Locale.ROOT, "%.3f", doubleSetting.get())));
+               this.renderNumberSlider(canvas, rowY, doubleSetting.fraction(), WindowClickGuiScreen.trimZeros(String.format(Locale.ROOT, "%.3f", doubleSetting.get())));
             } else if (setting instanceof ColorSetting colorSetting) {
-               this.renderColor(canvas, colorSetting, var3);
+               this.renderColor(canvas, colorSetting, rowY);
             } else if (setting instanceof KeybindSetting keybindSetting) {
                String text = WindowClickGuiScreen.this.capturingKeybind == keybindSetting ? "..." : KeyBindText.of(keybindSetting.get());
                this.drawRight(
                   canvas,
                   text.isEmpty() ? WindowClickGuiScreen.tr("none", "NONE") : WindowClickGuiScreen.fit(text, 43.0F, false),
-                  var3,
+                  rowY,
                   17.0F,
                   this.headerColor,
                   7.5F
                );
             } else if (setting instanceof StringSetting stringSetting) {
-               boolean var27 = WindowClickGuiScreen.this.textTarget == WindowClickGuiScreen.TextTarget.STRING
+               boolean isEditing = WindowClickGuiScreen.this.textTarget == WindowClickGuiScreen.TextTarget.STRING
                   && WindowClickGuiScreen.this.editingString == stringSetting;
                String text3 = WindowClickGuiScreen.this.textTarget == WindowClickGuiScreen.TextTarget.STRING
                      && WindowClickGuiScreen.this.editingString == stringSetting
                   ? WindowClickGuiScreen.this.textWithCursor()
                   : stringSetting.get();
-               float var19 = this.x + this.panelWidth - 60.0F;
-               float var20 = var3 + 2.0F;
-               float var21 = 54.0F;
-               float var22 = 12.0F;
-               SkijaUi.fill(canvas, var19, var20, var21, var22, var27 ? this.headerColor : WindowClickGuiScreen.TRACK);
+               float fieldX = this.x + this.panelWidth - 60.0F;
+               float fieldY = rowY + 2.0F;
+               float fieldWidth = 54.0F;
+               float fieldHeight = 12.0F;
+               SkijaUi.fill(canvas, fieldX, fieldY, fieldWidth, fieldHeight, isEditing ? this.headerColor : WindowClickGuiScreen.TRACK);
                SkijaUi.fill(
                   canvas,
-                  var19 + 1.0F,
-                  var20 + 1.0F,
-                  var21 - 2.0F,
-                  var22 - 2.0F,
+                  fieldX + 1.0F,
+                  fieldY + 1.0F,
+                  fieldWidth - 2.0F,
+                  fieldHeight - 2.0F,
                   WindowClickGuiScreen.BODY
                );
                String text4 = text3.isEmpty() ? WindowClickGuiScreen.tr("empty", "Empty") : text3;
                WindowClickGuiScreen.drawText(
                   canvas,
-                  WindowClickGuiScreen.fit(text4, var21 - 8.0F, false),
-                  var19 + 4.0F,
-                  var20,
-                  var22,
+                  WindowClickGuiScreen.fit(text4, fieldWidth - 8.0F, false),
+                  fieldX + 4.0F,
+                  fieldY,
+                  fieldHeight,
                   text3.isEmpty() ? WindowClickGuiScreen.TEXT_OFF : WindowClickGuiScreen.TEXT,
                   7.5F
                );
@@ -1587,43 +1587,43 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          }
       }
 
-      private void renderNumberSlider(Canvas canvas, float var2, float var3, String text) {
-         float var5 = this.numberTrackX();
-         float var6 = this.numberTrackWidth();
-         float var7 = var2 + 22.0F;
-         this.renderMovingValueSlider(canvas, var5, var7, var6, var3, text, this.headerColor, 14.0F);
+      private void renderNumberSlider(Canvas canvas, float rowY, float fraction, String text) {
+         float numberTrackX2 = this.numberTrackX();
+         float numberTrackWidth2 = this.numberTrackWidth();
+         float sliderY = rowY + 22.0F;
+         this.renderMovingValueSlider(canvas, numberTrackX2, sliderY, numberTrackWidth2, fraction, text, this.headerColor, 14.0F);
       }
 
-      private void renderColor(Canvas canvas, ColorSetting colorSetting, float var3) {
+      private void renderColor(Canvas canvas, ColorSetting colorSetting, float rowY) {
          Color color = colorSetting.get();
-         float var5 = this.x + this.panelWidth - 72.0F;
-         float var6 = var3 + 2.0F;
-         float var7 = 52.0F;
-         float var8 = 12.0F;
-         boolean var9 = WindowClickGuiScreen.this.textTarget == WindowClickGuiScreen.TextTarget.COLOR && WindowClickGuiScreen.this.editingColor == colorSetting;
-         String text = var9 ? WindowClickGuiScreen.this.textWithCursor() : colorSetting.hex();
-         SkijaUi.fill(canvas, var5, var6, var7, var8, var9 ? this.headerColor : WindowClickGuiScreen.TRACK);
+         float hexFieldX = this.x + this.panelWidth - 72.0F;
+         float hexFieldY = rowY + 2.0F;
+         float hexFieldWidth = 52.0F;
+         float hexFieldHeight = 12.0F;
+         boolean isEditing = WindowClickGuiScreen.this.textTarget == WindowClickGuiScreen.TextTarget.COLOR && WindowClickGuiScreen.this.editingColor == colorSetting;
+         String text = isEditing ? WindowClickGuiScreen.this.textWithCursor() : colorSetting.hex();
+         SkijaUi.fill(canvas, hexFieldX, hexFieldY, hexFieldWidth, hexFieldHeight, isEditing ? this.headerColor : WindowClickGuiScreen.TRACK);
          SkijaUi.fill(
             canvas,
-            var5 + 1.0F,
-            var6 + 1.0F,
-            var7 - 2.0F,
-            var8 - 2.0F,
+            hexFieldX + 1.0F,
+            hexFieldY + 1.0F,
+            hexFieldWidth - 2.0F,
+            hexFieldHeight - 2.0F,
             WindowClickGuiScreen.BODY
          );
          WindowClickGuiScreen.drawText(
             canvas,
-            WindowClickGuiScreen.fit(text, var7 - 6.0F, false),
-            var5 + 3.0F,
-            var6,
-            var8,
-            var9 ? WindowClickGuiScreen.TEXT : WindowClickGuiScreen.TEXT_DIM,
+            WindowClickGuiScreen.fit(text, hexFieldWidth - 6.0F, false),
+            hexFieldX + 3.0F,
+            hexFieldY,
+            hexFieldHeight,
+            isEditing ? WindowClickGuiScreen.TEXT : WindowClickGuiScreen.TEXT_DIM,
             7.5F
          );
          SkijaUi.fill(
             canvas,
             this.x + this.panelWidth - 16.0F,
-            var3 + 4.0F,
+            rowY + 4.0F,
             10.0F,
             8.0F,
             colorSetting.argb()
@@ -1636,27 +1636,27 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
             WindowClickGuiScreen.argb(255, 226, 228, 233)
          };
          String[] array2 = new String[]{"R", "G", "B", "A"};
-         int var14 = colorSetting.allowAlpha() ? 4 : 3;
+         int channelCount = colorSetting.allowAlpha() ? 4 : 3;
 
-         for (int index = 0; index < var14; index++) {
-            float var16 = var3 + 17.0F + index * 10.0F;
+         for (int index = 0; index < channelCount; index++) {
+            float channelY = rowY + 17.0F + index * 10.0F;
             WindowClickGuiScreen.drawBoldText(
                canvas,
                array2[index],
                this.x + 6.0F,
-               var16,
+               channelY,
                10.0F,
                array[index],
                7.5F
             );
-            float var17 = this.colorTrackX();
-            float var18 = this.colorTrackWidth();
+            float colorTrackX2 = this.colorTrackX();
+            float colorTrackWidth2 = this.colorTrackWidth();
             String text2 = Integer.toString(array3[index]);
             this.renderMovingValueSlider(
                canvas,
-               var17,
-               var16 + 5.0F,
-               var18,
+               colorTrackX2,
+               channelY + 5.0F,
+               colorTrackWidth2,
                array3[index] / 255.0F,
                text2,
                array[index],
@@ -1665,37 +1665,37 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          }
       }
 
-      private void renderMovingValueSlider(Canvas canvas, float var2, float var3, float var4, float var5, String text, int var7, float var8) {
-         float var9 = WindowClickGuiScreen.clamp(var5, 0.0F, 1.0F);
-         float var10 = var2 + var4;
-         float var11 = var2 + var4 * var9;
-         float var12 = SkijaUi.textWidth(text, 7.5F);
-         float var13 = var11 + 5.0F;
-         if (var13 + var12 > var10) {
-            var13 = var11 - 5.0F - var12;
+      private void renderMovingValueSlider(Canvas canvas, float trackX, float trackY, float trackWidth, float fraction, String text, int color, float fontSize) {
+         float clampedFraction = WindowClickGuiScreen.clamp(fraction, 0.0F, 1.0F);
+         float trackEndX = trackX + trackWidth;
+         float fillX = trackX + trackWidth * clampedFraction;
+         float labelWidth = SkijaUi.textWidth(text, 7.5F);
+         float labelX = fillX + 5.0F;
+         if (labelX + labelWidth > trackEndX) {
+            labelX = fillX - 5.0F - labelWidth;
          }
 
-         var13 = WindowClickGuiScreen.clamp(var13, var2, Math.max(var2, var10 - var12));
-         float var14 = var13 - 2.5F;
-         float var15 = var13 + var12 + 2.5F;
-         WindowClickGuiScreen.drawSliderLayer(canvas, var2, var10, var14, var15, var3, 2.0F, WindowClickGuiScreen.TRACK);
-         WindowClickGuiScreen.drawSliderLayer(canvas, var2, var11, var14, var15, var3, 2.0F, var7);
+         labelX = WindowClickGuiScreen.clamp(labelX, trackX, Math.max(trackX, trackEndX - labelWidth));
+         float knobLeft = labelX - 2.5F;
+         float knobRight = labelX + labelWidth + 2.5F;
+         WindowClickGuiScreen.drawSliderLayer(canvas, trackX, trackEndX, knobLeft, knobRight, trackY, 2.0F, WindowClickGuiScreen.TRACK);
+         WindowClickGuiScreen.drawSliderLayer(canvas, trackX, fillX, knobLeft, knobRight, trackY, 2.0F, color);
          SkijaUi.fill(
             canvas,
-            var11 - 1.5F,
-            var3 - 3.0F,
+            fillX - 1.5F,
+            trackY - 3.0F,
             3.0F,
             8.0F,
-            var7
+            color
          );
          WindowClickGuiScreen.drawText(
-            canvas, text, var13, var3 - 7.0F, var8, WindowClickGuiScreen.TEXT, 7.5F
+            canvas, text, labelX, trackY - 7.0F, fontSize, WindowClickGuiScreen.TEXT, 7.5F
          );
       }
 
-      private void drawRight(Canvas canvas, String text, float var3, float var4, int var5, float var6) {
-         float var7 = SkijaUi.textWidth(text, var6);
-         WindowClickGuiScreen.drawText(canvas, text, this.x + this.panelWidth - 6.0F - var7, var3, var4, var5, var6);
+      private void drawRight(Canvas canvas, String text, float y, float height, int color, float fontSize) {
+         float labelWidth = SkijaUi.textWidth(text, fontSize);
+         WindowClickGuiScreen.drawText(canvas, text, this.x + this.panelWidth - 6.0F - labelWidth, y, height, color, fontSize);
       }
 
       private float numberTrackX() {
@@ -1715,19 +1715,19 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
       }
 
       @Override
-      protected boolean clickContent(float var1, float var2, int var3) {
-         float var4 = this.y + 20.0F;
+      protected boolean clickContent(float mouseX, float mouseY, int button) {
+         float rowY = this.y + 20.0F;
 
          for (WindowClickGuiScreen.Entry entry : this.entries) {
-            if (WindowClickGuiScreen.inside(var1, var2, this.x, var4, this.panelWidth, 17.0F)) {
+            if (WindowClickGuiScreen.inside(mouseX, mouseY, this.x, rowY, this.panelWidth, 17.0F)) {
                if (OfflineModuleCatalog.isEntry(entry.module)) {
                   return true;
                }
-               if (var3 == 2) {
+               if (button == 2) {
                   WindowClickGuiScreen.this.capturingModule = entry.module;
-               } else if (var3 == 1) {
+               } else if (button == 1) {
                   entry.expanded = !entry.expanded;
-               } else if (var3 == 0) {
+               } else if (button == 0) {
                   entry.module.interactFromClickGui();
                }
 
@@ -1735,16 +1735,16 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
                return true;
             }
 
-            var4 += 17.0F;
-            float var7 = this.entryDetailsHeight(entry) * entry.expandProgress;
-            if (!(var7 <= 0.1F)) {
+            rowY += 17.0F;
+            float detailsHeight = this.entryDetailsHeight(entry) * entry.expandProgress;
+            if (!(detailsHeight <= 0.1F)) {
                if (entry.expandProgress < 0.995F) {
-                  var4 += var7;
+                  rowY += detailsHeight;
                } else {
-                  if (WindowClickGuiScreen.inside(var1, var2, this.x, var4, this.panelWidth, 17.0F)) {
-                     if (var3 == 0) {
+                  if (WindowClickGuiScreen.inside(mouseX, mouseY, this.x, rowY, this.panelWidth, 17.0F)) {
+                     if (button == 0) {
                         WindowClickGuiScreen.this.capturingModule = entry.module;
-                     } else if (var3 == 1) {
+                     } else if (button == 1) {
                         entry.module.setKeyBind(-1);
                         WindowClickGuiScreen.this.capturingModule = null;
                      }
@@ -1752,31 +1752,31 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
                      return true;
                   }
 
-                  var4 += 17.0F;
+                  rowY += 17.0F;
                   if (entry.module != HUD.INSTANCE) {
                      for (Setting setting2 : entry.module.settings()) {
                         if (setting2.visible()) {
-                           float var18 = WindowClickGuiScreen.settingHeight(setting2);
-                           if (WindowClickGuiScreen.inside(var1, var2, this.x, var4, this.panelWidth, var18)) {
-                              this.clickSetting(setting2, var4, var1, var2, var3);
+                           float settingRowHeight = WindowClickGuiScreen.settingHeight(setting2);
+                           if (WindowClickGuiScreen.inside(mouseX, mouseY, this.x, rowY, this.panelWidth, settingRowHeight)) {
+                              this.clickSetting(setting2, rowY, mouseX, mouseY, button);
                               this.clampScroll(WindowClickGuiScreen.this.logicalHeight());
                               return true;
                            }
 
-                           var4 += var18;
+                           rowY += settingRowHeight;
                         }
                      }
                   } else {
                      for (EpsilonHudModule epsilonHudModule : HUD.INSTANCE.components()) {
-                        if (WindowClickGuiScreen.inside(var1, var2, this.x, var4, this.panelWidth, 17.0F)) {
+                        if (WindowClickGuiScreen.inside(mouseX, mouseY, this.x, rowY, this.panelWidth, 17.0F)) {
                            BooleanSetting booleanSetting = HUD.INSTANCE.componentSetting(epsilonHudModule);
-                           boolean var19 = var1 >= this.x + this.panelWidth - 38.0F
-                              && var1 < this.x + this.panelWidth - 17.0F;
-                           if (var3 == 1 || var3 == 0 && var19) {
+                           boolean overExpandButton = mouseX >= this.x + this.panelWidth - 38.0F
+                              && mouseX < this.x + this.panelWidth - 17.0F;
+                           if (button == 1 || button == 0 && overExpandButton) {
                               if (!this.expandedHudComponents.add(epsilonHudModule)) {
                                  this.expandedHudComponents.remove(epsilonHudModule);
                               }
-                           } else if (var3 == 0) {
+                           } else if (button == 0) {
                               NotificationManager.INSTANCE.withoutModuleFeedback(booleanSetting::toggle);
                            }
 
@@ -1784,23 +1784,23 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
                            return true;
                         }
 
-                        var4 += 17.0F;
-                        float var10 = this.hudExpandProgress.getOrDefault(epsilonHudModule, 0.0F);
-                        float var11 = this.componentSettingsHeight(epsilonHudModule) * var10;
-                        if (!(var11 <= 0.1F)) {
-                           if (var10 < 0.995F) {
-                              var4 += var11;
+                        rowY += 17.0F;
+                        float hudExpandProgress2 = this.hudExpandProgress.getOrDefault(epsilonHudModule, 0.0F);
+                        float hudSettingsHeight = this.componentSettingsHeight(epsilonHudModule) * hudExpandProgress2;
+                        if (!(hudSettingsHeight <= 0.1F)) {
+                           if (hudExpandProgress2 < 0.995F) {
+                              rowY += hudSettingsHeight;
                            } else {
                               for (Setting setting : epsilonHudModule.settings()) {
                                  if (!this.isHudPosition(epsilonHudModule, setting) && setting.visible()) {
-                                    float var14 = WindowClickGuiScreen.settingHeight(setting);
-                                    if (WindowClickGuiScreen.inside(var1, var2, this.x, var4, this.panelWidth, var14)) {
-                                       this.clickSetting(setting, var4, var1, var2, var3);
+                                    float hudSettingHeight = WindowClickGuiScreen.settingHeight(setting);
+                                    if (WindowClickGuiScreen.inside(mouseX, mouseY, this.x, rowY, this.panelWidth, hudSettingHeight)) {
+                                       this.clickSetting(setting, rowY, mouseX, mouseY, button);
                                        this.clampScroll(WindowClickGuiScreen.this.logicalHeight());
                                        return true;
                                     }
 
-                                    var4 += var14;
+                                    rowY += hudSettingHeight;
                                  }
                               }
                            }
@@ -1814,64 +1814,64 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          return false;
       }
 
-      private void clickSetting(Setting<?> setting, float var2, float var3, float var4, int var5) {
+      private void clickSetting(Setting<?> setting, float rowY, float mouseX, float mouseY, int button) {
          if (setting instanceof BooleanSetting booleanSetting) {
-            if (var5 == 0 || var5 == 1) {
+            if (button == 0 || button == 1) {
                NotificationManager.INSTANCE.withoutModuleFeedback(booleanSetting::toggle);
             }
          } else if (setting instanceof FontSetting fontSetting) {
-            if (var5 == 0 || var5 == 1) {
-               fontSetting.cycle(var5 == 1 ? -1 : 1);
+            if (button == 0 || button == 1) {
+               fontSetting.cycle(button == 1 ? -1 : 1);
             }
          } else if (setting instanceof EnumSetting enumSetting) {
-            if (var5 == 0 || var5 == 1) {
-               enumSetting.cycle(var5 == 1 ? -1 : 1);
+            if (button == 0 || button == 1) {
+               enumSetting.cycle(button == 1 ? -1 : 1);
             }
          } else if (setting instanceof IntSetting intSetting) {
-            if (var5 == 1) {
+            if (button == 1) {
                intSetting.set(intSetting.get() - intSetting.step());
-            } else if (var5 == 0) {
-               WindowClickGuiScreen.this.beginNumberDrag(setting, this.numberTrackX(), this.numberTrackWidth(), var3);
+            } else if (button == 0) {
+               WindowClickGuiScreen.this.beginNumberDrag(setting, this.numberTrackX(), this.numberTrackWidth(), mouseX);
             }
          } else if (setting instanceof DoubleSetting doubleSetting) {
-            if (var5 == 1) {
+            if (button == 1) {
                doubleSetting.set(doubleSetting.get() - doubleSetting.step());
-            } else if (var5 == 0) {
-               WindowClickGuiScreen.this.beginNumberDrag(setting, this.numberTrackX(), this.numberTrackWidth(), var3);
+            } else if (button == 0) {
+               WindowClickGuiScreen.this.beginNumberDrag(setting, this.numberTrackX(), this.numberTrackWidth(), mouseX);
             }
          } else if (setting instanceof ColorSetting colorSetting) {
-            float var15 = this.x + this.panelWidth - 72.0F;
-            if (var5 == 0
+            float hexFieldX = this.x + this.panelWidth - 72.0F;
+            if (button == 0
                && WindowClickGuiScreen.inside(
-                  var3, var4, var15, var2 + 2.0F, 52.0F, 12.0F
+                  mouseX, mouseY, hexFieldX, rowY + 2.0F, 52.0F, 12.0F
                )) {
                WindowClickGuiScreen.this.focusColor(colorSetting);
-            } else if (var5 == 1) {
+            } else if (button == 1) {
                colorSetting.reset();
-            } else if (var5 == 0 && var4 >= var2 + 17.0F) {
-               int var16 = (int)((var4 - var2 - 17.0F) / 10.0F);
-               int var17 = colorSetting.allowAlpha() ? 4 : 3;
-               if (var16 >= 0 && var16 < var17) {
+            } else if (button == 0 && mouseY >= rowY + 17.0F) {
+               int channelIndex = (int)((mouseY - rowY - 17.0F) / 10.0F);
+               int channelCount = colorSetting.allowAlpha() ? 4 : 3;
+               if (channelIndex >= 0 && channelIndex < channelCount) {
                   WindowClickGuiScreen.this.draggingColor = colorSetting;
-                  WindowClickGuiScreen.this.draggingColorChannel = var16;
+                  WindowClickGuiScreen.this.draggingColorChannel = channelIndex;
                   WindowClickGuiScreen.this.draggingTrackX = this.colorTrackX();
                   WindowClickGuiScreen.this.draggingTrackWidth = this.colorTrackWidth();
-                  WindowClickGuiScreen.this.updateColor(var3);
+                  WindowClickGuiScreen.this.updateColor(mouseX);
                }
             }
          } else if (setting instanceof KeybindSetting keybindSetting) {
-            if (var5 == 1) {
+            if (button == 1) {
                keybindSetting.set(-1);
-            } else if (var5 == 0) {
+            } else if (button == 0) {
                WindowClickGuiScreen.this.capturingKeybind = keybindSetting;
             }
          } else if (setting instanceof StringSetting stringSetting) {
-            if (var5 == 1) {
+            if (button == 1) {
                stringSetting.reset();
-            } else if (var5 == 0) {
+            } else if (button == 0) {
                WindowClickGuiScreen.this.focusString(stringSetting);
             }
-         } else if (setting instanceof ButtonSetting buttonSetting && var5 == 0) {
+         } else if (setting instanceof ButtonSetting buttonSetting && button == 0) {
             buttonSetting.press();
          }
       }
@@ -1903,7 +1903,7 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
          this.panelWidth = 112.0F;
       }
 
-      private void render(Canvas canvas, float var2) {
+      private void render(Canvas canvas, float viewportHeight) {
          this.updateAnimations();
          this.expandProgress = WindowClickGuiScreen.animateTowards(
             this.expandProgress,
@@ -1911,7 +1911,7 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
             14.0F,
             WindowClickGuiScreen.this.animationDelta
          );
-         float var3 = this.bodyHeight(var2);
+         float visibleBodyHeight = this.bodyHeight(viewportHeight);
          SkijaUi.fill(
             canvas,
             this.x - 1.0F,
@@ -1949,42 +1949,42 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
             9.0F
          );
          String text = this.collapsed ? "v" : "^";
-         float var5 = SkijaUi.textWidth(text, 9.0F);
+         float arrowWidth = SkijaUi.textWidth(text, 9.0F);
          WindowClickGuiScreen.drawText(
             canvas,
             text,
-            this.x + this.panelWidth - 7.0F - var5,
+            this.x + this.panelWidth - 7.0F - arrowWidth,
             this.y,
             20.0F,
             WindowClickGuiScreen.TEXT,
             9.0F
          );
-         if (!(var3 <= 0.1F)) {
-            float var6 = this.y + 20.0F;
-            float var7 = this.bodyX();
-            float var8 = this.bodyWidth();
+         if (!(visibleBodyHeight <= 0.1F)) {
+            float bodyTop = this.y + 20.0F;
+            float bodyX2 = this.bodyX();
+            float bodyWidth2 = this.bodyWidth();
             SkijaUi.fill(
                canvas,
-               var7 - 1.0F,
-               var6,
-               var8 + 2.0F,
-               var3 + 1.0F,
+               bodyX2 - 1.0F,
+               bodyTop,
+               bodyWidth2 + 2.0F,
+               visibleBodyHeight + 1.0F,
                WindowClickGuiScreen.PANEL_EDGE
             );
-            SkijaUi.fill(canvas, var7, var6, var8, var3, WindowClickGuiScreen.BODY);
+            SkijaUi.fill(canvas, bodyX2, bodyTop, bodyWidth2, visibleBodyHeight, WindowClickGuiScreen.BODY);
             canvas.save();
-            canvas.clipRect(Rect.makeXYWH(var7, var6, var8, var3));
-            this.renderContent(canvas, var6 - this.scroll, var6, var3);
+            canvas.clipRect(Rect.makeXYWH(bodyX2, bodyTop, bodyWidth2, visibleBodyHeight));
+            this.renderContent(canvas, bodyTop - this.scroll, bodyTop, visibleBodyHeight);
             canvas.restore();
-            this.renderScrollbar(canvas, var6, var3);
+            this.renderScrollbar(canvas, bodyTop, visibleBodyHeight);
          }
       }
 
-      private boolean mouseClicked(float var1, float var2, int var3, float var4) {
-         if (!WindowClickGuiScreen.inside(var1, var2, this.x, this.y, this.panelWidth, 20.0F)) {
+      private boolean mouseClicked(float mouseX, float mouseY, int button, float viewportHeight) {
+         if (!WindowClickGuiScreen.inside(mouseX, mouseY, this.x, this.y, this.panelWidth, 20.0F)) {
             return !this.collapsed
-                  && WindowClickGuiScreen.inside(var1, var2, this.bodyX(), this.y + 20.0F, this.bodyWidth(), this.bodyHeight(var4))
-               ? this.clickContent(var1, var2 + this.scroll, var3)
+                  && WindowClickGuiScreen.inside(mouseX, mouseY, this.bodyX(), this.y + 20.0F, this.bodyWidth(), this.bodyHeight(viewportHeight))
+               ? this.clickContent(mouseX, mouseY + this.scroll, button)
                : false;
          }
 
@@ -1992,75 +1992,75 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
             return true;
          }
 
-         if (var3 == 1 || var3 == 0 && var1 >= this.x + this.panelWidth - 20.0F) {
+         if (button == 1 || button == 0 && mouseX >= this.x + this.panelWidth - 20.0F) {
             this.collapsed = !this.collapsed;
-            this.clampScroll(var4);
-         } else if (var3 == 0) {
+            this.clampScroll(viewportHeight);
+         } else if (button == 0) {
             WindowClickGuiScreen.this.draggingPanel = this;
-            WindowClickGuiScreen.this.dragOffsetX = var1 - this.x;
-            WindowClickGuiScreen.this.dragOffsetY = var2 - this.y;
+            WindowClickGuiScreen.this.dragOffsetX = mouseX - this.x;
+            WindowClickGuiScreen.this.dragOffsetY = mouseY - this.y;
          }
 
          return true;
       }
 
-      private boolean scrollAt(float var1, float var2, float var3, float var4) {
-         float var5 = this.bodyHeight(var4);
+      private boolean scrollAt(float mouseX, float mouseY, float scrollDelta, float viewportHeight) {
+         float visibleBodyHeight = this.bodyHeight(viewportHeight);
          if (!this.collapsed
-            && !(var5 <= 0.0F)
-            && WindowClickGuiScreen.inside(var1, var2, this.bodyX(), this.y + 20.0F, this.bodyWidth(), var5)) {
-            this.scroll = this.scroll - var3 * 22.0F;
-            this.clampScroll(var4);
+            && !(visibleBodyHeight <= 0.0F)
+            && WindowClickGuiScreen.inside(mouseX, mouseY, this.bodyX(), this.y + 20.0F, this.bodyWidth(), visibleBodyHeight)) {
+            this.scroll = this.scroll - scrollDelta * 22.0F;
+            this.clampScroll(viewportHeight);
             return true;
          } else {
             return false;
          }
       }
 
-      private float bodyHeight(float var1) {
-         return this.expandedBodyHeight(var1) * this.expandProgress;
+      private float bodyHeight(float viewportHeight) {
+         return this.expandedBodyHeight(viewportHeight) * this.expandProgress;
       }
 
-      private float expandedBodyHeight(float var1) {
-         float var2 = Math.max(0.0F, var1 - this.y - 20.0F - 12.0F);
-         return Math.min(this.contentHeight(), Math.min(310.0F, var2));
+      private float expandedBodyHeight(float viewportHeight) {
+         float availableHeight = Math.max(0.0F, viewportHeight - this.y - 20.0F - 12.0F);
+         return Math.min(this.contentHeight(), Math.min(310.0F, availableHeight));
       }
 
-      private void clampPosition(float var1, float var2) {
-         this.x = WindowClickGuiScreen.clamp(this.x, 0.0F, Math.max(0.0F, var1 - this.panelWidth));
-         this.y = WindowClickGuiScreen.clamp(this.y, 0.0F, Math.max(0.0F, var2 - 20.0F));
-         this.clampScroll(var2);
+      private void clampPosition(float viewportWidth, float viewportHeight) {
+         this.x = WindowClickGuiScreen.clamp(this.x, 0.0F, Math.max(0.0F, viewportWidth - this.panelWidth));
+         this.y = WindowClickGuiScreen.clamp(this.y, 0.0F, Math.max(0.0F, viewportHeight - 20.0F));
+         this.clampScroll(viewportHeight);
       }
 
-      protected final void clampScroll(float var1) {
+      protected final void clampScroll(float viewportHeight) {
          this.scroll = WindowClickGuiScreen.clamp(
-            this.scroll, 0.0F, Math.max(0.0F, this.contentHeight() - this.expandedBodyHeight(var1))
+            this.scroll, 0.0F, Math.max(0.0F, this.contentHeight() - this.expandedBodyHeight(viewportHeight))
          );
       }
 
       protected void updateAnimations() {
       }
 
-      private void renderScrollbar(Canvas canvas, float var2, float var3) {
-         float var4 = this.contentHeight();
-         if (!(var4 <= var3) && !(var3 <= 0.0F)) {
-            float var5 = Math.max(10.0F, var3 * var3 / var4);
-            float var6 = var3 - var5;
-            float var7 = var4 - var3;
-            float var8 = var2 + (var7 <= 0.0F ? 0.0F : this.scroll / var7 * var6);
-            float var9 = this.bodyX() + this.bodyWidth() - 2.0F;
-            SkijaUi.fill(canvas, var9, var2, 2.0F, var3, WindowClickGuiScreen.argb(100, 0, 0, 0));
-            SkijaUi.fill(canvas, var9, var8, 2.0F, var5, this.headerColor);
+      private void renderScrollbar(Canvas canvas, float bodyTop, float bodyAreaHeight) {
+         float contentHeight2 = this.contentHeight();
+         if (!(contentHeight2 <= bodyAreaHeight) && !(bodyAreaHeight <= 0.0F)) {
+            float thumbHeight = Math.max(10.0F, bodyAreaHeight * bodyAreaHeight / contentHeight2);
+            float maxScroll = bodyAreaHeight - thumbHeight;
+            float scrollableHeight = contentHeight2 - bodyAreaHeight;
+            float thumbY = bodyTop + (scrollableHeight <= 0.0F ? 0.0F : this.scroll / scrollableHeight * maxScroll);
+            float scrollbarX = this.bodyX() + this.bodyWidth() - 2.0F;
+            SkijaUi.fill(canvas, scrollbarX, bodyTop, 2.0F, bodyAreaHeight, WindowClickGuiScreen.argb(100, 0, 0, 0));
+            SkijaUi.fill(canvas, scrollbarX, thumbY, 2.0F, thumbHeight, this.headerColor);
          }
       }
 
-      protected final void drawSettingSection(Canvas canvas, float var2, float var3) {
+      protected final void drawSettingSection(Canvas canvas, float rowY, float rowHeight) {
          SkijaUi.fill(
             canvas,
             this.x + 4.0F,
-            var2 + 1.0F,
+            rowY + 1.0F,
             this.panelWidth - 8.0F,
-            Math.max(1.0F, var3 - 2.0F),
+            Math.max(1.0F, rowHeight - 2.0F),
             WindowClickGuiScreen.SETTING_BACKGROUND
          );
       }
@@ -2075,9 +2075,9 @@ public final class WindowClickGuiScreen extends Screen implements SkijaScreen {
 
       protected abstract float contentHeight();
 
-      protected abstract void renderContent(Canvas canvas, float var2, float var3, float var4);
+      protected abstract void renderContent(Canvas canvas, float contentY, float bodyTop, float bodyHeight);
 
-      protected abstract boolean clickContent(float var1, float var2, int var3);
+      protected abstract boolean clickContent(float mouseX, float mouseY, int button);
    }
 
    private static final class PanelMemory {

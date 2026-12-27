@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 abstract class PopWarmupMixin {
    @Inject(method = "renderFrame(Z)V", at = @At("HEAD"), require = 1)
-   private void evelyn$startFonts(boolean var1, CallbackInfo callbackInfo) {
+   private void evelyn$startFonts(boolean renderLevel, CallbackInfo callbackInfo) {
       if (!PopWarmup.scheduled() && MenuThemes.isPrism()) {
          PopWarmup.schedule();
       }

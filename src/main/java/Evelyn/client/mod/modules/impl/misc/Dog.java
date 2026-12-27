@@ -21,7 +21,7 @@ public final class Dog extends Module {
    private final BindSetting addDog = this.add(new BindSetting("AddDog", -1));
    public final BooleanSetting priority = this.add(new BooleanSetting("Priority", true));
    private final BooleanSetting sound = this.add(new BooleanSetting("Sound", true));
-   private boolean c;
+   private boolean wasAddKeyPressed;
    public final StringSetting prefix = this.add(new StringSetting("Prefix", "[野狗]"));
    public final ColorSetting color = this.add(new ColorSetting("Color", new Color(255, 85, 85)));
    public final BooleanSetting tab = this.add(new BooleanSetting("Tab", true));
@@ -38,7 +38,7 @@ public final class Dog extends Module {
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
          boolean down = mc.screen == null && this.addDog.isPressed();
-         if (down && !this.c && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Player player && player != mc.player) {
+         if (down && !this.wasAddKeyPressed && mc.hitResult instanceof EntityHitResult hit && hit.getEntity() instanceof Player player && player != mc.player) {
             String name = player.getGameProfile().name();
             boolean remove = FlowerClient.DOG.contains(name);
             if (remove) {
@@ -55,13 +55,13 @@ public final class Dog extends Module {
             }
          }
 
-         this.c = down;
+         this.wasAddKeyPressed = down;
       }
    }
 
    @Override
    public void onDisable() {
-      this.c = false;
+      this.wasAddKeyPressed = false;
    }
 
    @Override

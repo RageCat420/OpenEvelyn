@@ -49,8 +49,8 @@ final class FlowerTitleAnimation {
       return Math.clamp((time - start) / (end - start), 0.0F, 1.0F);
    }
 
-   static float smooth(float value) {
-      return value * value * value * (value * (value * 6.0F - 15.0F) + 10.0F);
+   static float smooth(float progress) {
+      return progress * progress * progress * (progress * (progress * 6.0F - 15.0F) + 10.0F);
    }
 
    void draw(GuiGraphicsExtractor g, float time, int width, int height, float unit, float offsetY) {

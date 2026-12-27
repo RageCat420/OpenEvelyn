@@ -40,8 +40,8 @@ public class TotemMiss extends Module {
       INSTANCE = this;
    }
 
-   static String format(String text, String text2, int var2, int var3) {
-      return text.replace("{player}", text2).replace("{totems}", Integer.toString(var2)).replace("{pops}", Integer.toString(var3));
+   static String format(String text, String text2, int totemCount, int popCount) {
+      return text.replace("{player}", text2).replace("{totems}", Integer.toString(totemCount)).replace("{pops}", Integer.toString(popCount));
    }
 
    private static long now() {
@@ -90,10 +90,10 @@ public class TotemMiss extends Module {
    public void onTick(ClientTickEvent event) {
       if (!event.isPost()) {
          if (!Module.nullCheck() && this.level == mc.level) {
-            long var2 = now();
-            this.unavoidable.values().removeIf(var2x -> var2 - var2x > 3000L);
+            long now2 = now();
+            this.unavoidable.values().removeIf(damageTime -> now2 - damageTime > 3000L);
 
-            for (TotemMiss.Ledger.Death death : this.ledger.poll(var2)) {
+            for (TotemMiss.Ledger.Death death : this.ledger.poll(now2)) {
                this.sendMessage("§c" + format(this.message.getValue(), "§f" + death.name + "§c", death.totems, death.pops));
             }
          } else {
@@ -132,61 +132,61 @@ public class TotemMiss extends Module {
          this.deaths.clear();
       }
 
-      void itemSpawned(int var1, double var2, double var4, double var6, long var8) {
-         this.drops.put(var1, new TotemMiss.Ledger.Drop(var2, var4, var6, var8));
+      void itemSpawned(int entityId, double x, double y, double z, long at) {
+         this.drops.put(entityId, new TotemMiss.Ledger.Drop(x, y, z, at));
       }
 
-      void itemContents(int var1, boolean var2, int var3) {
-         TotemMiss.Ledger.Drop drop = this.drops.remove(var1);
-         if (drop != null && var2) {
-            this.totems.add(new TotemMiss.Ledger.Totem(drop, var3));
+      void itemContents(int entityId, boolean isTotem, int count) {
+         TotemMiss.Ledger.Drop drop = this.drops.remove(entityId);
+         if (drop != null && isTotem) {
+            this.totems.add(new TotemMiss.Ledger.Totem(drop, count));
          }
       }
 
-      void died(String text, int var2, double var3, double var5, double var7, long var9) {
-         this.deaths.add(new TotemMiss.Ledger.Death(text, var2, var3, var5, var7, var9));
+      void died(String text, int pops, double x, double y, double z, long at) {
+         this.deaths.add(new TotemMiss.Ledger.Death(text, pops, x, y, z, at));
       }
 
-      List<TotemMiss.Ledger.Death> poll(long var1) {
-         this.drops.values().removeIf(drop2 -> var1 - drop2.at() > 2000L);
+      List<TotemMiss.Ledger.Death> poll(long nowMs) {
+         this.drops.values().removeIf(drop2 -> nowMs - drop2.at() > 2000L);
          Iterator iterator2 = this.totems.iterator();
 
          while (iterator2.hasNext()) {
             TotemMiss.Ledger.Totem totem = (TotemMiss.Ledger.Totem)iterator2.next();
             TotemMiss.Ledger.Death death = null;
-            double var6 = Double.MAX_VALUE;
+            double bestDistanceSq = Double.MAX_VALUE;
 
             for (TotemMiss.Ledger.Death death2 : this.deaths) {
-               double var10 = totem.drop().x() - death2.x;
-               double var12 = totem.drop().y() - death2.y;
-               double var14 = totem.drop().z() - death2.z;
-               long var16 = totem.drop().at() - death2.at;
-               double var18 = var10 * var10 + var14 * var14;
-               if (var16 >= -400L && var16 <= 1500L && var18 <= 6.25 && Math.abs(var12) <= 3.5 && var18 < var6) {
+               double dx = totem.drop().x() - death2.x;
+               double dy = totem.drop().y() - death2.y;
+               double dz = totem.drop().z() - death2.z;
+               long deltaTime = totem.drop().at() - death2.at;
+               double distanceSq = dx * dx + dz * dz;
+               if (deltaTime >= -400L && deltaTime <= 1500L && distanceSq <= 6.25 && Math.abs(dy) <= 3.5 && distanceSq < bestDistanceSq) {
                   death = death2;
-                  var6 = var18;
+                  bestDistanceSq = distanceSq;
                }
             }
 
             if (death != null) {
                death.totems = death.totems + totem.count();
                if (death.firstTotem == 0L) {
-                  death.firstTotem = var1;
+                  death.firstTotem = nowMs;
                }
 
                iterator2.remove();
-            } else if (var1 - totem.drop().at() > 600L) {
+            } else if (nowMs - totem.drop().at() > 600L) {
                iterator2.remove();
             }
          }
 
          ArrayList list = new ArrayList();
-         this.deaths.removeIf(var3x -> {
-            if (var3x.totems > 0 && var1 - var3x.firstTotem >= 350L) {
-               list.add(var3x);
+         this.deaths.removeIf(candidateDeath -> {
+            if (candidateDeath.totems > 0 && nowMs - candidateDeath.firstTotem >= 350L) {
+               list.add(candidateDeath);
                return true;
             } else {
-               return var3x.totems == 0 && var1 - var3x.at > 1700L;
+               return candidateDeath.totems == 0 && nowMs - candidateDeath.at > 1700L;
             }
          });
          return list;
@@ -202,13 +202,13 @@ public class TotemMiss extends Module {
          int totems;
          long firstTotem;
 
-         Death(String text, int var2, double var3, double var5, double var7, long var9) {
+         Death(String text, int popCount, double min, double max, double posZ, long timestamp) {
             this.name = text;
-            this.pops = var2;
-            this.x = var3;
-            this.y = var5;
-            this.z = var7;
-            this.at = var9;
+            this.pops = popCount;
+            this.x = min;
+            this.y = max;
+            this.z = posZ;
+            this.at = timestamp;
          }
       }
 

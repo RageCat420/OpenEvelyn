@@ -62,25 +62,25 @@ import net.minecraft.world.phys.Vec3;
 
 public class NameTags extends Module {
    public static NameTags INSTANCE;
-   private static final Identifier a = Identifier.withDefaultNamespace("hud/heart/container");
-   private static final Identifier b = Identifier.withDefaultNamespace("hud/heart/full");
-   private static final Identifier c = Identifier.withDefaultNamespace("hud/heart/half");
-   private static final Identifier d = Identifier.withDefaultNamespace("hud/heart/poisoned_full");
-   private static final Identifier e = Identifier.withDefaultNamespace("hud/heart/poisoned_half");
-   private static final Identifier f = Identifier.withDefaultNamespace("hud/heart/absorbing_full");
-   private static final Identifier g = Identifier.withDefaultNamespace("hud/heart/absorbing_half");
-   private static final Identifier h = Identifier.withDefaultNamespace("hud/armor_empty");
-   private static final Identifier i = Identifier.withDefaultNamespace("hud/armor_half");
-   private static final Identifier j = Identifier.withDefaultNamespace("hud/armor_full");
-   private static final EquipmentSlot[] k = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
-   private static final int l = 512;
+   private static final Identifier HEART_CONTAINER = Identifier.withDefaultNamespace("hud/heart/container");
+   private static final Identifier HEART_FULL = Identifier.withDefaultNamespace("hud/heart/full");
+   private static final Identifier HEART_HALF = Identifier.withDefaultNamespace("hud/heart/half");
+   private static final Identifier HEART_POISONED_FULL = Identifier.withDefaultNamespace("hud/heart/poisoned_full");
+   private static final Identifier HEART_POISONED_HALF = Identifier.withDefaultNamespace("hud/heart/poisoned_half");
+   private static final Identifier HEART_ABSORBING_FULL = Identifier.withDefaultNamespace("hud/heart/absorbing_full");
+   private static final Identifier HEART_ABSORBING_HALF = Identifier.withDefaultNamespace("hud/heart/absorbing_half");
+   private static final Identifier ARMOR_EMPTY = Identifier.withDefaultNamespace("hud/armor_empty");
+   private static final Identifier ARMOR_HALF = Identifier.withDefaultNamespace("hud/armor_half");
+   private static final Identifier ARMOR_FULL = Identifier.withDefaultNamespace("hud/armor_full");
+   private static final EquipmentSlot[] ARMOR_SLOTS = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+   private static final int CACHE_LIMIT = 512;
    private final Map<Object, Int2ObjectOpenHashMap<NameTags.EquipmentText>> map = new HashMap<>();
    private final Long2ObjectOpenHashMap<NameTags.DurabilityText> long2ObjectOpenHashMap = new Long2ObjectOpenHashMap();
-   private int o;
+   private int enchantCacheSize;
    private Language language2;
    private Font font2;
-   private boolean r;
-   private boolean s;
+   private boolean unicodeGlyphs;
+   private boolean japaneseGlyphs;
    final EnumSetting<NameTags.Mode> modeConfig = this.add(new EnumSetting<>("Mode", NameTags.Mode.Alien));
    final ColorSetting colorConfig = this.add(new ColorSetting("Color", new Color(255, 255, 255)));
    final ColorSetting friendConfig = this.add(new ColorSetting("Friend", new Color(155, 155, 255)).injectBoolean(true));
@@ -271,9 +271,9 @@ public class NameTags extends Module {
       )
    );
    final DecimalFormat df = new DecimalFormat("0.0");
-   private static int t = 0;
-   private static final long u = 1250L;
-   private static final double v = 6.5;
+   private static int renderCounter = 0;
+   private static final long PLACEMENT_WINDOW_MS = 1250L;
+   private static final double PLACEMENT_SEARCH_RADIUS = 6.5;
    private final Map<UUID, Integer> map2 = new ConcurrentHashMap<>();
    private final Set<BlockPos> set = ConcurrentHashMap.newKeySet();
    private final Map<UUID, NameTags.PlacementSwing> map3 = new ConcurrentHashMap<>();
@@ -290,33 +290,33 @@ public class NameTags extends Module {
    public void onPacketReceive(PacketEvent.MainReceive event) {
       if (mc.level != null && mc.player != null) {
          if (event.getPacket() instanceof ClientboundAnimatePacket packet) {
-            this.a(packet);
+            this.handleAnimatePacket(packet);
          } else if (event.getPacket() instanceof ClientboundSetEquipmentPacket packet) {
-            this.a(packet);
+            this.handleEquipmentPacket(packet);
          } else if (event.getPacket() instanceof ClientboundBlockUpdatePacket packet) {
-            this.a(packet.getPos(), packet.getBlockState());
+            this.handleBlockUpdate(packet.getPos(), packet.getBlockState());
          } else if (event.getPacket() instanceof ClientboundSectionBlocksUpdatePacket packet) {
-            packet.runUpdates(this::a);
+            packet.runUpdates(this::handleBlockUpdate);
          }
       }
    }
 
-   private void a(ClientboundAnimatePacket packet) {
+   private void handleAnimatePacket(ClientboundAnimatePacket packet) {
       int animation = packet.getAction();
       if (animation == 0 || animation == 3) {
          if (mc.level.getEntity(packet.getId()) instanceof Player player && player != mc.player && player.isAlive()) {
             InteractionHand hand = animation == 3 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-            boolean shulkerHeld = a(player.getItemInHand(hand));
+            boolean shulkerHeld = isShulkerBox(player.getItemInHand(hand));
             this.map3.put(player.getUUID(), new NameTags.PlacementSwing(System.currentTimeMillis(), player.position(), shulkerHeld));
-            this.a();
+            this.pruneExpiredEntries();
          }
       }
    }
 
-   private void a(ClientboundSetEquipmentPacket packet) {
+   private void handleEquipmentPacket(ClientboundSetEquipmentPacket packet) {
       boolean equippedShulker = packet.getSlots()
          .stream()
-         .anyMatch(pair -> (pair.getFirst() == EquipmentSlot.MAINHAND || pair.getFirst() == EquipmentSlot.OFFHAND) && a((ItemStack)pair.getSecond()));
+         .anyMatch(pair -> (pair.getFirst() == EquipmentSlot.MAINHAND || pair.getFirst() == EquipmentSlot.OFFHAND) && isShulkerBox((ItemStack)pair.getSecond()));
       if (equippedShulker) {
          if (mc.level.getEntity(packet.getEntity()) instanceof Player player && player != mc.player) {
             this.map4.put(player.getUUID(), System.currentTimeMillis());
@@ -324,7 +324,7 @@ public class NameTags extends Module {
       }
    }
 
-   private void a(BlockPos packetPos, BlockState newState) {
+   private void handleBlockUpdate(BlockPos packetPos, BlockState newState) {
       boolean newShulker = newState.getBlock() instanceof ShulkerBoxBlock;
       if (!newShulker) {
          this.set.remove(packetPos);
@@ -334,7 +334,7 @@ public class NameTags extends Module {
          if (oldShulker) {
             this.set.add(pos);
          } else if (this.set.add(pos)) {
-            Player placer = this.a(pos);
+            Player placer = this.findPlacer(pos);
             if (placer != null) {
                this.map2.merge(placer.getUUID(), 1, Integer::sum);
             }
@@ -346,7 +346,7 @@ public class NameTags extends Module {
       }
    }
 
-   private Player a(BlockPos pos) {
+   private Player findPlacer(BlockPos pos) {
       long now = System.currentTimeMillis();
       Vec3 center = pos.getCenter();
       double maxDistanceSq = 42.25;
@@ -359,7 +359,7 @@ public class NameTags extends Module {
             NameTags.PlacementSwing swing = this.map3.get(uuid);
             boolean recentSwing = swing != null && now - swing.time() <= 1250L;
             boolean recentEquip = now - this.map4.getOrDefault(uuid, 0L) <= 1250L;
-            boolean holdingShulker = a(player.getMainHandItem()) || a(player.getOffhandItem());
+            boolean holdingShulker = isShulkerBox(player.getMainHandItem()) || isShulkerBox(player.getOffhandItem());
             double liveDistanceSq = player.distanceToSqr(center);
             double swingDistanceSq = recentSwing ? swing.playerPos().distanceToSqr(center) : 1.7976931348623157e+308;
             double distanceSq = Math.min(liveDistanceSq, swingDistanceSq);
@@ -393,11 +393,11 @@ public class NameTags extends Module {
       return bestPlayer;
    }
 
-   private static boolean a(ItemStack stack) {
+   private static boolean isShulkerBox(ItemStack stack) {
       return !stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof ShulkerBoxBlock;
    }
 
-   private void a() {
+   private void pruneExpiredEntries() {
       if (this.map3.size() >= 256 || this.map4.size() >= 256) {
          long cutoff = System.currentTimeMillis() - 2500L;
          this.map3.entrySet().removeIf(entry -> entry.getValue().time() < cutoff);
@@ -421,41 +421,41 @@ public class NameTags extends Module {
       this.set.clear();
       this.map3.clear();
       this.map4.clear();
-      this.b();
+      this.clearCaches();
    }
 
    @Override
    public void onEnable() {
-      this.b();
+      this.clearCaches();
    }
 
    @Override
    public void onDisable() {
-      this.b();
+      this.clearCaches();
    }
 
-   private void b() {
+   private void clearCaches() {
       this.map.clear();
-      this.o = 0;
+      this.enchantCacheSize = 0;
       this.long2ObjectOpenHashMap.clear();
       this.language2 = null;
       this.font2 = null;
    }
 
-   private void c() {
+   private void refreshCacheKey() {
       Language language = Language.getInstance();
       boolean unicode = (Boolean)mc.options.forceUnicodeFont().get();
       boolean japanese = (Boolean)mc.options.japaneseGlyphVariants().get();
-      if (language != this.language2 || mc.font != this.font2 || unicode != this.r || japanese != this.s) {
-         this.b();
+      if (language != this.language2 || mc.font != this.font2 || unicode != this.unicodeGlyphs || japanese != this.japaneseGlyphs) {
+         this.clearCaches();
          this.language2 = language;
          this.font2 = mc.font;
-         this.r = unicode;
-         this.s = japanese;
+         this.unicodeGlyphs = unicode;
+         this.japaneseGlyphs = japanese;
       }
    }
 
-   private NameTags.EquipmentText a(Holder<Enchantment> enchantment, int level) {
+   private NameTags.EquipmentText getEnchantmentText(Holder<Enchantment> enchantment, int level) {
       ResourceKey<Enchantment> registryKey = (ResourceKey<Enchantment>)enchantment.unwrapKey().orElse(null);
       String directName = registryKey == null ? ((Enchantment)enchantment.value()).description().getString() : null;
       Object cacheKey = registryKey == null ? directName : registryKey;
@@ -478,9 +478,9 @@ public class NameTags extends Module {
       }
 
       cached = new NameTags.EquipmentText(text, mc.font.width(text));
-      if (this.o >= 512) {
+      if (this.enchantCacheSize >= 512) {
          this.map.clear();
-         this.o = 0;
+         this.enchantCacheSize = 0;
          levels = null;
       }
 
@@ -490,11 +490,11 @@ public class NameTags extends Module {
       }
 
       levels.put(level, cached);
-      this.o++;
+      this.enchantCacheSize++;
       return cached;
    }
 
-   private NameTags.DurabilityText b(ItemStack stack) {
+   private NameTags.DurabilityText getDurabilityText(ItemStack stack) {
       int max = stack.getMaxDamage();
       int damage = stack.getDamageValue();
       long key = (long)max << 32 | damage & 4294967295L;
@@ -524,21 +524,21 @@ public class NameTags extends Module {
       return cached;
    }
 
-   private static ItemStack a(Player player, int index, boolean mainHandLeft) {
+   private static ItemStack getEquipmentStack(Player player, int index, boolean mainHandLeft) {
       if (index == 0) {
          return mainHandLeft ? player.getMainHandItem() : player.getOffhandItem();
       } else if (index == 5) {
          return mainHandLeft ? player.getOffhandItem() : player.getMainHandItem();
       } else {
-         return player.getItemBySlot(k[index - 1]);
+         return player.getItemBySlot(ARMOR_SLOTS[index - 1]);
       }
    }
 
    @EventListener
    public void onRender3D(Render3DEvent event) {
-      if (NameTags.t < 400) {
-         NameTags.t++;
-         if (NameTags.t == 320) {
+      if (NameTags.renderCounter < 400) {
+         NameTags.renderCounter++;
+         if (NameTags.renderCounter == 320) {
             boolean missing = false;
 
             try {
@@ -548,7 +548,7 @@ public class NameTags extends Module {
          }
       }
 
-      this.c();
+      this.refreshCacheKey();
 
       try (
          WorldTextRenderer.Batch textBatch = WorldTextRenderer.batch();
@@ -557,9 +557,9 @@ public class NameTags extends Module {
       ) {
          if (mc.gameRenderer != null && mc.getCameraEntity() != null) {
             if (this.modeConfig.is(NameTags.Mode.Alien)) {
-               this.b(event);
+               this.renderAlien(event);
             } else if (this.modeConfig.is(NameTags.Mode.TrollHack)) {
-               this.a(event);
+               this.renderTrollHack(event);
             }
          }
       } finally {
@@ -567,7 +567,7 @@ public class NameTags extends Module {
       }
    }
 
-   private void a(Render3DEvent event) {
+   private void renderTrollHack(Render3DEvent event) {
       Camera camera = mc.gameRenderer.getMainCamera();
       PoseStack matrixStack = new PoseStack();
 
@@ -580,12 +580,12 @@ public class NameTags extends Module {
             double x = renderPosition.x();
             double y = renderPosition.y();
             double z = renderPosition.z();
-            this.a(player, x, y, z, camera, matrixStack);
+            this.renderTrollHackTag(player, x, y, z, camera, matrixStack);
          }
       }
    }
 
-   private void a(Player entity, double x, double y, double z, Camera camera, PoseStack matrices) {
+   private void renderTrollHackTag(Player entity, double x, double y, double z, Camera camera, PoseStack matrices) {
       Vec3 pos = camera.position();
       double eyeY = y
          + entity.getBbHeight()
@@ -611,22 +611,22 @@ public class NameTags extends Module {
          eyeY
             - pos.y()
             + (scale / -0.025F - 1.0F) / 4.0F
-            + this.a(entity, scale),
+            + this.computeTagYOffset(entity, scale),
          z - pos.z()
       );
       matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
       matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
       matrices.scale(scale, scale, -1.0F);
-      this.a(matrices, entity);
-      this.b(matrices, entity);
+      this.renderTrollHackEquipment(matrices, entity);
+      this.renderTrollHackName(matrices, entity);
       if (this.healthConfig.getValue() && this.healthModeConfig.is(NameTags.HealthMode.Vanilla)) {
-         this.c(matrices, entity);
+         this.renderVanillaHealth(matrices, entity);
       }
 
       matrices.popPose();
    }
 
-   private void a(PoseStack matrices, Player player) {
+   private void renderTrollHackEquipment(PoseStack matrices, Player player) {
       if (this.armorConfig.getValue()) {
          matrices.pushPose();
          matrices.translate(this.armorXConfig.getValueFloat(), this.armorYConfig.getValueFloat(), 0.0F);
@@ -639,20 +639,20 @@ public class NameTags extends Module {
          int maxEnchantCount = 0;
 
          for (int i = 0; i < 6; i++) {
-            ItemStack stack = a(player, i, mainHandLeft);
+            ItemStack stack = getEquipmentStack(player, i, mainHandLeft);
             if (!stack.isEmpty()) {
                float currentX = startX + spacing * i;
                if (this.drawItemConfig.getValue()) {
-                  this.a(matrices, stack, currentX, itemY);
+                  this.drawItem(matrices, stack, currentX, itemY);
                }
 
-               this.b(matrices, stack, currentX, itemY + 1.5F);
+               this.drawItemOverlay(matrices, stack, currentX, itemY + 1.5F);
                if (stack.isDamageableItem() && this.durabilityConfig.getValue()) {
-                  NameTags.DurabilityText durability = this.b(stack);
+                  NameTags.DurabilityText durability = this.getDurabilityText(stack);
                   matrices.pushPose();
                   matrices.translate(currentX + 8.0F, itemY + 18.0F, 0.0F);
                   matrices.scale(0.6F, 0.6F, 1.0F);
-                  this.a(matrices, durability.percent(), -durability.width() / 2.0F, 0.0F, durability.color());
+                  this.drawText(matrices, durability.percent(), -durability.width() / 2.0F, 0.0F, durability.color());
                   matrices.popPose();
                }
 
@@ -665,7 +665,7 @@ public class NameTags extends Module {
                   matrices.pushPose();
                   matrices.translate(currentX + 8.0F, itemY, 0.0F);
                   matrices.scale(0.5F, 0.5F, 1.0F);
-                  this.a(matrices, stack);
+                  this.renderTrollHackEnchantments(matrices, stack);
                   matrices.popPose();
                }
             }
@@ -680,7 +680,7 @@ public class NameTags extends Module {
             matrices.scale(0.5F, 0.5F, 1.0F);
             String itemName = heldItem.getHoverName().getString();
             float nameWidth = mc.font.width(itemName);
-            this.a(matrices, itemName, -nameWidth / 2.0F, 0.0F, -1);
+            this.drawText(matrices, itemName, -nameWidth / 2.0F, 0.0F, -1);
             matrices.popPose();
          }
 
@@ -688,33 +688,33 @@ public class NameTags extends Module {
       }
    }
 
-   private void a(PoseStack matrixStack, ItemStack itemStack) {
+   private void renderTrollHackEnchantments(PoseStack matrixStack, ItemStack itemStack) {
       if (itemStack.getItem() == Items.ENCHANTED_GOLDEN_APPLE) {
          float strWidth = mc.font.width("God");
-         this.a(matrixStack, "God", -strWidth / 2.0F, -9.0F, -3977663);
+         this.drawText(matrixStack, "God", -strWidth / 2.0F, -9.0F, -3977663);
       } else if (itemStack.isEnchanted()) {
          ItemEnchantments enchants = EnchantmentHelper.getEnchantmentsForCrafting(itemStack);
          float yOffset = -9.0F;
 
          for (Holder<Enchantment> enchantment : enchants.keySet()) {
-            NameTags.EquipmentText text = this.a(enchantment, enchants.getLevel(enchantment));
-            this.a(matrixStack, text.text(), -text.width() / 2.0F, yOffset, -1);
+            NameTags.EquipmentText text = this.getEnchantmentText(enchantment, enchants.getLevel(enchantment));
+            this.drawText(matrixStack, text.text(), -text.width() / 2.0F, yOffset, -1);
             yOffset -= 9.0F;
          }
       }
    }
 
-   private void b(PoseStack matrices, Player player) {
+   private void renderTrollHackName(PoseStack matrices, Player player) {
       matrices.pushPose();
       matrices.translate(this.nameXConfig.getValueFloat(), this.nameYConfig.getValueFloat(), 0.0F);
       String mcName = player.getGameProfile().name();
       String ircPrefix = PlayerNameLabels.prefix(mcName);
       String name = MaceExecute.suffix(ircPrefix.concat(mcName), player);
-      String ping = this.pingConfig.getValue() ? this.a(player) + "ms" : "";
+      String ping = this.pingConfig.getValue() ? this.getPingString(player) + "ms" : "";
       boolean drawHp = this.healthConfig.getValue() && this.healthModeConfig.is(NameTags.HealthMode.Text);
       double health = player.getHealth() + player.getAbsorptionAmount();
       String hpStr = drawHp ? this.df.format(health) : "";
-      int shulkerPlaced = this.shulkerPlacedConfig.getValue() ? this.b(player) : 0;
+      int shulkerPlaced = this.shulkerPlacedConfig.getValue() ? this.getPlacedShulkerCount(player) : 0;
       String shulkerStr = shulkerPlaced > 0 ? String.valueOf(shulkerPlaced) : "";
       float nameWidth = mc.font.width(name);
       float pingWidth = ping.isEmpty() ? 0.0F : mc.font.width(ping);
@@ -747,17 +747,17 @@ public class NameTags extends Module {
       }
 
       float currentX = startX;
-      int nameColor = this.f(player);
-      this.a(matrices, name, currentX, 0.0F, nameColor);
+      int nameColor = this.getNameColor(player);
+      this.drawText(matrices, name, currentX, 0.0F, nameColor);
       currentX += nameWidth + (ping.isEmpty() && hpStr.isEmpty() && shulkerStr.isEmpty() ? 0.0F : spaceWidth);
       if (!ping.isEmpty()) {
-         this.a(matrices, ping, currentX, 0.0F, ChatFormatting.DARK_GRAY.getColor());
+         this.drawText(matrices, ping, currentX, 0.0F, ChatFormatting.DARK_GRAY.getColor());
          currentX += pingWidth + (hpStr.isEmpty() && shulkerStr.isEmpty() ? 0.0F : spaceWidth);
       }
 
       if (drawHp) {
-         int hpColor = this.a(health).getColor();
-         this.a(matrices, hpStr, currentX, 0.0F, hpColor);
+         int hpColor = this.getHealthColor(health).getColor();
+         this.drawText(matrices, hpStr, currentX, 0.0F, hpColor);
          currentX += hpWidth + (shulkerStr.isEmpty() ? 0.0F : spaceWidth);
          float maxBase = 20.0F;
          float maxAbs = 18.0F;
@@ -787,13 +787,13 @@ public class NameTags extends Module {
       }
 
       if (!shulkerStr.isEmpty()) {
-         this.a(matrices, shulkerStr, currentX, 0.0F, ChatFormatting.AQUA.getColor());
+         this.drawText(matrices, shulkerStr, currentX, 0.0F, ChatFormatting.AQUA.getColor());
       }
 
       matrices.popPose();
    }
 
-   private String a(Player entity) {
+   private String getPingString(Player entity) {
       if (mc.getConnection() == null) {
          return "-1";
       }
@@ -802,12 +802,12 @@ public class NameTags extends Module {
       return entry == null ? "-1" : String.valueOf(entry.getLatency());
    }
 
-   private int b(Player player) {
+   private int getPlacedShulkerCount(Player player) {
       Integer count = this.map2.get(player.getUUID());
       return count == null ? 0 : count;
    }
 
-   private ChatFormatting a(double health) {
+   private ChatFormatting getHealthColor(double health) {
       if (health > 18.0) {
          return ChatFormatting.GREEN;
       } else if (health > 16.0) {
@@ -821,7 +821,7 @@ public class NameTags extends Module {
       }
    }
 
-   private double a(Player player, float nameTagScale) {
+   private double computeTagYOffset(Player player, float nameTagScale) {
       float bottomPixels = this.nameYConfig.getValueFloat() + 10.0F;
       if (this.armorConfig.getValue()) {
          bottomPixels = Math.max(bottomPixels, this.armorYConfig.getValueFloat() + 22.0F * this.armorScaleConfig.getValueFloat());
@@ -847,7 +847,7 @@ public class NameTags extends Module {
       return Math.max(0.0, downwardWorldSize - 0.38);
    }
 
-   private void b(Render3DEvent event) {
+   private void renderAlien(Render3DEvent event) {
       Camera camera = mc.gameRenderer.getMainCamera();
       PoseStack matrixStack = new PoseStack();
 
@@ -856,19 +856,19 @@ public class NameTags extends Module {
             && (this.died.booleanValue || player.isAlive())
             && (player != mc.player || !mc.options.getCameraType().isFirstPerson())
             && (this.invisibleConfig.booleanValue || !player.isInvisible())) {
-            String info = this.d(player);
+            String info = this.buildInfoString(player);
             Vec3 renderPosition = MathUtil.getRenderPosition(player, event.tickDelta);
             double x = renderPosition.x();
             double y = renderPosition.y();
             double z = renderPosition.z();
             int width = mc.font.width(info);
             float hwidth = width / 2.0F;
-            this.a(info, hwidth, player, x, y, z, camera, matrixStack);
+            this.renderAlienTag(info, hwidth, player, x, y, z, camera, matrixStack);
          }
       }
    }
 
-   private void a(String info, float width, Player entity, double x, double y, double z, Camera camera, PoseStack matrices) {
+   private void renderAlienTag(String info, float width, Player entity, double x, double y, double z, Camera camera, PoseStack matrices) {
       Vec3 pos = camera.position();
       double eyeY = y
          + entity.getBbHeight()
@@ -894,7 +894,7 @@ public class NameTags extends Module {
          eyeY
             - pos.y()
             + (scale / -0.025F - 1.0F) / 4.0F
-            + this.a(entity, scale),
+            + this.computeTagYOffset(entity, scale),
          z - pos.z()
       );
       matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
@@ -913,24 +913,24 @@ public class NameTags extends Module {
          );
       }
 
-      this.a(matrices, info, -width, 0.0F, this.f(entity));
+      this.drawText(matrices, info, -width, 0.0F, this.getNameColor(entity));
       matrices.popPose();
       if (this.armorConfig.getValue()) {
-         this.d(matrices, entity);
+         this.renderAlienEquipment(matrices, entity);
       }
 
       if (this.healthConfig.getValue() && this.healthModeConfig.is(NameTags.HealthMode.Vanilla)) {
-         this.c(matrices, entity);
+         this.renderVanillaHealth(matrices, entity);
       }
 
       matrices.popPose();
    }
 
-   private void a(PoseStack matrices, String info, float x, float y, int color) {
+   private void drawText(PoseStack matrices, String info, float x, float y, int color) {
       WorldTextRenderer.draw(matrices, info, x, y, color);
    }
 
-   private void c(PoseStack matrices, Player player) {
+   private void renderVanillaHealth(PoseStack matrices, Player player) {
       try (WorldBillboard.SpriteBatch sprites = WorldBillboard.sprites()) {
          float health = Math.max(0.0F, player.getHealth());
          float absorption = Math.max(0.0F, player.getAbsorptionAmount());
@@ -952,21 +952,21 @@ public class NameTags extends Module {
             int column = i % 10;
             int iconX = heartStartX + column * 8;
             int iconY = -row * 10;
-            WorldBillboard.sprite(matrices, a, iconX, iconY, 9, 9);
+            WorldBillboard.sprite(matrices, HEART_CONTAINER, iconX, iconY, 9, 9);
             if (i < baseContainers) {
                float remaining = health - i * 2.0F;
                if (remaining >= 2.0F) {
-                  WorldBillboard.sprite(matrices, friend ? d : b, iconX, iconY, 9, 9);
+                  WorldBillboard.sprite(matrices, friend ? HEART_POISONED_FULL : HEART_FULL, iconX, iconY, 9, 9);
                } else if (remaining > 0.0F) {
-                  WorldBillboard.sprite(matrices, friend ? e : c, iconX, iconY, 9, 9);
+                  WorldBillboard.sprite(matrices, friend ? HEART_POISONED_HALF : HEART_HALF, iconX, iconY, 9, 9);
                }
             } else {
                int absorptionIndex = i - baseContainers;
                float remaining = absorption - absorptionIndex * 2.0F;
                if (remaining >= 2.0F) {
-                  WorldBillboard.sprite(matrices, f, iconX, iconY, 9, 9);
+                  WorldBillboard.sprite(matrices, HEART_ABSORBING_FULL, iconX, iconY, 9, 9);
                } else if (remaining > 0.0F) {
-                  WorldBillboard.sprite(matrices, g, iconX, iconY, 9, 9);
+                  WorldBillboard.sprite(matrices, HEART_ABSORBING_HALF, iconX, iconY, 9, 9);
                }
             }
          }
@@ -989,7 +989,7 @@ public class NameTags extends Module {
             for (int i = 0; i < 10; i++) {
                int iconX = i * 8;
                int points = armor - i * 2;
-               Identifier texture = points >= 2 ? j : (points == 1 ? NameTags.i : h);
+               Identifier texture = points >= 2 ? ARMOR_FULL : (points == 1 ? NameTags.ARMOR_HALF : ARMOR_EMPTY);
                WorldBillboard.sprite(matrices, texture, iconX, 0, 9, 9);
             }
 
@@ -998,12 +998,12 @@ public class NameTags extends Module {
       }
    }
 
-   private void d(PoseStack matrixStack, Player player) {
+   private void renderAlienEquipment(PoseStack matrixStack, Player player) {
       int displayCount = 0;
       int n11 = 0;
 
       for (int i = 0; i < 6; i++) {
-         ItemStack stack = a(player, i, true);
+         ItemStack stack = getEquipmentStack(player, i, true);
          if (!stack.isEmpty()) {
             displayCount++;
             n11 = Math.max(n11, stack.getEnchantments().size());
@@ -1019,20 +1019,20 @@ public class NameTags extends Module {
       float y = 0.0F;
 
       for (int i = 0; i < 6; i++) {
-         ItemStack stackx = a(player, i, true);
+         ItemStack stackx = getEquipmentStack(player, i, true);
          if (!stackx.isEmpty()) {
             if (this.drawItemConfig.getValue()) {
-               this.a(matrixStack, stackx, x, y + 1.0F);
+               this.drawItem(matrixStack, stackx, x, y + 1.0F);
             }
 
-            this.b(matrixStack, stackx, x, y + 2.5F);
+            this.drawItemOverlay(matrixStack, stackx, x, y + 2.5F);
             matrixStack.scale(0.5F, 0.5F, 0.5F);
             if (this.durabilityConfig.getValue()) {
-               this.c(matrixStack, stackx, x + 2.0F, y + 11.5F);
+               this.drawDurabilityText(matrixStack, stackx, x + 2.0F, y + 11.5F);
             }
 
             if (this.enchantmentsConfig.getValue()) {
-               this.d(matrixStack, stackx, x + 2.0F, y + 7.0F);
+               this.drawAlienEnchantments(matrixStack, stackx, x + 2.0F, y + 7.0F);
             }
 
             matrixStack.scale(2.0F, 2.0F, 2.0F);
@@ -1044,7 +1044,7 @@ public class NameTags extends Module {
       if (!heldItem.isEmpty()) {
          matrixStack.scale(0.5F, 0.5F, 0.5F);
          if (this.itemNameConfig.getValue()) {
-            this.a(matrixStack, heldItem, y - 4.5F + this.a(n11));
+            this.drawItemName(matrixStack, heldItem, y - 4.5F + this.getItemNameYOffset(n11));
          }
 
          matrixStack.scale(2.0F, 2.0F, 2.0F);
@@ -1053,15 +1053,15 @@ public class NameTags extends Module {
       matrixStack.popPose();
    }
 
-   private void a(PoseStack matrixStack, ItemStack stack, float x, float y) {
+   private void drawItem(PoseStack matrixStack, ItemStack stack, float x, float y) {
       WorldBillboard.item(matrixStack, stack, x, y);
    }
 
-   private void b(PoseStack matrixStack, ItemStack stack, float x, float y) {
+   private void drawItemOverlay(PoseStack matrixStack, ItemStack stack, float x, float y) {
       matrixStack.pushPose();
       if (this.itemCountConfig.getValue() && stack.getCount() != 1) {
          String string = String.valueOf(stack.getCount());
-         this.a(matrixStack, string, x + 17.0F - mc.font.width(string), y + 9.0F, -1);
+         this.drawText(matrixStack, string, x + 17.0F - mc.font.width(string), y + 9.0F, -1);
       }
 
       if (stack.isBarVisible() || stack.isDamageableItem() && this.forceBarConfig.getValue()) {
@@ -1076,44 +1076,44 @@ public class NameTags extends Module {
       matrixStack.popPose();
    }
 
-   private void c(PoseStack matrixStack, ItemStack itemStack, float x, float y) {
+   private void drawDurabilityText(PoseStack matrixStack, ItemStack itemStack, float x, float y) {
       if (itemStack.isDamageableItem()) {
-         NameTags.DurabilityText durability = this.b(itemStack);
-         this.a(matrixStack, durability.withPercent(), x * 2.0F, y * 2.0F, durability.color());
+         NameTags.DurabilityText durability = this.getDurabilityText(itemStack);
+         this.drawText(matrixStack, durability.withPercent(), x * 2.0F, y * 2.0F, durability.color());
       }
    }
 
-   private void d(PoseStack matrixStack, ItemStack itemStack, float x, float y) {
+   private void drawAlienEnchantments(PoseStack matrixStack, ItemStack itemStack, float x, float y) {
       if (itemStack.getItem() == Items.ENCHANTED_GOLDEN_APPLE) {
-         this.a(matrixStack, "God", x * 2.0F, y * 2.0F, -3977663);
+         this.drawText(matrixStack, "God", x * 2.0F, y * 2.0F, -3977663);
       } else if (itemStack.isEnchanted()) {
          ItemEnchantments enchants = EnchantmentHelper.getEnchantmentsForCrafting(itemStack);
          float n2 = 0.0F;
 
          for (Holder<Enchantment> enchantment : enchants.keySet()) {
-            NameTags.EquipmentText text = this.a(enchantment, enchants.getLevel(enchantment));
-            this.a(matrixStack, text.text(), x * 2.0F, (y + n2) * 2.0F, -1);
+            NameTags.EquipmentText text = this.getEnchantmentText(enchantment, enchants.getLevel(enchantment));
+            this.drawText(matrixStack, text.text(), x * 2.0F, (y + n2) * 2.0F, -1);
             n2 -= 4.5F;
          }
       }
    }
 
-   private float a(int n) {
+   private float getItemNameYOffset(int n) {
       if (this.enchantmentsConfig.getValue() && n > 2) {
-         float value = -2.0F;
-         return value - (n - 3) * 4.5F;
+         float baseOffset = -2.0F;
+         return baseOffset - (n - 3) * 4.5F;
       } else {
          return 0.0F;
       }
    }
 
-   private void a(PoseStack matrixStack, ItemStack itemStack, float y) {
+   private void drawItemName(PoseStack matrixStack, ItemStack itemStack, float y) {
       String itemName = itemStack.getHoverName().getString();
       float width = mc.font.width(itemName) / 4.0F;
-      this.a(matrixStack, itemName, (0.0F - width) * 2.0F, y * 2.0F, -1);
+      this.drawText(matrixStack, itemName, (0.0F - width) * 2.0F, y * 2.0F, -1);
    }
 
-   private String d(Player player) {
+   private String buildInfoString(Player player) {
       StringBuilder info = new StringBuilder();
       if (this.gamemodeConfig.getValue()) {
          if (player.isCreative()) {
@@ -1129,7 +1129,7 @@ public class NameTags extends Module {
       }
 
       if (this.pingConfig.getValue()) {
-         info.append(this.e(player));
+         info.append(this.getColoredPing(player));
          info.append("ms ");
          info.append(ChatFormatting.RESET);
       }
@@ -1178,7 +1178,7 @@ public class NameTags extends Module {
       }
 
       if (this.shulkerPlacedConfig.getValue()) {
-         int placed = this.b(player);
+         int placed = this.getPlacedShulkerCount(player);
          if (placed > 0) {
             info.append(ChatFormatting.AQUA);
             info.append(placed);
@@ -1189,7 +1189,7 @@ public class NameTags extends Module {
       return info.toString().trim();
    }
 
-   private String e(Player entity) {
+   private String getColoredPing(Player entity) {
       if (mc.getConnection() == null) {
          return "§7-1";
       }
@@ -1212,7 +1212,7 @@ public class NameTags extends Module {
       return color.toString() + ping;
    }
 
-   private int f(Player player) {
+   private int getNameColor(Player player) {
       if (EnemyLabels.hasNameTagColor(player)) {
          return EnemyLabels.nameTagColor(player);
       } else {

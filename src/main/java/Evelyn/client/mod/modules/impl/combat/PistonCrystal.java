@@ -75,7 +75,7 @@ public class PistonCrystal extends Module {
    public boolean getPos = false;
    public int stage = 1;
    private Player target = null;
-   private boolean y = false;
+   private boolean pistonPlaced = false;
 
    public PistonCrystal() {
       super("PistonCrystal", Module.Category.Combat);
@@ -83,7 +83,7 @@ public class PistonCrystal extends Module {
       INSTANCE = this;
    }
 
-   private static boolean a(BlockPos pos) {
+   private static boolean canPlaceFire(BlockPos pos) {
       if (BlockUtil.canReplace(pos.below())) {
          return false;
       } else if (!mc.level.isEmptyBlock(pos)) {
@@ -150,23 +150,23 @@ public class PistonCrystal extends Module {
       if (this.target != null && (!this.noEating.getValue() || !mc.player.isUsingItem()) && !this.check(this.booleanSetting3.getValue(), !mc.player.onGround(), this.booleanSetting2.getValue())) {
          BlockPos pos = EntityUtil.getEntityPos(this.target, true);
          if (!mc.player.isUsingItem() || this.eatingBreak.getValue()) {
-            if (this.b(pos.above(0))) {
+            if (this.hasAnyCrystalAt(pos.above(0))) {
                CombatUtil.attackCrystal(pos.above(0), this.rotate.getValue(), true);
             }
 
-            if (this.b(pos.above(1))) {
+            if (this.hasAnyCrystalAt(pos.above(1))) {
                CombatUtil.attackCrystal(pos.above(1), this.rotate.getValue(), true);
             }
 
-            if (this.b(pos.above(2))) {
+            if (this.hasAnyCrystalAt(pos.above(2))) {
                CombatUtil.attackCrystal(pos.above(2), this.rotate.getValue(), true);
             }
          }
 
          if (this.bestPos != null && mc.level.getBlockState(this.bestPos).getBlock() instanceof PistonBaseBlock) {
-            this.y = true;
-         } else if (this.y) {
-            this.y = false;
+            this.pistonPlaced = true;
+         } else if (this.pistonPlaced) {
+            this.pistonPlaced = false;
             this.timer2.reset();
             this.bestPos = null;
          }
@@ -175,8 +175,8 @@ public class PistonCrystal extends Module {
             this.stage = 0;
             this.getDistance = 100.0;
             this.getPos = false;
-            this.d(pos.above(2));
-            this.d(pos.above());
+            this.searchPlacements(pos.above(2));
+            this.searchPlacements(pos.above());
          }
 
          if (this.timer.passedMs(this.updateDelay.getValueInt()) && this.getPos && this.bestPos != null) {
@@ -185,7 +185,7 @@ public class PistonCrystal extends Module {
                this.sendMessage("[Debug] PistonPos:" + this.bestPos + " Facing:" + this.bestFacing + " CrystalPos:" + this.bestOPos.relative(this.bestFacing));
             }
 
-            this.b(this.bestPos, this.bestFacing, this.bestOPos);
+            this.executeStage(this.bestPos, this.bestFacing, this.bestOPos);
          }
       }
    }
@@ -194,7 +194,7 @@ public class PistonCrystal extends Module {
       return MovementUtil.isMoving() && onlyStatic ? true : onGround && onlyGround;
    }
 
-   private boolean b(BlockPos pos) {
+   private boolean hasAnyCrystalAt(BlockPos pos) {
       for (Entity entity : BlockUtil.getEntities(new AABB(pos))) {
          if (entity instanceof EndCrystal) {
             return true;
@@ -204,7 +204,7 @@ public class PistonCrystal extends Module {
       return false;
    }
 
-   private boolean c(BlockPos pos) {
+   private boolean hasCrystalAt(BlockPos pos) {
       for (Entity entity : BlockUtil.getEntities(new AABB(pos))) {
          if (entity instanceof EndCrystal && EntityUtil.getEntityPos(entity).equals(pos)) {
             return true;
@@ -219,40 +219,40 @@ public class PistonCrystal extends Module {
       return this.target != null ? this.target.getName().getString() : null;
    }
 
-   private void d(BlockPos pos) {
+   private void searchPlacements(BlockPos pos) {
       for (Direction i : Direction.values()) {
          if (i != Direction.DOWN && i != Direction.UP) {
-            this.a(pos, i);
+            this.searchPlacementForSide(pos, i);
          }
       }
    }
 
-   private void a(BlockPos pos, Direction i) {
-      if (BlockUtil.canPlaceCrystal(pos.relative(i)) || this.c(pos.relative(i))) {
-         this.a(pos.relative(i, 3), i, pos);
-         this.a(pos.relative(i, 3).above(), i, pos);
+   private void searchPlacementForSide(BlockPos pos, Direction i) {
+      if (BlockUtil.canPlaceCrystal(pos.relative(i)) || this.hasCrystalAt(pos.relative(i))) {
+         this.evaluateCandidate(pos.relative(i, 3), i, pos);
+         this.evaluateCandidate(pos.relative(i, 3).above(), i, pos);
          int offsetX = pos.relative(i).getX() - pos.getX();
          int offsetZ = pos.relative(i).getZ() - pos.getZ();
-         this.a(pos.relative(i, 3).offset(offsetZ, 0, offsetX), i, pos);
-         this.a(pos.relative(i, 3).offset(-offsetZ, 0, -offsetX), i, pos);
-         this.a(pos.relative(i, 3).offset(offsetZ, 1, offsetX), i, pos);
-         this.a(pos.relative(i, 3).offset(-offsetZ, 1, -offsetX), i, pos);
-         this.a(pos.relative(i, 2), i, pos);
-         this.a(pos.relative(i, 2).above(), i, pos);
-         this.a(pos.relative(i, 2).offset(offsetZ, 0, offsetX), i, pos);
-         this.a(pos.relative(i, 2).offset(-offsetZ, 0, -offsetX), i, pos);
-         this.a(pos.relative(i, 2).offset(offsetZ, 1, offsetX), i, pos);
-         this.a(pos.relative(i, 2).offset(-offsetZ, 1, -offsetX), i, pos);
+         this.evaluateCandidate(pos.relative(i, 3).offset(offsetZ, 0, offsetX), i, pos);
+         this.evaluateCandidate(pos.relative(i, 3).offset(-offsetZ, 0, -offsetX), i, pos);
+         this.evaluateCandidate(pos.relative(i, 3).offset(offsetZ, 1, offsetX), i, pos);
+         this.evaluateCandidate(pos.relative(i, 3).offset(-offsetZ, 1, -offsetX), i, pos);
+         this.evaluateCandidate(pos.relative(i, 2), i, pos);
+         this.evaluateCandidate(pos.relative(i, 2).above(), i, pos);
+         this.evaluateCandidate(pos.relative(i, 2).offset(offsetZ, 0, offsetX), i, pos);
+         this.evaluateCandidate(pos.relative(i, 2).offset(-offsetZ, 0, -offsetX), i, pos);
+         this.evaluateCandidate(pos.relative(i, 2).offset(offsetZ, 1, offsetX), i, pos);
+         this.evaluateCandidate(pos.relative(i, 2).offset(-offsetZ, 1, -offsetX), i, pos);
       }
    }
 
-   private void a(BlockPos pos, Direction facing, BlockPos oPos) {
+   private void evaluateCandidate(BlockPos pos, Direction facing, BlockPos oPos) {
       if ((!this.switchPos.getValue() || this.bestPos == null || !this.bestPos.equals(pos) || !mc.level.isEmptyBlock(this.bestPos))
-         && (BlockUtil.canPlace(pos, this.placeRange.getValue()) || this.e(pos) instanceof PistonBaseBlock)
+         && (BlockUtil.canPlace(pos, this.placeRange.getValue()) || this.getBlockAt(pos) instanceof PistonBaseBlock)
          && this.findClass(PistonBaseBlock.class) != -1
          && (
             !ClientSetting.INSTANCE.lowVersion.getValue()
-               || this.e(pos) instanceof PistonBaseBlock
+               || this.getBlockAt(pos) instanceof PistonBaseBlock
                || !(mc.player.getY() - pos.getY() <= -2.0)
                   && !(mc.player.getY() - pos.getY() >= 3.0)
                || !(
@@ -262,7 +262,7 @@ public class PistonCrystal extends Module {
          )
          && mc.level.isEmptyBlock(pos.relative(facing, -1))
          && mc.level.getBlockState(pos.relative(facing, -1)).getBlock() != Blocks.FIRE
-         && (BlockUtil.canPlace(pos, this.placeRange.getValue()) || this.c(pos, facing))
+         && (BlockUtil.canPlace(pos, this.placeRange.getValue()) || this.isPistonFacing(pos, facing))
          && (Mth.sqrt((float)mc.player.getEyePosition().distanceToSqr(pos.getCenter())) < this.getDistance || this.bestPos == null)) {
          this.bestPos = pos;
          this.bestOPos = oPos;
@@ -273,7 +273,7 @@ public class PistonCrystal extends Module {
       }
    }
 
-   private void b(BlockPos pos, Direction facing, BlockPos oPos) {
+   private void executeStage(BlockPos pos, Direction facing, BlockPos oPos) {
       if (this.stage >= this.stageSetting.getValue()) {
          this.stage = 0;
       }
@@ -296,8 +296,8 @@ public class PistonCrystal extends Module {
             }
 
             int piston = this.findClass(PistonBaseBlock.class);
-            this.a(piston);
-            FlowerClient.ROTATION.snapAt(this.a(facing), 0.0F);
+            this.switchSlot(piston);
+            FlowerClient.ROTATION.snapAt(this.getYawForDirection(facing), 0.0F);
 
             try {
                BlockUtil.placeBlock(pos, false, this.pistonPacket.getValue());
@@ -306,10 +306,10 @@ public class PistonCrystal extends Module {
             }
 
             if (this.inventory.getValue()) {
-               this.a(piston);
+               this.switchSlot(piston);
                EntityUtil.syncInventory();
             } else {
-               this.a(old);
+               this.switchSlot(old);
             }
 
             BlockPos neighbour = pos.relative(side);
@@ -321,48 +321,48 @@ public class PistonCrystal extends Module {
       }
 
       if (this.stage >= this.powerStage.getValue() && this.stage <= this.powerMaxStage.getValue()) {
-         this.c(pos, facing, oPos.relative(facing));
+         this.placeRedstone(pos, facing, oPos.relative(facing));
       }
 
       if (this.stage >= this.crystalStage.getValue() && this.stage <= this.crystalMaxStage.getValue()) {
-         this.b(oPos, facing);
+         this.placeCrystal(oPos, facing);
       }
 
       if (this.stage >= this.fireStage.getValue() && this.stage <= this.fireMaxStage.getValue()) {
-         this.d(oPos, facing);
+         this.igniteFire(oPos, facing);
       }
    }
 
-   private void b(BlockPos pos, Direction facing) {
+   private void placeCrystal(BlockPos pos, Direction facing) {
       if (BlockUtil.canPlaceCrystal(pos.relative(facing))) {
          int crystal = this.findItem(Items.END_CRYSTAL);
          if (crystal != -1) {
             int old = mc.player.getInventory().getSelectedSlot();
-            this.a(crystal);
+            this.switchSlot(crystal);
             BlockUtil.placeCrystal(pos.relative(facing), true);
             if (this.inventory.getValue()) {
-               this.a(crystal);
+               this.switchSlot(crystal);
                EntityUtil.syncInventory();
             } else {
-               this.a(old);
+               this.switchSlot(old);
             }
          }
       }
    }
 
-   private boolean c(BlockPos pos, Direction facing) {
+   private boolean isPistonFacing(BlockPos pos, Direction facing) {
       if (!(mc.level.getBlockState(pos).getBlock() instanceof PistonBaseBlock)) {
          return false;
       } else {
          return ((Direction)mc.level.getBlockState(pos).getValue(DirectionalBlock.FACING)).getOpposite() != facing
             ? false
             : mc.level.isEmptyBlock(pos.relative(facing, -1))
-               || this.e(pos.relative(facing, -1)) == Blocks.FIRE
-               || this.e(pos.relative(facing.getOpposite())) == Blocks.MOVING_PISTON;
+               || this.getBlockAt(pos.relative(facing, -1)) == Blocks.FIRE
+               || this.getBlockAt(pos.relative(facing.getOpposite())) == Blocks.MOVING_PISTON;
       }
    }
 
-   private void d(BlockPos pos, Direction facing) {
+   private void igniteFire(BlockPos pos, Direction facing) {
       if (this.booleanSetting.getValue()) {
          int fire = this.findItem(Items.FLINT_AND_STEEL);
          if (fire != -1) {
@@ -374,7 +374,7 @@ public class PistonCrystal extends Module {
             for (int x : xOffset) {
                for (int y : yOffset) {
                   for (int z : zOffset) {
-                     if (this.e(pos.offset(x, y, z)) == Blocks.FIRE) {
+                     if (this.getBlockAt(pos.offset(x, y, z)) == Blocks.FIRE) {
                         return;
                      }
                   }
@@ -384,14 +384,14 @@ public class PistonCrystal extends Module {
             for (int x : xOffset) {
                for (int y : yOffset) {
                   for (int zx : zOffset) {
-                     if (a(pos.offset(x, y, zx))) {
-                        this.a(fire);
+                     if (canPlaceFire(pos.offset(x, y, zx))) {
+                        this.switchSlot(fire);
                         this.placeFire(pos.offset(x, y, zx));
                         if (this.inventory.getValue()) {
-                           this.a(fire);
+                           this.switchSlot(fire);
                            EntityUtil.syncInventory();
                         } else {
-                           this.a(old);
+                           this.switchSlot(old);
                         }
 
                         return;
@@ -408,12 +408,12 @@ public class PistonCrystal extends Module {
       BlockUtil.clickBlock(neighbour, Direction.UP, this.rotate.getValue());
    }
 
-   private void c(BlockPos pos, Direction facing, BlockPos crystalPos) {
+   private void placeRedstone(BlockPos pos, Direction facing, BlockPos crystalPos) {
       if (mc.level.isEmptyBlock(pos.relative(facing, -1))
-         || this.e(pos.relative(facing, -1)) == Blocks.FIRE
-         || this.e(pos.relative(facing.getOpposite())) == Blocks.MOVING_PISTON) {
+         || this.getBlockAt(pos.relative(facing, -1)) == Blocks.FIRE
+         || this.getBlockAt(pos.relative(facing.getOpposite())) == Blocks.MOVING_PISTON) {
          for (Direction i : Direction.values()) {
-            if (this.e(pos.relative(i)) == Blocks.REDSTONE_BLOCK) {
+            if (this.getBlockAt(pos.relative(i)) == Blocks.REDSTONE_BLOCK) {
                return;
             }
          }
@@ -426,24 +426,24 @@ public class PistonCrystal extends Module {
                && bestNeighboring != facing.getOpposite()
                && BlockUtil.canPlace(pos.relative(bestNeighboring), this.placeRange.getValue())
                && !pos.relative(bestNeighboring).equals(crystalPos)) {
-               this.a(power);
+               this.switchSlot(power);
                BlockUtil.placeBlock(pos.relative(bestNeighboring), this.rotate.getValue());
                if (this.inventory.getValue()) {
-                  this.a(power);
+                  this.switchSlot(power);
                   EntityUtil.syncInventory();
                } else {
-                  this.a(old);
+                  this.switchSlot(old);
                }
             } else {
                for (Direction ix : Direction.values()) {
                   if (BlockUtil.canPlace(pos.relative(ix), this.placeRange.getValue()) && !pos.relative(ix).equals(crystalPos) && ix != facing.getOpposite()) {
-                     this.a(power);
+                     this.switchSlot(power);
                      BlockUtil.placeBlock(pos.relative(ix), this.rotate.getValue());
                      if (this.inventory.getValue()) {
-                        this.a(power);
+                        this.switchSlot(power);
                         EntityUtil.syncInventory();
                      } else {
-                        this.a(old);
+                        this.switchSlot(old);
                      }
 
                      return;
@@ -454,7 +454,7 @@ public class PistonCrystal extends Module {
       }
    }
 
-   private void a(int slot) {
+   private void switchSlot(int slot) {
       if (this.inventory.getValue()) {
          InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
@@ -462,7 +462,7 @@ public class PistonCrystal extends Module {
       }
    }
 
-   private float a(Direction facing) {
+   private float getYawForDirection(Direction facing) {
       return switch (facing) {
          case EAST -> -90.0F;
          case WEST -> 90.0F;
@@ -484,7 +484,7 @@ public class PistonCrystal extends Module {
       return this.inventory.getValue() ? InventoryUtil.findClassInventorySlot(clazz) : InventoryUtil.findClass(clazz);
    }
 
-   private Block e(BlockPos pos) {
+   private Block getBlockAt(BlockPos pos) {
       return mc.level.getBlockState(pos).getBlock();
    }
 

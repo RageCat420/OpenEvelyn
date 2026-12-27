@@ -101,10 +101,10 @@ public abstract class MixinClientPlayerEntity extends AbstractClientPlayer {
    }
 
    @Shadow
-   public abstract float getViewXRot(float var1);
+   public abstract float getViewXRot(float partialTick);
 
    @Shadow
-   public abstract float getViewYRot(float var1);
+   public abstract float getViewYRot(float partialTick);
 
    @Inject(method = "tick", at = @At("HEAD"))
    private void tickHead(CallbackInfo ci) {

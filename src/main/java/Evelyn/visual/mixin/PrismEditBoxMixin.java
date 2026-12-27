@@ -20,12 +20,12 @@ abstract class PrismEditBoxMixin {
       require = 1,
       allow = 1
    )
-   private void prism$field(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7) {
+   private void prism$field(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height);
       } else {
          EditBox editBox = (EditBox)(Object)this;
-         PrismNative.panel(graphics, var4, var5, var6, var7, editBox.active ? 255 : 150, editBox.isFocused() || editBox.isHoveredOrFocused());
+         PrismNative.panel(graphics, x, y, width, height, editBox.active ? 255 : 150, editBox.isFocused() || editBox.isHoveredOrFocused());
       }
    }
 }

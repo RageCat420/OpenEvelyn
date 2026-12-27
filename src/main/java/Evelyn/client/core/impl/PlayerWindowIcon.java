@@ -204,15 +204,15 @@ public final class PlayerWindowIcon {
          } finally {
             ByteBuffer[] array = buffers;
             int count = array.length;
-            int var20 = 0;
+            int index = 0;
 
-            while (var20 < count) {
-               ByteBuffer buffer = array[var20];
+            while (index < count) {
+               ByteBuffer buffer = array[index];
                if (buffer != null) {
                   MemoryUtil.memFree(buffer);
                }
 
-               var20++;
+               index++;
             }
          }
       } else {

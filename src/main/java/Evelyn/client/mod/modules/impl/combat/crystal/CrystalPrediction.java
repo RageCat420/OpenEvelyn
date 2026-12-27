@@ -176,9 +176,9 @@ public final class CrystalPrediction {
          yMinusFactor = sanitize(yMinusFactor);
       }
 
-      private static double sanitize(double value) {
-         return Double.isFinite(value)
-            ? Math.max(0.0, Math.min(value, 5.0))
+      private static double sanitize(double factor) {
+         return Double.isFinite(factor)
+            ? Math.max(0.0, Math.min(factor, 5.0))
             : 1.0;
       }
    }

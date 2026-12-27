@@ -66,14 +66,14 @@ public class PearlBlocker extends Module {
       )
    );
    private final SliderSetting maxBlocks = this.add(new SliderSetting("MaxBlocks", 2, 1, 4));
-   private final double e = 1.0;
-   private final float f = 180.0F;
-   private final int g = 0;
+   private final double pingScale = 1.0;
+   private final float maxRotationStep = 180.0F;
+   private final int defaultIdealTick = 0;
    private final Timer timer = new Timer();
-   private boolean i = false;
+   private boolean blockingActive = false;
    private Vec3 vec = null;
-   private float k = 0.0F;
-   private float l = 0.0F;
+   private float yaw = 0.0F;
+   private float pitch = 0.0F;
 
    public PearlBlocker() {
       super("PearlBlocker", Module.Category.Combat);
@@ -84,36 +84,36 @@ public class PearlBlocker extends Module {
    @Override
    public void onEnable() {
       this.timer.reset();
-      this.i = false;
+      this.blockingActive = false;
       if (mc.player != null) {
-         this.k = mc.player.getYRot();
-         this.l = mc.player.getXRot();
+         this.yaw = mc.player.getYRot();
+         this.pitch = mc.player.getXRot();
       }
    }
 
    @Override
    public void onDisable() {
-      this.i = false;
+      this.blockingActive = false;
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (mc.level != null && mc.player != null) {
          if (mc.player.isUsingItem()) {
-            this.i = false;
+            this.blockingActive = false;
          } else if (this.timer.passedMs(0.0)) {
-            if (!this.a()) {
-               this.i = false;
+            if (!this.isEnemyInRange()) {
+               this.blockingActive = false;
             } else {
                int obsidianSlot = InventoryUtil.findBlockInventorySlot(Blocks.OBSIDIAN);
                if (obsidianSlot == -1) {
-                  this.i = false;
+                  this.blockingActive = false;
                } else {
-                  ThrownEnderpearl targetPearl = this.b();
+                  ThrownEnderpearl targetPearl = this.findNearestPearl();
                   if (targetPearl == null) {
-                     this.i = false;
+                     this.blockingActive = false;
                   } else {
-                     List<Vec3> points = this.a(targetPearl);
+                     List<Vec3> points = this.predictPearlPath(targetPearl);
                      if (!points.isEmpty()) {
                         double maxDistSq = Math.pow(this.range.getValue(), 2.0);
                         int idealTick = 0;
@@ -148,7 +148,7 @@ public class PearlBlocker extends Module {
                         }
 
                         if (bestIndex == -1) {
-                           this.i = false;
+                           this.blockingActive = false;
                         } else {
                            List<BlockPos> placements = new ArrayList<>();
                            BlockPos targetPos = BlockPos.containing((Position)points.get(bestIndex));
@@ -168,7 +168,7 @@ public class PearlBlocker extends Module {
                            if (!placements.isEmpty()) {
                               for (BlockPos placePos : placements) {
                                  for (EndCrystal c : BlockUtil.getEndCrystals(new AABB(placePos))) {
-                                    if (c != null && c.isAlive() && a(points, c)) {
+                                    if (c != null && c.isAlive() && pathIntersectsCrystal(points, c)) {
                                        CombatUtil.attackCrystal(c, true, false);
                                        this.timer.reset();
                                        return;
@@ -177,7 +177,7 @@ public class PearlBlocker extends Module {
                               }
 
                               this.vec = placements.get(0).getCenter();
-                              this.i = true;
+                              this.blockingActive = true;
                               int oldSlot = mc.player.getInventory().getSelectedSlot();
                               boolean swapped = false;
 
@@ -208,23 +208,23 @@ public class PearlBlocker extends Module {
    @EventListener
    public void onRotate(UpdateRotateEvent event) {
       if (mc.player != null) {
-         if (this.i && this.vec != null) {
+         if (this.blockingActive && this.vec != null) {
             float[] targetRots = RotationManager.getRotation(this.vec);
-            float yawDiff = Mth.wrapDegrees(targetRots[0] - this.k);
-            this.k = this.k + Mth.clamp(yawDiff, -180.0F, 180.0F);
-            float pitchDiff = targetRots[1] - this.l;
-            this.l = this.l + Mth.clamp(pitchDiff, -180.0F, 180.0F);
-            this.l = Mth.clamp(this.l, -90.0F, 90.0F);
-            event.setYaw(this.k);
-            event.setPitch(this.l);
+            float yawDiff = Mth.wrapDegrees(targetRots[0] - this.yaw);
+            this.yaw = this.yaw + Mth.clamp(yawDiff, -180.0F, 180.0F);
+            float pitchDiff = targetRots[1] - this.pitch;
+            this.pitch = this.pitch + Mth.clamp(pitchDiff, -180.0F, 180.0F);
+            this.pitch = Mth.clamp(this.pitch, -90.0F, 90.0F);
+            event.setYaw(this.yaw);
+            event.setPitch(this.pitch);
          } else {
-            this.k = mc.player.getYRot();
-            this.l = mc.player.getXRot();
+            this.yaw = mc.player.getYRot();
+            this.pitch = mc.player.getXRot();
          }
       }
    }
 
-   private boolean a() {
+   private boolean isEnemyInRange() {
       if (this.enemyRange.getValue() <= 0.0) {
          return true;
       }
@@ -256,7 +256,7 @@ public class PearlBlocker extends Module {
       }
    }
 
-   private ThrownEnderpearl b() {
+   private ThrownEnderpearl findNearestPearl() {
       ThrownEnderpearl best = null;
       double bestDist = 1.7976931348623157e+308;
 
@@ -276,7 +276,7 @@ public class PearlBlocker extends Module {
       return best;
    }
 
-   private List<Vec3> a(ThrownEnderpearl entity) {
+   private List<Vec3> predictPearlPath(ThrownEnderpearl entity) {
       List<Vec3> points = new ArrayList<>();
       double x = entity.getX();
       double y = entity.getY();
@@ -319,7 +319,7 @@ public class PearlBlocker extends Module {
       return points;
    }
 
-   private static boolean a(List<Vec3> points, EndCrystal crystal) {
+   private static boolean pathIntersectsCrystal(List<Vec3> points, EndCrystal crystal) {
       if (points.size() < 2) {
          return false;
       }
@@ -329,7 +329,7 @@ public class PearlBlocker extends Module {
       for (int i = 1; i < points.size(); i++) {
          Vec3 a = points.get(i - 1);
          Vec3 b = points.get(i);
-         if (a(a, b, box)) {
+         if (segmentIntersectsBox(a, b, box)) {
             return true;
          }
       }
@@ -337,16 +337,16 @@ public class PearlBlocker extends Module {
       return false;
    }
 
-   private static boolean a(Vec3 start, Vec3 end, AABB box) {
+   private static boolean segmentIntersectsBox(Vec3 start, Vec3 end, AABB box) {
       double[] t = new double[]{0.0, 1.0};
-      if (!a(start.x, end.x - start.x, box.minX, box.maxX, t)) {
+      if (!clipSlab(start.x, end.x - start.x, box.minX, box.maxX, t)) {
          return false;
       } else {
-         return !a(start.y, end.y - start.y, box.minY, box.maxY, t) ? false : a(start.z, end.z - start.z, box.minZ, box.maxZ, t);
+         return !clipSlab(start.y, end.y - start.y, box.minY, box.maxY, t) ? false : clipSlab(start.z, end.z - start.z, box.minZ, box.maxZ, t);
       }
    }
 
-   private static boolean a(double s, double d, double min, double max, double[] t) {
+   private static boolean clipSlab(double s, double d, double min, double max, double[] t) {
       if (!(Math.abs(d) < 1e-09)) {
          double ood = 1.0 / d;
          double t1 = (min - s) * ood;

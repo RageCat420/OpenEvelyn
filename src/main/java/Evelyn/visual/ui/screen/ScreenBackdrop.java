@@ -35,50 +35,50 @@ final class ScreenBackdrop {
    private ScreenBackdrop() {
    }
 
-   static void draw(Canvas canvas, float var1, float var2, int var3) {
-      draw(canvas, var1, var2, seconds(), var1 * 0.5F, var2 * 0.5F, var3);
+   static void draw(Canvas canvas, float width, float height, int y) {
+      draw(canvas, width, height, seconds(), width * 0.5F, height * 0.5F, y);
    }
 
-   static void drawMainMenu(Canvas canvas, float var1, float var2, int var3) {
-      drawMainMenu(canvas, var1, var2, seconds(), var1 * 0.5F, var2 * 0.5F, var3);
+   static void drawMainMenu(Canvas canvas, float width, float height, int tint) {
+      drawMainMenu(canvas, width, height, seconds(), width * 0.5F, height * 0.5F, tint);
    }
 
-   static void drawMainMenu(Canvas canvas, float var1, float var2, float var3, float var4, float var5, int var6) {
+   static void drawMainMenu(Canvas canvas, float targetWidth, float targetHeight, float time, float mouseX, float mouseY, int tint) {
       ensureBackgroundStateLoaded();
       if (gridBackground) {
-         draw(canvas, var1, var2, var3, var4, var5, 18);
+         draw(canvas, targetWidth, targetHeight, time, mouseX, mouseY, 18);
       } else {
          Image image = mainMenuBackground();
-         if (image != null && !(var1 <= 0.0F) && !(var2 <= 0.0F)) {
-            float var8 = image.getWidth();
-            float var9 = image.getHeight();
-            float var10 = var1 / var2;
-            float var11 = var8 / var9;
-            float var12 = var8;
-            float var13 = var9;
-            if (var10 > var11) {
-               var13 = var8 / var10;
+         if (image != null && !(targetWidth <= 0.0F) && !(targetHeight <= 0.0F)) {
+            float width = image.getWidth();
+            float height = image.getHeight();
+            float targetAspect = targetWidth / targetHeight;
+            float imageAspect = width / height;
+            float drawWidth = width;
+            float drawHeight = height;
+            if (targetAspect > imageAspect) {
+               drawHeight = width / targetAspect;
             } else {
-               var12 = var9 * var10;
+               drawWidth = height * targetAspect;
             }
 
-            float var14 = (var8 - var12) * 0.5F;
-            float var15 = (var9 - var13) * 0.5F;
+            float cropX = (width - drawWidth) * 0.5F;
+            float cropY = (height - drawHeight) * 0.5F;
             canvas.drawImageRect(
                image,
-               Rect.makeXYWH(var14, var15, var12, var13),
-               Rect.makeXYWH(0.0F, 0.0F, var1, var2),
+               Rect.makeXYWH(cropX, cropY, drawWidth, drawHeight),
+               Rect.makeXYWH(0.0F, 0.0F, targetWidth, targetHeight),
                SamplingMode.MITCHELL,
                IMAGE_PAINT,
                true
             );
-            if (var6 > 0) {
-               canvas.drawColor(UiTheme.argb(Math.min(255, var6), 3, 4, 7));
+            if (tint > 0) {
+               canvas.drawColor(UiTheme.argb(Math.min(255, tint), 3, 4, 7));
             }
 
-            drawEdgeShade(canvas, var1, var2);
+            drawEdgeShade(canvas, targetWidth, targetHeight);
          } else {
-            draw(canvas, var1, var2, var6);
+            draw(canvas, targetWidth, targetHeight, tint);
          }
       }
    }
@@ -90,8 +90,8 @@ final class ScreenBackdrop {
 
    static void importMainMenuBackground(Path path2) throws IOException {
       if (path2 != null && Files.isRegularFile(path2)) {
-         long var1 = Files.size(path2);
-         if (var1 > 0L && var1 <= 33554432L) {
+         long fileSize = Files.size(path2);
+         if (fileSize > 0L && fileSize <= 33554432L) {
             BufferedImage bufferedImage = decodeImport(path2);
             Path path = customBackgroundPath();
             Files.createDirectories(path.getParent());
@@ -140,150 +140,150 @@ final class ScreenBackdrop {
       backgroundStateLoaded = true;
    }
 
-   static void draw(Canvas canvas, float var1, float var2, float var3, float var4, float var5, int var6) {
-      if (!(var1 <= 0.0F) && !(var2 <= 0.0F)) {
+   static void draw(Canvas canvas, float width, float height, float time, float mouseX, float mouseY, int tint) {
+      if (!(width <= 0.0F) && !(height <= 0.0F)) {
          drawGradient(
             canvas,
-            Rect.makeXYWH(0.0F, 0.0F, var1, var2),
+            Rect.makeXYWH(0.0F, 0.0F, width, height),
             0.0F,
             0.0F,
-            var1,
-            var2,
+            width,
+            height,
             new int[]{-16382198, -15723494, -16184818},
             new float[]{0.0F, 0.58F, 1.0F}
          );
-         float var7 = clamp(
-            (var4 / var1 - 0.5F) * 10.0F,
+         float clamped = clamp(
+            (mouseX / width - 0.5F) * 10.0F,
             -5.0F,
             5.0F
          );
-         float var8 = clamp(
-            (var5 / var2 - 0.5F) * 8.0F,
+         float clamped2 = clamp(
+            (mouseY / height - 0.5F) * 8.0F,
             -4.0F,
             4.0F
          );
-         drawPerspectivePlane(canvas, var1, var2, var3, var7, var8);
-         drawGrid(canvas, var1, var2, var3, var7, var8);
-         drawScan(canvas, var1, var2, var3);
-         if (var6 > 0) {
-            canvas.drawColor(UiTheme.argb(Math.min(255, var6), 4, 6, 9));
+         drawPerspectivePlane(canvas, width, height, time, clamped, clamped2);
+         drawGrid(canvas, width, height, time, clamped, clamped2);
+         drawScan(canvas, width, height, time);
+         if (tint > 0) {
+            canvas.drawColor(UiTheme.argb(Math.min(255, tint), 4, 6, 9));
          }
 
-         drawEdgeShade(canvas, var1, var2);
+         drawEdgeShade(canvas, width, height);
       }
    }
 
-   private static void drawPerspectivePlane(Canvas canvas, float var1, float var2, float var3, float var4, float var5) {
-      int var6 = UiTheme.accent();
-      float var7 = 0.5F + 0.5F * (float)Math.sin(var3 * 0.55F);
+   private static void drawPerspectivePlane(Canvas canvas, float width, float height, float time, float offsetX, float offsetY) {
+      int accent2 = UiTheme.accent();
+      float pulse = 0.5F + 0.5F * (float)Math.sin(time * 0.55F);
       canvas.save();
-      canvas.translate(var1 * 0.73F + var4, var2 * 0.46F + var5);
+      canvas.translate(width * 0.73F + offsetX, height * 0.46F + offsetY);
       canvas.rotate(-13.0F);
-      float var8 = Math.max(120.0F, var1 * 0.22F);
-      float var9 = var2 * 2.1F;
+      float planeWidth = Math.max(120.0F, width * 0.22F);
+      float planeHeight = height * 2.1F;
       drawGradient(
          canvas,
-         Rect.makeXYWH(-var8 * 0.5F, -var9 * 0.5F, var8, var9),
-         -var8 * 0.5F,
+         Rect.makeXYWH(-planeWidth * 0.5F, -planeHeight * 0.5F, planeWidth, planeHeight),
+         -planeWidth * 0.5F,
          0.0F,
-         var8 * 0.5F,
+         planeWidth * 0.5F,
          0.0F,
          new int[]{
-            UiTheme.withAlpha(var6, 0),
-            UiTheme.withAlpha(var6, 12 + Math.round(var7 * 9.0F)),
+            UiTheme.withAlpha(accent2, 0),
+            UiTheme.withAlpha(accent2, 12 + Math.round(pulse * 9.0F)),
             UiTheme.withAlpha(-940963, 8),
-            UiTheme.withAlpha(var6, 0)
+            UiTheme.withAlpha(accent2, 0)
          },
          new float[]{0.0F, 0.28F, 0.72F, 1.0F}
       );
       canvas.restore();
-      ScreenBackdrop.TraceLine traceLine2 = traceLine(var1, var2, var4);
+      ScreenBackdrop.TraceLine traceLine2 = traceLine(width, height, offsetX);
       LINE_PAINT.setColor(UiTheme.withAlpha(-940963, 38)).setStrokeWidth(1.0F);
       canvas.drawLine(traceLine2.startX(), traceLine2.startY(), traceLine2.endX(), traceLine2.endY(), LINE_PAINT);
    }
 
-   static ScreenBackdrop.TraceLine traceLine(float var0, float var1, float var2) {
-      float var3 = var0 * 0.82F + var2 * 0.7F;
+   static ScreenBackdrop.TraceLine traceLine(float width, float height, float offsetX) {
+      float centerX = width * 0.82F + offsetX * 0.7F;
       return new ScreenBackdrop.TraceLine(
-         var3, var1 * 0.12F, var3 - var1 * 0.22F, var1 * 0.88F
+         centerX, height * 0.12F, centerX - height * 0.22F, height * 0.88F
       );
    }
 
-   private static void drawGrid(Canvas canvas, float var1, float var2, float var3, float var4, float var5) {
-      float var6 = Math.max(34.0F, Math.min(58.0F, var1 / 12.0F));
-      float var7 = positiveModulo(var3 * 3.5F + var4, var6);
-      float var8 = positiveModulo(var3 * 2.0F + var5, var6);
+   private static void drawGrid(Canvas canvas, float width, float height, float time, float offsetX, float offsetY) {
+      float cellSize = Math.max(34.0F, Math.min(58.0F, width / 12.0F));
+      float positiveModulo2 = positiveModulo(time * 3.5F + offsetX, cellSize);
+      float positiveModulo3 = positiveModulo(time * 2.0F + offsetY, cellSize);
       LINE_PAINT.setColor(251658239).setStrokeWidth(1.0F);
 
-      for (float var9 = -var6 + var7; var9 < var1 + var6; var9 += var6) {
-         canvas.drawLine(var9, 0.0F, var9, var2, LINE_PAINT);
+      for (float progress = -cellSize + positiveModulo2; progress < width + cellSize; progress += cellSize) {
+         canvas.drawLine(progress, 0.0F, progress, height, LINE_PAINT);
       }
 
-      for (float var10 = -var6 + var8; var10 < var2 + var6; var10 += var6) {
-         canvas.drawLine(0.0F, var10, var1, var10, LINE_PAINT);
+      for (float progress2 = -cellSize + positiveModulo3; progress2 < height + cellSize; progress2 += cellSize) {
+         canvas.drawLine(0.0F, progress2, width, progress2, LINE_PAINT);
       }
 
       LINE_PAINT.setColor(419430399).setStrokeWidth(1.0F);
-      canvas.drawLine(var1 * 0.08F, 0.0F, var1 * 0.08F, var2, LINE_PAINT);
-      canvas.drawLine(var1 * 0.92F, 0.0F, var1 * 0.92F, var2, LINE_PAINT);
+      canvas.drawLine(width * 0.08F, 0.0F, width * 0.08F, height, LINE_PAINT);
+      canvas.drawLine(width * 0.92F, 0.0F, width * 0.92F, height, LINE_PAINT);
    }
 
-   private static void drawScan(Canvas canvas, float var1, float var2, float var3) {
-      float var4 = var2 + 120.0F;
-      float var5 = positiveModulo(var3 * 23.0F, var4) - 60.0F;
-      int var6 = UiTheme.accent();
+   private static void drawScan(Canvas canvas, float width, float height, float time) {
+      float scanSpan = height + 120.0F;
+      float positiveModulo2 = positiveModulo(time * 23.0F, scanSpan) - 60.0F;
+      int accent2 = UiTheme.accent();
       drawGradient(
          canvas,
-         Rect.makeXYWH(0.0F, var5 - 38.0F, var1, 76.0F),
+         Rect.makeXYWH(0.0F, positiveModulo2 - 38.0F, width, 76.0F),
          0.0F,
-         var5 - 38.0F,
+         positiveModulo2 - 38.0F,
          0.0F,
-         var5 + 38.0F,
-         new int[]{UiTheme.withAlpha(var6, 0), UiTheme.withAlpha(var6, 11), UiTheme.withAlpha(var6, 0)},
+         positiveModulo2 + 38.0F,
+         new int[]{UiTheme.withAlpha(accent2, 0), UiTheme.withAlpha(accent2, 11), UiTheme.withAlpha(accent2, 0)},
          new float[]{0.0F, 0.5F, 1.0F}
       );
-      LINE_PAINT.setColor(UiTheme.withAlpha(var6, 24)).setStrokeWidth(1.0F);
-      canvas.drawLine(0.0F, var5, var1, var5, LINE_PAINT);
+      LINE_PAINT.setColor(UiTheme.withAlpha(accent2, 24)).setStrokeWidth(1.0F);
+      canvas.drawLine(0.0F, positiveModulo2, width, positiveModulo2, LINE_PAINT);
    }
 
-   private static void drawEdgeShade(Canvas canvas, float var1, float var2) {
-      float var3 = Math.min(150.0F, var1 * 0.24F);
+   private static void drawEdgeShade(Canvas canvas, float width, float height) {
+      float sideWidth = Math.min(150.0F, width * 0.24F);
       drawGradient(
          canvas,
-         Rect.makeXYWH(0.0F, 0.0F, var3, var2),
+         Rect.makeXYWH(0.0F, 0.0F, sideWidth, height),
          0.0F,
          0.0F,
-         var3,
+         sideWidth,
          0.0F,
          new int[]{-1946025210, 131846}
       );
       drawGradient(
          canvas,
-         Rect.makeXYWH(var1 - var3, 0.0F, var3, var2),
-         var1,
+         Rect.makeXYWH(width - sideWidth, 0.0F, sideWidth, height),
+         width,
          0.0F,
-         var1 - var3,
+         width - sideWidth,
          0.0F,
          new int[]{1979843334, 131846}
       );
-      float var4 = Math.min(100.0F, var2 * 0.25F);
+      float bottomHeight = Math.min(100.0F, height * 0.25F);
       drawGradient(
          canvas,
-         Rect.makeXYWH(0.0F, var2 - var4, var1, var4),
+         Rect.makeXYWH(0.0F, height - bottomHeight, width, bottomHeight),
          0.0F,
-         var2,
+         height,
          0.0F,
-         var2 - var4,
+         height - bottomHeight,
          new int[]{1979843334, 131846}
       );
    }
 
-   private static void drawGradient(Canvas canvas, Rect rect, float var2, float var3, float var4, float var5, int[] array) {
-      drawGradient(canvas, rect, var2, var3, var4, var5, array, null);
+   private static void drawGradient(Canvas canvas, Rect rect, float startX, float startY, float endX, float endY, int[] array) {
+      drawGradient(canvas, rect, startX, startY, endX, endY, array, null);
    }
 
-   private static void drawGradient(Canvas canvas, Rect rect, float var2, float var3, float var4, float var5, int[] array, float[] array2) {
-      Shader shader = array2 == null ? Shader.makeLinearGradient(var2, var3, var4, var5, array) : Shader.makeLinearGradient(var2, var3, var4, var5, array, array2);
+   private static void drawGradient(Canvas canvas, Rect rect, float startX, float startY, float endX, float endY, int[] array, float[] array2) {
+      Shader shader = array2 == null ? Shader.makeLinearGradient(startX, startY, endX, endY, array) : Shader.makeLinearGradient(startX, startY, endX, endY, array, array2);
 
       try {
          GRADIENT_PAINT.setShader(shader);
@@ -342,10 +342,10 @@ final class ScreenBackdrop {
 
          try {
             imageReader.setInput(imageInputStream, true, true);
-            int var4 = imageReader.getWidth(0);
-            int var5 = imageReader.getHeight(0);
-            long var6 = (long)var4 * var5;
-            if (var4 <= 0 || var5 <= 0 || var6 > 40000000L) {
+            int imageWidth = imageReader.getWidth(0);
+            int imageHeight = imageReader.getHeight(0);
+            long pixelCount = (long)imageWidth * imageHeight;
+            if (imageWidth <= 0 || imageHeight <= 0 || pixelCount > 40000000L) {
                throw new IOException("The image resolution is too large.");
             } else {
                BufferedImage bufferedImage = imageReader.read(0);
@@ -402,20 +402,20 @@ final class ScreenBackdrop {
       }
    }
 
-   private static float positiveModulo(float var0, float var1) {
-      float var2 = var0 % var1;
-      return var2 < 0.0F ? var2 + var1 : var2;
+   private static float positiveModulo(float input, float modulus) {
+      float remainder = input % modulus;
+      return remainder < 0.0F ? remainder + modulus : remainder;
    }
 
-   private static float clamp(float var0, float var1, float var2) {
-      return Math.max(var1, Math.min(var2, var0));
+   private static float clamp(float num, float min2, float max2) {
+      return Math.max(min2, Math.min(max2, num));
    }
 
-   public static boolean prismImage(Canvas canvas, float var1, float var2, float var3, float var4) {
-      if (!(var1 <= 0.0F) && !(var2 <= 0.0F) && Minecraft.getInstance() != null && Minecraft.getInstance().gameDirectory != null) {
+   public static boolean prismImage(Canvas canvas, float width, float height, float mouseX, float mouseY) {
+      if (!(width <= 0.0F) && !(height <= 0.0F) && Minecraft.getInstance() != null && Minecraft.getInstance().gameDirectory != null) {
          ensureBackgroundStateLoaded();
          if (!gridBackground && customMainMenuBackground != null) {
-            drawMainMenu(canvas, var1, var2, 0.0F, var3, var4, 90);
+            drawMainMenu(canvas, width, height, 0.0F, mouseX, mouseY, 90);
             return true;
          } else {
             return false;

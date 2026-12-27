@@ -20,7 +20,7 @@ abstract class EscStatsMixin {
       require = 1
    )
    private boolean evelyn$surface(
-      GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, float var6, float var7, int var8, int var9, int var10, int var11
+      GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight
    ) {
       return !EscPages.active();
    }

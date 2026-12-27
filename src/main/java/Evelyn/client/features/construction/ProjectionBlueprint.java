@@ -19,17 +19,17 @@ public final class ProjectionBlueprint {
 
       try {
          Class type = Class.forName("fi.dy.masa.litematica.world.SchematicWorldHandler");
-         Object value = type.getMethod("getSchematicWorld").invoke(null);
-         if (value == null) {
+         Object schematicWorld = type.getMethod("getSchematicWorld").invoke(null);
+         if (schematicWorld == null) {
             throw new IllegalArgumentException("请先加载并放置投影");
          }
 
-         Method method = value.getClass().getMethod("getBlockState", BlockPos.class);
+         Method method = schematicWorld.getClass().getMethod("getBlockState", BlockPos.class);
          LinkedHashMap map = new LinkedHashMap();
 
          for (BlockPos pos2 : buildArea.positions()) {
             BlockPos pos = pos2.immutable();
-            BlockState state2 = (BlockState)method.invoke(value, pos);
+            BlockState state2 = (BlockState)method.invoke(schematicWorld, pos);
             if (!state2.isAir()) {
                map.put(pos, state2);
             }

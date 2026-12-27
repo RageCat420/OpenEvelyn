@@ -14,27 +14,27 @@ abstract class PrismLegacyAccountsMixin {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fillGradient(IIIIII)V"),
       require = 1
    )
-   private void prism$gradient(GuiGraphicsExtractor graphics, int var2, int var3, int var4, int var5, int var6, int var7) {
+   private void prism$gradient(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int color1, int color2) {
       if (!MenuThemes.prismForScreen()) {
-         graphics.fillGradient(var2, var3, var4, var5, var6, var7);
+         graphics.fillGradient(x1, y1, x2, y2, color1, color2);
       } else {
-         if (var2 == 0 && var3 == 0 && var4 >= graphics.guiWidth() && var5 >= graphics.guiHeight()) {
+         if (x1 == 0 && y1 == 0 && x2 >= graphics.guiWidth() && y2 >= graphics.guiHeight()) {
             PrismNative.backdrop(graphics, graphics.guiWidth(), graphics.guiHeight());
          } else {
-            graphics.fillGradient(var2, var3, var4, var5, PrismNative.materialColor(var6), PrismNative.materialColor(var7));
+            graphics.fillGradient(x1, y1, x2, y2, PrismNative.materialColor(color1), PrismNative.materialColor(color2));
          }
       }
    }
 
    @Redirect(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"), require = 1)
-   private void prism$panel(GuiGraphicsExtractor graphics, int var2, int var3, int var4, int var5, int var6) {
+   private void prism$panel(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int color) {
       if (!MenuThemes.prismForScreen()) {
-         graphics.fill(var2, var3, var4, var5, var6);
+         graphics.fill(x1, y1, x2, y2, color);
       } else {
-         if (var4 - var2 > 8 && var5 - var3 > 6) {
-            PrismNative.panel(graphics, var2, var3, var4 - var2, var5 - var3, var6 >>> 24, false);
+         if (x2 - x1 > 8 && y2 - y1 > 6) {
+            PrismNative.panel(graphics, x1, y1, x2 - x1, y2 - y1, color >>> 24, false);
          } else {
-            graphics.fill(var2, var3, var4, var5, PrismNative.materialColor(var6));
+            graphics.fill(x1, y1, x2, y2, PrismNative.materialColor(color));
          }
       }
    }

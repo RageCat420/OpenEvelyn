@@ -17,7 +17,7 @@ public final class CrystalHit {
    private CrystalHit() {
    }
 
-   public static boolean send(Entity entity, boolean var1) {
+   public static boolean send(Entity entity, boolean rotate) {
       Minecraft client = Minecraft.getInstance();
       if (entity != null && client.player != null && client.getConnection() != null) {
          Vec3 vec2 = client.player.getEyePosition();
@@ -27,7 +27,7 @@ public final class CrystalHit {
          }
 
          CombatUtil.breakTimer.reset();
-         if (var1 && AntiCheat.INSTANCE.attackRotate.getValue()) {
+         if (rotate && AntiCheat.INSTANCE.attackRotate.getValue()) {
             FlowerClient.ROTATION.lookAt(vec);
          }
 
@@ -40,7 +40,7 @@ public final class CrystalHit {
       }
    }
 
-   public static void attack(Entity entity, boolean var1) {
-      send(entity, var1);
+   public static void attack(Entity entity, boolean rotate) {
+      send(entity, rotate);
    }
 }

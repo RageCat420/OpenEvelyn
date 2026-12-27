@@ -56,19 +56,19 @@ public final class GuardReact implements Runnable {
    }
 
    static boolean near(BlockPos pos, BlockPos pos2) {
-      int var2 = pos2.getY() - pos.getY();
-      return Math.abs(pos2.getX() - pos.getX()) <= 3 && Math.abs(pos2.getZ() - pos.getZ()) <= 3 && var2 >= -1 && var2 <= 3;
+      int y = pos2.getY() - pos.getY();
+      return Math.abs(pos2.getX() - pos.getX()) <= 3 && Math.abs(pos2.getZ() - pos.getZ()) <= 3 && y >= -1 && y <= 3;
    }
 
    public static boolean unsafeCrystal(BlockPos pos) {
       Minecraft client = Wrapper.mc;
       if (client.player != null && client.level != null && !client.player.getAbilities().invulnerable) {
-         float var2 = client.player.getHealth() + client.player.getAbsorptionAmount();
+         float absorptionAmount = client.player.getHealth() + client.player.getAbsorptionAmount();
 
          for (EndCrystal crystal : client.level.getEntitiesOfClass(EndCrystal.class, new AABB(pos))) {
             if (crystal.isAlive()) {
-               float var5 = AutoCrystalDamage.calculate(client.level, client.player, client.player.getBoundingBox(), crystal.position(), null, false);
-               if (var5 + 1.0F >= var2) {
+               float damage = AutoCrystalDamage.calculate(client.level, client.player, client.player.getBoundingBox(), crystal.position(), null, false);
+               if (damage + 1.0F >= absorptionAmount) {
                   return true;
                }
             }
@@ -80,12 +80,12 @@ public final class GuardReact implements Runnable {
       }
    }
 
-   public static void breakCrystals(BlockPos pos, boolean var1, boolean var2) {
+   public static void breakCrystals(BlockPos pos, boolean rotate, boolean usingPause) {
       Minecraft client = Wrapper.mc;
       if (client.player != null && client.level != null) {
          for (EndCrystal crystal : client.level.getEntitiesOfClass(EndCrystal.class, new AABB(pos))) {
             if (crystal.isAlive()) {
-               CombatUtil.attackWithDelay(crystal, var1, var2);
+               CombatUtil.attackWithDelay(crystal, rotate, usingPause);
             }
          }
       }

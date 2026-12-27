@@ -80,7 +80,7 @@ public class Velocity extends Module {
    public final BooleanSetting fishBob = this.add(new BooleanSetting("NoFishBob", true));
    public final Timer pearlTimer = new Timer();
    private final Timer timer = new Timer();
-   private boolean f;
+   private boolean pendingVelocityFlag;
    static boolean pushOutOfBlocks = false;
 
    public Velocity() {
@@ -128,7 +128,7 @@ public class Velocity extends Module {
                }
 
                if (event.getX() != 0.0 || event.getZ() != 0.0) {
-                  this.f = true;
+                  this.pendingVelocityFlag = true;
                }
                break;
             case Wall:
@@ -141,7 +141,7 @@ public class Velocity extends Module {
                }
 
                if (event.getX() != 0.0 || event.getZ() != 0.0) {
-                  this.f = true;
+                  this.pendingVelocityFlag = true;
                }
          }
 
@@ -179,25 +179,25 @@ public class Velocity extends Module {
       if (!nullCheck() && !event.isPost() && (!mc.player.isInLiquid() || this.whileLiquid.getValue())) {
          if (this.flagInWall.getValue()) {
             pushOutOfBlocks = false;
-            a(
+            checkPushOutOfBlocks(
                mc.player.getX() - mc.player.getBbWidth() * 0.35,
                mc.player.getZ() + mc.player.getBbWidth() * 0.35
             );
-            a(
+            checkPushOutOfBlocks(
                mc.player.getX() - mc.player.getBbWidth() * 0.35,
                mc.player.getZ() - mc.player.getBbWidth() * 0.35
             );
-            a(
+            checkPushOutOfBlocks(
                mc.player.getX() + mc.player.getBbWidth() * 0.35,
                mc.player.getZ() - mc.player.getBbWidth() * 0.35
             );
-            a(
+            checkPushOutOfBlocks(
                mc.player.getX() + mc.player.getBbWidth() * 0.35,
                mc.player.getZ() + mc.player.getBbWidth() * 0.35
             );
          }
 
-         if ((!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue()) && this.f) {
+         if ((!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue()) && this.pendingVelocityFlag) {
             if (this.timer.passedMs(this.lagPause.getValue())
                && (this.flagInWall.getValue() && (!pushOutOfBlocks || this.whenPushOutOfBlocks.getValue()) || !EntityUtil.isInsideBlock())) {
                mc.getConnection()
@@ -218,7 +218,7 @@ public class Velocity extends Module {
                }
             }
 
-            this.f = false;
+            this.pendingVelocityFlag = false;
          }
       }
    }
@@ -227,9 +227,9 @@ public class Velocity extends Module {
       return mc.level.getBlockState(mc.player.blockPosition().below()).getBlock() == Blocks.OBSIDIAN ? mc.player.blockPosition().below() : null;
    }
 
-   private static void a(double x, double z) {
+   private static void checkPushOutOfBlocks(double x, double z) {
       BlockPos blockPos = BlockPos.containing(x, mc.player.getY(), z);
-      if (a(blockPos)) {
+      if (collidesWithPlayer(blockPos)) {
          double d = x - blockPos.getX();
          double e = z - blockPos.getZ();
          Direction direction = null;
@@ -239,7 +239,7 @@ public class Velocity extends Module {
          for (Direction direction2 : directions) {
             double g = direction2.getAxis().choose(d, 0.0, e);
             double h = direction2.getAxisDirection() == AxisDirection.POSITIVE ? 1.0 - g : g;
-            if (h < f && !a(blockPos.relative(direction2))) {
+            if (h < f && !collidesWithPlayer(blockPos.relative(direction2))) {
                f = h;
                direction = direction2;
             }
@@ -251,7 +251,7 @@ public class Velocity extends Module {
       }
    }
 
-   private static boolean a(BlockPos pos) {
+   private static boolean collidesWithPlayer(BlockPos pos) {
       AABB box = mc.player.getBoundingBox();
       AABB box2 = new AABB(
             pos.getX(),

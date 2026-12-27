@@ -37,8 +37,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 
 public final class PlayerInfo extends Module implements HudElement {
-   private static final int a = 136;
-   private static final EquipmentSlot[] b = new EquipmentSlot[]{
+   private static final int PANEL_WIDTH = 136;
+   private static final EquipmentSlot[] EQUIPMENT_SLOTS = new EquipmentSlot[]{
       EquipmentSlot.MAINHAND, EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND
    };
    private final EnumSetting<PlayerInfo.Mode> mode = this.add(new EnumSetting<>("Mode", PlayerInfo.Mode.Target));
@@ -70,10 +70,10 @@ public final class PlayerInfo extends Module implements HudElement {
          0.1
       )
    );
-   private long e;
-   private float f;
-   private float g;
-   private boolean h;
+   private long deathStartTime;
+   private float followX;
+   private float followY;
+   private boolean followValid;
    private final SliderSetting sliderSetting = this.add(
       new SliderSetting(
          "Scale",
@@ -87,25 +87,25 @@ public final class PlayerInfo extends Module implements HudElement {
    private final BooleanSetting equipment = this.add(new BooleanSetting("Equipment", true));
    private final ColorSetting background = this.add(new ColorSetting("Background", new Color(12, 16, 10, 150)));
    private final ColorSetting accent = this.add(new ColorSetting("Accent", new Color(240, 155, 35)));
-   private int n = 280;
-   private int o = 200;
+   private int elementX = 280;
+   private int elementY = 200;
    private HudElement.AlignMode alignMode = HudElement.AlignMode.LEFT;
    private Object world;
    private Object value;
    private Player target;
    private UUID uUID;
    private Identifier id;
-   private final ItemStack[] array = new ItemStack[b.length];
+   private final ItemStack[] array = new ItemStack[EQUIPMENT_SLOTS.length];
    private String name = "";
    private String text2 = "";
-   private float v;
-   private float w;
-   private float x;
-   private float y;
-   private float z;
-   private long A;
+   private float healthRatio;
+   private float absorptionRatio;
+   private float displayHealthRatio;
+   private float lagHealthRatio;
+   private float fadeProgress;
+   private long lastRenderTime;
    private int ticks;
-   private static final float[][] B = new float[][]{
+   private static final float[][] SLOT_OUTLINE_PATHS = new float[][]{
       {
             2.0F,
             4.0F,
@@ -215,8 +215,8 @@ public final class PlayerInfo extends Module implements HudElement {
       this.setChinese("人物信息");
       int screenWidth = mc.getWindow().getGuiScaledWidth();
       int screenHeight = mc.getWindow().getGuiScaledHeight();
-      this.n = Mth.clamp(screenWidth / 2 + 42, 8, Math.max(8, screenWidth - 136 - 8));
-      this.o = Mth.clamp(screenHeight / 2 - 24, 8, Math.max(8, screenHeight - 70));
+      this.elementX = Mth.clamp(screenWidth / 2 + 42, 8, Math.max(8, screenWidth - 136 - 8));
+      this.elementY = Mth.clamp(screenHeight / 2 - 24, 8, Math.max(8, screenHeight - 70));
       Arrays.fill(this.array, ItemStack.EMPTY);
    }
 
@@ -237,11 +237,11 @@ public final class PlayerInfo extends Module implements HudElement {
       this.uUID = null;
       this.id = null;
       Arrays.fill(this.array, ItemStack.EMPTY);
-      this.z = 0.0F;
-      this.A = 0L;
+      this.fadeProgress = 0.0F;
+      this.lastRenderTime = 0L;
       this.ticks = 0;
-      this.e = 0L;
-      this.h = false;
+      this.deathStartTime = 0L;
+      this.followValid = false;
    }
 
    @EventListener
@@ -255,28 +255,28 @@ public final class PlayerInfo extends Module implements HudElement {
             }
 
             if (this.mode.is(PlayerInfo.Mode.Target) && this.target != null && (!this.target.isAlive() || this.target.getHealth() <= 0.0F)) {
-               this.a();
+               this.beginDeathAnimation();
             }
 
-            if (this.e != 0L) {
-               if (System.nanoTime() - this.e < this.deathTime.getValue() * 1e+09) {
+            if (this.deathStartTime != 0L) {
+               if (System.nanoTime() - this.deathStartTime < this.deathTime.getValue() * 1e+09) {
                   return;
                }
 
-               this.e = 0L;
+               this.deathStartTime = 0L;
                this.target = null;
-               this.z = 0.0F;
-               this.h = false;
+               this.fadeProgress = 0.0F;
+               this.followValid = false;
             }
 
             if ((this.ticks++ & 1) == 0) {
-               this.target = (Player)(this.mode.is(PlayerInfo.Mode.Self) ? mc.player : this.b());
+               this.target = (Player)(this.mode.is(PlayerInfo.Mode.Self) ? mc.player : this.findTarget());
                if (this.target == null && mc.screen instanceof RepositoryGuiScreen) {
                   this.target = mc.player;
                }
 
                if (this.target != null) {
-                  this.a(this.target);
+                  this.updateTarget(this.target);
                }
             }
          } else {
@@ -290,36 +290,36 @@ public final class PlayerInfo extends Module implements HudElement {
       if (this.mode.is(PlayerInfo.Mode.Target) && this.target != null && event.getPlayer() != null && this.target.getUUID().equals(event.getPlayer().getUUID())
          )
        {
-         this.a();
+         this.beginDeathAnimation();
       }
    }
 
-   private void a() {
-      if (this.e == 0L) {
-         this.e = System.nanoTime();
+   private void beginDeathAnimation() {
+      if (this.deathStartTime == 0L) {
+         this.deathStartTime = System.nanoTime();
       }
 
       this.text2 = "EZZZZZZZ";
    }
 
-   private Player b() {
-      if (this.a(mc.crosshairPickEntity)) {
+   private Player findTarget() {
+      if (this.isValidTarget(mc.crosshairPickEntity)) {
          return (Player)mc.crosshairPickEntity;
       }
 
-      if (Aura.INSTANCE != null && Aura.INSTANCE.isOn() && this.a(Aura.target)) {
+      if (Aura.INSTANCE != null && Aura.INSTANCE.isOn() && this.isValidTarget(Aura.target)) {
          return (Player)Aura.target;
       }
 
-      if (AuraPlus.INSTANCE != null && AuraPlus.INSTANCE.isOn() && this.a(AuraPlus.target)) {
+      if (AuraPlus.INSTANCE != null && AuraPlus.INSTANCE.isOn() && this.isValidTarget(AuraPlus.target)) {
          return (Player)AuraPlus.target;
       }
 
-      if (CrystalBot.INSTANCE != null && CrystalBot.INSTANCE.isOn() && this.a((Entity)CrystalBot.INSTANCE.target)) {
+      if (CrystalBot.INSTANCE != null && CrystalBot.INSTANCE.isOn() && this.isValidTarget((Entity)CrystalBot.INSTANCE.target)) {
          return CrystalBot.INSTANCE.target;
       }
 
-      if (this.a((Entity)this.target)) {
+      if (this.isValidTarget((Entity)this.target)) {
          return this.target;
       }
 
@@ -327,7 +327,7 @@ public final class PlayerInfo extends Module implements HudElement {
       double distance = this.range.getValue() * this.range.getValue();
 
       for (Player candidate : mc.level.players()) {
-         if (this.a((Entity)candidate) && (FlowerClient.FRIEND == null || !FlowerClient.FRIEND.isFriend(candidate))) {
+         if (this.isValidTarget((Entity)candidate) && (FlowerClient.FRIEND == null || !FlowerClient.FRIEND.isFriend(candidate))) {
             double candidateDistance = mc.player.distanceToSqr(candidate);
             if (candidateDistance <= distance) {
                closest = candidate;
@@ -339,7 +339,7 @@ public final class PlayerInfo extends Module implements HudElement {
       return closest;
    }
 
-   private boolean a(Entity entity) {
+   private boolean isValidTarget(Entity entity) {
       return entity instanceof Player player
          && player != mc.player
          && player.level() == mc.level
@@ -349,14 +349,14 @@ public final class PlayerInfo extends Module implements HudElement {
          && mc.player.distanceToSqr(player) <= this.range.getValue() * this.range.getValue();
    }
 
-   private void a(Player player) {
+   private void updateTarget(Player player) {
       float hp = Math.max(0.0F, player.getHealth());
       float max = Math.max(1.0F, player.getMaxHealth());
       float absorption = Math.max(0.0F, player.getAbsorptionAmount());
-      this.v = Mth.clamp(hp / max, 0.0F, 1.0F);
-      this.w = Mth.clamp(absorption / max, 0.0F, 1.0F);
+      this.healthRatio = Mth.clamp(hp / max, 0.0F, 1.0F);
+      this.absorptionRatio = Mth.clamp(absorption / max, 0.0F, 1.0F);
       if (!player.getUUID().equals(this.uUID)) {
-         this.x = this.y = this.v;
+         this.displayHealthRatio = this.lagHealthRatio = this.healthRatio;
          this.uUID = player.getUUID();
       }
 
@@ -366,8 +366,8 @@ public final class PlayerInfo extends Module implements HudElement {
          : String.format(Locale.ROOT, "%.1f HP  ·  %.1fm", hp, mc.player.distanceTo(player));
       this.id = player instanceof AbstractClientPlayer client ? client.getSkin().body().texturePath() : mc.player.getSkin().body().texturePath();
 
-      for (int i = 0; i < b.length; i++) {
-         this.array[i] = player.getItemBySlot(b[i]).copy();
+      for (int i = 0; i < EQUIPMENT_SLOTS.length; i++) {
+         this.array[i] = player.getItemBySlot(EQUIPMENT_SLOTS[i]).copy();
       }
    }
 
@@ -383,23 +383,23 @@ public final class PlayerInfo extends Module implements HudElement {
       if (this.isOn() && mc.player != null && mc.level != null && !mc.options.hideGui) {
          if (this.world == mc.level && this.value == mc.player) {
             long now = System.nanoTime();
-            float delta = this.A == 0L
+            float delta = this.lastRenderTime == 0L
                ? 0.016666668F
-               : Mth.clamp((float)(now - this.A) / 1e+09F, 0.0F, 0.1F);
-            this.A = now;
+               : Mth.clamp((float)(now - this.lastRenderTime) / 1e+09F, 0.0F, 0.1F);
+            this.lastRenderTime = now;
             boolean editor = mc.screen instanceof RepositoryGuiScreen;
-            float deathProgress = this.e == 0L
+            float deathProgress = this.deathStartTime == 0L
                ? 0.0F
                : Mth.clamp(
-                  (float)(now - this.e) / (float)(this.deathTime.getValue() * 1e+09),
+                  (float)(now - this.deathStartTime) / (float)(this.deathTime.getValue() * 1e+09),
                   0.0F,
                   1.0F
                );
-            boolean present = this.e == 0L
+            boolean present = this.deathStartTime == 0L
                && this.target != null
                && !this.target.isRemoved()
                && this.target.isAlive()
-               && (this.mode.is(PlayerInfo.Mode.Self) || this.a((Entity)this.target) || editor);
+               && (this.mode.is(PlayerInfo.Mode.Self) || this.isValidTarget((Entity)this.target) || editor);
             if (this.mode.is(PlayerInfo.Mode.Target) && !editor && present) {
                double x = Mth.lerp(partial, this.target.xOld, this.target.getX());
                double y = Mth.lerp(partial, this.target.yOld, this.target.getY()) + this.target.getBbHeight() * 0.6;
@@ -416,42 +416,42 @@ public final class PlayerInfo extends Module implements HudElement {
                   return;
                }
 
-               this.f = (float)Math.max(center.x, edge.x) + this.sideGap.getValueFloat();
-               this.g = (float)center.y - this.getElementHeight() * 0.5F;
-               this.h = true;
-               if (this.f > mc.getWindow().getGuiScaledWidth()
-                  || this.g > mc.getWindow().getGuiScaledHeight()
-                  || this.g + this.getElementHeight() < 0.0F) {
+               this.followX = (float)Math.max(center.x, edge.x) + this.sideGap.getValueFloat();
+               this.followY = (float)center.y - this.getElementHeight() * 0.5F;
+               this.followValid = true;
+               if (this.followX > mc.getWindow().getGuiScaledWidth()
+                  || this.followY > mc.getWindow().getGuiScaledHeight()
+                  || this.followY + this.getElementHeight() < 0.0F) {
                   return;
                }
             }
 
-            this.z = this.z
-               + ((present ? 1.0F : 0.0F) - this.z)
+            this.fadeProgress = this.fadeProgress
+               + ((present ? 1.0F : 0.0F) - this.fadeProgress)
                   * (1.0F - (float)Math.exp(-delta * 14.0F));
-            if (this.e != 0L) {
-               this.z = 1.0F - deathProgress;
+            if (this.deathStartTime != 0L) {
+               this.fadeProgress = 1.0F - deathProgress;
             }
 
-            this.x = this.x + (this.v - this.x) * (1.0F - (float)Math.exp(-delta * 15.0F));
-            this.y = this.v > this.y
-               ? this.v
-               : this.y + (this.v - this.y) * (1.0F - (float)Math.exp(-delta * 3.0F));
-            if (this.id != null && !(this.z < 0.015F)) {
+            this.displayHealthRatio = this.displayHealthRatio + (this.healthRatio - this.displayHealthRatio) * (1.0F - (float)Math.exp(-delta * 15.0F));
+            this.lagHealthRatio = this.healthRatio > this.lagHealthRatio
+               ? this.healthRatio
+               : this.lagHealthRatio + (this.healthRatio - this.lagHealthRatio) * (1.0F - (float)Math.exp(-delta * 3.0F));
+            if (this.id != null && !(this.fadeProgress < 0.015F)) {
                GuiDrawing.bind(context);
                context.pose().pushMatrix();
 
                try {
-                  boolean follow = this.mode.is(PlayerInfo.Mode.Target) && !editor && this.h;
+                  boolean follow = this.mode.is(PlayerInfo.Mode.Target) && !editor && this.followValid;
                   context.pose()
                      .translate(
-                        follow ? this.f : this.getElementX(),
-                        (follow ? this.g : this.o) + (1.0F - this.z) * 5.0F
+                        follow ? this.followX : this.getElementX(),
+                        (follow ? this.followY : this.elementY) + (1.0F - this.fadeProgress) * 5.0F
                      );
                   context.pose().scale(this.sliderSetting.getValueFloat(), this.sliderSetting.getValueFloat());
-                  int h = this.c();
+                  int h = this.getPanelHeight();
                   Render2DUtil.drawRect(
-                     context.pose(), 0.0F, 0.0F, 136.0F, h, this.a(this.background.getValue().getRGB())
+                     context.pose(), 0.0F, 0.0F, 136.0F, h, this.applyFadeAlpha(this.background.getValue().getRGB())
                   );
                   context.pose().pushMatrix();
                   context.pose().translate(22.0F, 22.0F);
@@ -477,7 +477,7 @@ public final class PlayerInfo extends Module implements HudElement {
                      8,
                      64,
                      64,
-                     this.a(-1)
+                     this.applyFadeAlpha(-1)
                   );
                   context.blit(
                      RenderPipelines.GUI_TEXTURED,
@@ -492,18 +492,18 @@ public final class PlayerInfo extends Module implements HudElement {
                      8,
                      64,
                      64,
-                     this.a(-1)
+                     this.applyFadeAlpha(-1)
                   );
                   context.pose().popMatrix();
-                  if (this.showName.getValue() && this.e == 0L) {
-                     context.text(mc.font, mc.font.plainSubstrByWidth(this.name, 88), 44, 6, this.a(-1), false);
+                  if (this.showName.getValue() && this.deathStartTime == 0L) {
+                     context.text(mc.font, mc.font.plainSubstrByWidth(this.name, 88), 44, 6, this.applyFadeAlpha(-1), false);
                   }
 
-                  if (this.e != 0L) {
+                  if (this.deathStartTime != 0L) {
                      context.pose().pushMatrix();
-                     context.pose().translate(90.0F, this.c() * 0.5F);
+                     context.pose().translate(90.0F, this.getPanelHeight() * 0.5F);
                      context.pose().scale(1.5F, 1.5F);
-                     context.text(mc.font, "ezzzzzzz", -mc.font.width("ezzzzzzz") / 2, -9 / 2, this.a(-1), false);
+                     context.text(mc.font, "ezzzzzzz", -mc.font.width("ezzzzzzz") / 2, -9 / 2, this.applyFadeAlpha(-1), false);
                      context.pose().popMatrix();
                   } else {
                      if (this.equipment.getValue()) {
@@ -511,19 +511,19 @@ public final class PlayerInfo extends Module implements HudElement {
                            int x = 44 + i * 21;
                            ItemStack armor = this.array[i + 1];
                            if (armor.isEmpty()) {
-                              this.a(context, i, x, 23);
-                           } else if (this.z > 0.15F) {
+                              this.drawSlotOutline(context, i, x, 23);
+                           } else if (this.fadeProgress > 0.15F) {
                               context.item(armor, x, 22);
                            }
                         }
                      }
 
                      int barY = h - 4;
-                     context.fill(0, barY, 136, h, this.a(1429545226));
-                     context.fill(0, barY, Math.round(136.0F * this.y), h, this.a(-1602726865));
-                     context.fill(0, barY, Math.round(136.0F * this.x), h, this.a(this.accent.getValue().getRGB()));
-                     if (this.w > 0.0F) {
-                        context.fill(0, barY, Math.round(136.0F * this.w), barY + 1, this.a(-730254));
+                     context.fill(0, barY, 136, h, this.applyFadeAlpha(1429545226));
+                     context.fill(0, barY, Math.round(136.0F * this.lagHealthRatio), h, this.applyFadeAlpha(-1602726865));
+                     context.fill(0, barY, Math.round(136.0F * this.displayHealthRatio), h, this.applyFadeAlpha(this.accent.getValue().getRGB()));
+                     if (this.absorptionRatio > 0.0F) {
+                        context.fill(0, barY, Math.round(136.0F * this.absorptionRatio), barY + 1, this.applyFadeAlpha(-730254));
                      }
                   }
                } finally {
@@ -534,9 +534,9 @@ public final class PlayerInfo extends Module implements HudElement {
       }
    }
 
-   private void a(GuiGraphicsExtractor context, int slot, int x, int y) {
-      float[] path = B[slot];
-      int color = this.a(-1775395);
+   private void drawSlotOutline(GuiGraphicsExtractor context, int slot, int x, int y) {
+      float[] path = SLOT_OUTLINE_PATHS[slot];
+      int color = this.applyFadeAlpha(-1775395);
 
       for (int i = 0; i + 3 < path.length; i += 2) {
          if (slot != 3 || i != 12) {
@@ -545,11 +545,11 @@ public final class PlayerInfo extends Module implements HudElement {
       }
    }
 
-   private int a(int argb) {
-      return Math.round((argb >>> 24) * this.z) << 24 | argb & 16777215;
+   private int applyFadeAlpha(int argb) {
+      return Math.round((argb >>> 24) * this.fadeProgress) << 24 | argb & 16777215;
    }
 
-   private int c() {
+   private int getPanelHeight() {
       return 46;
    }
 
@@ -560,22 +560,22 @@ public final class PlayerInfo extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.n - this.getElementWidth() : this.n;
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX - this.getElementWidth() : this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.n = this.alignMode == HudElement.AlignMode.RIGHT ? x + this.getElementWidth() : x;
+      this.elementX = this.alignMode == HudElement.AlignMode.RIGHT ? x + this.getElementWidth() : x;
    }
 
    @Override
    public int getElementY() {
-      return this.o;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.o = y;
+      this.elementY = y;
    }
 
    @Override
@@ -585,7 +585,7 @@ public final class PlayerInfo extends Module implements HudElement {
 
    @Override
    public int getElementHeight() {
-      return (int)Math.ceil(this.c() * this.sliderSetting.getValue());
+      return (int)Math.ceil(this.getPanelHeight() * this.sliderSetting.getValue());
    }
 
    @Override

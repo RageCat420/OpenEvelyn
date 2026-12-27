@@ -53,22 +53,22 @@ public final class LegacyHudModule extends EpsilonHudModule {
    }
 
    @Override
-   public float hudX(float var1) {
-      return this.element == null ? var1 - 6.0F : this.element.getElementX();
+   public float hudX(float defaultX) {
+      return this.element == null ? defaultX - 6.0F : this.element.getElementX();
    }
 
    @Override
-   public float hudY(float var1) {
+   public float hudY(float defaultY) {
       return this.element == null ? 32.0F : this.element.getElementY();
    }
 
    @Override
-   public float hudWidth(float var1) {
+   public float hudWidth(float defaultWidth) {
       return this.element == null ? 4.0F : Math.max(4, this.element.getElementWidth());
    }
 
    @Override
-   public float hudHeight(float var1) {
+   public float hudHeight(float defaultHeight) {
       return this.element == null ? 4.0F : Math.max(4, this.element.getDragBoundsHeight());
    }
 
@@ -78,10 +78,10 @@ public final class LegacyHudModule extends EpsilonHudModule {
    }
 
    @Override
-   public void moveTo(float var1, float var2, float var3, float var4) {
+   public void moveTo(float x, float y, float areaWidth, float areaHeight) {
       if (this.canDrag()) {
-         this.element.setElementX(Math.round(Math.max(0.0F, Math.min(var1, var3 - this.hudWidth(var3)))));
-         this.element.setElementY(Math.round(Math.max(0.0F, Math.min(var2, var4 - this.hudHeight(var4)))));
+         this.element.setElementX(Math.round(Math.max(0.0F, Math.min(x, areaWidth - this.hudWidth(areaWidth)))));
+         this.element.setElementY(Math.round(Math.max(0.0F, Math.min(y, areaHeight - this.hudHeight(areaHeight)))));
       }
    }
 

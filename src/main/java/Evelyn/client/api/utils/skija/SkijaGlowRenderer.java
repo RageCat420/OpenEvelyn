@@ -126,12 +126,12 @@ public class SkijaGlowRenderer {
          int height = (int)Math.ceil(textHeight + padding * 2.0F);
          Surface surface = Surface.makeRasterN32Premul(width, height);
 
-         Object value;
-         label166: {
+         Object resultId;
+         surfaceScope: {
             Identifier id;
             try {
                Paint paint;
-               label167: {
+               paintScope: {
                   paint = new Paint();
 
                   try {
@@ -219,10 +219,10 @@ public class SkijaGlowRenderer {
                         textureCache.put(cacheKey, textureId);
                         font.close();
                         id = textureId;
-                        break label167;
+                        break paintScope;
                      }
 
-                     value = null;
+                     resultId = null;
                   } catch (Throwable error6) {
                      try {
                         paint.close();
@@ -234,7 +234,7 @@ public class SkijaGlowRenderer {
                   }
 
                   paint.close();
-                  break label166;
+                  break surfaceScope;
                }
 
                paint.close();
@@ -261,7 +261,7 @@ public class SkijaGlowRenderer {
             surface.close();
          }
 
-         return (Identifier)value;
+         return (Identifier)resultId;
       } catch (Throwable e) {
          disable(e);
          e.printStackTrace();
@@ -286,10 +286,10 @@ public class SkijaGlowRenderer {
          Typeface baseTypeface = null;
          Typeface weightedTypeface = null;
 
-         Object value;
+         Object resultId;
          try {
             Font font;
-            label441: {
+            fontScope: {
                baseTypeface = getTypeface("system");
                if (baseTypeface != null) {
                   try {
@@ -304,14 +304,14 @@ public class SkijaGlowRenderer {
 
                Identifier id;
                try {
-                  label418: {
+                  paintScope2: {
                      NativeImage nativeImage = null;
                      Paint paint = new Paint();
 
-                     label398: {
+                     surfaceScope2: {
                         try {
                            Surface surface;
-                           label420: {
+                           iconPathScope: {
                               font.setEdging(FontEdging.SUBPIXEL_ANTI_ALIAS);
                               font.setSubpixel(true);
                               FontMetrics metrics = font.getMetrics();
@@ -330,7 +330,7 @@ public class SkijaGlowRenderer {
                               try {
                                  Path iconPath = new Path();
 
-                                 label387: {
+                                 drawScope: {
                                     try {
                                        Canvas canvas = surface.getCanvas();
                                        canvas.clear(0);
@@ -511,8 +511,8 @@ public class SkijaGlowRenderer {
                                        }
 
                                        if (nativeImage == null) {
-                                          value = null;
-                                          break label387;
+                                          resultId = null;
+                                          break drawScope;
                                        }
 
                                        Identifier textureId = Identifier.fromNamespaceAndPath(
@@ -533,7 +533,7 @@ public class SkijaGlowRenderer {
                                     }
 
                                     iconPath.close();
-                                    break label420;
+                                    break iconPathScope;
                                  }
 
                                  iconPath.close();
@@ -552,7 +552,7 @@ public class SkijaGlowRenderer {
                               if (surface != null) {
                                  surface.close();
                               }
-                              break label398;
+                              break surfaceScope2;
                            }
 
                            if (surface != null) {
@@ -569,11 +569,11 @@ public class SkijaGlowRenderer {
                         }
 
                         paint.close();
-                        break label418;
+                        break paintScope2;
                      }
 
                      paint.close();
-                     break label441;
+                     break fontScope;
                   }
                } catch (Throwable error16) {
                   try {
@@ -603,7 +603,7 @@ public class SkijaGlowRenderer {
             }
          }
 
-         return (Identifier)value;
+         return (Identifier)resultId;
       } else {
          return null;
       }
@@ -633,12 +633,12 @@ public class SkijaGlowRenderer {
       try {
          Surface surface = Surface.makeRasterN32Premul(texSize, texSize);
 
-         Object value;
-         label160: {
+         Object resultId;
+         surfaceScope3: {
             Identifier id;
             try {
                Paint paint;
-               label161: {
+               paintScope3: {
                   paint = new Paint();
 
                   try {
@@ -729,10 +729,10 @@ public class SkijaGlowRenderer {
                         TextureUploads.registerLinear(textureId, nativeImage, () -> readyTextures.add(textureId));
                         textureCache.put(cacheKey, textureId);
                         id = textureId;
-                        break label161;
+                        break paintScope3;
                      }
 
-                     value = null;
+                     resultId = null;
                   } catch (Throwable error10) {
                      try {
                         paint.close();
@@ -744,7 +744,7 @@ public class SkijaGlowRenderer {
                   }
 
                   paint.close();
-                  break label160;
+                  break surfaceScope3;
                }
 
                paint.close();
@@ -771,7 +771,7 @@ public class SkijaGlowRenderer {
             surface.close();
          }
 
-         return (Identifier)value;
+         return (Identifier)resultId;
       } catch (Throwable e) {
          disable(e);
          e.printStackTrace();
@@ -800,21 +800,21 @@ public class SkijaGlowRenderer {
          texSize = Math.max(8, Math.min(texSize, 1024));
          Surface surface = Surface.makeRasterN32Premul(texSize, texSize);
 
-         Object value;
-         label185: {
+         Object resultId;
+         surfaceScope4: {
             Identifier id;
             try {
                Paint paint;
-               label186: {
+               paintScope4: {
                   paint = new Paint();
 
                   try {
                      Path glowPath = new Path();
 
-                     label168: {
+                     glowPathScope: {
                         try {
                            Path innerPath;
-                           label188: {
+                           innerPathScope: {
                               innerPath = new Path();
 
                               try {
@@ -911,10 +911,10 @@ public class SkijaGlowRenderer {
                                     TextureUploads.registerLinear(textureId, nativeImage, () -> readyTextures.add(textureId));
                                     textureCache.put(cacheKey, textureId);
                                     id = textureId;
-                                    break label188;
+                                    break innerPathScope;
                                  }
 
-                                 value = null;
+                                 resultId = null;
                               } catch (Throwable error3) {
                                  try {
                                     innerPath.close();
@@ -926,7 +926,7 @@ public class SkijaGlowRenderer {
                               }
 
                               innerPath.close();
-                              break label168;
+                              break glowPathScope;
                            }
 
                            innerPath.close();
@@ -941,7 +941,7 @@ public class SkijaGlowRenderer {
                         }
 
                         glowPath.close();
-                        break label186;
+                        break paintScope4;
                      }
 
                      glowPath.close();
@@ -956,7 +956,7 @@ public class SkijaGlowRenderer {
                   }
 
                   paint.close();
-                  break label185;
+                  break surfaceScope4;
                }
 
                paint.close();
@@ -983,7 +983,7 @@ public class SkijaGlowRenderer {
             surface.close();
          }
 
-         return (Identifier)value;
+         return (Identifier)resultId;
       } catch (Throwable t) {
          disable(t);
          t.printStackTrace();

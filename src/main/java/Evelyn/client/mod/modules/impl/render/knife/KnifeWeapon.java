@@ -37,7 +37,7 @@ final class KnifeWeapon {
       return CLIPS.contains(text2.startsWith("sheathed_") ? text2.substring(9) : text2);
    }
 
-   KnifeWeapon(KnifePack knifePack, String text2, int var3, boolean var4, int var5) throws IOException {
+   KnifeWeapon(KnifePack knifePack, String text2, int x, boolean shaderEnabled, int serial) throws IOException {
       this.id = text2;
       String text3 = "weapon/" + text2 + "/";
       this.mesh = new KnifeMesh(knifePack.data(text3 + "first_person.bin"));
@@ -59,21 +59,21 @@ final class KnifeWeapon {
 
          try {
             for (KnifeMesh.Part part : this.mesh.parts) {
-               this.readLook(knifePack, part.material, json3, var3, var4, var5);
+               this.readLook(knifePack, part.material, json3, x, shaderEnabled, serial);
             }
 
             for (KnifeMesh.Part part2 : this.world.parts) {
-               this.readLook(knifePack, part2.material, json3, var3, var4, var5);
+               this.readLook(knifePack, part2.material, json3, x, shaderEnabled, serial);
             }
 
             for (KnifeWeapon.Prop prop : this.props) {
                for (KnifeMesh.Part part3 : prop.mesh.parts) {
-                  this.readLook(knifePack, part3.material, json3, var3, var4, var5);
+                  this.readLook(knifePack, part3.material, json3, x, shaderEnabled, serial);
                }
             }
-         } catch (IOException | RuntimeException | OutOfMemoryError var13) {
+         } catch (IOException | RuntimeException | OutOfMemoryError error) {
             this.release();
-            throw var13;
+            throw error;
          }
       } else {
          throw new IOException("idle or attack1 is missing");
@@ -101,15 +101,15 @@ final class KnifeWeapon {
       }
    }
 
-   private void readLook(KnifePack knifePack, String text3, JsonObject json, int var4, boolean var5, int var6) throws IOException {
+   private void readLook(KnifePack knifePack, String text3, JsonObject json, int maxImageSize, boolean shaderEnabled, int serial) throws IOException {
       if (!this.looks.containsKey(text3)) {
          JsonObject json2 = object(json, text3);
          JsonObject json3 = object(json2, "bindings");
          String text9 = "textures/weapon/" + this.id + "/";
-         boolean var10 = text3.equals("blade");
-         boolean var11 = text3.equals("screen");
-         String text6 = first(knifePack, text9, text(json3, "blade", null), text3 + "_blade", text3, var11 ? "screen02" : null, var11 ? "screen01" : null, "blade");
-         String text4 = first(knifePack, text9, text(json3, "mra", null), var10 ? "mra" : text3 + "_mra");
+         boolean matches = text3.equals("blade");
+         boolean matches2 = text3.equals("screen");
+         String text6 = first(knifePack, text9, text(json3, "blade", null), text3 + "_blade", text3, matches2 ? "screen02" : null, matches2 ? "screen01" : null, "blade");
+         String text4 = first(knifePack, text9, text(json3, "mra", null), matches ? "mra" : text3 + "_mra");
          if (text6 == null) {
             throw new IOException("no texture for " + text3);
          }
@@ -118,31 +118,31 @@ final class KnifeWeapon {
          KnifeWeapon.Kind kind = text3.equals("motion_blur")
             ? KnifeWeapon.Kind.BLUR
             : (
-               !var11 && !text8.equals("hologram")
+               !matches2 && !text8.equals("hologram")
                   ? (!text3.equals("glass") && !text8.equals("glass") && !flag(json2, "translucent", false) ? KnifeWeapon.Kind.SOLID : KnifeWeapon.Kind.GLASS)
                   : KnifeWeapon.Kind.GLOW
             );
-         boolean var16 = flag(json2, "opacityFromMraAlpha", false);
-         boolean var17 = kind != KnifeWeapon.Kind.SOLID || flag(json2, "baseAlphaIsOpacity", false);
-         float var18 = (float)number(json2, "alphaCutoff", 0.1);
-         KnifeImage knifeImage4 = KnifeImage.read(knifePack.read(text9 + text6 + ".png"), var4);
-         KnifeImage knifeImage3 = text4 == null ? null : KnifeImage.read(knifePack.read(text9 + text4 + ".png"), var4);
+         boolean opacityFromMraAlpha = flag(json2, "opacityFromMraAlpha", false);
+         boolean baseAlphaIsOpacity = kind != KnifeWeapon.Kind.SOLID || flag(json2, "baseAlphaIsOpacity", false);
+         float alphaCutoff = (float)number(json2, "alphaCutoff", 0.1);
+         KnifeImage knifeImage4 = KnifeImage.read(knifePack.read(text9 + text6 + ".png"), maxImageSize);
+         KnifeImage knifeImage3 = text4 == null ? null : KnifeImage.read(knifePack.read(text9 + text4 + ".png"), maxImageSize);
          if (knifeImage3 != null && (knifeImage3.width != knifeImage4.width || knifeImage3.height != knifeImage4.height)) {
             knifeImage3 = knifeImage3.resized(knifeImage4.width, knifeImage4.height);
          }
 
-         boolean var21 = var5 && (kind == KnifeWeapon.Kind.SOLID || kind == KnifeWeapon.Kind.GLASS);
-         KnifeImage knifeImage = !var21 && kind == KnifeWeapon.Kind.SOLID && knifeImage3 != null ? KnifeImage.shine(knifeImage4, knifeImage3).half() : null;
-         knifeImage4.finish(knifeImage3, !var21, var17, var16 && knifeImage3 != null, var18, kind == KnifeWeapon.Kind.SOLID);
-         String text10 = "knife/" + var6 + "/" + this.id + "_" + this.looks.size();
+         boolean useShader = shaderEnabled && (kind == KnifeWeapon.Kind.SOLID || kind == KnifeWeapon.Kind.GLASS);
+         KnifeImage knifeImage = !useShader && kind == KnifeWeapon.Kind.SOLID && knifeImage3 != null ? KnifeImage.shine(knifeImage4, knifeImage3).half() : null;
+         knifeImage4.finish(knifeImage3, !useShader, baseAlphaIsOpacity, opacityFromMraAlpha && knifeImage3 != null, alphaCutoff, kind == KnifeWeapon.Kind.SOLID);
+         String text10 = "knife/" + serial + "/" + this.id + "_" + this.looks.size();
          Identifier id2 = this.upload(text10, knifeImage4);
          RenderType renderType = null;
-         if (var21) {
+         if (useShader) {
             KnifeImage knifeImage5 = knifeImage3 == null || text4.endsWith("_normal")
                ? KnifeImage.plain(-46908)
-               : (var4 > 1024 && knifeImage3.width > 1024 ? knifeImage3.half() : knifeImage3);
-            String text5 = first(knifePack, text9, text(json3, "normal", null), var10 ? "normal" : text3 + "_normal");
-            KnifeImage knifeImage2 = text5 == null ? KnifeImage.plain(-32640) : KnifeImage.read(knifePack.read(text9 + text5 + ".png"), Math.min(var4, 1024));
+               : (maxImageSize > 1024 && knifeImage3.width > 1024 ? knifeImage3.half() : knifeImage3);
+            String text5 = first(knifePack, text9, text(json3, "normal", null), matches ? "normal" : text3 + "_normal");
+            KnifeImage knifeImage2 = text5 == null ? KnifeImage.plain(-32640) : KnifeImage.read(knifePack.read(text9 + text5 + ".png"), Math.min(maxImageSize, 1024));
             String text2 = null;
             String text7 = null;
             if (text8.equals("blood")) {
@@ -150,13 +150,13 @@ final class KnifeWeapon {
                text7 = first(knifePack, text9, text(json3, "energy_pattern", null), text3 + "_energy_pattern");
             }
 
-            boolean var31 = text2 != null && text7 != null;
+            boolean present = text2 != null && text7 != null;
             renderType = KnifeShader.type(
                id2,
                this.upload(text10 + "_surface", knifeImage5),
                this.upload(text10 + "_normal", knifeImage2),
-               var31 ? this.upload(text10 + "_mask", KnifeImage.read(knifePack.read(text9 + text2 + ".png"), 512)) : null,
-               var31 ? this.upload(text10 + "_pattern", KnifeImage.read(knifePack.read(text9 + text7 + ".png"), 512)) : null,
+               present ? this.upload(text10 + "_mask", KnifeImage.read(knifePack.read(text9 + text2 + ".png"), 512)) : null,
+               present ? this.upload(text10 + "_pattern", KnifeImage.read(knifePack.read(text9 + text7 + ".png"), 512)) : null,
                kind == KnifeWeapon.Kind.GLASS
             );
          }
@@ -245,12 +245,12 @@ final class KnifeWeapon {
       return json.has(text3) && json.get(text3).isJsonPrimitive() ? json.get(text3).getAsString() : text2;
    }
 
-   private static double number(JsonObject json, String text2, double var2) {
-      return json.has(text2) && json.get(text2).isJsonPrimitive() ? json.get(text2).getAsDouble() : var2;
+   private static double number(JsonObject json, String text2, double defaultValue) {
+      return json.has(text2) && json.get(text2).isJsonPrimitive() ? json.get(text2).getAsDouble() : defaultValue;
    }
 
-   private static boolean flag(JsonObject json, String text2, boolean var2) {
-      return json.has(text2) && json.get(text2).isJsonPrimitive() ? json.get(text2).getAsBoolean() : var2;
+   private static boolean flag(JsonObject json, String text2, boolean fallback) {
+      return json.has(text2) && json.get(text2).isJsonPrimitive() ? json.get(text2).getAsBoolean() : fallback;
    }
 
    record Cue(double at, String event, boolean stops) {

@@ -110,7 +110,7 @@ public class SelfTrap extends Module {
    double startY;
    double startZ;
    int progress;
-   private boolean G;
+   private boolean centerPending;
    public static final List<BlockPos> airList = new ArrayList<>();
    private final BooleanSetting instant = this.add(new BooleanSetting("Instant", true, new GuardReact.Visible(this.page, SelfTrap.Page.General)));
    private boolean reactQueued;
@@ -123,7 +123,7 @@ public class SelfTrap extends Module {
       this.startY = 0.0;
       this.startZ = 0.0;
       this.progress = 0;
-      this.G = true;
+      this.centerPending = true;
       this.setChinese("自我困住");
       INSTANCE = this;
       FlowerClient.EVENT_BUS.subscribe(new SelfTrap.SelfTrapTick());
@@ -135,28 +135,28 @@ public class SelfTrap extends Module {
 
    public static Vec2 getRotationTo(Vec3 posFrom, Vec3 posTo) {
       Vec3 vec3d = posTo.subtract(posFrom);
-      return a(vec3d);
+      return computeRotation(vec3d);
    }
 
-   private static Vec2 a(Vec3 vec) {
+   private static Vec2 computeRotation(Vec3 vec) {
       double d = vec.x;
       double d2 = vec.z;
       double xz = Math.hypot(d, d2);
       d2 = vec.z;
       double d3 = vec.x;
-      double yaw = a(Math.toDegrees(Math.atan2(d2, d3)) - 90.0);
-      double pitch = a(Math.toDegrees(-Math.atan2(vec.y, xz)));
+      double yaw = wrapAngle(Math.toDegrees(Math.atan2(d2, d3)) - 90.0);
+      double pitch = wrapAngle(Math.toDegrees(-Math.atan2(vec.y, xz)));
       return new Vec2((float)yaw, (float)pitch);
    }
 
    @EventListener
    public void onRotate(RotationEvent event) {
-      if (this.directionVec != null && this.rotate.getValue() && this.a()) {
+      if (this.directionVec != null && this.rotate.getValue() && this.isYawStepActive()) {
          event.setTarget(this.directionVec, this.steps.getValueFloat(), this.priority.getValueFloat());
       }
    }
 
-   private static double a(double angleIn) {
+   private static double wrapAngle(double angleIn) {
       double angle;
       if ((angle = angleIn % 360.0) >= 180.0) {
          angle -= 360.0;
@@ -175,7 +175,7 @@ public class SelfTrap extends Module {
          this.startX = mc.player.getX();
          this.startY = mc.player.getY();
          this.startZ = mc.player.getZ();
-         this.G = true;
+         this.centerPending = true;
       } else if (this.moveDisable.getValue() || this.jumpDisable.getValue()) {
          this.disable();
       }
@@ -198,7 +198,7 @@ public class SelfTrap extends Module {
 
          BlockPos pos = EntityUtil.getPlayerPos(true);
          double distanceToStart = Mth.sqrt((float)mc.player.distanceToSqr(this.startX, this.startY, this.startZ));
-         if (this.b() == -1) {
+         if (this.findBlockSlot() == -1) {
             if (this.noBlockDisable.getValue()) {
                this.disable();
             }
@@ -210,18 +210,18 @@ public class SelfTrap extends Module {
                if (this.head.getValue()) {
                   Block block = BlockUtil.getBlock(pos.above());
                   if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) {
-                     this.c(pos.above(2));
+                     this.placeBlock(pos.above(2));
                   } else {
-                     this.b(pos.above(2));
+                     this.placeAfterBreak(pos.above(2));
                   }
                }
 
                if (this.feet.getValue()) {
-                  this.a(pos);
+                  this.placeSurround(pos);
                }
 
                if (this.chest.getValue()) {
-                  this.a(pos.above());
+                  this.placeSurround(pos.above());
                }
 
                airList.clear();
@@ -232,7 +232,7 @@ public class SelfTrap extends Module {
       }
    }
 
-   private boolean a() {
+   private boolean isYawStepActive() {
       return this.whenElytra.getValue() || !mc.player.isFallFlying() && (!ElytraFlight.INSTANCE.isOn() || !ElytraFlight.INSTANCE.isFallFlying())
          ? this.yawStep.getValue() && !Velocity.INSTANCE.noRotation()
          : false;
@@ -246,12 +246,12 @@ public class SelfTrap extends Module {
             && mc.player.getX() - blockPos.getX() - 0.5 >= -0.2
             && mc.player.getZ() - blockPos.getZ() - 0.5 <= 0.2
             && mc.player.getZ() - 0.5 - blockPos.getZ() >= -0.2) {
-            if (this.G && (mc.player.onGround() || MovementUtil.isMoving())) {
+            if (this.centerPending && (mc.player.onGround() || MovementUtil.isMoving())) {
                event.setX(0.0);
                event.setZ(0.0);
-               this.G = false;
+               this.centerPending = false;
             }
-         } else if (this.G) {
+         } else if (this.centerPending) {
             Vec3 centerPos = EntityUtil.getPlayerPos(true).getCenter();
             float rotation = getRotationTo(mc.player.position(), centerPos).x;
             float yawRad = rotation / 180.0F * 3.1415927F;
@@ -265,7 +265,7 @@ public class SelfTrap extends Module {
       }
    }
 
-   private void a(BlockPos pos) {
+   private void placeSurround(BlockPos pos) {
       for (Direction i : Direction.values()) {
          if (i != Direction.UP) {
             BlockPos offsetPos = pos.relative(i);
@@ -281,9 +281,9 @@ public class SelfTrap extends Module {
             }
 
             if (BlockUtil.getPlaceSide(offsetPos) != null) {
-               this.c(offsetPos);
+               this.placeBlock(offsetPos);
             } else if (BlockUtil.canReplace(offsetPos)) {
-               this.c(this.getHelperPos(offsetPos));
+               this.placeBlock(this.getHelperPos(offsetPos));
             }
 
             if (selfIntersectPos(offsetPos) && this.extend.getValue()) {
@@ -304,16 +304,16 @@ public class SelfTrap extends Module {
                      if (selfIntersectPos(offsetPos2)) {
                         for (Direction i3 : Direction.values()) {
                            if (i3 != Direction.UP) {
-                              this.c(offsetPos2);
+                              this.placeBlock(offsetPos2);
                               BlockPos offsetPos3 = offsetPos2.relative(i3);
-                              this.c(
+                              this.placeBlock(
                                  BlockUtil.getPlaceSide(offsetPos3) == null && BlockUtil.canReplace(offsetPos3) ? this.getHelperPos(offsetPos3) : offsetPos3
                               );
                            }
                         }
                      }
 
-                     this.c(BlockUtil.getPlaceSide(offsetPos2) == null && BlockUtil.canReplace(offsetPos2) ? this.getHelperPos(offsetPos2) : offsetPos2);
+                     this.placeBlock(BlockUtil.getPlaceSide(offsetPos2) == null && BlockUtil.canReplace(offsetPos2) ? this.getHelperPos(offsetPos2) : offsetPos2);
                   }
                }
             }
@@ -321,8 +321,8 @@ public class SelfTrap extends Module {
       }
    }
 
-   private boolean b(Vec3 directionVec) {
-      if (!this.a()) {
+   private boolean aimAt(Vec3 directionVec) {
+      if (!this.isYawStepActive()) {
          FlowerClient.ROTATION.lookAt(directionVec);
          return true;
       } else {
@@ -331,33 +331,33 @@ public class SelfTrap extends Module {
       }
    }
 
-   private void b(BlockPos pos) {
-      int var2;
-      if (pos != null && (!this.detectMining.getValue() || !FlowerClient.BREAK.isMining(pos)) && (var2 = this.b()) != -1) {
+   private void placeAfterBreak(BlockPos pos) {
+      int blockSlot;
+      if (pos != null && (!this.detectMining.getValue() || !FlowerClient.BREAK.isMining(pos)) && (blockSlot = this.findBlockSlot()) != -1) {
          Direction direction = Direction.DOWN;
          Vec3 vec = new Vec3(pos.getX() + 0.5 + direction.getStepX() * 0.5, pos.getY() + 0.5 + direction.getStepY() * 0.5, pos.getZ() + 0.5 + direction.getStepZ() * 0.5);
          if (BlockUtil.clientCanPlace(pos, true)
             && airList.contains(pos)
             && (!this.breakCrystal.getValue() || !GuardReact.unsafeCrystal(pos))
-            && (!this.rotate.getValue() || this.b(vec))) {
+            && (!this.rotate.getValue() || this.aimAt(vec))) {
             if (this.breakCrystal.getValue()) {
                GuardReact.breakCrystals(pos, this.rotate.getValue(), this.eatPause.getValue());
             } else if (BlockUtil.hasEntity(pos, false)) {
                return;
             }
 
-            int var5 = mc.player.getInventory().getSelectedSlot();
-            this.a(var2);
+            int selectedSlot = mc.player.getInventory().getSelectedSlot();
+            this.switchSlot(blockSlot);
             BlockUtil.placedPos.add(pos);
             BlockUtil.clickBlock(pos.relative(direction), direction.getOpposite(), false, InteractionHand.MAIN_HAND, this.packetPlace.getValue());
             if (this.inventory.getValue()) {
-               this.a(var2);
+               this.switchSlot(blockSlot);
                EntityUtil.syncInventory();
             } else {
-               this.a(var5);
+               this.switchSlot(selectedSlot);
             }
 
-            if (this.rotate.getValue() && !this.a()) {
+            if (this.rotate.getValue() && !this.isYawStepActive()) {
                FlowerClient.ROTATION.snapBack();
             }
 
@@ -367,15 +367,15 @@ public class SelfTrap extends Module {
       }
    }
 
-   private void c(BlockPos pos3) {
+   private void placeBlock(BlockPos pos3) {
       if (pos3 != null) {
          if (!this.detectMining.getValue() || !FlowerClient.BREAK.isMining(pos3)) {
             BlockPos pos = EntityUtil.getPlayerPos(true);
             BlockPos pos2 = SpeedMine.getBreakPos();
             if (!this.mineDownward.getValue() || !Objects.equals(pos2, pos.below()) || !Objects.equals(pos2, pos3)) {
                if (!(this.progress >= this.blocksPer.getValue())) {
-                  int var4 = this.b();
-                  if (var4 != -1) {
+                  int blockSlot = this.findBlockSlot();
+                  if (blockSlot != -1) {
                      Direction direction = BlockUtil.getPlaceSide(pos3);
                      if (direction != null) {
                         Vec3 vec = new Vec3(
@@ -383,26 +383,26 @@ public class SelfTrap extends Module {
                         );
                         if (BlockUtil.canPlace(pos3, 6.0, true)) {
                            if (!this.breakCrystal.getValue() || !GuardReact.unsafeCrystal(pos3)) {
-                              if (!this.rotate.getValue() || this.b(vec)) {
+                              if (!this.rotate.getValue() || this.aimAt(vec)) {
                                  if (this.breakCrystal.getValue()) {
                                     GuardReact.breakCrystals(pos3, this.rotate.getValue(), this.eatPause.getValue());
                                  } else if (BlockUtil.hasEntity(pos3, false)) {
                                     return;
                                  }
 
-                                 int var7 = mc.player.getInventory().getSelectedSlot();
-                                 this.a(var4);
+                                 int selectedSlot = mc.player.getInventory().getSelectedSlot();
+                                 this.switchSlot(blockSlot);
                                  BlockUtil.placedPos.add(pos3);
                                  BlockUtil.clickBlock(pos3.relative(direction), direction.getOpposite(), false, InteractionHand.MAIN_HAND, this.packetPlace.getValue());
                                  this.timer2.reset();
                                  if (this.inventory.getValue()) {
-                                    this.a(var4);
+                                    this.switchSlot(blockSlot);
                                     EntityUtil.syncInventory();
                                  } else {
-                                    this.a(var7);
+                                    this.switchSlot(selectedSlot);
                                  }
 
-                                 if (this.rotate.getValue() && !this.a()) {
+                                 if (this.rotate.getValue() && !this.isYawStepActive()) {
                                     FlowerClient.ROTATION.snapBack();
                                  }
 
@@ -418,7 +418,7 @@ public class SelfTrap extends Module {
       }
    }
 
-   private void a(int slot) {
+   private void switchSlot(int slot) {
       if (this.inventory.getValue()) {
          InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
@@ -426,7 +426,7 @@ public class SelfTrap extends Module {
       }
    }
 
-   private int b() {
+   private int findBlockSlot() {
       if (this.inventory.getValue()) {
          return InventoryUtil.findBlockInventorySlot(Blocks.OBSIDIAN) == -1 && this.enderChest.getValue()
             ? InventoryUtil.findBlockInventorySlot(Blocks.ENDER_CHEST)
@@ -529,9 +529,9 @@ public class SelfTrap extends Module {
    public void instantReact() {
       this.reactQueued = false;
       if (!nullCheck() && this.isOn() && this.instant.getValue()) {
-         if ((!this.inventory.getValue() || EntityUtil.inInventory()) && this.b() != -1) {
-            double var1 = Mth.sqrt((float)mc.player.distanceToSqr(this.startX, this.startY, this.startZ));
-            if ((!this.moveDisable.getValue() || !(var1 > 1.0)) && (!this.jumpDisable.getValue() || !InputCompatibility.jumping(mc.player.input))) {
+         if ((!this.inventory.getValue() || EntityUtil.inInventory()) && this.findBlockSlot() != -1) {
+            double distance = Mth.sqrt((float)mc.player.distanceToSqr(this.startX, this.startY, this.startZ));
+            if ((!this.moveDisable.getValue() || !(distance > 1.0)) && (!this.jumpDisable.getValue() || !InputCompatibility.jumping(mc.player.input))) {
                if ((!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue())
                   && (!this.usingPause.getValue() || !mc.player.isUsingItem())
                   && (this.inAir.getValue() || mc.player.onGround())) {
@@ -540,18 +540,18 @@ public class SelfTrap extends Module {
                   if (this.head.getValue()) {
                      Block block = BlockUtil.getBlock(pos.above());
                      if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) {
-                        this.c(pos.above(2));
+                        this.placeBlock(pos.above(2));
                      } else {
-                        this.b(pos.above(2));
+                        this.placeAfterBreak(pos.above(2));
                      }
                   }
 
                   if (this.feet.getValue()) {
-                     this.a(pos);
+                     this.placeSurround(pos);
                   }
 
                   if (this.chest.getValue()) {
-                     this.a(pos.above());
+                     this.placeSurround(pos.above());
                   }
 
                   airList.clear();
@@ -593,12 +593,12 @@ public class SelfTrap extends Module {
                SelfTrap.this.directionVec = null;
                SelfTrap.this.progress = 0;
                BlockPos pos = EntityUtil.getPlayerPos(true);
-               if (SelfTrap.this.b() != -1 && (SelfTrap.this.inAir.getValue() || Wrapper.mc.player.onGround())) {
+               if (SelfTrap.this.findBlockSlot() != -1 && (SelfTrap.this.inAir.getValue() || Wrapper.mc.player.onGround())) {
                   Block block = BlockUtil.getBlock(pos.above());
                   if (block != Blocks.OBSIDIAN && block != Blocks.BEDROCK) {
-                     SelfTrap.this.c(pos.above(2));
+                     SelfTrap.this.placeBlock(pos.above(2));
                   } else {
-                     SelfTrap.this.b(pos.above(2));
+                     SelfTrap.this.placeAfterBreak(pos.above(2));
                   }
                }
             }

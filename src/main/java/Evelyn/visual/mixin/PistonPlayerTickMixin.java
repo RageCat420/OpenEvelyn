@@ -11,14 +11,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(value = LocalPlayer.class, remap = false)
 abstract class PistonPlayerTickMixin {
    @Inject(method = "getViewYRot", at = @At("HEAD"), cancellable = true, remap = false)
-   private void evelyn$pistonYaw(float var1, CallbackInfoReturnable<Float> callbackInfoReturnable) {
+   private void evelyn$pistonYaw(float partialTick, CallbackInfoReturnable<Float> callbackInfoReturnable) {
       if (PistonLook.hasPlayerView((LocalPlayer)(Object)this)) {
          callbackInfoReturnable.setReturnValue(PistonLook.viewYaw());
       }
    }
 
    @Inject(method = "getViewXRot", at = @At("HEAD"), cancellable = true, remap = false)
-   private void evelyn$pistonPitch(float var1, CallbackInfoReturnable<Float> callbackInfoReturnable) {
+   private void evelyn$pistonPitch(float partialTick, CallbackInfoReturnable<Float> callbackInfoReturnable) {
       if (PistonLook.hasPlayerView((LocalPlayer)(Object)this)) {
          callbackInfoReturnable.setReturnValue(PistonLook.viewPitch());
       }

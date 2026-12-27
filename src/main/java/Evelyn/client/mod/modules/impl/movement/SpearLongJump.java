@@ -41,8 +41,8 @@ public class SpearLongJump extends Module {
    public final StringSetting hotbarSlot = this.add(new StringSetting("HotbarSlot", "Auto"));
    public final BooleanSetting jumpOnSend = this.add(new BooleanSetting("JumpOnSend", false));
    private final Timer timer = new Timer();
-   private int b = -1;
-   private int c = -1;
+   private int spearSlot = -1;
+   private int previousSlot = -1;
 
    public SpearLongJump() {
       super("SpearLongJump", "Periodically sends native spear thrusts", Module.Category.Spear);
@@ -53,50 +53,50 @@ public class SpearLongJump extends Module {
    @Override
    public void onEnable() {
       this.timer.reset();
-      this.b = -1;
-      this.c = mc.player == null ? -1 : mc.player.getInventory().getSelectedSlot();
-      this.a();
+      this.spearSlot = -1;
+      this.previousSlot = mc.player == null ? -1 : mc.player.getInventory().getSelectedSlot();
+      this.selectSpearSlot();
    }
 
    @Override
    public void onDisable() {
-      if (mc.player != null && this.c >= 0 && this.c < 9 && mc.player.getInventory().getSelectedSlot() != this.c) {
-         InventoryUtil.switchToSlot(this.c);
+      if (mc.player != null && this.previousSlot >= 0 && this.previousSlot < 9 && mc.player.getInventory().getSelectedSlot() != this.previousSlot) {
+         InventoryUtil.switchToSlot(this.previousSlot);
       }
 
-      this.b = -1;
-      this.c = -1;
+      this.spearSlot = -1;
+      this.previousSlot = -1;
    }
 
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!nullCheck() && !event.isPost()) {
-         this.a();
-         if (this.b != -1) {
-            if (mc.player.getInventory().getSelectedSlot() != this.b) {
-               InventoryUtil.switchToSlot(this.b);
+         this.selectSpearSlot();
+         if (this.spearSlot != -1) {
+            if (mc.player.getInventory().getSelectedSlot() != this.spearSlot) {
+               InventoryUtil.switchToSlot(this.spearSlot);
             }
 
             if (mc.screen == null) {
                if (this.timer.passedMs(this.delay.getValue() * 1000.0)) {
-                  this.b();
+                  this.performThrust();
                }
             }
          }
       }
    }
 
-   private void a() {
-      if (this.b == -1 && mc.player != null) {
-         int configuredSlot = this.d();
-         this.b = configuredSlot != -1 ? configuredSlot : (this.a(mc.player.getMainHandItem()) ? mc.player.getInventory().getSelectedSlot() : this.c());
-         if (this.b != -1 && mc.player.getInventory().getSelectedSlot() != this.b) {
-            InventoryUtil.switchToSlot(this.b);
+   private void selectSpearSlot() {
+      if (this.spearSlot == -1 && mc.player != null) {
+         int configuredSlot = this.parseConfiguredSlot();
+         this.spearSlot = configuredSlot != -1 ? configuredSlot : (this.isSpearStack(mc.player.getMainHandItem()) ? mc.player.getInventory().getSelectedSlot() : this.findSpearSlot());
+         if (this.spearSlot != -1 && mc.player.getInventory().getSelectedSlot() != this.spearSlot) {
+            InventoryUtil.switchToSlot(this.spearSlot);
          }
       }
    }
 
-   private void b() {
+   private void performThrust() {
       PiercingWeapon weapon = (PiercingWeapon)mc.player.getMainHandItem().get(DataComponents.PIERCING_WEAPON);
       if (weapon != null && mc.gameMode != null) {
          if (this.jumpOnSend.getValue()) {
@@ -111,9 +111,9 @@ public class SpearLongJump extends Module {
       }
    }
 
-   private int c() {
+   private int findSpearSlot() {
       for (int slot = 0; slot < 9; slot++) {
-         if (this.a(mc.player.getInventory().getItem(slot))) {
+         if (this.isSpearStack(mc.player.getInventory().getItem(slot))) {
             return slot;
          }
       }
@@ -121,11 +121,11 @@ public class SpearLongJump extends Module {
       return -1;
    }
 
-   private int d() {
-      String value = this.hotbarSlot.getValue();
-      if (value != null && !value.isBlank() && !value.trim().equalsIgnoreCase("Auto")) {
+   private int parseConfiguredSlot() {
+      String configured = this.hotbarSlot.getValue();
+      if (configured != null && !configured.isBlank() && !configured.trim().equalsIgnoreCase("Auto")) {
          try {
-            int slot = Integer.parseInt(value.trim());
+            int slot = Integer.parseInt(configured.trim());
             return slot >= 1 && slot <= 9 ? slot - 1 : -1;
          } catch (NumberFormatException ignored) {
             return -1;
@@ -135,7 +135,7 @@ public class SpearLongJump extends Module {
       }
    }
 
-   private boolean a(ItemStack stack) {
+   private boolean isSpearStack(ItemStack stack) {
       if (stack == null || stack.isEmpty()) {
          return false;
       }
@@ -148,16 +148,16 @@ public class SpearLongJump extends Module {
          return true;
       }
 
-      String expected = a(this.spearName.getValue());
+      String expected = normalizeName(this.spearName.getValue());
       if (expected.isEmpty()) {
          return false;
       }
 
-      String displayed = a(stack.getHoverName().getString());
+      String displayed = normalizeName(stack.getHoverName().getString());
       return displayed.equals(expected) || displayed.contains(expected);
    }
 
-   private static String a(String name) {
+   private static String normalizeName(String name) {
       return name == null ? "" : name.replaceAll("(?i)§[0-9A-FK-OR]", "").trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
    }
 

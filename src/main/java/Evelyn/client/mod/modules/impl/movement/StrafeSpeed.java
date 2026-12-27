@@ -148,28 +148,28 @@ public class StrafeSpeed extends Module {
    private final Timer timer2 = new Timer();
    private final Timer timer3 = new Timer();
    private final Timer timer4 = new Timer();
-   private boolean x = true;
-   private boolean y = false;
-   private boolean z = false;
+   private boolean wasOnGround = true;
+   private boolean airStrafeActive = false;
+   private boolean airStrafeApplied = false;
    private boolean stop;
-   private double A;
-   private double B;
-   private int C;
-   private double D;
-   private boolean E;
-   private double F;
-   private double G = 0.3;
-   private int H;
-   private boolean I;
-   private static final double J = 1.35;
-   private static final double K = 0.01;
-   private static final double L = 1.6835;
-   private static final double M = 1.395;
-   private static final double N = 0.66;
-   private static final double O = 159.0;
-   private static final double P = 0.2;
-   private static final double Q = 0.05;
-   private static final double R = 1.0;
+   private double currentSpeed;
+   private double lastMoveDistance;
+   private int strafeTicks;
+   private double explosionBoostDistance;
+   private boolean highJumpFactorActive;
+   private double targetSpeed;
+   private double speedSmoothing = 0.3;
+   private int lagPacketCount;
+   private boolean lagPaused;
+   private static final double FIRST_MOVE_SPEED_FACTOR = 1.35;
+   private static final double FIRST_MOVE_SPEED_OFFSET = 0.01;
+   private static final double HIGH_JUMP_BOOST_FACTOR = 1.6835;
+   private static final double NORMAL_JUMP_BOOST_FACTOR = 1.395;
+   private static final double MOMENTUM_SPEED_WEIGHT = 0.66;
+   private static final double MOMENTUM_DECAY_DIVISOR = 159.0;
+   private static final double COLLISION_CHECK_START = 0.2;
+   private static final double COLLISION_CHECK_STEP = 0.05;
+   private static final double COLLISION_CHECK_END = 1.0;
 
    public StrafeSpeed() {
       super("StrafeSpeed", "Strafe speed with explosion boost", Module.Category.Movement);
@@ -187,14 +187,14 @@ public class StrafeSpeed extends Module {
    @Override
    public void onEnable() {
       if (mc.player != null) {
-         this.A = MovementUtil.getSpeed(false);
-         this.B = MovementUtil.getDistance2D();
-         this.F = this.A;
+         this.currentSpeed = MovementUtil.getSpeed(false);
+         this.lastMoveDistance = MovementUtil.getDistance2D();
+         this.targetSpeed = this.currentSpeed;
       }
 
-      this.C = 4;
-      this.H = 0;
-      this.I = false;
+      this.strafeTicks = 4;
+      this.lagPacketCount = 0;
+      this.lagPaused = false;
    }
 
    @EventListener(priority = 100)
@@ -203,15 +203,15 @@ public class StrafeSpeed extends Module {
          if (receive.getPacket() instanceof ClientboundExplodePacket clientboundExplodePacket && this.explosions.getValue()) {
             Vec3 vec = new Vec3(clientboundExplodePacket.center().x, clientboundExplodePacket.center().y, clientboundExplodePacket.center().z);
             if (mc.player.position().distanceTo(vec) < 15.0) {
-               double var5 = Math.sqrt(
+               double distance = Math.sqrt(
                   PacketMotion.explosion(clientboundExplodePacket).x * PacketMotion.explosion(clientboundExplodePacket).x + PacketMotion.explosion(clientboundExplodePacket).z * PacketMotion.explosion(clientboundExplodePacket).z
                );
-               this.D = this.timer.passed(this.coolDown.getValueInt()) ? var5 : var5 - this.D;
-               double var7 = this.D;
-               if (this.D > 0.0) {
+               this.explosionBoostDistance = this.timer.passed(this.coolDown.getValueInt()) ? distance : distance - this.explosionBoostDistance;
+               double boostDistance = this.explosionBoostDistance;
+               if (this.explosionBoostDistance > 0.0) {
                   this.timer.reset();
-                  this.A = this.A + this.D * this.hFactor.getValue();
-                  this.B = this.B + this.D * this.hFactor.getValue();
+                  this.currentSpeed = this.currentSpeed + this.explosionBoostDistance * this.hFactor.getValue();
+                  this.lastMoveDistance = this.lastMoveDistance + this.explosionBoostDistance * this.hFactor.getValue();
                }
             }
          }
@@ -219,48 +219,48 @@ public class StrafeSpeed extends Module {
          if (receive.getPacket() instanceof ClientboundPlayerPositionPacket) {
             this.resetStrafe();
             if (this.noLag.getValue()) {
-               this.a();
+               this.countLagPacket();
             }
          }
       }
    }
 
-   private void a() {
-      if (!this.I) {
+   private void countLagPacket() {
+      if (!this.lagPaused) {
          if (!this.timer3.passed(3000L)) {
-            this.H++;
+            this.lagPacketCount++;
          } else {
-            this.H = 1;
+            this.lagPacketCount = 1;
             this.timer3.reset();
          }
 
-         if (this.H >= this.lagCount.getValueInt()) {
-            this.I = true;
+         if (this.lagPacketCount >= this.lagCount.getValueInt()) {
+            this.lagPaused = true;
             this.timer2.reset();
-            this.H = 0;
+            this.lagPacketCount = 0;
          }
       }
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      if (this.I && this.timer2.passed(this.lagDisableTime.getValueInt() * 1000L)) {
-         this.I = false;
+      if (this.lagPaused && this.timer2.passed(this.lagDisableTime.getValueInt() * 1000L)) {
+         this.lagPaused = false;
       }
    }
 
    @EventListener
    public void onMove(MovedEvent movedEvent) {
       if (!nullCheck()) {
-         double var2 = mc.player.getX() - mc.player.xo;
-         double var4 = mc.player.getZ() - mc.player.zo;
-         this.B = Math.sqrt(var2 * var2 + var4 * var4);
+         double x2 = mc.player.getX() - mc.player.xo;
+         double z2 = mc.player.getZ() - mc.player.zo;
+         this.lastMoveDistance = Math.sqrt(x2 * x2 + z2 * z2);
       }
    }
 
    @EventListener
    public void onMove(MoveEvent event) {
-      if (!this.I && (Fly.INSTANCE == null || !Fly.INSTANCE.isOn()) && (WindLongJump.INSTANCE == null || !WindLongJump.INSTANCE.isOn())) {
+      if (!this.lagPaused && (Fly.INSTANCE == null || !Fly.INSTANCE.isOn()) && (WindLongJump.INSTANCE == null || !WindLongJump.INSTANCE.isOn())) {
          if (!mc.player.isFallFlying()) {
             if (!MovementUtil.isMoving()) {
                if (this.airStop.getValue()) {
@@ -283,60 +283,60 @@ public class StrafeSpeed extends Module {
                if (this.stop) {
                   this.stop = false;
                } else {
-                  boolean var6 = mc.player.onGround();
+                  boolean grounded = mc.player.onGround();
                   if (!this.airStrafe.getValue()) {
-                     this.x = var6;
+                     this.wasOnGround = grounded;
                   } else {
-                     if (!var6 && this.x) {
+                     if (!grounded && this.wasOnGround) {
                         if (!(this.airCooldown.getValue() <= 0.0)
                            && !this.timer4.passed((long)(this.airCooldown.getValue() * 1000.0))) {
-                           this.y = false;
+                           this.airStrafeActive = false;
                         } else {
-                           this.y = true;
+                           this.airStrafeActive = true;
                         }
 
-                        this.z = false;
+                        this.airStrafeApplied = false;
                      }
 
-                     if (var6) {
-                        if (!this.x && this.z) {
+                     if (grounded) {
+                        if (!this.wasOnGround && this.airStrafeApplied) {
                            this.timer4.reset();
                         }
 
-                        this.y = false;
-                        this.z = false;
+                        this.airStrafeActive = false;
+                        this.airStrafeApplied = false;
                      }
 
-                     this.x = var6;
-                     if (!var6 && this.y) {
+                     this.wasOnGround = grounded;
+                     if (!grounded && this.airStrafeActive) {
                         if (this.airSlowFall.getValue()) {
-                           double var7 = MovementUtil.getMotionY();
-                           if (var7 < 0.0) {
-                              MovementUtil.setMotionY(Math.max(var7, -this.airFallSpeed.getValue()));
+                           double motionY = MovementUtil.getMotionY();
+                           if (motionY < 0.0) {
+                              MovementUtil.setMotionY(Math.max(motionY, -this.airFallSpeed.getValue()));
                            }
                         }
 
-                        boolean var16 = false;
+                        boolean withinMinHeight = false;
                         double airMinHeightValue = this.airMinHeight.getValue();
-                        int var10 = (int)mc.player.getY();
+                        int y2 = (int)mc.player.getY();
 
                         for (int index = 1; index <= (int)(airMinHeightValue + 5.0); index++) {
-                           BlockPosX pos = new BlockPosX(mc.player.getX(), var10 - index, mc.player.getZ());
+                           BlockPosX pos = new BlockPosX(mc.player.getX(), y2 - index, mc.player.getZ());
                            if (mc.level.getBlockState(pos).isAir()) {
-                              double var13 = mc.player.getY() - (var10 - index + 1);
-                              var16 = var13 < airMinHeightValue;
+                              double y3 = mc.player.getY() - (y2 - index + 1);
+                              withinMinHeight = y3 < airMinHeightValue;
                               break;
                            }
                         }
 
-                        if (!var16) {
-                           float var19 = InputCompatibility.forward(mc.player.input);
-                           float var21 = InputCompatibility.strafe(mc.player.input);
-                           if (var19 != 0.0F || var21 != 0.0F) {
+                        if (!withinMinHeight) {
+                           float airForward = InputCompatibility.forward(mc.player.input);
+                           float airStrafeInput = InputCompatibility.strafe(mc.player.input);
+                           if (airForward != 0.0F || airStrafeInput != 0.0F) {
                               double[] array = MovementUtil.directionSpeed(this.airSpeed.getValue());
                               event.setX(array[0]);
                               event.setZ(array[1]);
-                              this.z = true;
+                              this.airStrafeApplied = true;
                            }
                         }
 
@@ -346,61 +346,61 @@ public class StrafeSpeed extends Module {
 
                   if (mc.player.onGround() || !(mc.player.getDeltaMovement().y <= this.airThreshold.getValue())) {
                      double inBlockSpeedValue = EntityUtil.isInsideBlock() ? this.inBlockSpeed.getValue() : MovementUtil.getSpeed(false, this.strafeSpeed.getValue());
-                     if (this.C == 1) {
-                        this.F = 1.35 * inBlockSpeedValue - 0.01;
-                     } else if (this.C != 2 || !mc.player.onGround() || !mc.options.keyJump.isDown() && !this.jump.getValue()) {
-                        if (this.C == 3) {
-                           this.F = 0.33999999999999997 * this.B + 0.66 * inBlockSpeedValue;
-                           this.E = !this.E;
+                     if (this.strafeTicks == 1) {
+                        this.targetSpeed = 1.35 * inBlockSpeedValue - 0.01;
+                     } else if (this.strafeTicks != 2 || !mc.player.onGround() || !mc.options.keyJump.isDown() && !this.jump.getValue()) {
+                        if (this.strafeTicks == 3) {
+                           this.targetSpeed = 0.33999999999999997 * this.lastMoveDistance + 0.66 * inBlockSpeedValue;
+                           this.highJumpFactorActive = !this.highJumpFactorActive;
                         } else {
-                           boolean var9 = false;
+                           boolean collided = false;
 
-                           for (double var18 = 0.2;
-                              var18 <= 1.0;
-                              var18 += 0.05
+                           for (double progress = 0.2;
+                              progress <= 1.0;
+                              progress += 0.05
                            ) {
-                              if (BlockUtil.canCollide(null, mc.player.getBoundingBox().move(0.0, var18, 0.0))) {
-                                 var9 = true;
+                              if (BlockUtil.canCollide(null, mc.player.getBoundingBox().move(0.0, progress, 0.0))) {
+                                 collided = true;
                                  break;
                               }
                            }
 
-                           if ((var9 || mc.player.minorHorizontalCollision) && this.C > 0) {
-                              this.C = 1;
+                           if ((collided || mc.player.minorHorizontalCollision) && this.strafeTicks > 0) {
+                              this.strafeTicks = 1;
                            }
 
-                           this.F = this.B * 0.9937106918238994;
+                           this.targetSpeed = this.lastMoveDistance * 0.9937106918238994;
                         }
                      } else {
-                        double var2 = 0.3999 + MovementUtil.getJumpSpeed();
-                        MovementUtil.setMotionY(var2);
-                        event.setY(var2);
-                        this.F = this.F * (this.E ? 1.6835 : 1.395);
+                        double jumpSpeed = 0.3999 + MovementUtil.getJumpSpeed();
+                        MovementUtil.setMotionY(jumpSpeed);
+                        event.setY(jumpSpeed);
+                        this.targetSpeed = this.targetSpeed * (this.highJumpFactorActive ? 1.6835 : 1.395);
                      }
 
-                     this.A = this.A + (this.F - this.A) * this.G;
-                     this.A = Math.max(this.A, inBlockSpeedValue);
-                     this.A = Math.min(this.A, 10.0);
-                     double var15 = InputCompatibility.forward(mc.player.input);
-                     double var17 = InputCompatibility.strafe(mc.player.input);
-                     double var20 = mc.player.getYRot();
-                     if (var15 == 0.0 && var17 == 0.0) {
+                     this.currentSpeed = this.currentSpeed + (this.targetSpeed - this.currentSpeed) * this.speedSmoothing;
+                     this.currentSpeed = Math.max(this.currentSpeed, inBlockSpeedValue);
+                     this.currentSpeed = Math.min(this.currentSpeed, 10.0);
+                     double forwardInput = InputCompatibility.forward(mc.player.input);
+                     double strafeInput = InputCompatibility.strafe(mc.player.input);
+                     double yaw = mc.player.getYRot();
+                     if (forwardInput == 0.0 && strafeInput == 0.0) {
                         event.setX(0.0);
                         event.setZ(0.0);
-                     } else if (var15 != 0.0 && var17 != 0.0) {
-                        var15 *= Math.sin(0.7853981633974483);
-                        var17 *= Math.cos(0.7853981633974483);
+                     } else if (forwardInput != 0.0 && strafeInput != 0.0) {
+                        forwardInput *= Math.sin(0.7853981633974483);
+                        strafeInput *= Math.cos(0.7853981633974483);
                      }
 
                      event.setX(
-                        (var15 * this.A * -Math.sin(Math.toRadians(var20)) + var17 * this.A * Math.cos(Math.toRadians(var20)))
+                        (forwardInput * this.currentSpeed * -Math.sin(Math.toRadians(yaw)) + strafeInput * this.currentSpeed * Math.cos(Math.toRadians(yaw)))
                            * 0.99
                      );
                      event.setZ(
-                        (var15 * this.A * Math.cos(Math.toRadians(var20)) - var17 * this.A * -Math.sin(Math.toRadians(var20)))
+                        (forwardInput * this.currentSpeed * Math.cos(Math.toRadians(yaw)) - strafeInput * this.currentSpeed * -Math.sin(Math.toRadians(yaw)))
                            * 0.99
                      );
-                     this.C++;
+                     this.strafeTicks++;
                      return;
                   }
                }
@@ -415,15 +415,15 @@ public class StrafeSpeed extends Module {
    }
 
    public void resetStrafe() {
-      this.C = 4;
-      this.A = 0.0;
-      this.F = 0.0;
-      this.B = 0.0;
+      this.strafeTicks = 4;
+      this.currentSpeed = 0.0;
+      this.targetSpeed = 0.0;
+      this.lastMoveDistance = 0.0;
    }
 
    @Override
    public String getInfo() {
-      return this.I ? "LagPause" : null;
+      return this.lagPaused ? "LagPause" : null;
    }
 
    static {

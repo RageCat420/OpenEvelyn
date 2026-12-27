@@ -119,42 +119,42 @@ public final class PistonRush {
    }
 
    private static double tickMillis() {
-      float var0 = FlowerClient.SERVER == null ? 20.0F : FlowerClient.SERVER.getTPS();
-      return tickMillis(var0);
+      float tPS = FlowerClient.SERVER == null ? 20.0F : FlowerClient.SERVER.getTPS();
+      return tickMillis(tPS);
    }
 
-   static double tickMillis(float var0) {
-      return Float.isFinite(var0) && var0 > 0.0F ? 1000.0 / Math.max(5.0, Math.min(20.0, var0)) : 50.0;
+   static double tickMillis(float tps) {
+      return Float.isFinite(tps) && tps > 0.0F ? 1000.0 / Math.max(5.0, Math.min(20.0, tps)) : 50.0;
    }
 
-   static boolean due(long var0, long var2, double var4, double var6) {
-      return var0 - var2 >= var4 * var6;
+   static boolean due(long now, long since, double ticks, double msPerTick) {
+      return now - since >= ticks * msPerTick;
    }
 
-   static long immunity(double var0) {
-      return Math.round(10.0 * var0 + 15.0);
+   static long immunity(double tickMs) {
+      return Math.round(10.0 * tickMs + 15.0);
    }
 
    private static double response() {
       return response > 0.0 ? response : ping() + 50.0;
    }
 
-   static double smooth(double var0, double var2) {
-      return var0 <= 0.0 ? var2 : var0 + (var2 - var0) * 0.3;
+   static double smooth(double average, double sample) {
+      return average <= 0.0 ? sample : average + (sample - average) * 0.3;
    }
 
-   static long patience(double var0) {
-      return Math.round(var0 * 1.3 + 80.0);
+   static long patience(double response) {
+      return Math.round(response * 1.3 + 80.0);
    }
 
    private static boolean cooling() {
       return hitCooldown != null && hitCooldown.getValue() && now() < Math.max(shotImmuneUntil, hurtImmuneUntil);
    }
 
-   static double raw(double var0, double var2) {
-      if (!(var2 <= 0.0) && !(var0 >= 12.0)) {
-         double var4 = (1.0 - var0 / 12.0) * var2;
-         return (var4 * var4 + var4) / 2.0 * 7.0 * 12.0 + 1.0;
+   static double raw(double distance, double exposure) {
+      if (!(exposure <= 0.0) && !(distance >= 12.0)) {
+         double scaledExposure = (1.0 - distance / 12.0) * exposure;
+         return (scaledExposure * scaledExposure + scaledExposure) / 2.0 * 7.0 * 12.0 + 1.0;
       } else {
          return 0.0;
       }
@@ -165,12 +165,12 @@ public final class PistonRush {
       return level2 != null && target != null ? raw(vec.distanceTo(target.position()), AutoCrystalDamage.getExposure(level2, vec, target.getBoundingBox())) : 0.0;
    }
 
-   static double difference(double var0, double var2, double var4) {
-      return !(var0 <= var2) && !(var0 <= 0.0) ? var4 * (var0 - var2) / var0 : 0.0;
+   static double difference(double newRaw, double previousRaw, double damage) {
+      return !(newRaw <= previousRaw) && !(newRaw <= 0.0) ? damage * (newRaw - previousRaw) / newRaw : 0.0;
    }
 
-   static boolean worthFiring(double var0, double var2, long var4, double var6) {
-      return var0 > 0.5 && (var0 >= var2 || var0 >= 3.0 && var4 >= var6);
+   static boolean worthFiring(double gain, double targetHealth, long windowMs, double minWindowMs) {
+      return gain > 0.5 && (gain >= targetHealth || gain >= 3.0 && windowMs >= minWindowMs);
    }
 
    private static boolean mayFire(Vec3 vec) {
@@ -179,13 +179,13 @@ public final class PistonRush {
       }
 
       if (strongShot != null && strongShot.getValue() && target != null && !(lastRaw <= 0.0) && lastRaw != Double.MAX_VALUE) {
-         double var1 = raw(vec);
-         if (var1 <= lastRaw) {
+         double raw2 = raw(vec);
+         if (raw2 <= lastRaw) {
             return false;
          }
 
-         double var3 = difference(var1, lastRaw, DamageUtils.calculateDamage(vec, target));
-         return worthFiring(var3, EntityUtil.getHealth(target), Math.max(shotImmuneUntil, hurtImmuneUntil) - now(), Math.max(180.0, response() + 60.0));
+         double difference2 = difference(raw2, lastRaw, DamageUtils.calculateDamage(vec, target));
+         return worthFiring(difference2, EntityUtil.getHealth(target), Math.max(shotImmuneUntil, hurtImmuneUntil) - now(), Math.max(180.0, response() + 60.0));
       } else {
          return false;
       }
@@ -236,18 +236,18 @@ public final class PistonRush {
       }
    }
 
-   private static void expect(PistonSites.Layout layout2, boolean var1) {
+   private static void expect(PistonSites.Layout layout2, boolean armed) {
       verifySite = layout2;
-      verifyArmed = var1;
+      verifyArmed = armed;
       verifyAt = now() + patience(response());
    }
 
-   private static boolean incomplete(PistonSites.Layout layout2, boolean var1) {
+   private static boolean incomplete(PistonSites.Layout layout2, boolean armed) {
       ClientLevel level2 = Minecraft.getInstance().level;
       if (level2 == null) {
          return false;
       } else {
-         return BlockUtil.getEndCrystals(path(layout2)).isEmpty() ? true : var1 && (!pistonStanding(layout2) || level2.getBlockState(layout2.power()).canBeReplaced());
+         return BlockUtil.getEndCrystals(path(layout2)).isEmpty() ? true : armed && (!pistonStanding(layout2) || level2.getBlockState(layout2.power()).canBeReplaced());
       }
    }
 
@@ -255,14 +255,14 @@ public final class PistonRush {
       return new AABB(layout2.crystal()).minmax(new AABB(layout2.goal())).inflate(0.5);
    }
 
-   public static boolean sample(PistonMotion.Track track, PistonSites.Layout layout2, UUID uUID, Vec3 vec, long var4, boolean var6, boolean var7) {
-      boolean var8 = track.sample(layout2, uUID, vec, var4, var6, var7);
-      if (var6 || var7) {
+   public static boolean sample(PistonMotion.Track track, PistonSites.Layout layout2, UUID uUID, Vec3 vec, long gameTime, boolean finished, boolean extended) {
+      boolean settled = track.sample(layout2, uUID, vec, gameTime, finished, extended);
+      if (finished || extended) {
          pistonMoved = true;
       }
 
-      predicted = !var8 && layout2.equals(layout) && mayPredict() && pistonStanding(layout2);
-      return (var8 || predicted) && mayFire(predicted ? landing : vec);
+      predicted = !settled && layout2.equals(layout) && mayPredict() && pistonStanding(layout2);
+      return (settled || predicted) && mayFire(predicted ? landing : vec);
    }
 
    private static boolean pistonStanding(PistonSites.Layout layout2) {
@@ -284,32 +284,32 @@ public final class PistonRush {
       return pistonSiteView.safeAt(landing) && DamageUtils.calculateDamage(vec, client.player) < EntityUtil.getHealth(client.player);
    }
 
-   public static void attack(Entity entity, boolean var1, boolean var2) {
-      long var3 = now();
+   public static void attack(Entity entity, boolean rotate, boolean force) {
+      long now2 = now();
       sent = false;
-      if (entity.getId() != shotId || var3 - shotAt >= Math.max(60, ping() + 50)) {
-         if (CrystalHit.send(entity, var1)) {
+      if (entity.getId() != shotId || now2 - shotAt >= Math.max(60, ping() + 50)) {
+         if (CrystalHit.send(entity, rotate)) {
             sent = true;
-            boolean var5 = cooling();
+            boolean onCooldown = cooling();
             shotRaw = raw(predicted ? landing : entity.position());
-            lastRaw = var5 ? Math.max(lastRaw, shotRaw) : shotRaw;
-            if (!var5) {
-               shotImmuneUntil = var3 + immunity(tickMillis());
+            lastRaw = onCooldown ? Math.max(lastRaw, shotRaw) : shotRaw;
+            if (!onCooldown) {
+               shotImmuneUntil = now2 + immunity(tickMillis());
             }
 
-            shotOpen = !var5;
+            shotOpen = !onCooldown;
             shotGoneAt = 0L;
             shotId = entity.getId();
-            shotAt = var3;
+            shotAt = now2;
             armed = false;
             verifySite = null;
             if (predicted && !pistonMoved && layout != null) {
                unproven = layout.piston();
-               unprovenUntil = var3 + 2L * ping() + 400L;
+               unprovenUntil = now2 + 2L * ping() + 400L;
             }
 
             if (chain != null && chain.getValue() && ping() >= 100 && layout != null) {
-               explodeLocally(entity, var3);
+               explodeLocally(entity, now2);
             } else {
                sent = false;
             }
@@ -327,7 +327,7 @@ public final class PistonRush {
       return true;
    }
 
-   private static void explodeLocally(Entity entity, long var1) {
+   private static void explodeLocally(Entity entity, long time) {
       Minecraft client = Minecraft.getInstance();
       if (client.level != null) {
          if (world != client.level) {
@@ -335,21 +335,21 @@ public final class PistonRush {
             world = client.level;
          }
 
-         long var4 = var1 + 2L * ping() + 500L;
+         long deadline = time + 2L * ping() + 500L;
          goneCrystals.put(
             entity.getId(),
-            new PistonRush.GoneCrystal(entity.getId(), entity.getUUID(), entity.position(), entity instanceof EndCrystal crystal && crystal.showsBottom(), var4)
+            new PistonRush.GoneCrystal(entity.getId(), entity.getUUID(), entity.position(), entity instanceof EndCrystal crystal && crystal.showsBottom(), deadline)
          );
          client.level.removeEntity(entity.getId(), RemovalReason.DISCARDED);
-         vanish(client.level, layout.piston().relative(layout.push()), var4);
-         vanish(client.level, layout.piston(), var4);
+         vanish(client.level, layout.piston().relative(layout.push()), deadline);
+         vanish(client.level, layout.piston(), deadline);
          if (!layout.power().equals(layout.piston().relative(layout.outward()))) {
-            vanish(client.level, layout.power(), var4);
+            vanish(client.level, layout.power(), deadline);
          }
       }
    }
 
-   private static void vanish(ClientLevel level, BlockPos pos, long var2) {
+   private static void vanish(ClientLevel level, BlockPos pos, long deadline) {
       BlockState state2 = level.getBlockState(pos);
       Block block = state2.getBlock();
       if (block instanceof PistonBaseBlock
@@ -357,7 +357,7 @@ public final class PistonRush {
          || block instanceof MovingPistonBlock
          || state2.is(Blocks.REDSTONE_BLOCK)
          || block instanceof RedstoneTorchBlock) {
-         goneBlocks.put(pos.immutable(), new PistonRush.GoneBlock(state2, var2));
+         goneBlocks.put(pos.immutable(), new PistonRush.GoneBlock(state2, deadline));
          level.setBlock(pos, Blocks.AIR.defaultBlockState(), 50);
       }
    }
@@ -373,7 +373,7 @@ public final class PistonRush {
       damageEventsSeen = false;
    }
 
-   private static void restore(long var0) {
+   private static void restore(long time) {
       Minecraft client = Minecraft.getInstance();
       if (client.level != world) {
          forget();
@@ -383,7 +383,7 @@ public final class PistonRush {
 
          while (iterator2.hasNext()) {
             Entry entry = (Entry)iterator2.next();
-            if (var0 >= ((PistonRush.GoneBlock)entry.getValue()).deadline()) {
+            if (time >= ((PistonRush.GoneBlock)entry.getValue()).deadline()) {
                iterator2.remove();
                if (client.level.getBlockState((BlockPos)entry.getKey()).isAir()) {
                   client.level.setBlock((BlockPos)entry.getKey(), ((PistonRush.GoneBlock)entry.getValue()).before(), 50);
@@ -395,7 +395,7 @@ public final class PistonRush {
 
          while (iterator2.hasNext()) {
             PistonRush.GoneCrystal goneCrystal = (PistonRush.GoneCrystal)iterator2.next();
-            if (var0 >= goneCrystal.deadline()) {
+            if (time >= goneCrystal.deadline()) {
                iterator2.remove();
                if (client.level.getEntity(goneCrystal.id()) == null) {
                   EndCrystal crystal = new EndCrystal(client.level, goneCrystal.pos().x, goneCrystal.pos().y, goneCrystal.pos().z);
@@ -458,8 +458,8 @@ public final class PistonRush {
       }
    }
 
-   static boolean shotFailed(long var0, long var2, long var4, long var6) {
-      return var4 > 0L ? var0 - var4 >= 60L : var0 - var2 >= var6 + 60L;
+   static boolean shotFailed(long now, long shotAt, long goneAt, long timeout) {
+      return goneAt > 0L ? now - goneAt >= 60L : now - shotAt >= timeout + 60L;
    }
 
    private static void runSoon() {
@@ -472,29 +472,29 @@ public final class PistonRush {
    public static final class Events {
       @EventListener
       public void onFrame(Render3DEvent event) {
-         long var2 = PistonRush.now();
+         long now2 = PistonRush.now();
          if (!PistonRush.goneBlocks.isEmpty() || !PistonRush.goneCrystals.isEmpty()) {
-            PistonRush.restore(var2);
+            PistonRush.restore(now2);
          }
 
-         if (PistonRush.unproven != null && var2 >= PistonRush.unprovenUntil) {
+         if (PistonRush.unproven != null && now2 >= PistonRush.unprovenUntil) {
             PistonRush.unproven = null;
             if (++PistonRush.missed >= 2) {
                PistonRush.missed = 0;
-               PistonRush.predictOffUntil = var2 + 5000L;
+               PistonRush.predictOffUntil = now2 + 5000L;
             }
          }
 
          if (PistonRush.shotOpen
             && PistonRush.damageEventsSeen
-            && PistonRush.shotFailed(var2, PistonRush.shotAt, PistonRush.shotGoneAt, PistonRush.patience(PistonRush.response()))) {
+            && PistonRush.shotFailed(now2, PistonRush.shotAt, PistonRush.shotGoneAt, PistonRush.patience(PistonRush.response()))) {
             PistonRush.missedShot();
             if (PistonRush.packetReact.getValue() && PistonRush.module() != null) {
                PistonRush.runSoon();
             }
          }
 
-         if (PistonRush.verifySite != null && var2 >= PistonRush.verifyAt) {
+         if (PistonRush.verifySite != null && now2 >= PistonRush.verifyAt) {
             if (PistonRush.fastRetry.getValue() && PistonRush.module() != null) {
                PistonRush.verifyDue = true;
                PistonRush.runSoon();
@@ -504,9 +504,9 @@ public final class PistonRush {
          }
 
          if (PistonRush.armed) {
-            if (PistonRush.module() != null && var2 - PistonRush.armedAt <= 3000L) {
+            if (PistonRush.module() != null && now2 - PistonRush.armedAt <= 3000L) {
                if (PistonRush.packetReact.getValue()
-                  && var2 - PistonRush.lastRun >= 8L
+                  && now2 - PistonRush.lastRun >= 8L
                   && PistonRush.mayPredict()
                   && PistonRush.mayFire(PistonRush.landing)
                   && !BlockUtil.getEndCrystals(PistonRush.path(PistonRush.layout)).isEmpty()) {
@@ -534,45 +534,45 @@ public final class PistonRush {
             PistonRush.goneBlocks.remove(clientboundBlockUpdatePacket.getPos());
          } else if (packet instanceof ClientboundSectionBlocksUpdatePacket clientboundSectionBlocksUpdatePacket) {
             if (!PistonRush.goneBlocks.isEmpty()) {
-               clientboundSectionBlocksUpdatePacket.runUpdates((pos, var1x) -> PistonRush.goneBlocks.remove(pos));
+               clientboundSectionBlocksUpdatePacket.runUpdates((pos, blockState) -> PistonRush.goneBlocks.remove(pos));
             }
          } else if (packet instanceof ClientboundRemoveEntitiesPacket clientboundRemoveEntitiesPacket) {
-            boolean var9 = false;
+            boolean shotRemoved = false;
             IntListIterator intListIterator = clientboundRemoveEntitiesPacket.getEntityIds().iterator();
 
             while (intListIterator.hasNext()) {
-               int var11 = (Integer)intListIterator.next();
-               PistonRush.goneCrystals.remove(var11);
-               var9 |= var11 == PistonRush.shotId;
+               int removedId = (Integer)intListIterator.next();
+               PistonRush.goneCrystals.remove(removedId);
+               shotRemoved |= removedId == PistonRush.shotId;
             }
 
-            if (var9 && PistonRush.shotGoneAt == 0L) {
+            if (shotRemoved && PistonRush.shotGoneAt == 0L) {
                PistonRush.shotGoneAt = PistonRush.now();
             }
 
-            if (var9 && PistonRush.packetReact.getValue() && PistonRush.module() != null) {
+            if (shotRemoved && PistonRush.packetReact.getValue() && PistonRush.module() != null) {
                PistonRush.runSoon();
             }
          } else if (packet instanceof ClientboundDamageEventPacket clientboundDamageEventPacket) {
             PistonRush.damageEventsSeen = true;
             if (PistonRush.target != null && clientboundDamageEventPacket.entityId() == PistonRush.target.getId()) {
-               long var12 = PistonRush.immunity(PistonRush.tickMillis());
+               long immunityMs = PistonRush.immunity(PistonRush.tickMillis());
                if (clientboundDamageEventPacket.sourceDirectId() == PistonRush.shotId && PistonRush.shotId != -1) {
                   PistonRush.shotOpen = false;
-                  PistonRush.hurtImmuneUntil = PistonRush.shotAt + var12;
+                  PistonRush.hurtImmuneUntil = PistonRush.shotAt + immunityMs;
                   PistonRush.lastRaw = PistonRush.shotRaw;
                } else {
-                  PistonRush.hurtImmuneUntil = PistonRush.now() - Math.round(Math.max(0.0, PistonRush.response() - 25.0)) + var12;
+                  PistonRush.hurtImmuneUntil = PistonRush.now() - Math.round(Math.max(0.0, PistonRush.response() - 25.0)) + immunityMs;
                   PistonRush.lastRaw = Double.MAX_VALUE;
                }
             }
          } else if (packet instanceof ClientboundAddEntityPacket clientboundAddEntityPacket && clientboundAddEntityPacket.getType() == EntityType.END_CRYSTAL) {
             Minecraft client = Minecraft.getInstance();
             if (PistonRush.crystalCell != null && PistonRush.crystalCell.equals(BlockPos.containing(clientboundAddEntityPacket.getX(), clientboundAddEntityPacket.getY() + 0.1, clientboundAddEntityPacket.getZ()))) {
-               long var14 = PistonRush.now() - PistonRush.crystalSentAt;
+               long responseMs = PistonRush.now() - PistonRush.crystalSentAt;
                PistonRush.crystalCell = null;
-               if (var14 < 2000L) {
-                  PistonRush.response = PistonRush.smooth(PistonRush.response, var14);
+               if (responseMs < 2000L) {
+                  PistonRush.response = PistonRush.smooth(PistonRush.response, responseMs);
                }
             }
 
@@ -595,6 +595,6 @@ public final class PistonRush {
    public interface Host {
       PistonSites.Layout rushSite();
 
-      void rushReject(long var1);
+      void rushReject(long now);
    }
 }

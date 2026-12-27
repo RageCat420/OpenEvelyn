@@ -220,20 +220,20 @@ public class Speed extends Module {
    );
    private final Timer timer = new Timer();
    private final Timer timer2 = new Timer();
-   private boolean y = false;
-   private boolean z = false;
+   private boolean hasElytra = false;
+   private boolean elytraFlightActive = false;
    private final Timer timer3 = new Timer();
    private final Timer timer4 = new Timer();
    private boolean stop;
-   private double C;
+   private double currentSpeed;
    private double distance;
-   private int D;
-   private int E = 4;
-   private int F;
-   private double G;
-   private boolean H;
-   private long I = 0L;
-   private boolean J = true;
+   private int strictTickCounter;
+   private int strictStage = 4;
+   private int strafeStage;
+   private double knockbackBoost;
+   private boolean jumpBoostToggle;
+   private long windChargeTime = 0L;
+   private boolean windChargeReady = true;
 
    public Speed() {
       super("Speed", Module.Category.Movement);
@@ -249,27 +249,27 @@ public class Speed extends Module {
    @Override
    public void onEnable() {
       if (mc.player != null) {
-         this.C = MovementUtil.getSpeed(false);
+         this.currentSpeed = MovementUtil.getSpeed(false);
          this.distance = MovementUtil.getDistance2D();
       }
 
-      this.F = 4;
+      this.strafeStage = 4;
       if (this.mode.is(Speed.Mode.Elytra)) {
-         this.y = false;
-         this.z = false;
+         this.hasElytra = false;
+         this.elytraFlightActive = false;
          this.timer.setMs(99999999L);
       }
 
       this.timer2.reset();
-      this.J = true;
-      this.I = 0L;
+      this.windChargeReady = true;
+      this.windChargeTime = 0L;
    }
 
    @Override
    public void onDisable() {
       if (this.mode.is(Speed.Mode.Elytra)) {
-         this.y = false;
-         this.z = false;
+         this.hasElytra = false;
+         this.elytraFlightActive = false;
       }
    }
 
@@ -280,11 +280,11 @@ public class Speed extends Module {
             if (event.getPacket() instanceof ClientboundSetEntityMotionPacket packet) {
                if (mc.player != null && packet.id() == mc.player.getId() && this.velocity.getValue()) {
                   double spd = Math.sqrt(packet.movement().x * packet.movement().x + packet.movement().z * packet.movement().z);
-                  this.G = this.timer3.passed(this.coolDown.getValueInt()) ? spd : spd - this.G;
-                  if (this.G > 0.0) {
+                  this.knockbackBoost = this.timer3.passed(this.coolDown.getValueInt()) ? spd : spd - this.knockbackBoost;
+                  if (this.knockbackBoost > 0.0) {
                      this.timer3.reset();
-                     this.C = this.C + this.G * this.multiplier.getValue();
-                     this.distance = this.distance + this.G * this.multiplier.getValue();
+                     this.currentSpeed = this.currentSpeed + this.knockbackBoost * this.multiplier.getValue();
+                     this.distance = this.distance + this.knockbackBoost * this.multiplier.getValue();
                      if (MovementUtil.getMotionY() > 0.0 && this.vertical.getValue() != 0.0) {
                         MovementUtil.setMotionY(MovementUtil.getMotionY() * this.vertical.getValue());
                      }
@@ -297,11 +297,11 @@ public class Speed extends Module {
                double spd = Math.sqrt(
                   PacketMotion.explosion(packetx).x * PacketMotion.explosion(packetx).x + PacketMotion.explosion(packetx).z * PacketMotion.explosion(packetx).z
                );
-               this.G = this.timer3.passed(this.coolDown.getValueInt()) ? spd : spd - this.G;
-               if (this.G > 0.0) {
+               this.knockbackBoost = this.timer3.passed(this.coolDown.getValueInt()) ? spd : spd - this.knockbackBoost;
+               if (this.knockbackBoost > 0.0) {
                   this.timer3.reset();
-                  this.C = this.C + this.G * this.multiplier.getValue();
-                  this.distance = this.distance + this.G * this.multiplier.getValue();
+                  this.currentSpeed = this.currentSpeed + this.knockbackBoost * this.multiplier.getValue();
+                  this.distance = this.distance + this.knockbackBoost * this.multiplier.getValue();
                   if (MovementUtil.getMotionY() > 0.0) {
                      MovementUtil.setMotionY(MovementUtil.getMotionY() * this.vertical.getValue());
                   }
@@ -328,14 +328,14 @@ public class Speed extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (this.mode.is(Speed.Mode.Strafe) && this.windChargeBoost.getValue() && MovementUtil.isMoving()) {
-         boolean canThrow = this.J;
+         boolean canThrow = this.windChargeReady;
          if (!canThrow) {
             canThrow = this.timer2.passed(this.boostDelay.getValueInt());
          }
 
          if (canThrow) {
-            this.a();
-            this.J = false;
+            this.useWindCharge();
+            this.windChargeReady = false;
          }
       }
 
@@ -353,7 +353,7 @@ public class Speed extends Module {
                   return;
                }
 
-               if (box.intersects(entityBox) && this.a(entity)) {
+               if (box.intersects(entityBox) && this.isCollidableEntity(entity)) {
                   collisions++;
                }
             }
@@ -364,12 +364,12 @@ public class Speed extends Module {
          }
       } else {
          if (this.mode.is(Speed.Mode.Elytra)) {
-            this.b();
+            this.updateElytra();
          }
       }
    }
 
-   private void a() {
+   private void useWindCharge() {
       if (mc.level != null && mc.player != null) {
          int windChargeSlot = -1;
          boolean fromInventory = false;
@@ -403,50 +403,50 @@ public class Speed extends Module {
 
             FlowerClient.ROTATION.snapBack();
             this.timer2.reset();
-            this.I = System.currentTimeMillis();
+            this.windChargeTime = System.currentTimeMillis();
          }
       }
    }
 
-   private void b() {
+   private void updateElytra() {
       if (mc.player != null && mc.level != null) {
-         this.y = false;
+         this.hasElytra = false;
 
          for (ItemStack is : InventoryView.armor(mc.player)) {
             if (is.getItem() == Items.ELYTRA) {
-               this.y = true;
+               this.hasElytra = true;
                break;
             }
          }
 
-         if (!this.y) {
-            this.y = InventoryUtil.findItemInventorySlot(Items.ELYTRA) != -1;
+         if (!this.hasElytra) {
+            this.hasElytra = InventoryUtil.findItemInventorySlot(Items.ELYTRA) != -1;
          }
 
-         if (this.y) {
+         if (this.hasElytra) {
             if (!mc.player.onGround()) {
                if (!mc.player.isFallFlying() && mc.player.getDeltaMovement().y() < 0.0) {
-                  this.c();
+                  this.equipElytraAndFly();
                }
 
                if (mc.player.isFallFlying() && MovementUtil.isMoving()) {
-                  this.e();
+                  this.tryUseFirework();
                }
             }
          }
       }
    }
 
-   private void c() {
+   private void equipElytraAndFly() {
       if (mc.player != null) {
          ItemStack chestItem = InventoryView.armor(mc.player.getInventory()).get(2);
          if (chestItem.getItem() == Items.ELYTRA) {
-            this.d();
+            this.startFallFlying();
          } else {
             int elytraHotbar = InventoryUtil.findItem(Items.ELYTRA);
             if (elytraHotbar != -1) {
                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, elytraHotbar, ContainerInput.SWAP, mc.player);
-               this.d();
+               this.startFallFlying();
                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, elytraHotbar, ContainerInput.SWAP, mc.player);
             } else {
                int elytraInventory = InventoryUtil.findItemInventorySlot(Items.ELYTRA);
@@ -456,7 +456,7 @@ public class Speed extends Module {
 
                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, elytraInventory, 0, ContainerInput.PICKUP, mc.player);
                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, 0, ContainerInput.PICKUP, mc.player);
-               this.d();
+               this.startFallFlying();
                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, 0, ContainerInput.PICKUP, mc.player);
                mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, elytraInventory, 0, ContainerInput.PICKUP, mc.player);
             }
@@ -464,7 +464,7 @@ public class Speed extends Module {
       }
    }
 
-   private void d() {
+   private void startFallFlying() {
       mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, Action.START_FALL_FLYING));
       mc.player.startFallFlying();
    }
@@ -473,29 +473,29 @@ public class Speed extends Module {
    public void onElytraTravel(TravelEvent event) {
       if (!nullCheck()) {
          if (this.mode.is(Speed.Mode.Elytra)) {
-            if (this.y) {
+            if (this.hasElytra) {
                if (mc.player.isFallFlying()) {
                   if (!event.isPost()) {
                      if (!mc.player.onGround() && mc.player.getDeltaMovement().y < -0.05) {
-                        this.b(0.0);
+                        this.setMotionY(0.0);
                      }
 
                      if (mc.options.keyShift.isDown() && InputCompatibility.jumping(mc.player.input)) {
-                        this.b(0.0);
+                        this.setMotionY(0.0);
                      } else if (mc.options.keyShift.isDown()) {
-                        this.b(-this.elytraDownSpeed.getValue());
+                        this.setMotionY(-this.elytraDownSpeed.getValue());
                      } else if (InputCompatibility.jumping(mc.player.input)) {
-                        this.b(1.0);
+                        this.setMotionY(1.0);
                      } else {
-                        this.b(-3e-11);
+                        this.setMotionY(-3e-11);
                      }
 
                      double[] dir = MovementUtil.directionSpeed(this.elytraSpeed.getValue());
-                     this.a(dir[0]);
-                     this.c(dir[1]);
-                     this.b(this.i() * 0.99);
-                     this.a(this.h() * 0.98);
-                     this.c(this.j() * 0.99);
+                     this.setMotionX(dir[0]);
+                     this.setMotionZ(dir[1]);
+                     this.setMotionY(this.getMotionY() * 0.99);
+                     this.setMotionX(this.getMotionX() * 0.98);
+                     this.setMotionZ(this.getMotionZ() * 0.99);
                      event.cancel();
                      mc.player.move(MoverType.SELF, mc.player.getDeltaMovement());
                   }
@@ -505,7 +505,7 @@ public class Speed extends Module {
       }
    }
 
-   private void e() {
+   private void tryUseFirework() {
       if (!mc.player.isUsingItem()) {
          if (this.timer.passed((long)this.elytraFireworkDelay.getValue())) {
             for (Entity entity : FlowerClient.THREAD.getEntities()) {
@@ -514,20 +514,20 @@ public class Speed extends Module {
                }
             }
 
-            this.f();
+            this.useFirework();
             this.timer.reset();
          }
       }
    }
 
-   private void f() {
+   private void useFirework() {
       if (mc.player.getMainHandItem().is(Items.FIREWORK_ROCKET)) {
-         this.g();
+         this.sendUseItemPacket();
       } else {
          int firework = InventoryUtil.findItemInventorySlot(Items.FIREWORK_ROCKET);
          if (firework != -1) {
             InventoryUtil.inventorySwap(firework, mc.player.getInventory().getSelectedSlot());
-            this.g();
+            this.sendUseItemPacket();
             InventoryUtil.inventorySwap(firework, mc.player.getInventory().getSelectedSlot());
             EntityUtil.syncInventory();
          } else {
@@ -535,14 +535,14 @@ public class Speed extends Module {
             if (firework != -1) {
                int oldSlot = mc.player.getInventory().getSelectedSlot();
                InventoryUtil.switchToSlot(firework);
-               this.g();
+               this.sendUseItemPacket();
                InventoryUtil.switchToSlot(oldSlot);
             }
          }
       }
    }
 
-   private void g() {
+   private void sendUseItemPacket() {
       sendSequencedPacket(
          id -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, id, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch())
       );
@@ -552,7 +552,7 @@ public class Speed extends Module {
       return this.isOn() && this.mode.is(Speed.Mode.Elytra) && mc.player != null && mc.player.isFallFlying();
    }
 
-   private boolean a(Entity entity) {
+   private boolean isCollidableEntity(Entity entity) {
       return entity != mc.player && entity instanceof LivingEntity && !(entity instanceof ArmorStand);
    }
 
@@ -597,9 +597,9 @@ public class Speed extends Module {
                      return;
                   }
 
-                  if (this.E == 1) {
-                     this.C = 1.350000023841858 * base - 0.009999999776482582;
-                  } else if (this.E == 2) {
+                  if (this.strictStage == 1) {
+                     this.currentSpeed = 1.350000023841858 * base - 0.009999999776482582;
+                  } else if (this.strictStage == 2) {
                      if (InputCompatibility.jumping(mc.player.input) || !mc.player.onGround()) {
                         return;
                      }
@@ -607,9 +607,9 @@ public class Speed extends Module {
                      float j = 0.39999995F + jumpEffect;
                      event.setY(j);
                      MovementUtil.setMotionY(j);
-                     this.C = this.C * 2.149;
-                  } else if (this.E == 3) {
-                     this.C = this.distance - 0.66 * (this.distance - base);
+                     this.currentSpeed = this.currentSpeed * 2.149;
+                  } else if (this.strictStage == 3) {
+                     this.currentSpeed = this.distance - 0.66 * (this.distance - base);
                   } else {
                      if ((
                            !mc.level
@@ -619,38 +619,38 @@ public class Speed extends Module {
                                  )
                               || mc.player.verticalCollision
                         )
-                        && this.E > 0) {
-                        this.E = 1;
+                        && this.strictStage > 0) {
+                        this.strictStage = 1;
                      }
 
-                     this.C = this.distance - this.distance / 159.0;
+                     this.currentSpeed = this.distance - this.distance / 159.0;
                   }
 
-                  this.D++;
-                  this.C = Math.max(this.C, base);
+                  this.strictTickCounter++;
+                  this.currentSpeed = Math.max(this.currentSpeed, base);
                   double baseMax = 0.465 * speedEffect / slowEffect;
                   double baseMin = 0.44 * speedEffect / slowEffect;
-                  this.C = Math.min(this.C, this.D > 25 ? baseMax : baseMin);
-                  if (this.D > 50) {
-                     this.D = 0;
+                  this.currentSpeed = Math.min(this.currentSpeed, this.strictTickCounter > 25 ? baseMax : baseMin);
+                  if (this.strictTickCounter > 50) {
+                     this.strictTickCounter = 0;
                   }
 
-                  Vec2 motion = this.handleStrafeMotion((float)this.C);
+                  Vec2 motion = this.handleStrafeMotion((float)this.currentSpeed);
                   event.setX(motion.x);
                   event.setZ(motion.y);
-                  this.E++;
+                  this.strictStage++;
                }
             } else if (this.stop) {
                this.stop = false;
             } else if (this.timer4.passed(this.lagTime.getValueInt())) {
-               if (this.F == 1) {
-                  this.C = 1.35 * MovementUtil.getSpeed(this.slow.getValue(), this.strafeSpeed.getValue())
+               if (this.strafeStage == 1) {
+                  this.currentSpeed = 1.35 * MovementUtil.getSpeed(this.slow.getValue(), this.strafeSpeed.getValue())
                      - 0.01;
-               } else if (this.F != 2 || !mc.player.onGround() || !mc.options.keyJump.isDown() && !this.jump.getValue()) {
-                  if (this.F == 3) {
-                     this.C = this.distance
+               } else if (this.strafeStage != 2 || !mc.player.onGround() || !mc.options.keyJump.isDown() && !this.jump.getValue()) {
+                  if (this.strafeStage == 3) {
+                     this.currentSpeed = this.distance
                         - 0.66 * (this.distance - MovementUtil.getSpeed(this.slow.getValue(), this.strafeSpeed.getValue()));
-                     this.H = !this.H;
+                     this.jumpBoostToggle = !this.jumpBoostToggle;
                   } else {
                      if ((
                            BlockUtil.canCollide(
@@ -658,30 +658,30 @@ public class Speed extends Module {
                               )
                               || mc.player.minorHorizontalCollision
                         )
-                        && this.F > 0) {
-                        this.F = 1;
+                        && this.strafeStage > 0) {
+                        this.strafeStage = 1;
                      }
 
-                     this.C = this.distance - this.distance / 159.0;
+                     this.currentSpeed = this.distance - this.distance / 159.0;
                   }
                } else {
                   double yMotion = 0.3999 + MovementUtil.getJumpSpeed();
                   MovementUtil.setMotionY(yMotion);
                   event.setY(yMotion);
-                  this.C = this.C * (this.H ? 1.6835 : 1.395);
+                  this.currentSpeed = this.currentSpeed * (this.jumpBoostToggle ? 1.6835 : 1.395);
                }
 
-               this.C = Math.min(this.C, 10.0);
-               this.C = Math.max(this.C, MovementUtil.getSpeed(this.slow.getValue(), this.strafeSpeed.getValue()));
-               if (this.windChargeBoost.getValue() && this.I != 0L) {
+               this.currentSpeed = Math.min(this.currentSpeed, 10.0);
+               this.currentSpeed = Math.max(this.currentSpeed, MovementUtil.getSpeed(this.slow.getValue(), this.strafeSpeed.getValue()));
+               if (this.windChargeBoost.getValue() && this.windChargeTime != 0L) {
                   long now = System.currentTimeMillis();
                   long waitTime = (long)this.timeUntilBoost.getValue();
                   long totalTime = waitTime + (long)this.boostTime.getValue();
-                  long elapsed = now - this.I;
+                  long elapsed = now - this.windChargeTime;
                   if (elapsed >= waitTime && elapsed < totalTime) {
-                     this.C = this.boostSpeed.getValue();
+                     this.currentSpeed = this.boostSpeed.getValue();
                   } else if (elapsed >= totalTime) {
-                     this.I = 0L;
+                     this.windChargeTime = 0L;
                   }
                }
 
@@ -697,12 +697,12 @@ public class Speed extends Module {
                }
 
                event.setX(
-                  (n * this.C * -Math.sin(Math.toRadians(n3)) + n2 * this.C * Math.cos(Math.toRadians(n3))) * 0.99
+                  (n * this.currentSpeed * -Math.sin(Math.toRadians(n3)) + n2 * this.currentSpeed * Math.cos(Math.toRadians(n3))) * 0.99
                );
                event.setZ(
-                  (n * this.C * Math.cos(Math.toRadians(n3)) - n2 * this.C * -Math.sin(Math.toRadians(n3))) * 0.99
+                  (n * this.currentSpeed * Math.cos(Math.toRadians(n3)) - n2 * this.currentSpeed * -Math.sin(Math.toRadians(n3))) * 0.99
                );
-               this.F++;
+               this.strafeStage++;
             }
          } else {
             this.resetStrafe();
@@ -737,33 +737,33 @@ public class Speed extends Module {
    }
 
    public void resetStrafe() {
-      this.E = 4;
-      this.D = 0;
-      this.C = 0.0;
+      this.strictStage = 4;
+      this.strictTickCounter = 0;
+      this.currentSpeed = 0.0;
       this.distance = 0.0;
    }
 
-   private double h() {
+   private double getMotionX() {
       return MovementUtil.getMotionX();
    }
 
-   private void a(double v) {
+   private void setMotionX(double v) {
       MovementUtil.setMotionX(v);
    }
 
-   private double i() {
+   private double getMotionY() {
       return MovementUtil.getMotionY();
    }
 
-   private void b(double v) {
+   private void setMotionY(double v) {
       MovementUtil.setMotionY(v);
    }
 
-   private double j() {
+   private double getMotionZ() {
       return MovementUtil.getMotionZ();
    }
 
-   private void c(double v) {
+   private void setMotionZ(double v) {
       MovementUtil.setMotionZ(v);
    }
 

@@ -59,65 +59,65 @@ public final class RiftShape {
       0.0036987F,
       0.0F
    };
-   private static final float[] X = new float[97];
-   private static final float[] Y = new float[97];
+   private static final float[] SHAPE_X = new float[97];
+   private static final float[] SHAPE_Y = new float[97];
 
    private RiftShape() {
    }
 
-   public static float x(int var0) {
-      return X[var0];
+   public static float getX(int index) {
+      return SHAPE_X[index];
    }
 
-   public static float y(int var0) {
-      return Y[var0];
+   public static float getY(int index) {
+      return SHAPE_Y[index];
    }
 
-   public static Matrix4f orientation(float var0, float var1) {
-      return new Matrix4f().rotateY((float)Math.toRadians(180.0F - var0)).rotateZ((float)Math.toRadians(var1));
+   public static Matrix4f orientation(float yaw, float tilt) {
+      return new Matrix4f().rotateY((float)Math.toRadians(180.0F - yaw)).rotateZ((float)Math.toRadians(tilt));
    }
 
-   public static float smooth(double var0) {
-      float var2 = (float)Math.clamp(var0, 0.0, 1.0);
-      return var2 * var2 * (3.0F - 2.0F * var2);
+   public static float smooth(double progress) {
+      float clamped = (float)Math.clamp(progress, 0.0, 1.0);
+      return clamped * clamped * (3.0F - 2.0F * clamped);
    }
 
-   public static float width(double var0) {
-      return smooth(var0 / 0.12)
-         * (1.0F - smooth((var0 - 0.82) / 0.18));
+   public static float width(double progress) {
+      return smooth(progress / 0.12)
+         * (1.0F - smooth((progress - 0.82) / 0.18));
    }
 
-   public static float height(double var0) {
-      return smooth((var0 - 0.045) / 0.18)
-         * (1.0F - smooth((var0 - 0.72) / 0.23));
+   public static float height(double progress) {
+      return smooth((progress - 0.045) / 0.18)
+         * (1.0F - smooth((progress - 0.72) / 0.23));
    }
 
-   public static float opacity(double var0) {
-      return smooth(var0 / 0.035)
-         * (1.0F - smooth((var0 - 0.86) / 0.14));
+   public static float opacity(double progress) {
+      return smooth(progress / 0.035)
+         * (1.0F - smooth((progress - 0.86) / 0.14));
    }
 
-   public static float random(long var0, int var2, int var3) {
-      long var4 = var0 ^ var2 * -7046029254386353131L ^ var3 * -3335678366873096957L;
-      var4 = (var4 ^ var4 >>> 30) * -4658895280553007687L;
-      var4 = (var4 ^ var4 >>> 27) * -7723592293110705685L;
-      var4 ^= var4 >>> 31;
-      return (float)(var4 >>> 40) * 5.9604645e-08F;
+   public static float random(long seed, int index, int salt) {
+      long hash = seed ^ index * -7046029254386353131L ^ salt * -3335678366873096957L;
+      hash = (hash ^ hash >>> 30) * -4658895280553007687L;
+      hash = (hash ^ hash >>> 27) * -7723592293110705685L;
+      hash ^= hash >>> 31;
+      return (float)(hash >>> 40) * 5.9604645e-08F;
    }
 
    static {
       for (int index = 0; index < 96; index++) {
-         int var1 = index / 24;
-         int var2 = index % 24;
-         float var3 = (var1 % 2 == 0 ? 24 - var2 : var2) * 1.0F;
-         int var4 = (int)var3;
-         int var5 = Math.min(24, var4 + 1);
-         float var6 = var3 - var4;
-         X[index] = (QX[var4] + (QX[var5] - QX[var4]) * var6) / QX[24] * (var1 != 1 && var1 != 2 ? 1 : -1);
-         Y[index] = (QY[var4] + (QY[var5] - QY[var4]) * var6) / QY[0] * (var1 >= 2 ? -1 : 1);
+         int quadrant = index / 24;
+         int quadrantIndex = index % 24;
+         float localOffset = (quadrant % 2 == 0 ? 24 - quadrantIndex : quadrantIndex) * 1.0F;
+         int baseIndex = (int)localOffset;
+         int nextIndex = Math.min(24, baseIndex + 1);
+         float fraction = localOffset - baseIndex;
+         SHAPE_X[index] = (QX[baseIndex] + (QX[nextIndex] - QX[baseIndex]) * fraction) / QX[24] * (quadrant != 1 && quadrant != 2 ? 1 : -1);
+         SHAPE_Y[index] = (QY[baseIndex] + (QY[nextIndex] - QY[baseIndex]) * fraction) / QY[0] * (quadrant >= 2 ? -1 : 1);
       }
 
-      X[96] = X[0];
-      Y[96] = Y[0];
+      SHAPE_X[96] = SHAPE_X[0];
+      SHAPE_Y[96] = SHAPE_Y[0];
    }
 }

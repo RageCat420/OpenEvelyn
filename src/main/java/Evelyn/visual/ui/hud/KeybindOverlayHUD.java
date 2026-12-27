@@ -89,42 +89,42 @@ public final class KeybindOverlayHUD extends EpsilonHudModule {
    @Override
    protected void renderHud(Render2DEvent event) {
       List<KeybindOverlayHUD.BoundModule> list = boundModules();
-      float var3 = this.frameDelta();
-      this.updateAnimations(list, var3);
+      float frameDelta2 = this.frameDelta();
+      this.updateAnimations(list, frameDelta2);
       float scaleValue = this.scale.get().floatValue();
-      float var5 = 13.0F * scaleValue;
-      float var6 = 19.0F * scaleValue;
-      float var7 = 3.5F * scaleValue;
-      int var8 = Math.max(1, (int)((event.height() - var6 - var7 * 2.0F - 12.0F) / var5));
-      if (list.size() > var8) {
-         list = list.subList(0, var8);
+      float rowHeight = 13.0F * scaleValue;
+      float headerHeight = 19.0F * scaleValue;
+      float verticalPadding = 3.5F * scaleValue;
+      int maxVisibleRows = Math.max(1, (int)((event.height() - headerHeight - verticalPadding * 2.0F - 12.0F) / rowHeight));
+      if (list.size() > maxVisibleRows) {
+         list = list.subList(0, maxVisibleRows);
       }
 
-      float var9 = 7.2F * scaleValue;
-      float var10 = 6.8F * scaleValue;
-      float var11 = 132.0F * scaleValue;
+      float nameFontSize = 7.2F * scaleValue;
+      float bindFontSize = 6.8F * scaleValue;
+      float panelWidth = 132.0F * scaleValue;
 
       for (KeybindOverlayHUD.BoundModule boundModule : list) {
-         var11 = Math.max(var11, 18.0F * scaleValue + SkijaUi.textWidth(boundModule.name(), var9) + SkijaUi.textWidth(boundModule.bind(), var10));
+         panelWidth = Math.max(panelWidth, 18.0F * scaleValue + SkijaUi.textWidth(boundModule.name(), nameFontSize) + SkijaUi.textWidth(boundModule.bind(), bindFontSize));
       }
 
-      var11 = Math.min(var11, Math.max(4.0F, event.width() - 12.0F));
-      float count = var7 * 2.0F + var6 + Math.max(1, list.size()) * var5;
-      float var29 = this.renderX(event, var11);
-      float var14 = this.renderY(event, count);
+      panelWidth = Math.min(panelWidth, Math.max(4.0F, event.width() - 12.0F));
+      float count = verticalPadding * 2.0F + headerHeight + Math.max(1, list.size()) * rowHeight;
+      float panelX = this.renderX(event, panelWidth);
+      float panelY = this.renderY(event, count);
       float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, count * 0.5F);
-      this.updateBounds(var11, count);
+      this.updateBounds(panelWidth, count);
       if (!HudFusionManager.isFused(this, event)) {
          if (this.blur.get()) {
-            HudRenderUtil.blur(event.canvas(), var29, var14, var11, count, borderRadiusValue, this.blurStrength.get().intValue() * 0.55F);
+            HudRenderUtil.blur(event.canvas(), panelX, panelY, panelWidth, count, borderRadiusValue, this.blurStrength.get().intValue() * 0.55F);
          }
 
          if (this.shadow.get()) {
             SkijaUi.dropShadowRounded(
                event.canvas(),
-               var29,
-               var14,
-               var11,
+               panelX,
+               panelY,
+               panelWidth,
                count,
                borderRadiusValue,
                2.0F * scaleValue,
@@ -134,15 +134,15 @@ public final class KeybindOverlayHUD extends EpsilonHudModule {
          }
 
          if (this.background.get()) {
-            HudRenderUtil.coloredSurface(event.canvas(), var29, var14, var11, count, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
+            HudRenderUtil.coloredSurface(event.canvas(), panelX, panelY, panelWidth, count, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
          }
 
          if (this.border.get()) {
             HudRenderUtil.border(
                event.canvas(),
-               var29,
-               var14,
-               var11,
+               panelX,
+               panelY,
+               panelWidth,
                count,
                borderRadiusValue,
                this.borderWidth.get().floatValue() * scaleValue,
@@ -156,38 +156,38 @@ public final class KeybindOverlayHUD extends EpsilonHudModule {
          }
       }
 
-      float var16 = var14 + var7;
+      float contentY = panelY + verticalPadding;
       SkijaUi.boldText(
-         event.canvas(), "KEYBINDS", var29 + 6.0F * scaleValue, var16, var6, UiTheme.TEXT, 7.4F * scaleValue
+         event.canvas(), "KEYBINDS", panelX + 6.0F * scaleValue, contentY, headerHeight, UiTheme.TEXT, 7.4F * scaleValue
       );
       SkijaUi.fill(
          event.canvas(),
-         var29 + 6.0F * scaleValue,
-         var16 + var6 - 1.0F * scaleValue,
-         var11 - 12.0F * scaleValue,
+         panelX + 6.0F * scaleValue,
+         contentY + headerHeight - 1.0F * scaleValue,
+         panelWidth - 12.0F * scaleValue,
          1.0F * scaleValue,
          UiTheme.withAlpha(UiTheme.accent(), 150)
       );
       if (list.isEmpty()) {
-         SkijaUi.text(event.canvas(), "No keybinds", var29 + 6.0F * scaleValue, var16 + var6, var5, UiTheme.TEXT_FAINT, var10);
+         SkijaUi.text(event.canvas(), "No keybinds", panelX + 6.0F * scaleValue, contentY + headerHeight, rowHeight, UiTheme.TEXT_FAINT, bindFontSize);
       } else {
-         float var17 = var11 - 12.0F * scaleValue;
+         float availableWidth = panelWidth - 12.0F * scaleValue;
 
          for (int index = 0; index < list.size(); index++) {
             KeybindOverlayHUD.BoundModule boundModule2 = (KeybindOverlayHUD.BoundModule)list.get(index);
-            float var20 = smooth(this.rowAnimations.get(boundModule2.module()).progress);
-            float var21 = var16 + var6 + index * var5;
-            float var22 = SkijaUi.textWidth(boundModule2.bind(), var10);
+            float smooth2 = smooth(this.rowAnimations.get(boundModule2.module()).progress);
+            float rowY = contentY + headerHeight + index * rowHeight;
+            float bindWidth = SkijaUi.textWidth(boundModule2.bind(), bindFontSize);
             String text2 = HudRenderUtil.fit(
-               boundModule2.name(), Math.max(8.0F, var17 - var22 - 8.0F * scaleValue), var9, false
+               boundModule2.name(), Math.max(8.0F, availableWidth - bindWidth - 8.0F * scaleValue), nameFontSize, false
             );
-            int var24 = mix(UiTheme.TEXT_MUTED, UiTheme.TEXT, var20);
-            int var25 = mix(UiTheme.TEXT_FAINT, UiTheme.accent(), var20);
-            float var26 = var29
+            int mix2 = mix(UiTheme.TEXT_MUTED, UiTheme.TEXT, smooth2);
+            int mix3 = mix(UiTheme.TEXT_FAINT, UiTheme.accent(), smooth2);
+            float nameX = panelX
                + 6.0F * scaleValue
-               + (1.0F - var20) * 1.5F * scaleValue;
-            SkijaUi.text(event.canvas(), text2, var26, var21, var5, var24, var9);
-            SkijaUi.text(event.canvas(), boundModule2.bind(), var29 + var11 - 6.0F * scaleValue - var22, var21, var5, var25, var10);
+               + (1.0F - smooth2) * 1.5F * scaleValue;
+            SkijaUi.text(event.canvas(), text2, nameX, rowY, rowHeight, mix2, nameFontSize);
+            SkijaUi.text(event.canvas(), boundModule2.bind(), panelX + panelWidth - 6.0F * scaleValue - bindWidth, rowY, rowHeight, mix3, bindFontSize);
          }
       }
    }
@@ -205,29 +205,29 @@ public final class KeybindOverlayHUD extends EpsilonHudModule {
       return list;
    }
 
-   private void updateAnimations(List<KeybindOverlayHUD.BoundModule> list, float var2) {
+   private void updateAnimations(List<KeybindOverlayHUD.BoundModule> list, float deltaTime) {
       this.rowAnimations.keySet().removeIf(module2 -> module2.bind().isUnbound());
 
       for (KeybindOverlayHUD.BoundModule boundModule : list) {
-         boolean var5 = boundModule.module().isEnabled();
+         boolean enabled = boundModule.module().isEnabled();
          KeybindOverlayHUD.RowAnimation rowAnimation = this.rowAnimations
-            .computeIfAbsent(boundModule.module(), var1x -> new KeybindOverlayHUD.RowAnimation(var5 ? 1.0F : 0.0F));
-         float var7 = var5 ? 1.0F : 0.0F;
+            .computeIfAbsent(boundModule.module(), animatedModule -> new KeybindOverlayHUD.RowAnimation(enabled ? 1.0F : 0.0F));
+         float targetProgress = enabled ? 1.0F : 0.0F;
          rowAnimation.progress = rowAnimation.progress
-            + (var7 - rowAnimation.progress) * (1.0F - (float)Math.exp(-12.0F * var2));
-         if (Math.abs(var7 - rowAnimation.progress) < 0.001F) {
-            rowAnimation.progress = var7;
+            + (targetProgress - rowAnimation.progress) * (1.0F - (float)Math.exp(-12.0F * deltaTime));
+         if (Math.abs(targetProgress - rowAnimation.progress) < 0.001F) {
+            rowAnimation.progress = targetProgress;
          }
       }
    }
 
    private float frameDelta() {
-      long var1 = System.nanoTime();
-      float var3 = Math.min(
-         0.1F, Math.max(0.0F, (float)(var1 - this.lastFrameNanos) / 1e+09F)
+      long now = System.nanoTime();
+      float deltaSeconds = Math.min(
+         0.1F, Math.max(0.0F, (float)(now - this.lastFrameNanos) / 1e+09F)
       );
-      this.lastFrameNanos = var1;
-      return var3;
+      this.lastFrameNanos = now;
+      return deltaSeconds;
    }
 
    private static String keyText(InputBind inputBind) {
@@ -248,24 +248,24 @@ public final class KeybindOverlayHUD extends EpsilonHudModule {
       return builder.append(KeybindUtils.format(inputBind.keyBind())).toString();
    }
 
-   private static float smooth(float var0) {
-      float var1 = Math.max(0.0F, Math.min(1.0F, var0));
-      return var1 * var1 * (3.0F - 2.0F * var1);
+   private static float smooth(float progress) {
+      float clamped = Math.max(0.0F, Math.min(1.0F, progress));
+      return clamped * clamped * (3.0F - 2.0F * clamped);
    }
 
-   private static int mix(int var0, int var1, float var2) {
-      float var3 = Math.max(0.0F, Math.min(1.0F, var2));
-      int var4 = mixChannel(var0 >>> 24, var1 >>> 24, var3);
-      int var5 = mixChannel(var0 >>> 16, var1 >>> 16, var3);
-      int var6 = mixChannel(var0 >>> 8, var1 >>> 8, var3);
-      int var7 = mixChannel(var0, var1, var3);
-      return var4 << 24 | var5 << 16 | var6 << 8 | var7;
+   private static int mix(int startColor, int endColor, float progress) {
+      float clampedProgress = Math.max(0.0F, Math.min(1.0F, progress));
+      int mixChannel2 = mixChannel(startColor >>> 24, endColor >>> 24, clampedProgress);
+      int mixChannel3 = mixChannel(startColor >>> 16, endColor >>> 16, clampedProgress);
+      int mixChannel4 = mixChannel(startColor >>> 8, endColor >>> 8, clampedProgress);
+      int mixChannel5 = mixChannel(startColor, endColor, clampedProgress);
+      return mixChannel2 << 24 | mixChannel3 << 16 | mixChannel4 << 8 | mixChannel5;
    }
 
-   private static int mixChannel(int var0, int var1, float var2) {
-      int var3 = var0 & 0xFF;
-      int var4 = var1 & 0xFF;
-      return Math.round(var3 + (var4 - var3) * var2);
+   private static int mixChannel(int startColor, int endColor, float blend) {
+      int startChannel = startColor & 0xFF;
+      int endChannel = endColor & 0xFF;
+      return Math.round(startChannel + (endChannel - startChannel) * blend);
    }
 
    @Override
@@ -314,8 +314,8 @@ public final class KeybindOverlayHUD extends EpsilonHudModule {
    private static final class RowAnimation {
       private float progress;
 
-      private RowAnimation(float var1) {
-         this.progress = var1;
+      private RowAnimation(float initialProgress) {
+         this.progress = initialProgress;
       }
    }
 }

@@ -24,18 +24,18 @@ public class Freecam extends Module {
       new SliderSetting("VSpeed", 0.42, 0.0, 3.0)
    );
    private final BooleanSetting rotate = this.add(new BooleanSetting("Rotate", true));
-   private float d;
-   private float e;
-   private float f;
-   private float g;
-   private double h;
-   private double i;
-   private double j;
-   private double k;
-   private double l;
-   private double m;
-   private float n;
-   private float o;
+   private float currentYaw;
+   private float currentPitch;
+   private float previousYaw;
+   private float previousPitch;
+   private double currentX;
+   private double currentY;
+   private double currentZ;
+   private double previousX;
+   private double previousY;
+   private double previousZ;
+   private float fakeYaw;
+   private float fakePitch;
 
    public Freecam() {
       super("Freecam", Module.Category.Player);
@@ -48,18 +48,18 @@ public class Freecam extends Module {
       if (nullCheck()) {
          this.disable();
       } else {
-         this.n = this.a();
-         this.o = this.b();
-         this.e = this.b();
-         this.d = this.a();
-         this.g = this.e;
-         this.f = this.d;
-         this.h = mc.player.getX();
-         this.i = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
-         this.j = mc.player.getZ();
-         this.k = this.h;
-         this.l = this.i;
-         this.m = this.j;
+         this.fakeYaw = this.getPlayerYaw();
+         this.fakePitch = this.getPlayerPitch();
+         this.currentPitch = this.getPlayerPitch();
+         this.currentYaw = this.getPlayerYaw();
+         this.previousPitch = this.currentPitch;
+         this.previousYaw = this.currentYaw;
+         this.currentX = mc.player.getX();
+         this.currentY = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
+         this.currentZ = mc.player.getZ();
+         this.previousX = this.currentX;
+         this.previousY = this.currentY;
+         this.previousZ = this.currentZ;
       }
    }
 
@@ -67,23 +67,23 @@ public class Freecam extends Module {
    public void onUpdate(UpdateEvent event) {
       if (this.rotate.getValue() && mc.hitResult != null && mc.hitResult.getLocation() != null) {
          float[] angle = RotationManager.getRotation(mc.hitResult.getLocation());
-         this.n = angle[0];
-         this.o = angle[1];
+         this.fakeYaw = angle[0];
+         this.fakePitch = angle[1];
       }
 
       if (BaritoneUtil.isPathing()) {
          double[] motion = MovementUtil.directionSpeed(this.speed.getValue());
-         this.k = this.h;
-         this.l = this.i;
-         this.m = this.j;
-         this.h = this.h + motion[0];
-         this.j = this.j + motion[1];
+         this.previousX = this.currentX;
+         this.previousY = this.currentY;
+         this.previousZ = this.currentZ;
+         this.currentX = this.currentX + motion[0];
+         this.currentZ = this.currentZ + motion[1];
          if (mc.options.keyJump.isDown()) {
-            this.i = this.i + this.hspeed.getValue();
+            this.currentY = this.currentY + this.hspeed.getValue();
          }
 
          if (mc.options.keyShift.isDown()) {
-            this.i = this.i - this.hspeed.getValue();
+            this.currentY = this.currentY - this.hspeed.getValue();
          }
       }
    }
@@ -91,24 +91,24 @@ public class Freecam extends Module {
    @EventListener(priority = 200)
    public void onRotate(UpdateRotateEvent event) {
       if (!BaritoneUtil.isPathing() && !event.isModified()) {
-         event.setYawWithoutSync(this.n);
-         event.setPitchWithoutSync(this.o);
+         event.setYawWithoutSync(this.fakeYaw);
+         event.setPitchWithoutSync(this.fakePitch);
       }
    }
 
    @Override
    public void onRender3D(PoseStack matrixStack) {
-      this.f = this.d;
-      this.g = this.e;
-      this.d = this.a();
-      this.e = this.b();
+      this.previousYaw = this.currentYaw;
+      this.previousPitch = this.currentPitch;
+      this.currentYaw = this.getPlayerYaw();
+      this.currentPitch = this.getPlayerPitch();
    }
 
-   private float a() {
+   private float getPlayerYaw() {
       return mc.player.getYRot();
    }
 
-   private float b() {
+   private float getPlayerPitch() {
       return mc.player.getXRot();
    }
 
@@ -116,17 +116,17 @@ public class Freecam extends Module {
    public void onKeyboardInput(KeyboardInputEvent event) {
       if (mc.player != null) {
          double[] motion = MovementUtil.directionSpeed(this.speed.getValue());
-         this.k = this.h;
-         this.l = this.i;
-         this.m = this.j;
-         this.h = this.h + motion[0];
-         this.j = this.j + motion[1];
+         this.previousX = this.currentX;
+         this.previousY = this.currentY;
+         this.previousZ = this.currentZ;
+         this.currentX = this.currentX + motion[0];
+         this.currentZ = this.currentZ + motion[1];
          if (mc.options.keyJump.isDown()) {
-            this.i = this.i + this.hspeed.getValue();
+            this.currentY = this.currentY + this.hspeed.getValue();
          }
 
          if (mc.options.keyShift.isDown()) {
-            this.i = this.i - this.hspeed.getValue();
+            this.currentY = this.currentY - this.hspeed.getValue();
          }
 
          InputCompatibility.setForward(mc.player.input, 0.0F);
@@ -137,23 +137,23 @@ public class Freecam extends Module {
    }
 
    public float getFakeYaw() {
-      return MathUtil.interpolate(this.f, this.d, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.previousYaw, this.currentYaw, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public float getFakePitch() {
-      return MathUtil.interpolate(this.g, this.e, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.previousPitch, this.currentPitch, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public double getFakeX() {
-      return MathUtil.interpolate(this.k, this.h, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.previousX, this.currentX, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public double getFakeY() {
-      return MathUtil.interpolate(this.l, this.i, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.previousY, this.currentY, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public double getFakeZ() {
-      return MathUtil.interpolate(this.m, this.j, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.previousZ, this.currentZ, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    @Override

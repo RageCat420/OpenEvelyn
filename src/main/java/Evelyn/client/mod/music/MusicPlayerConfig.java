@@ -19,8 +19,7 @@ public final class MusicPlayerConfig {
    public List<String> searchHistory = new ArrayList<>();
    public String lastQuery = "";
    public int lastScroll = 0;
-   public static boolean a;
-   private static final String b;
+   private static final String DEFAULT_SOURCE;
 
    public static Path path() {
       Path dir = Minecraft.getInstance().gameDirectory.toPath().resolve("alien").resolve("music");
@@ -47,7 +46,7 @@ public final class MusicPlayerConfig {
 
          musicPlayerConfig.volume01 = clamp01(musicPlayerConfig.volume01);
          if (!isValidSource(musicPlayerConfig.gdSource)) {
-            musicPlayerConfig.gdSource = b;
+            musicPlayerConfig.gdSource = DEFAULT_SOURCE;
          }
 
          if (!isValidBitrate(musicPlayerConfig.gdBitrate)) {
@@ -91,11 +90,11 @@ public final class MusicPlayerConfig {
       }
    }
 
-   private static float clamp01(float var0) {
-      if (var0 < 0.0F) {
+   private static float clamp01(float rawValue) {
+      if (rawValue < 0.0F) {
          return 0.0F;
       } else {
-         return var0 > 1.0F ? 1.0F : var0;
+         return rawValue > 1.0F ? 1.0F : rawValue;
       }
    }
 
@@ -115,7 +114,7 @@ public final class MusicPlayerConfig {
    }
 
    static {
-      b = "netease";
+      DEFAULT_SOURCE = "netease";
       GSON = new GsonBuilder().setPrettyPrinting().create();
    }
 }

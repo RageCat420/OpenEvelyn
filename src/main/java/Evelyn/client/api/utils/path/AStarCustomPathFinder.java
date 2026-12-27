@@ -91,7 +91,7 @@ public class AStarCustomPathFinder implements Wrapper {
             )
          );
 
-      label53:
+      searchLoop:
       for (int i = 0; i < loops; i++) {
          this.hubsToWork.sort(new AStarCustomPathFinder.CompareHub());
          int j = 0;
@@ -107,7 +107,7 @@ public class AStarCustomPathFinder implements Wrapper {
                for (Vec3 direction : flatCardinalDirections) {
                   Vec3 loc = o.getLoc().add(direction).floor();
                   if (checkPositionValidity(loc, false) && this.addHub(o, loc, 0.0)) {
-                     break label53;
+                     break searchLoop;
                   }
                }
 
@@ -115,14 +115,14 @@ public class AStarCustomPathFinder implements Wrapper {
                   .addVector(0.0, 1.0, 0.0)
                   .floor();
                if (checkPositionValidity(loc1, false) && this.addHub(o, loc1, 0.0)) {
-                  break label53;
+                  break searchLoop;
                }
 
                Vec3 loc2 = o.getLoc()
                   .addVector(0.0, -1.0, 0.0)
                   .floor();
                if (checkPositionValidity(loc2, false) && this.addHub(o, loc2, 0.0)) {
-                  break label53;
+                  break searchLoop;
                }
             }
          }

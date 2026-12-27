@@ -438,17 +438,17 @@ public class NoirLive2D extends Module implements HudElement {
       }
    }
 
-   private float updateSpring(float value, float target, boolean horizontal) {
+   private float updateSpring(float current, float target, boolean horizontal) {
       float stiffness = horizontal ? 0.12F : 0.08F;
       float damping = horizontal ? 0.78F : 0.82F;
       if (horizontal) {
-         this.springVelocityX += (target - value) * stiffness;
+         this.springVelocityX += (target - current) * stiffness;
          this.springVelocityX *= damping;
-         return value + this.springVelocityX;
+         return current + this.springVelocityX;
       } else {
-         this.springVelocityY += (target - value) * stiffness;
+         this.springVelocityY += (target - current) * stiffness;
          this.springVelocityY *= damping;
-         return value + this.springVelocityY;
+         return current + this.springVelocityY;
       }
    }
 

@@ -11,7 +11,7 @@ public final class FlightInputBridge {
    private static float physicalForward;
    private static float physicalStrafe;
 
-   public static void apply(ClientInput clientInput, float var1, float var2, boolean var3, boolean var4) {
+   public static void apply(ClientInput clientInput, float forwardInput, float strafeInput, boolean jumping, boolean sneaking) {
       if (clientInput == null) {
          release();
       } else {
@@ -26,10 +26,10 @@ public final class FlightInputBridge {
             physicalStrafe = InputCompatibility.strafe(clientInput);
          }
 
-         InputCompatibility.setForward(clientInput, var1);
-         InputCompatibility.setStrafe(clientInput, var2);
-         InputCompatibility.setJumping(clientInput, var3);
-         InputCompatibility.setSneaking(clientInput, var4);
+         InputCompatibility.setForward(clientInput, forwardInput);
+         InputCompatibility.setStrafe(clientInput, strafeInput);
+         InputCompatibility.setJumping(clientInput, jumping);
+         InputCompatibility.setSneaking(clientInput, sneaking);
          authored = clientInput.keyPresses;
       }
    }

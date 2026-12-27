@@ -29,8 +29,8 @@ final class LaughBag<T> {
       return this.last;
    }
 
-   void drop(T var1) {
-      this.all.remove(var1);
-      this.left.remove(var1);
+   void drop(T item) {
+      this.all.remove(item);
+      this.left.remove(item);
    }
 }

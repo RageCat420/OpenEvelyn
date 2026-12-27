@@ -32,7 +32,7 @@ public class Tracers extends Module {
    private final ColorSetting donkey = this.add(new ColorSetting("Donkey", new Color(139, 90, 43, 100)).injectBoolean(false));
    private final ColorSetting netherPortal = this.add(new ColorSetting("NetherPortal", new Color(150, 50, 250, 100)).injectBoolean(false));
    private final Set<BlockPos> set2 = new HashSet<>();
-   private int g = -1;
+   private int lastPortalScanTick = -1;
 
    public Tracers() {
       super("Tracers", Module.Category.Render);
@@ -45,28 +45,28 @@ public class Tracers extends Module {
       if (this.item.booleanValue || this.player.booleanValue || this.donkey.booleanValue) {
          for (Entity entity : (FlowerClient.THREAD != null ? FlowerClient.THREAD.getEntities() : mc.level.entitiesForRendering())) {
             if (entity instanceof ItemEntity && this.item.booleanValue) {
-               this.a(entity.position(), this.item.getValue());
+               this.drawTracer(entity.position(), this.item.getValue());
             } else if (entity instanceof Player && this.player.booleanValue && entity != mc.player) {
-               this.a(entity.position(), this.player.getValue());
+               this.drawTracer(entity.position(), this.player.getValue());
             } else if ((entity instanceof Donkey || entity instanceof Mule) && this.donkey.booleanValue) {
-               this.a(entity.position(), this.donkey.getValue());
+               this.drawTracer(entity.position(), this.donkey.getValue());
             }
          }
       }
 
       for (BlockEntity blockEntity : BlockUtil.getTileEntities()) {
          if (blockEntity instanceof ChestBlockEntity && this.chest.booleanValue) {
-            this.a(blockEntity.getBlockPos().getCenter(), this.chest.getValue());
+            this.drawTracer(blockEntity.getBlockPos().getCenter(), this.chest.getValue());
          } else if (blockEntity instanceof EnderChestBlockEntity && this.enderChest.booleanValue) {
-            this.a(blockEntity.getBlockPos().getCenter(), this.enderChest.getValue());
+            this.drawTracer(blockEntity.getBlockPos().getCenter(), this.enderChest.getValue());
          } else if (blockEntity instanceof ShulkerBoxBlockEntity && this.shulkerBox.booleanValue) {
-            this.a(blockEntity.getBlockPos().getCenter(), this.shulkerBox.getValue());
+            this.drawTracer(blockEntity.getBlockPos().getCenter(), this.shulkerBox.getValue());
          }
       }
 
       if (this.netherPortal.booleanValue) {
-         if (mc.player.tickCount % 40 == 0 && mc.player.tickCount != this.g) {
-            this.g = mc.player.tickCount;
+         if (mc.player.tickCount % 40 == 0 && mc.player.tickCount != this.lastPortalScanTick) {
+            this.lastPortalScanTick = mc.player.tickCount;
             this.set2.clear();
             BlockPos playerPos = mc.player.blockPosition();
             int r = 32;
@@ -84,12 +84,12 @@ public class Tracers extends Module {
          }
 
          for (BlockPos pos : this.set2) {
-            this.a(pos.getCenter(), this.netherPortal.getValue());
+            this.drawTracer(pos.getCenter(), this.netherPortal.getValue());
          }
       }
    }
 
-   private void a(Vec3 pos, Color color) {
+   private void drawTracer(Vec3 pos, Color color) {
       Render3DUtil.drawLine(
          pos,
          mc.gameRenderer

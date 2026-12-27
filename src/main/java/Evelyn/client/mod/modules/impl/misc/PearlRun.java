@@ -138,18 +138,18 @@ public class PearlRun extends Module {
    );
    private final StringSetting[] array = new StringSetting[6];
    private final StringSetting[] array2 = new StringSetting[6];
-   private long r = 0L;
-   private long s = 0L;
+   private long lastMessageTime = 0L;
+   private long lastSignTriggerTime = 0L;
    private final Map<String, Long> map = new ConcurrentHashMap<>();
    private final List<PearlRun.ResetTask> list2 = new ArrayList<>();
    private BlockPos pos2 = null;
-   private boolean w = false;
-   private long x = 0L;
+   private boolean autoWalking = false;
+   private long autoWalkStartTime = 0L;
    private final Random random = new Random();
-   private static final String y = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+   private static final String ALPHANUMERIC_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
    public final List<String> whitelist = new ArrayList<>();
    public static File whitelistFile;
-   private static final Pattern z = Pattern.compile("来自\\s+([^:]+):\\s*(.*)$");
+   private static final Pattern WHISPER_PATTERN = Pattern.compile("来自\\s+([^:]+):\\s*(.*)$");
 
    public PearlRun() {
       super("PearlRun", "Auto Pearl Request / Trigger", Module.Category.Misc);
@@ -165,30 +165,30 @@ public class PearlRun extends Module {
       }
 
       whitelistFile = Manager.getFile("PearlWhiteList.txt");
-      this.a();
+      this.loadWhitelist();
    }
 
    @Override
    public void onEnable() {
       this.map.clear();
       this.list2.clear();
-      this.f();
-      this.r = System.currentTimeMillis();
+      this.stopAutoWalk();
+      this.lastMessageTime = System.currentTimeMillis();
    }
 
    @Override
    public void onDisable() {
       this.list2.clear();
-      this.f();
+      this.stopAutoWalk();
    }
 
-   private void a() {
+   private void loadWhitelist() {
       this.whitelist.clear();
 
       try {
          if (!whitelistFile.exists()) {
             whitelistFile.createNewFile();
-            this.b();
+            this.createDefaultWhitelist();
          }
 
          for (String line : IOUtils.readLines(new FileInputStream(whitelistFile), StandardCharsets.UTF_8)) {
@@ -199,15 +199,15 @@ public class PearlRun extends Module {
          }
 
          if (this.whitelist.isEmpty()) {
-            this.b();
+            this.createDefaultWhitelist();
          }
       } catch (Exception e) {
          e.printStackTrace();
-         this.b();
+         this.createDefaultWhitelist();
       }
    }
 
-   private void b() {
+   private void createDefaultWhitelist() {
       this.whitelist.clear();
       this.whitelist.add("kiss_O_o");
       this.whitelist.add("Neko_4live");
@@ -233,18 +233,18 @@ public class PearlRun extends Module {
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
          if (this.mode.is(PearlRun.Mode.Send)) {
-            this.c();
+            this.tickSendMode();
          } else if (this.mode.is(PearlRun.Mode.Receive)) {
-            this.e();
-            this.g();
+            this.tickAutoWalk();
+            this.processLeverResets();
          }
       }
    }
 
-   private void c() {
+   private void tickSendMode() {
       if (this.auto.getValue()) {
          long delayMs = (long)(this.messageDelay.getValueFloat() * 1000.0F);
-         if (System.currentTimeMillis() - this.r >= delayMs) {
+         if (System.currentTimeMillis() - this.lastMessageTime >= delayMs) {
             int totems = InventoryUtil.getItemCount(Items.TOTEM_OF_UNDYING);
             int totemThreshold = this.totemLimit.getValueInt();
             boolean shouldSend = false;
@@ -258,10 +258,10 @@ public class PearlRun extends Module {
             }
 
             if (shouldSend) {
-               if (!this.armorDetection.getValue() || this.h()) {
-                  if (!(this.enemyRange.getValue() > 0.0) || this.d()) {
-                     this.r = System.currentTimeMillis();
-                     String suffix = this.a(5);
+               if (!this.armorDetection.getValue() || this.hasArmorEquipped()) {
+                  if (!(this.enemyRange.getValue() > 0.0) || this.hasEnemyInRange()) {
+                     this.lastMessageTime = System.currentTimeMillis();
+                     String suffix = this.generateRandomToken(5);
                      String msgContent = this.stringSetting.getValue() + " [" + suffix + "]";
 
                      try {
@@ -282,7 +282,7 @@ public class PearlRun extends Module {
       }
    }
 
-   private boolean d() {
+   private boolean hasEnemyInRange() {
       if (mc.level != null && mc.player != null) {
          double range = this.enemyRange.getValue();
 
@@ -302,17 +302,17 @@ public class PearlRun extends Module {
       }
    }
 
-   private void e() {
-      if (this.w && this.pos2 != null && mc.player != null) {
-         if (System.currentTimeMillis() - this.x > 15000L) {
-            this.f();
+   private void tickAutoWalk() {
+      if (this.autoWalking && this.pos2 != null && mc.player != null) {
+         if (System.currentTimeMillis() - this.autoWalkStartTime > 15000L) {
+            this.stopAutoWalk();
             CommandManager.sendMessage("[PearlRun] AutoWalk timed out.");
          } else {
             Vec3 targetVec = Vec3.atCenterOf(this.pos2);
             double dist = mc.player.getEyePosition().distanceTo(targetVec);
             if (dist <= 4.5) {
-               this.f();
-               this.c(this.pos2);
+               this.stopAutoWalk();
+               this.pullLever(this.pos2);
                this.pos2 = null;
             } else if (mc.player.horizontalCollision && mc.player.onGround()) {
                mc.player.jumpFromGround();
@@ -323,7 +323,7 @@ public class PearlRun extends Module {
 
    @EventListener
    public void onMove(MoveEvent event) {
-      if (this.mode.is(PearlRun.Mode.Receive) && this.w && this.pos2 != null && mc.player != null) {
+      if (this.mode.is(PearlRun.Mode.Receive) && this.autoWalking && this.pos2 != null && mc.player != null) {
          Vec3 playerPos = mc.player.position();
          Vec3 targetVec = Vec3.atCenterOf(this.pos2);
          double dist = playerPos.distanceTo(targetVec);
@@ -335,8 +335,8 @@ public class PearlRun extends Module {
             mc.player.getZ() + dir.z * 0.8
          );
          BlockPos frontDownPos = frontPos.below();
-         if (this.a(frontPos) || this.a(frontDownPos)) {
-            this.f();
+         if (this.isFluidAt(frontPos) || this.isFluidAt(frontDownPos)) {
+            this.stopAutoWalk();
             CommandManager.sendMessage("§c[PearlRun] Danger! Fluid detected ahead, stopping AutoWalk.");
             return;
          }
@@ -351,7 +351,7 @@ public class PearlRun extends Module {
       }
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean isFluidAt(BlockPos pos) {
       if (mc.level == null) {
          return false;
       }
@@ -360,24 +360,24 @@ public class PearlRun extends Module {
       return !state.getFluidState().isEmpty();
    }
 
-   private void f() {
-      if (this.w) {
+   private void stopAutoWalk() {
+      if (this.autoWalking) {
          if (mc.player != null) {
             mc.player.setDeltaMovement(0.0, mc.player.getDeltaMovement().y, 0.0);
          }
 
-         this.w = false;
+         this.autoWalking = false;
       }
    }
 
-   private void g() {
+   private void processLeverResets() {
       if (this.smart.getValue() && this.autoReset.getValue() && !this.list2.isEmpty()) {
          long currentTime = System.currentTimeMillis();
          this.list2.removeIf(task -> {
             if (currentTime >= task.executeTime) {
                BlockState state = mc.level.getBlockState(task.pos);
                if (state.getBlock() instanceof LeverBlock && (Boolean)state.getValue(BlockStateProperties.POWERED)) {
-                  Direction leverFacing = this.a(state, task.pos);
+                  Direction leverFacing = this.getLeverFacing(state, task.pos);
                   Vec3 hitVec = Vec3.atCenterOf(task.pos);
                   FlowerClient.ROTATION.lookAt(hitVec);
                   BlockHitResult hit = new BlockHitResult(hitVec, leverFacing, task.pos, false);
@@ -394,7 +394,7 @@ public class PearlRun extends Module {
       }
    }
 
-   private boolean h() {
+   private boolean hasArmorEquipped() {
       if (mc.player == null) {
          return false;
       }
@@ -413,26 +413,26 @@ public class PearlRun extends Module {
       if (!nullCheck()) {
          if (this.mode.is(PearlRun.Mode.Receive)) {
             if (event.getPacket() instanceof ClientboundSystemChatPacket packet && packet.content() != null) {
-               mc.execute(() -> this.a(packet.content().getString()));
+               mc.execute(() -> this.handleChatMessage(packet.content().getString()));
             }
 
             if (event.getPacket() instanceof ClientboundPlayerChatPacket packet) {
                if (packet.unsignedContent() != null) {
-                  mc.execute(() -> this.a(packet.unsignedContent().getString()));
+                  mc.execute(() -> this.handleChatMessage(packet.unsignedContent().getString()));
                } else {
-                  mc.execute(() -> this.a(packet.body().content()));
+                  mc.execute(() -> this.handleChatMessage(packet.body().content()));
                }
             }
          }
       }
    }
 
-   private void a(String s) {
+   private void handleChatMessage(String s) {
       if (s != null) {
          String clean = s.replaceAll("(?i)§[0-9A-FK-OR]", "");
          long currentTime = System.currentTimeMillis();
          if (this.messageMode.getValue()) {
-            Matcher matcher = z.matcher(clean);
+            Matcher matcher = WHISPER_PATTERN.matcher(clean);
             if (matcher.find()) {
                String senderName = matcher.group(1).trim();
                String secretKey = matcher.group(2).trim();
@@ -455,7 +455,7 @@ public class PearlRun extends Module {
                      }
 
                      this.map.put(dedupeKey, currentTime);
-                     this.b(matchedSignContent);
+                     this.triggerMatchingSign(matchedSignContent);
                      return;
                   }
                }
@@ -488,19 +488,19 @@ public class PearlRun extends Module {
             }
 
             if (whitelisted) {
-               String suffix = this.c(clean);
+               String suffix = this.extractBracketedText(clean);
                String dedupeKey = suffix != null ? suffix : whitelistedName + "::" + matchedReceiveMsg;
                if (currentTime - this.map.getOrDefault(dedupeKey, 0L) >= 1000L) {
                   this.map.put(dedupeKey, currentTime);
-                  this.b(matchedSignContent);
+                  this.triggerMatchingSign(matchedSignContent);
                }
             }
          }
       }
    }
 
-   private void b(String targetSignContent) {
-      if (System.currentTimeMillis() - this.s >= 1000L) {
+   private void triggerMatchingSign(String targetSignContent) {
+      if (System.currentTimeMillis() - this.lastSignTriggerTime >= 1000L) {
          Vec3 playerVec = mc.player.position();
          int radius = this.smart.getValue() && this.autoWalk.getValue() ? this.walkRadius.getValueInt() : 5;
          List<BlockPos> matchedSigns = new ArrayList<>();
@@ -509,7 +509,7 @@ public class PearlRun extends Module {
             for (int y = -radius; y <= radius; y++) {
                for (int z = -radius; z <= radius; z++) {
                   BlockPos pos = mc.player.blockPosition().offset(x, y, z);
-                  if (mc.level.getBlockEntity(pos) instanceof SignBlockEntity sign && this.a(sign, targetSignContent)) {
+                  if (mc.level.getBlockEntity(pos) instanceof SignBlockEntity sign && this.signContainsText(sign, targetSignContent)) {
                      matchedSigns.add(pos);
                   }
                }
@@ -528,8 +528,8 @@ public class PearlRun extends Module {
             );
 
             for (BlockPos signPos : matchedSigns) {
-               if (this.b(signPos)) {
-                  this.s = System.currentTimeMillis();
+               if (this.pullAdjacentLever(signPos)) {
+                  this.lastSignTriggerTime = System.currentTimeMillis();
                   return;
                }
             }
@@ -537,7 +537,7 @@ public class PearlRun extends Module {
       }
    }
 
-   private boolean b(BlockPos signPos) {
+   private boolean pullAdjacentLever(BlockPos signPos) {
       Direction[] dirs = new Direction[]{Direction.UP, Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST};
       List<BlockPos> availableLevers = new ArrayList<>();
 
@@ -566,12 +566,12 @@ public class PearlRun extends Module {
          Vec3 targetVec = Vec3.atCenterOf(targetLever);
          double dist = mc.player.getEyePosition().distanceTo(targetVec);
          if (dist <= 4.5) {
-            this.c(targetLever);
+            this.pullLever(targetLever);
             return true;
          } else if (this.smart.getValue() && this.autoWalk.getValue()) {
             this.pos2 = targetLever;
-            this.w = true;
-            this.x = System.currentTimeMillis();
+            this.autoWalking = true;
+            this.autoWalkStartTime = System.currentTimeMillis();
             return true;
          } else {
             return false;
@@ -579,10 +579,10 @@ public class PearlRun extends Module {
       }
    }
 
-   private void c(BlockPos targetLever) {
+   private void pullLever(BlockPos targetLever) {
       BlockState leverState = mc.level.getBlockState(targetLever);
       if (leverState.getBlock() instanceof LeverBlock && !(Boolean)leverState.getValue(BlockStateProperties.POWERED)) {
-         Direction leverFacing = this.a(leverState, targetLever);
+         Direction leverFacing = this.getLeverFacing(leverState, targetLever);
          Vec3 hitVec = Vec3.atCenterOf(targetLever);
          FlowerClient.ROTATION.lookAt(hitVec);
          BlockHitResult hit = new BlockHitResult(hitVec, leverFacing, targetLever, false);
@@ -596,7 +596,7 @@ public class PearlRun extends Module {
       }
    }
 
-   private Direction a(BlockState state, BlockPos pos) {
+   private Direction getLeverFacing(BlockState state, BlockPos pos) {
       AttachFace face = (AttachFace)state.getValue(BlockStateProperties.ATTACH_FACE);
       switch (face) {
          case FLOOR:
@@ -611,7 +611,7 @@ public class PearlRun extends Module {
       }
    }
 
-   private boolean a(SignBlockEntity sign, String target) {
+   private boolean signContainsText(SignBlockEntity sign, String target) {
       if (target != null && !target.trim().isEmpty()) {
          for (Component t : sign.getFrontText().getMessages(false)) {
             if (t.getString().contains(target)) {
@@ -631,7 +631,7 @@ public class PearlRun extends Module {
       }
    }
 
-   private String a(int len) {
+   private String generateRandomToken(int len) {
       StringBuilder sb = new StringBuilder();
 
       for (int i = 0; i < len; i++) {
@@ -644,7 +644,7 @@ public class PearlRun extends Module {
       return sb.toString();
    }
 
-   private String c(String msg) {
+   private String extractBracketedText(String msg) {
       int s = msg.lastIndexOf("[");
       int e = msg.lastIndexOf("]");
       return s != -1 && e != -1 && s < e ? msg.substring(s + 1, e) : null;
@@ -652,21 +652,21 @@ public class PearlRun extends Module {
 
    public static Vec2 getRotationTo(Vec3 posFrom, Vec3 posTo) {
       Vec3 vec3d = posTo.subtract(posFrom);
-      return a(vec3d);
+      return directionToRotation(vec3d);
    }
 
-   private static Vec2 a(Vec3 vec) {
+   private static Vec2 directionToRotation(Vec3 vec) {
       double d = vec.x;
       double d2 = vec.z;
       double xz = Math.hypot(d, d2);
       d2 = vec.z;
       double d3 = vec.x;
-      double yaw = a(Math.toDegrees(Math.atan2(d2, d3)) - 90.0);
-      double pitch = a(Math.toDegrees(-Math.atan2(vec.y, xz)));
+      double yaw = wrapAngle(Math.toDegrees(Math.atan2(d2, d3)) - 90.0);
+      double pitch = wrapAngle(Math.toDegrees(-Math.atan2(vec.y, xz)));
       return new Vec2((float)yaw, (float)pitch);
    }
 
-   private static double a(double angleIn) {
+   private static double wrapAngle(double angleIn) {
       double angle;
       if ((angle = angleIn % 360.0) >= 180.0) {
          angle -= 360.0;

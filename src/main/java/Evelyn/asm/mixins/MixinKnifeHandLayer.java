@@ -27,10 +27,10 @@ public abstract class MixinKnifeHandLayer {
       HumanoidArm humanoidArm,
       PoseStack poseStack,
       SubmitNodeCollector submitNodeCollector,
-      int var7,
+      int light,
       CallbackInfo callbackInfo
    ) {
-      if (KnifeHooks.item(avatarRenderState, humanoidArm, poseStack, submitNodeCollector, var7)) {
+      if (KnifeHooks.item(avatarRenderState, humanoidArm, poseStack, submitNodeCollector, light)) {
          callbackInfo.cancel();
       }
    }

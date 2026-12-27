@@ -50,7 +50,7 @@ public final class KnifePack implements Closeable {
 
       try (DirectoryStream<Path> directoryStream = Files.newDirectoryStream(home(path3), "*.zip")) {
          directoryStream.forEach(list::add);
-      } catch (IOException | RuntimeException var8) {
+      } catch (IOException | RuntimeException error) {
          return null;
       }
 
@@ -87,14 +87,14 @@ public final class KnifePack implements Closeable {
 
          while (enumeration.hasMoreElements()) {
             String text = ((ZipEntry)enumeration.nextElement()).getName();
-            int var4 = text.indexOf("weapon/w");
-            if (var4 >= 0 && text.endsWith("/hands.bin")) {
-               return new KnifePack(zipFile, null, text.substring(0, var4));
+            int weaponIndex = text.indexOf("weapon/w");
+            if (weaponIndex >= 0 && text.endsWith("/hands.bin")) {
+               return new KnifePack(zipFile, null, text.substring(0, weaponIndex));
             }
          }
 
          zipFile.close();
-      } catch (IOException | RuntimeException var6) {
+      } catch (IOException | RuntimeException error2) {
          if (zipFile != null) {
             try {
                zipFile.close();

@@ -57,48 +57,48 @@ public final class CrystalExtras {
       }
    }
 
-   public static float breakDamage(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5) {
+   public static float breakDamage(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean ignoreTerrain) {
       return !on(terrain)
-         ? AutoCrystalDamage.calculate(level, target, box, vec, pos, var5)
-         : AutoCrystalDamage.calculate(level, target, box, vec, pos, var5, true, Set.of(), true);
+         ? AutoCrystalDamage.calculate(level, target, box, vec, pos, ignoreTerrain)
+         : AutoCrystalDamage.calculate(level, target, box, vec, pos, ignoreTerrain, true, Set.of(), true);
    }
 
-   public static float placeDamage(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5) {
+   public static float placeDamage(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean ignoreTerrain) {
       BlockPos pos2 = minedBlock();
-      boolean var7 = on(terrain);
-      return pos2 == null && !var7
-         ? AutoCrystalDamage.calculate(level, target, box, vec, pos, var5)
-         : AutoCrystalDamage.calculate(level, target, box, vec, pos, var5, true, pos2 == null ? Set.of() : Set.of(pos2), var7);
+      boolean useTerrain = on(terrain);
+      return pos2 == null && !useTerrain
+         ? AutoCrystalDamage.calculate(level, target, box, vec, pos, ignoreTerrain)
+         : AutoCrystalDamage.calculate(level, target, box, vec, pos, ignoreTerrain, true, pos2 == null ? Set.of() : Set.of(pos2), useTerrain);
    }
 
    private static long window() {
       Minecraft client = Minecraft.getInstance();
-      int var1 = 0;
+      int latency = 0;
       if (client.getConnection() != null && client.player != null) {
          PlayerInfo info = client.getConnection().getPlayerInfo(client.player.getUUID());
          if (info != null) {
-            var1 = info.getLatency();
+            latency = info.getLatency();
          }
       }
 
-      return Math.max(60L, Math.min(400L, var1 + 50L));
+      return Math.max(60L, Math.min(400L, latency + 50L));
    }
 
-   public static boolean holdAttack(int var0, Vec3 vec) {
+   public static boolean holdAttack(int entityId, Vec3 vec) {
       Minecraft client = Minecraft.getInstance();
       if (client.level != null && client.player != null) {
-         long var3 = System.currentTimeMillis();
-         int var5 = minAge == null ? 0 : minAge.getValueInt();
-         if (var5 > 0) {
-            Entity entity = client.level.getEntity(var0);
-            if (entity == null || entity.tickCount < var5) {
+         long now = System.currentTimeMillis();
+         int minAge2 = minAge == null ? 0 : minAge.getValueInt();
+         if (minAge2 > 0) {
+            Entity entity = client.level.getEntity(entityId);
+            if (entity == null || entity.tickCount < minAge2) {
                return true;
             }
          }
 
          if (on(inhibit)) {
-            Long long2 = attacked.get(var0);
-            if (long2 != null && var3 - long2 < window()) {
+            Long long2 = attacked.get(entityId);
+            if (long2 != null && now - long2 < window()) {
                return true;
             }
          }
@@ -111,13 +111,13 @@ public final class CrystalExtras {
             Iterator iterator2 = attacked.values().iterator();
 
             while (iterator2.hasNext()) {
-               if (var3 - (Long)iterator2.next() > 2000L) {
+               if (now - (Long)iterator2.next() > 2000L) {
                   iterator2.remove();
                }
             }
          }
 
-         attacked.put(var0, var3);
+         attacked.put(entityId, now);
          return false;
       } else {
          return false;
@@ -136,14 +136,14 @@ public final class CrystalExtras {
 
          Player targetPlayer = crystalBot.target;
          if (targetPlayer != null && targetPlayer.isAlive()) {
-            double var6 = crystalBot.minDamage.getValue();
-            float var8 = breakDamage(client.level, targetPlayer, targetPlayer.getBoundingBox(), vec, null, false);
-            if (var8 >= var6) {
+            double minDamage2 = crystalBot.minDamage.getValue();
+            float breakDamage2 = breakDamage(client.level, targetPlayer, targetPlayer.getBoundingBox(), vec, null, false);
+            if (breakDamage2 >= minDamage2) {
                return false;
             }
 
-            float var9 = AutoCrystalDamage.calculate(client.level, targetPlayer, targetPlayer.getBoundingBox(), vec, null, false, true, Set.of(pos), on(terrain));
-            return var9 >= var6;
+            float damage = AutoCrystalDamage.calculate(client.level, targetPlayer, targetPlayer.getBoundingBox(), vec, null, false, true, Set.of(pos), on(terrain));
+            return damage >= minDamage2;
          } else {
             return false;
          }

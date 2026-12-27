@@ -29,7 +29,7 @@ public class GamemodeCommand extends Command {
    }
 
    @Override
-   public String[] getAutocorrect(int var1, List<String> list) {
-      return var1 == 1 ? new String[]{"survival", "creative", "adventure", "spectator"} : null;
+   public String[] getAutocorrect(int count, List<String> list) {
+      return count == 1 ? new String[]{"survival", "creative", "adventure", "spectator"} : null;
    }
 }

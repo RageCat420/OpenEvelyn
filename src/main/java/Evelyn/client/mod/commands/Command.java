@@ -25,7 +25,7 @@ public abstract class Command implements Wrapper {
 
    public abstract void runCommand(String[] array);
 
-   public abstract String[] getAutocorrect(int var1, List<String> list);
+   public abstract String[] getAutocorrect(int count, List<String> list);
 
    public void sendUsage() {
       this.sendChatMessage("§4Parameter error §r" + FlowerClient.getPrefix() + this.getName() + " §7" + this.getSyntax());

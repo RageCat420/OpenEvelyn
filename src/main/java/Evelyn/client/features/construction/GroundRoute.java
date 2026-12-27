@@ -33,8 +33,8 @@ public final class GroundRoute {
          }
 
          for (int[] array : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-            for (int var14 : new int[]{0, 1, -1}) {
-               BlockPos pos2 = pos3.offset(array[0], var14, array[1]);
+            for (int yOffset : new int[]{0, 1, -1}) {
+               BlockPos pos2 = pos3.offset(array[0], yOffset, array[1]);
                if (map.size() >= 8192) {
                   break;
                }

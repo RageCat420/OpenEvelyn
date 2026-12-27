@@ -62,45 +62,45 @@ public class ESP2D extends PortModule {
    }
 
    @Override
-   public void onRender2D(GuiGraphicsExtractor graphics, float var2) {
+   public void onRender2D(GuiGraphicsExtractor graphics, float tickDelta) {
       if (!Module.nullCheck() && graphics != null) {
          boolean monsters2 = !this.monsters.getValue() && !this.animals.getValue() && !this.items.getValue();
          if (!monsters2 || this.players.getValue() || this.self.getValue()) {
             CameraRenderState cameraRenderState2 = mc.gameRenderer.getGameRenderState().levelRenderState.cameraRenderState;
             Matrix4f matrix4f = projection(cameraRenderState2);
-            float var6 = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-            float var7 = mc.getWindow().getGuiScaledWidth();
-            float var8 = mc.getWindow().getGuiScaledHeight();
+            float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+            float guiScaledWidth = mc.getWindow().getGuiScaledWidth();
+            float guiScaledHeight = mc.getWindow().getGuiScaledHeight();
             int colorModeValue = this.colorMode.getValue() == ESP2D.ColorMode.Rainbow
                ? Color.HSBtoRGB((float)(System.currentTimeMillis() % 4000L) / 4000.0F, 0.8F, 1.0F)
                : this.boxColor.getValue().getRGB();
 
             for (Entity entity : monsters2 ? mc.level.players() : mc.level.entitiesForRendering()) {
-               if (this.wanted(entity) && this.project(matrix4f, entity.getPosition(var6).subtract(cameraRenderState2.pos), entity.getBbWidth(), entity.getBbHeight(), var7, var8)) {
-                  float var13 = this.rect[0];
-                  float var14 = this.rect[1];
-                  float var15 = this.rect[2];
-                  float var16 = this.rect[3];
-                  if (!(var16 - var14 < 6.0F) && !(var15 < -64.0F) && !(var13 > var7 + 64.0F) && !(var16 < -64.0F) && !(var14 > var8 + 64.0F)) {
-                     this.drawBox(graphics, var13, var14, var15, var16, color(entity, colorModeValue));
+               if (this.wanted(entity) && this.project(matrix4f, entity.getPosition(partialTick).subtract(cameraRenderState2.pos), entity.getBbWidth(), entity.getBbHeight(), guiScaledWidth, guiScaledHeight)) {
+                  float rect2 = this.rect[0];
+                  float rect3 = this.rect[1];
+                  float rect4 = this.rect[2];
+                  float rect5 = this.rect[3];
+                  if (!(rect5 - rect3 < 6.0F) && !(rect4 < -64.0F) && !(rect2 > guiScaledWidth + 64.0F) && !(rect5 < -64.0F) && !(rect3 > guiScaledHeight + 64.0F)) {
+                     this.drawBox(graphics, rect2, rect3, rect4, rect5, color(entity, colorModeValue));
                      if (entity instanceof LivingEntity target) {
                         if (this.healthBar.getValue()) {
-                           this.drawHealth(graphics, target, var13, var14, var16);
+                           this.drawHealth(graphics, target, rect2, rect3, rect5);
                         }
 
                         if (this.names.getValue()) {
-                           this.drawName(graphics, target.getName().getString(), color(entity, -1), var13, var14, var15);
+                           this.drawName(graphics, target.getName().getString(), color(entity, -1), rect2, rect3, rect4);
                         }
 
                         if (this.armor.getValue() && target instanceof Player) {
-                           this.drawArmor(graphics, target, var15, var14, var16);
+                           this.drawArmor(graphics, target, rect4, rect3, rect5);
                         }
 
                         if (this.heldItems.getValue()) {
-                           drawHeld(graphics, target, var13, var16, var15);
+                           drawHeld(graphics, target, rect2, rect5, rect4);
                         }
                      } else if (entity instanceof ItemEntity itemEntity && this.names.getValue()) {
-                        this.drawName(graphics, itemEntity.getItem().getHoverName().getString() + " x" + itemEntity.getItem().getCount(), -1, var13, var14, var15);
+                        this.drawName(graphics, itemEntity.getItem().getHoverName().getString() + " x" + itemEntity.getItem().getCount(), -1, rect2, rect3, rect4);
                      }
                   }
                }
@@ -112,12 +112,12 @@ public class ESP2D extends PortModule {
    private static Matrix4f projection(CameraRenderState cameraRenderState) {
       Matrix4f matrix4f = new Matrix4f(cameraRenderState.projectionMatrix);
       if ((Boolean)mc.options.bobView().get() && cameraRenderState.entityRenderState.isPlayer) {
-         float var2 = cameraRenderState.entityRenderState.backwardsInterpolatedWalkDistance * (float) Math.PI;
-         float var3 = cameraRenderState.entityRenderState.bob;
+         float walkPhase = cameraRenderState.entityRenderState.backwardsInterpolatedWalkDistance * (float) Math.PI;
+         float bobAmount = cameraRenderState.entityRenderState.bob;
          PoseStack poseStack = new PoseStack();
-         poseStack.translate(Mth.sin(var2) * var3 * 0.5F, -Math.abs(Mth.cos(var2) * var3), 0.0F);
-         poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.sin(var2) * var3 * 3.0F));
-         poseStack.mulPose(Axis.XP.rotationDegrees(Math.abs(Mth.cos(var2 - 0.2F) * var3) * 5.0F));
+         poseStack.translate(Mth.sin(walkPhase) * bobAmount * 0.5F, -Math.abs(Mth.cos(walkPhase) * bobAmount), 0.0F);
+         poseStack.mulPose(Axis.ZP.rotationDegrees(Mth.sin(walkPhase) * bobAmount * 3.0F));
+         poseStack.mulPose(Axis.XP.rotationDegrees(Math.abs(Mth.cos(walkPhase - 0.2F) * bobAmount) * 5.0F));
          matrix4f.mul(poseStack.last().pose());
       }
 
@@ -149,7 +149,7 @@ public class ESP2D extends PortModule {
       return mobCategory == MobCategory.MONSTER ? this.monsters.getValue() : mobCategory != MobCategory.MISC && this.animals.getValue();
    }
 
-   private static int color(Entity entity, int var1) {
+   private static int color(Entity entity, int defaultColor) {
       if (entity instanceof Player targetPlayer && targetPlayer != mc.player) {
          if (FlowerClient.FRIEND != null && FlowerClient.FRIEND.isFriend(targetPlayer)) {
             return -16718337;
@@ -160,139 +160,139 @@ public class ESP2D extends PortModule {
          }
       }
 
-      return var1;
+      return defaultColor;
    }
 
-   private boolean point(Matrix4f matrix4f, double var2, double var4, double var6, float var8, float var9) {
-      matrix4f.transform(this.projected.set((float)var2, (float)var4, (float)var6, 1.0F));
+   private boolean point(Matrix4f matrix4f, double worldX, double worldY, double worldZ, float viewportWidth, float viewportHeight) {
+      matrix4f.transform(this.projected.set((float)worldX, (float)worldY, (float)worldZ, 1.0F));
       if (this.projected.w <= 0.05F) {
          return false;
       }
 
-      float var10 = (this.projected.x / this.projected.w + 1.0F) * 0.5F * var8;
-      float var11 = (1.0F - this.projected.y / this.projected.w) * 0.5F * var9;
-      this.rect[0] = Math.min(this.rect[0], var10);
-      this.rect[1] = Math.min(this.rect[1], var11);
-      this.rect[2] = Math.max(this.rect[2], var10);
-      this.rect[3] = Math.max(this.rect[3], var11);
+      float screenX = (this.projected.x / this.projected.w + 1.0F) * 0.5F * viewportWidth;
+      float screenY = (1.0F - this.projected.y / this.projected.w) * 0.5F * viewportHeight;
+      this.rect[0] = Math.min(this.rect[0], screenX);
+      this.rect[1] = Math.min(this.rect[1], screenY);
+      this.rect[2] = Math.max(this.rect[2], screenX);
+      this.rect[3] = Math.max(this.rect[3], screenY);
       return true;
    }
 
-   private boolean project(Matrix4f matrix4f, Vec3 vec, float var3, float var4, float var5, float var6) {
+   private boolean project(Matrix4f matrix4f, Vec3 vec, float entityWidth, float entityHeight, float viewportWidth, float viewportHeight) {
       if (vec.lengthSqr() < 0.05) {
          return false;
       }
 
-      double var7 = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
-      double widthScaleValue = var3 * 0.5 * this.widthScale.getValue();
-      double var11 = var7 > 0.001 ? -vec.z / var7 * widthScaleValue : widthScaleValue;
-      double var13 = var7 > 0.001 ? vec.x / var7 * widthScaleValue : 0.0;
+      double distance = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
+      double widthScaleValue = entityWidth * 0.5 * this.widthScale.getValue();
+      double sideOffsetX = distance > 0.001 ? -vec.z / distance * widthScaleValue : widthScaleValue;
+      double sideOffsetZ = distance > 0.001 ? vec.x / distance * widthScaleValue : 0.0;
       this.rect[0] = this.rect[1] = Float.MAX_VALUE;
       this.rect[2] = this.rect[3] = -Float.MAX_VALUE;
-      double var15 = vec.y + var4;
-      return this.point(matrix4f, vec.x - var11, vec.y, vec.z - var13, var5, var6)
-         && this.point(matrix4f, vec.x + var11, vec.y, vec.z + var13, var5, var6)
-         && this.point(matrix4f, vec.x - var11, var15, vec.z - var13, var5, var6)
-         && this.point(matrix4f, vec.x + var11, var15, vec.z + var13, var5, var6);
+      double topY = vec.y + entityHeight;
+      return this.point(matrix4f, vec.x - sideOffsetX, vec.y, vec.z - sideOffsetZ, viewportWidth, viewportHeight)
+         && this.point(matrix4f, vec.x + sideOffsetX, vec.y, vec.z + sideOffsetZ, viewportWidth, viewportHeight)
+         && this.point(matrix4f, vec.x - sideOffsetX, topY, vec.z - sideOffsetZ, viewportWidth, viewportHeight)
+         && this.point(matrix4f, vec.x + sideOffsetX, topY, vec.z + sideOffsetZ, viewportWidth, viewportHeight);
    }
 
-   private static void fill(GuiGraphicsExtractor graphics, float var1, float var2, float var3, float var4, int var5) {
-      Render2DUtil.rectFilled(graphics.pose(), var1, var2, var3, var4, var5);
+   private static void fill(GuiGraphicsExtractor graphics, float left, float top, float right, float bottom, int color) {
+      Render2DUtil.rectFilled(graphics.pose(), left, top, right, bottom, color);
    }
 
-   private void drawBox(GuiGraphicsExtractor graphics, float var2, float var3, float var4, float var5, int var6) {
+   private void drawBox(GuiGraphicsExtractor graphics, float left, float top, float right, float bottom, int color) {
       boolean boxMode2 = this.boxMode.getValue() == ESP2D.BoxMode.Box;
-      float var8 = boxMode2 ? (var4 - var2) / 2.0F : Math.max(3.0F, (var4 - var2) / 4.0F);
-      float var9 = boxMode2 ? (var5 - var3) / 2.0F : Math.max(3.0F, (var5 - var3) / 4.0F);
-      if (var5 - var3 > 40.0F) {
-         corners(graphics, var2 - 0.5F, var3 - 0.5F, var4 + 0.5F, var5 + 0.5F, var8 + 0.5F, var9 + 0.5F, 2.0F, -2013265920);
+      float cornerWidth = boxMode2 ? (right - left) / 2.0F : Math.max(3.0F, (right - left) / 4.0F);
+      float cornerHeight = boxMode2 ? (bottom - top) / 2.0F : Math.max(3.0F, (bottom - top) / 4.0F);
+      if (bottom - top > 40.0F) {
+         corners(graphics, left - 0.5F, top - 0.5F, right + 0.5F, bottom + 0.5F, cornerWidth + 0.5F, cornerHeight + 0.5F, 2.0F, -2013265920);
       }
 
-      corners(graphics, var2, var3, var4, var5, var8, var9, 1.0F, var6);
+      corners(graphics, left, top, right, bottom, cornerWidth, cornerHeight, 1.0F, color);
    }
 
-   private static void corners(GuiGraphicsExtractor graphics, float var1, float var2, float var3, float var4, float var5, float var6, float var7, int var8) {
-      fill(graphics, var1, var2, var1 + var5, var2 + var7, var8);
-      fill(graphics, var3 - var5, var2, var3, var2 + var7, var8);
-      fill(graphics, var1, var4 - var7, var1 + var5, var4, var8);
-      fill(graphics, var3 - var5, var4 - var7, var3, var4, var8);
-      fill(graphics, var1, var2 + var7, var1 + var7, var2 + var6, var8);
-      fill(graphics, var1, var4 - var6, var1 + var7, var4 - var7, var8);
-      fill(graphics, var3 - var7, var2 + var7, var3, var2 + var6, var8);
-      fill(graphics, var3 - var7, var4 - var6, var3, var4 - var7, var8);
+   private static void corners(GuiGraphicsExtractor graphics, float left, float top, float right, float bottom, float cornerWidth, float cornerHeight, float thickness, int color) {
+      fill(graphics, left, top, left + cornerWidth, top + thickness, color);
+      fill(graphics, right - cornerWidth, top, right, top + thickness, color);
+      fill(graphics, left, bottom - thickness, left + cornerWidth, bottom, color);
+      fill(graphics, right - cornerWidth, bottom - thickness, right, bottom, color);
+      fill(graphics, left, top + thickness, left + thickness, top + cornerHeight, color);
+      fill(graphics, left, bottom - cornerHeight, left + thickness, bottom - thickness, color);
+      fill(graphics, right - thickness, top + thickness, right, top + cornerHeight, color);
+      fill(graphics, right - thickness, bottom - cornerHeight, right, bottom - thickness, color);
    }
 
-   private static int heat(float var0) {
-      return Color.HSBtoRGB(Mth.clamp(var0, 0.0F, 1.0F) * 0.33F, 0.9F, 1.0F);
+   private static int heat(float fraction) {
+      return Color.HSBtoRGB(Mth.clamp(fraction, 0.0F, 1.0F) * 0.33F, 0.9F, 1.0F);
    }
 
-   private void drawHealth(GuiGraphicsExtractor graphics, LivingEntity target, float var3, float var4, float var5) {
-      float var6 = var5 - var4;
-      float var7 = Mth.clamp(target.getHealth() / Math.max(1.0F, target.getMaxHealth()), 0.0F, 1.0F);
-      int var8 = heat(var7);
-      float var9 = var3 - 2.0F;
-      float var10 = var9 - (var6 < 50.0F ? 1.0F : 1.5F);
-      fill(graphics, var10 - 0.5F, var4 - 0.5F, var9 + 0.5F, var5 + 0.5F, -2013265920);
+   private void drawHealth(GuiGraphicsExtractor graphics, LivingEntity target, float left, float top, float bottom) {
+      float boxHeight = bottom - top;
+      float healthFraction = Mth.clamp(target.getHealth() / Math.max(1.0F, target.getMaxHealth()), 0.0F, 1.0F);
+      int heat2 = heat(healthFraction);
+      float barRight = left - 2.0F;
+      float barLeft = barRight - (boxHeight < 50.0F ? 1.0F : 1.5F);
+      fill(graphics, barLeft - 0.5F, top - 0.5F, barRight + 0.5F, bottom + 0.5F, -2013265920);
       if (this.barMode.getValue() == ESP2D.BarMode.Line) {
-         fill(graphics, var10, var5 - var6 * var7, var9, var5, var8);
+         fill(graphics, barLeft, bottom - boxHeight * healthFraction, barRight, bottom, heat2);
       } else {
-         float var11 = var6 / 10.0F;
+         float segmentHeight = boxHeight / 10.0F;
 
-         for (int index = 0; index < 10 && var7 * 10.0F > index + 0.001F; index++) {
-            fill(graphics, var10, var5 - var11 * (index + 1) + 0.5F, var9, var5 - var11 * index, var8);
+         for (int index = 0; index < 10 && healthFraction * 10.0F > index + 0.001F; index++) {
+            fill(graphics, barLeft, bottom - segmentHeight * (index + 1) + 0.5F, barRight, bottom - segmentHeight * index, heat2);
          }
       }
 
-      if (this.healthNumber.getValue() && var6 > 25.0F) {
+      if (this.healthNumber.getValue() && boxHeight > 25.0F) {
          String text2 = this.healthText.getValue() == ESP2D.HealthText.Health
             ? String.format(Locale.ROOT, "%.1f", target.getHealth() + target.getAbsorptionAmount())
-            : Math.round(var7 * 100.0F) + "%";
-         graphics.text(mc.font, text2, (int)(var10 - 2.0F - mc.font.width(text2)), (int)(var5 - var6 * var7 - 4.0F), -1, true);
+            : Math.round(healthFraction * 100.0F) + "%";
+         graphics.text(mc.font, text2, (int)(barLeft - 2.0F - mc.font.width(text2)), (int)(bottom - boxHeight * healthFraction - 4.0F), -1, true);
       }
    }
 
-   private void drawName(GuiGraphicsExtractor graphics, String text2, int var3, float var4, float var5, float var6) {
-      int var7 = mc.font.width(text2);
-      int var8 = Math.round((var4 + var6) / 2.0F - var7 / 2.0F);
-      int var9 = Math.round(var5 - 11.0F);
+   private void drawName(GuiGraphicsExtractor graphics, String text2, int color, float left, float top, float right) {
+      int textWidth = mc.font.width(text2);
+      int textX = Math.round((left + right) / 2.0F - textWidth / 2.0F);
+      int textY = Math.round(top - 11.0F);
       if (this.nameBackground.getValue()) {
-         fill(graphics, var8 - 2, var9 - 2, var8 + var7 + 2, var9 + 9, -2013265920);
+         fill(graphics, textX - 2, textY - 2, textX + textWidth + 2, textY + 9, -2013265920);
       }
 
-      graphics.text(mc.font, text2, var8, var9, var3, true);
+      graphics.text(mc.font, text2, textX, textY, color, true);
    }
 
-   private void drawArmor(GuiGraphicsExtractor graphics, LivingEntity target, float var3, float var4, float var5) {
-      float var6 = var5 - var4;
-      float var7 = Mth.clamp(var6 / 90.0F, 0.35F, 0.75F);
-      float var8 = var4;
+   private void drawArmor(GuiGraphicsExtractor graphics, LivingEntity target, float right, float top, float bottom) {
+      float boxHeight = bottom - top;
+      float slotScale = Mth.clamp(boxHeight / 90.0F, 0.35F, 0.75F);
+      float slotY = top;
 
       for (EquipmentSlot equipmentSlot : ARMOR) {
          ItemStack stack = target.getItemBySlot(equipmentSlot);
          if (!stack.isEmpty()) {
             graphics.pose().pushMatrix();
-            graphics.pose().translate(var3 + 2.0F, var8);
-            graphics.pose().scale(var7, var7);
+            graphics.pose().translate(right + 2.0F, slotY);
+            graphics.pose().scale(slotScale, slotScale);
             graphics.item(stack, 0, 0);
             graphics.pose().popMatrix();
-            if (this.durability.getValue() && stack.isDamageableItem() && var6 > 40.0F) {
-               float var14 = (float)(stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage();
-               graphics.text(mc.font, Math.round(var14 * 100.0F) + "%", (int)(var3 + 4.0F + 16.0F * var7), (int)(var8 + 4.0F * var7), heat(var14), true);
+            if (this.durability.getValue() && stack.isDamageableItem() && boxHeight > 40.0F) {
+               float maxDamage = (float)(stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage();
+               graphics.text(mc.font, Math.round(maxDamage * 100.0F) + "%", (int)(right + 4.0F + 16.0F * slotScale), (int)(slotY + 4.0F * slotScale), heat(maxDamage), true);
             }
 
-            var8 += 16.0F * var7 + 1.0F;
+            slotY += 16.0F * slotScale + 1.0F;
          }
       }
    }
 
-   private static void drawHeld(GuiGraphicsExtractor graphics, LivingEntity target, float var2, float var3, float var4) {
-      int var5 = Math.round(var3 + 2.0F);
+   private static void drawHeld(GuiGraphicsExtractor graphics, LivingEntity target, float left, float bottom, float right) {
+      int textY = Math.round(bottom + 2.0F);
 
       for (ItemStack stack : new ItemStack[]{target.getMainHandItem(), target.getOffhandItem()}) {
          if (!stack.isEmpty()) {
             String text2 = stack.getHoverName().getString();
-            graphics.text(mc.font, text2, Math.round((var2 + var4) / 2.0F - mc.font.width(text2) / 2.0F), var5, -1, true);
-            var5 += 9;
+            graphics.text(mc.font, text2, Math.round((left + right) / 2.0F - mc.font.width(text2) / 2.0F), textY, -1, true);
+            textY += 9;
          }
       }
    }

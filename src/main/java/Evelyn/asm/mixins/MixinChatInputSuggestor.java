@@ -39,7 +39,7 @@ public abstract class MixinChatInputSuggestor {
    private boolean showOutline = false;
 
    @Shadow
-   public abstract void showSuggestions(boolean var1);
+   public abstract void showSuggestions(boolean narrateFirstSuggestion);
 
    @Inject(at = @At("HEAD"), method = "extractRenderState")
    private void onRender(GuiGraphicsExtractor context, int mouseX, int mouseY, CallbackInfo ci) {

@@ -16,17 +16,17 @@ public final class FontSetting extends StringSetting {
       return list != null && !list.isEmpty() ? List.copyOf(list) : List.of(this.defaultValue());
    }
 
-   public void cycle(int var1) {
+   public void cycle(int delta) {
       List list = this.options();
-      int var3 = indexOf(list, this.get());
-      int count = Math.floorMod((var3 < 0 ? 0 : var3) + var1, list.size());
+      int indexOf2 = indexOf(list, this.get());
+      int count = Math.floorMod((indexOf2 < 0 ? 0 : indexOf2) + delta, list.size());
       this.set((String)list.get(count));
    }
 
    public void reconcile() {
       List list = this.options();
-      int var2 = indexOf(list, this.get());
-      this.set(var2 >= 0 ? (String)list.get(var2) : this.defaultValue());
+      int indexOf2 = indexOf(list, this.get());
+      this.set(indexOf2 >= 0 ? (String)list.get(indexOf2) : this.defaultValue());
    }
 
    public String displayValue() {
@@ -35,8 +35,8 @@ public final class FontSetting extends StringSetting {
 
    public void set(String text) {
       List list = this.options();
-      int var3 = indexOf(list, text);
-      super.set(var3 >= 0 ? (String)list.get(var3) : this.defaultValue());
+      int indexOf2 = indexOf(list, text);
+      super.set(indexOf2 >= 0 ? (String)list.get(indexOf2) : this.defaultValue());
    }
 
    private static int indexOf(List<String> list, String text) {

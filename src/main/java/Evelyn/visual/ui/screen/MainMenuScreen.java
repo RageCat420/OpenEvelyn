@@ -65,9 +65,9 @@ public final class MainMenuScreen extends AbstractSkijaScreen {
    }
 
    protected void init() {
-      long var1 = System.nanoTime();
-      this.openedAt = this.entrancePlayed ? var1 - 1740000000L : var1;
-      this.lastFrame = var1;
+      long now = System.nanoTime();
+      this.openedAt = this.entrancePlayed ? now - 1740000000L : now;
+      this.lastFrame = now;
       this.pendingAction = null;
       this.singleHover = 0.0F;
       this.multiHover = 0.0F;
@@ -89,37 +89,37 @@ public final class MainMenuScreen extends AbstractSkijaScreen {
       if (MenuThemes.isPrismHome()) {
          PrismStyle.home(canvas, this.width, this.height, this.mouseX, this.mouseY, this.prismFocus);
       } else {
-         long var2 = System.nanoTime();
-         float var4 = this.frameDelta(var2);
-         MainMenuScreen.Entrance entrance2 = this.entrance(var2);
+         long now = System.nanoTime();
+         float delta = this.frameDelta(now);
+         MainMenuScreen.Entrance entrance2 = this.entrance(now);
          if (entrance2.complete()) {
             this.entrancePlayed = true;
          }
 
          MainMenuScreen.Layout layout2 = this.layout();
-         this.updateMotion(layout2, var4, entrance2.interactive());
+         this.updateMotion(layout2, delta, entrance2.interactive());
          canvas.drawColor(-16777216);
          if (entrance2.background() > 0.0F) {
-            int var7 = canvas.saveLayerAlpha(null, Math.round(255.0F * entrance2.background()));
+            int layerId = canvas.saveLayerAlpha(null, Math.round(255.0F * entrance2.background()));
             ScreenBackdrop.drawMainMenu(
                canvas,
                this.width,
                this.height,
-               EvelynUiPolicy.TOUCH ? 0.0F : (float)(var2 % 3600000000000L) / 1.0E9F,
+               EvelynUiPolicy.TOUCH ? 0.0F : (float)(now % 3600000000000L) / 1.0E9F,
                EvelynUiPolicy.TOUCH ? this.width * 0.5F : this.mouseX,
                EvelynUiPolicy.TOUCH ? this.height * 0.5F : this.mouseY,
                48
             );
-            canvas.restoreToCount(var7);
+            canvas.restoreToCount(layerId);
          }
 
          this.drawFields(canvas, layout2, entrance2.content());
-         this.drawSilk(canvas, layout2, var2);
+         this.drawSilk(canvas, layout2, now);
          this.drawDivider(canvas, layout2, entrance2.lines());
-         this.drawDestinations(canvas, layout2, entrance2.content(), (float)var2 / 1.0E9F);
+         this.drawDestinations(canvas, layout2, entrance2.content(), (float)now / 1.0E9F);
          this.drawCenterControl(canvas, layout2, entrance2.dotAlpha(), entrance2.dotScale(), entrance2.content());
          this.drawBrand(canvas, entrance2.content());
-         if (this.pendingAction != null && var2 >= this.pendingActionAt) {
+         if (this.pendingAction != null && now >= this.pendingActionAt) {
             Runnable action = this.pendingAction;
             this.pendingAction = null;
             action.run();
@@ -127,47 +127,47 @@ public final class MainMenuScreen extends AbstractSkijaScreen {
       }
    }
 
-   private void drawFields(Canvas canvas, MainMenuScreen.Layout layout2, float var3) {
-      float var4 = layout2.extent();
-      int var5 = UiTheme.withAlpha(
-         UiTheme.accent(), Math.round((5.0F + this.singleHover * 18.0F) * var3)
+   private void drawFields(Canvas canvas, MainMenuScreen.Layout layout2, float contentAlpha) {
+      float extent2 = layout2.extent();
+      int singleColor = UiTheme.withAlpha(
+         UiTheme.accent(), Math.round((5.0F + this.singleHover * 18.0F) * contentAlpha)
       );
-      int var6 = UiTheme.withAlpha(-940963, Math.round((4.0F + this.multiHover * 16.0F) * var3));
-      int var7 = canvas.save();
+      int multiColor = UiTheme.withAlpha(-940963, Math.round((4.0F + this.multiHover * 16.0F) * contentAlpha));
+      int save2 = canvas.save();
 
       try {
          canvas.translate(layout2.centerX(), layout2.centerY());
          canvas.rotate(8.0F);
-         SkijaUi.fill(canvas, -var4, -var4, var4, var4 * 2.0F, var5);
-         SkijaUi.fill(canvas, 0.0F, -var4, var4, var4 * 2.0F, var6);
+         SkijaUi.fill(canvas, -extent2, -extent2, extent2, extent2 * 2.0F, singleColor);
+         SkijaUi.fill(canvas, 0.0F, -extent2, extent2, extent2 * 2.0F, multiColor);
       } finally {
-         canvas.restoreToCount(var7);
+         canvas.restoreToCount(save2);
       }
    }
 
-   private void drawDivider(Canvas canvas, MainMenuScreen.Layout layout2, float var3) {
-      if (!(var3 <= 0.0F)) {
-         int var4 = canvas.save();
+   private void drawDivider(Canvas canvas, MainMenuScreen.Layout layout2, float lineProgress) {
+      if (!(lineProgress <= 0.0F)) {
+         int save2 = canvas.save();
 
          try {
             canvas.translate(layout2.centerX(), layout2.centerY());
             canvas.rotate(8.0F);
-            float var5 = lerp(8.25F, 45.5F, smooth(this.centerOpen));
-            float var6 = lerp(var5, layout2.extent(), var3);
-            LINE_PAINT.setStrokeWidth(4.0F).setColor(UiTheme.withAlpha(-1, Math.round(18.0F * var3)));
-            canvas.drawLine(0.0F, -var5, 0.0F, -var6, LINE_PAINT);
-            canvas.drawLine(0.0F, var5, 0.0F, var6, LINE_PAINT);
-            LINE_PAINT.setStrokeWidth(1.25F).setColor(UiTheme.withAlpha(-1, Math.round(218.0F * var3)));
-            canvas.drawLine(0.0F, -var5, 0.0F, -var6, LINE_PAINT);
-            canvas.drawLine(0.0F, var5, 0.0F, var6, LINE_PAINT);
+            float lerp2 = lerp(8.25F, 45.5F, smooth(this.centerOpen));
+            float lerp3 = lerp(lerp2, layout2.extent(), lineProgress);
+            LINE_PAINT.setStrokeWidth(4.0F).setColor(UiTheme.withAlpha(-1, Math.round(18.0F * lineProgress)));
+            canvas.drawLine(0.0F, -lerp2, 0.0F, -lerp3, LINE_PAINT);
+            canvas.drawLine(0.0F, lerp2, 0.0F, lerp3, LINE_PAINT);
+            LINE_PAINT.setStrokeWidth(1.25F).setColor(UiTheme.withAlpha(-1, Math.round(218.0F * lineProgress)));
+            canvas.drawLine(0.0F, -lerp2, 0.0F, -lerp3, LINE_PAINT);
+            canvas.drawLine(0.0F, lerp2, 0.0F, lerp3, LINE_PAINT);
          } finally {
-            canvas.restoreToCount(var4);
+            canvas.restoreToCount(save2);
          }
       }
    }
 
-   private void drawDestinations(Canvas canvas, MainMenuScreen.Layout layout2, float var3, float var4) {
-      float var5 = 0.5F + 0.5F * (float)Math.sin(var4 * 6.0F);
+   private void drawDestinations(Canvas canvas, MainMenuScreen.Layout layout2, float contentAlpha, float time) {
+      float pulse = 0.5F + 0.5F * (float)Math.sin(time * 6.0F);
       this.drawDestination(
          canvas,
          "SINGLE PLAYER",
@@ -177,206 +177,206 @@ public final class MainMenuScreen extends AbstractSkijaScreen {
          this.singleHover,
          this.singlePress,
          UiTheme.accent(),
-         var3,
-         var5
+         contentAlpha,
+         pulse
       );
       this.drawDestination(
-         canvas, "MULTI PLAYER", layout2.rightLabelX(), layout2.centerY(), 1.0F, this.multiHover, this.multiPress, -940963, var3, var5
+         canvas, "MULTI PLAYER", layout2.rightLabelX(), layout2.centerY(), 1.0F, this.multiHover, this.multiPress, -940963, contentAlpha, pulse
       );
    }
 
-   private void drawDestination(Canvas canvas, String text, float var3, float var4, float var5, float var6, float var7, int var8, float var9, float var10) {
-      float var11 = this.width < 520 ? 12.0F : 17.0F;
-      float var12 = SkijaUi.boldTextWidth(text, var11);
-      float var13 = var3
-         - var12 * 0.5F
-         + var5 * (var6 * 5.0F - var7 * 2.0F);
-      float var14 = var4 - 17.0F + var7 * 1.5F;
-      int var15 = mix(-3748148, -1, var6);
-      float var16 = smooth(var6) * var9;
-      float var17 = (var12 + 46.0F) * var16;
-      float var18 = 38.0F;
-      if (var17 > 0.5F) {
-         float var19 = var3 - var17 * 0.5F;
-         float var20 = var4 - var18 * 0.5F;
-         int var21 = Math.round((112.0F + var10 * 34.0F) * var16);
-         SkijaUi.rounded(canvas, var19, var20, var17, var18, 2.0F, UiTheme.argb(var21, 0, 0, 0));
-         float var22 = var16 * (0.28F + var10 * 0.42F);
-         SkijaUi.fill(canvas, var19, var20, var17, 1.0F, alpha(var8, var22));
-         SkijaUi.fill(canvas, var19, var20 + var18 - 1.0F, var17, 1.0F, alpha(var8, var22));
+   private void drawDestination(Canvas canvas, String text, float labelX, float centerY, float direction, float hover, float press, int color, float alphaScale, float pulse) {
+      float width2 = this.width < 520 ? 12.0F : 17.0F;
+      float textWidth = SkijaUi.boldTextWidth(text, width2);
+      float textX = labelX
+         - textWidth * 0.5F
+         + direction * (hover * 5.0F - press * 2.0F);
+      float labelY = centerY - 17.0F + press * 1.5F;
+      int mix2 = mix(-3748148, -1, hover);
+      float smooth2 = smooth(hover) * alphaScale;
+      float pillWidth = (textWidth + 46.0F) * smooth2;
+      float pillHeight = 38.0F;
+      if (pillWidth > 0.5F) {
+         float pillX = labelX - pillWidth * 0.5F;
+         float pillY = centerY - pillHeight * 0.5F;
+         int pillAlpha = Math.round((112.0F + pulse * 34.0F) * smooth2);
+         SkijaUi.rounded(canvas, pillX, pillY, pillWidth, pillHeight, 2.0F, UiTheme.argb(pillAlpha, 0, 0, 0));
+         float lineAlpha = smooth2 * (0.28F + pulse * 0.42F);
+         SkijaUi.fill(canvas, pillX, pillY, pillWidth, 1.0F, alpha(color, lineAlpha));
+         SkijaUi.fill(canvas, pillX, pillY + pillHeight - 1.0F, pillWidth, 1.0F, alpha(color, lineAlpha));
       }
 
       SkijaUi.boldText(
          canvas,
          text,
-         var13,
-         var14,
+         textX,
+         labelY,
          24.0F,
-         alpha(var15, var9 * (0.72F + var6 * 0.28F)),
-         var11
+         alpha(mix2, alphaScale * (0.72F + hover * 0.28F)),
+         width2
       );
-      float var23 = 34.0F + var6 * 36.0F;
-      float var24 = var3 - var23 * 0.5F;
+      float underlineWidth = 34.0F + hover * 36.0F;
+      float underlineX = labelX - underlineWidth * 0.5F;
       SkijaUi.rounded(
          canvas,
-         var24,
-         var14 + 29.0F,
-         var23,
+         underlineX,
+         labelY + 29.0F,
+         underlineWidth,
          1.5F,
          0.75F,
-         alpha(var8, var9 * (0.32F + var6 * 0.68F))
+         alpha(color, alphaScale * (0.32F + hover * 0.68F))
       );
    }
 
-   private void drawCenterControl(Canvas canvas, MainMenuScreen.Layout layout2, float var3, float var4, float var5) {
-      float var6 = smooth(this.centerOpen) * var5;
-      float var7 = lerp(11.0F, 47.0F, var6);
-      float var8 = layout2.centerX();
-      float var9 = layout2.centerY();
-      float var10 = lerp(11.0F * var4, 33.84F, var6);
-      int var11 = Math.round(255.0F * var3 * (1.0F - var6));
-      if (var11 > 0) {
+   private void drawCenterControl(Canvas canvas, MainMenuScreen.Layout layout2, float dotAlpha, float dotScale, float contentAlpha) {
+      float smooth2 = smooth(this.centerOpen) * contentAlpha;
+      float lerp2 = lerp(11.0F, 47.0F, smooth2);
+      float centerX2 = layout2.centerX();
+      float centerY2 = layout2.centerY();
+      float lerp3 = lerp(11.0F * dotScale, 33.84F, smooth2);
+      int whiteAlpha = Math.round(255.0F * dotAlpha * (1.0F - smooth2));
+      if (whiteAlpha > 0) {
          SkijaUi.rounded(
             canvas,
-            var8 - var10,
-            var9 - var10,
-            var10 * 2.0F,
-            var10 * 2.0F,
-            var10,
-            UiTheme.argb(var11, 255, 255, 255)
+            centerX2 - lerp3,
+            centerY2 - lerp3,
+            lerp3 * 2.0F,
+            lerp3 * 2.0F,
+            lerp3,
+            UiTheme.argb(whiteAlpha, 255, 255, 255)
          );
       }
 
-      if (var6 > 0.01F) {
-         RING_PAINT.setStrokeWidth(lerp(1.0F, 2.2F, var6))
-            .setColor(UiTheme.withAlpha(-1, Math.round(235.0F * var6)));
-         canvas.drawCircle(var8, var9, var7, RING_PAINT);
-         float var12 = clamp(
-            (var6 - 0.38F) / 0.62F, 0.0F, 1.0F
+      if (smooth2 > 0.01F) {
+         RING_PAINT.setStrokeWidth(lerp(1.0F, 2.2F, smooth2))
+            .setColor(UiTheme.withAlpha(-1, Math.round(235.0F * smooth2)));
+         canvas.drawCircle(centerX2, centerY2, lerp2, RING_PAINT);
+         float clamped = clamp(
+            (smooth2 - 0.38F) / 0.62F, 0.0F, 1.0F
          );
-         this.drawUtilityDividers(canvas, var8, var9, var7, var12);
-         this.drawUtility(canvas, "ALT", var8, var9 - var7 * 0.52F, this.altHover, this.altPress, -2903041, var12);
+         this.drawUtilityDividers(canvas, centerX2, centerY2, lerp2, clamped);
+         this.drawUtility(canvas, "ALT", centerX2, centerY2 - lerp2 * 0.52F, this.altHover, this.altPress, -2903041, clamped);
          this.drawUtility(
             canvas,
             "QUIT",
-            var8 - var7 * 0.45F,
-            var9 + var7 * 0.28F,
+            centerX2 - lerp2 * 0.45F,
+            centerY2 + lerp2 * 0.28F,
             this.quitHover,
             this.quitPress,
             -1939100,
-            var12
+            clamped
          );
          this.drawUtility(
             canvas,
             "SETTINGS",
-            var8 + var7 * 0.45F,
-            var9 + var7 * 0.28F,
+            centerX2 + lerp2 * 0.45F,
+            centerY2 + lerp2 * 0.28F,
             this.settingsHover,
             this.settingsPress,
             UiTheme.accent(),
-            var12
+            clamped
          );
-         this.drawSwitchControl(canvas, var8, var9, var12);
+         this.drawSwitchControl(canvas, centerX2, centerY2, clamped);
       }
    }
 
-   private void drawUtilityDividers(Canvas canvas, float var2, float var3, float var4, float var5) {
-      LINE_PAINT.setStrokeWidth(0.8F).setColor(alpha(-1191182337, var5));
+   private void drawUtilityDividers(Canvas canvas, float centerX, float centerY, float outerRadius, float opacity) {
+      LINE_PAINT.setStrokeWidth(0.8F).setColor(alpha(-1191182337, opacity));
 
-      for (float var9 : new float[]{-30.0F, 90.0F, 210.0F}) {
-         double var10 = Math.toRadians(var9);
-         float var12 = (float)Math.cos(var10);
-         float var13 = (float)Math.sin(var10);
-         float var14 = 8.8F;
+      for (float angleDegrees : new float[]{-30.0F, 90.0F, 210.0F}) {
+         double angleRadians = Math.toRadians(angleDegrees);
+         float cosAngle = (float)Math.cos(angleRadians);
+         float sinAngle = (float)Math.sin(angleRadians);
+         float innerRadius = 8.8F;
          canvas.drawLine(
-            var2 + var12 * var14,
-            var3 + var13 * var14,
-            var2 + var12 * (var4 - 1.5F),
-            var3 + var13 * (var4 - 1.5F),
+            centerX + cosAngle * innerRadius,
+            centerY + sinAngle * innerRadius,
+            centerX + cosAngle * (outerRadius - 1.5F),
+            centerY + sinAngle * (outerRadius - 1.5F),
             LINE_PAINT
          );
       }
    }
 
-   private void drawSwitchControl(Canvas canvas, float var2, float var3, float var4) {
-      float var5 = 6.8F + this.switchHover * 1.5F - this.switchPress * 0.7F;
-      int var6 = mix(-723211, UiTheme.accent(), this.switchHover * 0.32F);
-      SkijaUi.rounded(canvas, var2 - var5, var3 - var5, var5 * 2.0F, var5 * 2.0F, var5, alpha(var6, var4));
+   private void drawSwitchControl(Canvas canvas, float centerX, float centerY, float opacity) {
+      float radius = 6.8F + this.switchHover * 1.5F - this.switchPress * 0.7F;
+      int mix2 = mix(-723211, UiTheme.accent(), this.switchHover * 0.32F);
+      SkijaUi.rounded(canvas, centerX - radius, centerY - radius, radius * 2.0F, radius * 2.0F, radius, alpha(mix2, opacity));
       String text = "⇄";
-      float var8 = 5.4F;
-      float var9 = SkijaUi.boldTextWidth(text, var8);
+      float fontSize = 5.4F;
+      float textWidth = SkijaUi.boldTextWidth(text, fontSize);
       SkijaUi.boldText(
-         canvas, text, var2 - var9 * 0.5F, var3 - var5, var5 * 2.0F, alpha(-15657706, var4), var8
+         canvas, text, centerX - textWidth * 0.5F, centerY - radius, radius * 2.0F, alpha(-15657706, opacity), fontSize
       );
    }
 
-   private void drawUtility(Canvas canvas, String text, float var3, float var4, float var5, float var6, int var7, float var8) {
-      float var9 = 5.7F;
-      float var10 = SkijaUi.boldTextWidth(text, var9);
-      float var11 = var4 - 6.0F + var6;
+   private void drawUtility(Canvas canvas, String text, float centerX, float anchorY, float hover, float press, int color, float opacity) {
+      float fontSize = 5.7F;
+      float textWidth = SkijaUi.boldTextWidth(text, fontSize);
+      float textY = anchorY - 6.0F + press;
       SkijaUi.boldText(
-         canvas, text, var3 - var10 * 0.5F, var11, 12.0F, alpha(mix(-3222061, -1, var5), var8), var9
+         canvas, text, centerX - textWidth * 0.5F, textY, 12.0F, alpha(mix(-3222061, -1, hover), opacity), fontSize
       );
-      float var12 = 7.0F + var5 * 10.0F;
+      float underlineWidth = 7.0F + hover * 10.0F;
       SkijaUi.rounded(
          canvas,
-         var3 - var12 * 0.5F,
-         var4 + 9.0F,
-         var12,
+         centerX - underlineWidth * 0.5F,
+         anchorY + 9.0F,
+         underlineWidth,
          1.2F,
          0.6F,
-         alpha(var7, var8 * (0.35F + var5 * 0.65F))
+         alpha(color, opacity * (0.35F + hover * 0.65F))
       );
    }
 
-   private void drawBrand(Canvas canvas, float var2) {
-      float var3 = 22.0F;
-      float var4 = 17.0F;
-      SkijaUi.boldText(canvas, "Evelyn", var3, var4, 14.0F, alpha(-1, var2), 9.0F);
+   private void drawBrand(Canvas canvas, float contentAlpha) {
+      float brandX = 22.0F;
+      float brandY = 17.0F;
+      SkijaUi.boldText(canvas, "Evelyn", brandX, brandY, 14.0F, alpha(-1, contentAlpha), 9.0F);
       SkijaUi.text(
          canvas,
          cleanVersion(),
-         var3,
-         var4 + 13.0F,
+         brandX,
+         brandY + 13.0F,
          10.0F,
-         alpha(-6379098, var2),
+         alpha(-6379098, contentAlpha),
          6.2F
       );
    }
 
-   public boolean mouseClicked(MouseButtonEvent event, boolean var2) {
+   public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
       if (event.button() != 0 || this.pendingAction != null) {
          return false;
       }
 
       if (MenuThemes.isPrismHome()) {
-         int var7 = PrismStyle.homeHit(this.width, this.height, (float)event.x(), (float)event.y());
-         if (var7 < 0) {
+         int hitIndex = PrismStyle.homeHit(this.width, this.height, (float)event.x(), (float)event.y());
+         if (hitIndex < 0) {
             return false;
          }
 
-         this.prismFocus = var7;
-         this.prismOpen(var7);
+         this.prismFocus = hitIndex;
+         this.prismOpen(hitIndex);
          return true;
       } else {
          MainMenuScreen.Layout layout2 = this.layout();
-         float var4 = (float)event.x() - layout2.centerX();
-         float var5 = (float)event.y() - layout2.centerY();
-         float var6 = (float)Math.hypot(var4, var5);
-         if (var6 <= 15.0F && this.centerOpen <= 0.35F) {
+         float centerX2 = (float)event.x() - layout2.centerX();
+         float centerY2 = (float)event.y() - layout2.centerY();
+         float distance = (float)Math.hypot(centerX2, centerY2);
+         if (distance <= 15.0F && this.centerOpen <= 0.35F) {
             this.centerOpen = 1.0F;
             return true;
          }
 
-         if (this.centerOpen > 0.35F && var6 <= 57.0F) {
-            if (var6 <= 11.8F) {
+         if (this.centerOpen > 0.35F && distance <= 57.0F) {
+            if (distance <= 11.8F) {
                this.switchPress = 1.0F;
                this.queue(() -> {
                   TitleScreenMode.useVanilla();
                   this.minecraft.setScreen(new TitleScreen());
                });
             } else {
-               switch (utilityAt(var4, var5)) {
+               switch (utilityAt(centerX2, centerY2)) {
                   case 1:
                      this.quitPress = 1.0F;
                      this.queue(this.minecraft::stop);
@@ -409,60 +409,60 @@ public final class MainMenuScreen extends AbstractSkijaScreen {
       }
    }
 
-   private void updateMotion(MainMenuScreen.Layout layout2, float var2, boolean var3) {
-      float var4 = this.mouseX - layout2.centerX();
-      float var5 = this.mouseY - layout2.centerY();
-      float var6 = (float)Math.hypot(var4, var5);
-      float var7 = this.centerOpen > 0.08F ? 61.0F : 21.0F;
-      boolean var8 = var3 && var6 <= var7;
-      this.centerOpen = approach(this.centerOpen, var8 ? 1.0F : 0.0F, var2, 10.0F);
-      boolean var9 = var3 && this.centerOpen > 0.18F && var6 <= 61.0F;
-      boolean var10 = var9 && var6 <= 11.8F;
-      int var11 = utilityAt(var4, var5);
-      this.switchHover = approach(this.switchHover, var10 ? 1.0F : 0.0F, var2, 14.0F);
+   private void updateMotion(MainMenuScreen.Layout layout2, float delta, boolean interactive) {
+      float centerX2 = this.mouseX - layout2.centerX();
+      float centerY2 = this.mouseY - layout2.centerY();
+      float distance = (float)Math.hypot(centerX2, centerY2);
+      float centerOpen2 = this.centerOpen > 0.08F ? 61.0F : 21.0F;
+      boolean centerHovered = interactive && distance <= centerOpen2;
+      this.centerOpen = approach(this.centerOpen, centerHovered ? 1.0F : 0.0F, delta, 10.0F);
+      boolean overUtility = interactive && this.centerOpen > 0.18F && distance <= 61.0F;
+      boolean overSwitch = overUtility && distance <= 11.8F;
+      int utilityAt2 = utilityAt(centerX2, centerY2);
+      this.switchHover = approach(this.switchHover, overSwitch ? 1.0F : 0.0F, delta, 14.0F);
       this.quitHover = approach(
-         this.quitHover, var9 && !var10 && var11 == 1 ? 1.0F : 0.0F, var2, 14.0F
+         this.quitHover, overUtility && !overSwitch && utilityAt2 == 1 ? 1.0F : 0.0F, delta, 14.0F
       );
       this.settingsHover = approach(
-         this.settingsHover, var9 && !var10 && var11 == 0 ? 1.0F : 0.0F, var2, 14.0F
+         this.settingsHover, overUtility && !overSwitch && utilityAt2 == 0 ? 1.0F : 0.0F, delta, 14.0F
       );
       this.altHover = approach(
-         this.altHover, var9 && !var10 && var11 == 2 ? 1.0F : 0.0F, var2, 14.0F
+         this.altHover, overUtility && !overSwitch && utilityAt2 == 2 ? 1.0F : 0.0F, delta, 14.0F
       );
-      int var12 = sideAt(layout2, this.mouseX, this.mouseY);
+      int sideAt2 = sideAt(layout2, this.mouseX, this.mouseY);
       this.singleHover = approach(
-         this.singleHover, var3 && !var9 && var12 < 0 ? 1.0F : 0.0F, var2, 8.0F
+         this.singleHover, interactive && !overUtility && sideAt2 < 0 ? 1.0F : 0.0F, delta, 8.0F
       );
       this.multiHover = approach(
-         this.multiHover, var3 && !var9 && var12 >= 0 ? 1.0F : 0.0F, var2, 8.0F
+         this.multiHover, interactive && !overUtility && sideAt2 >= 0 ? 1.0F : 0.0F, delta, 8.0F
       );
-      this.singlePress = approach(this.singlePress, 0.0F, var2, 20.0F);
-      this.multiPress = approach(this.multiPress, 0.0F, var2, 20.0F);
-      this.quitPress = approach(this.quitPress, 0.0F, var2, 20.0F);
-      this.settingsPress = approach(this.settingsPress, 0.0F, var2, 20.0F);
-      this.altPress = approach(this.altPress, 0.0F, var2, 20.0F);
-      this.switchPress = approach(this.switchPress, 0.0F, var2, 20.0F);
+      this.singlePress = approach(this.singlePress, 0.0F, delta, 20.0F);
+      this.multiPress = approach(this.multiPress, 0.0F, delta, 20.0F);
+      this.quitPress = approach(this.quitPress, 0.0F, delta, 20.0F);
+      this.settingsPress = approach(this.settingsPress, 0.0F, delta, 20.0F);
+      this.altPress = approach(this.altPress, 0.0F, delta, 20.0F);
+      this.switchPress = approach(this.switchPress, 0.0F, delta, 20.0F);
    }
 
-   private static int utilityAt(float var0, float var1) {
-      float var2 = (float)Math.toDegrees(Math.atan2(var1, var0));
-      if (var2 < 0.0F) {
-         var2 += 360.0F;
+   private static int utilityAt(float offsetX, float offsetY) {
+      float angle = (float)Math.toDegrees(Math.atan2(offsetY, offsetX));
+      if (angle < 0.0F) {
+         angle += 360.0F;
       }
 
-      if (var2 >= 90.0F && var2 < 210.0F) {
+      if (angle >= 90.0F && angle < 210.0F) {
          return 1;
       } else {
-         return var2 >= 210.0F && var2 < 330.0F ? 2 : 0;
+         return angle >= 210.0F && angle < 330.0F ? 2 : 0;
       }
    }
 
-   private static int sideAt(MainMenuScreen.Layout layout2, float var1, float var2) {
-      float var3 = var1 - layout2.centerX();
-      float var4 = var2 - layout2.centerY();
-      double var5 = Math.toRadians(8.0);
-      float var7 = (float)(Math.cos(var5) * var3 + Math.sin(var5) * var4);
-      return var7 < 0.0F ? -1 : 1;
+   private static int sideAt(MainMenuScreen.Layout layout2, float pointX, float pointY) {
+      float centerX2 = pointX - layout2.centerX();
+      float centerY2 = pointY - layout2.centerY();
+      double angle = Math.toRadians(8.0);
+      float projection = (float)(Math.cos(angle) * centerX2 + Math.sin(angle) * centerY2);
+      return projection < 0.0F ? -1 : 1;
    }
 
    private void queue(Runnable action) {
@@ -472,14 +472,14 @@ public final class MainMenuScreen extends AbstractSkijaScreen {
 
    public boolean keyPressed(KeyEvent keyEvent) {
       if (MenuThemes.isPrismHome()) {
-         int var2 = keyEvent.key();
-         if (var2 == 258 || var2 == 262 || var2 == 263 || var2 == 264 || var2 == 265) {
-            int var3 = var2 == 263 ? -1 : (var2 == 265 ? -2 : (var2 == 264 ? 2 : 1));
-            this.prismFocus = Math.floorMod(this.prismFocus + var3, 7);
+         int key2 = keyEvent.key();
+         if (key2 == 258 || key2 == 262 || key2 == 263 || key2 == 264 || key2 == 265) {
+            int focusDelta = key2 == 263 ? -1 : (key2 == 265 ? -2 : (key2 == 264 ? 2 : 1));
+            this.prismFocus = Math.floorMod(this.prismFocus + focusDelta, 7);
             return true;
          }
 
-         if (var2 == 257 || var2 == 335 || var2 == 32) {
+         if (key2 == 257 || key2 == 335 || key2 == 32) {
             this.prismOpen(this.prismFocus);
             return true;
          }
@@ -493,86 +493,86 @@ public final class MainMenuScreen extends AbstractSkijaScreen {
    }
 
    private MainMenuScreen.Layout layout() {
-      float var1 = this.width * 0.5F;
-      float var2 = this.height * 0.5F;
-      float var3 = (float)Math.hypot(this.width, this.height) + 8.0F;
-      float var4 = this.width < 520
+      float width2 = this.width * 0.5F;
+      float height2 = this.height * 0.5F;
+      float distance = (float)Math.hypot(this.width, this.height) + 8.0F;
+      float width3 = this.width < 520
          ? this.width * 0.24F
          : Math.min(210.0F, this.width * 0.25F);
-      return new MainMenuScreen.Layout(var1, var2, var3, var4, this.width - var4);
+      return new MainMenuScreen.Layout(width2, height2, distance, width3, this.width - width3);
    }
 
-   private float frameDelta(long var1) {
-      float var3 = Math.min(
-         0.05F, Math.max(0.0F, (float)(var1 - this.lastFrame) / 1e+09F)
+   private float frameDelta(long now) {
+      float delta = Math.min(
+         0.05F, Math.max(0.0F, (float)(now - this.lastFrame) / 1e+09F)
       );
-      this.lastFrame = var1;
-      return var3;
+      this.lastFrame = now;
+      return delta;
    }
 
-   private MainMenuScreen.Entrance entrance(long var1) {
-      float var3 = (float)(var1 - this.openedAt) / 1.0E9F;
-      float var4 = easeOut(stage(var3, 0.0F, 0.7F));
-      float var5 = easeOut(stage(var3, 0.58F, 0.28F));
-      float var6 = easeOut(stage(var3, 0.86F, 0.28F));
-      float var7 = var5 < 1.0F ? lerp(0.18F, 1.55F, var5) : lerp(1.55F, 1.0F, var6);
-      float var8 = easeOut(stage(var3, 1.08F, 0.55F));
-      float var9 = easeOut(stage(var3, 1.34F, 0.4F));
-      return new MainMenuScreen.Entrance(Math.max(0.7F, var4), Math.max(0.65F, var5), var7, Math.max(0.75F, var8), Math.max(0.9F, var9), true, var3 >= 1.74F);
+   private MainMenuScreen.Entrance entrance(long now) {
+      float elapsed = (float)(now - this.openedAt) / 1.0E9F;
+      float easeOut2 = easeOut(stage(elapsed, 0.0F, 0.7F));
+      float easeOut3 = easeOut(stage(elapsed, 0.58F, 0.28F));
+      float easeOut4 = easeOut(stage(elapsed, 0.86F, 0.28F));
+      float dotScale = easeOut3 < 1.0F ? lerp(0.18F, 1.55F, easeOut3) : lerp(1.55F, 1.0F, easeOut4);
+      float easeOut5 = easeOut(stage(elapsed, 1.08F, 0.55F));
+      float easeOut6 = easeOut(stage(elapsed, 1.34F, 0.4F));
+      return new MainMenuScreen.Entrance(Math.max(0.7F, easeOut2), Math.max(0.65F, easeOut3), dotScale, Math.max(0.75F, easeOut5), Math.max(0.9F, easeOut6), true, elapsed >= 1.74F);
    }
 
-   private boolean entranceReady(long var1) {
-      return this.entrancePlayed || (float)(var1 - this.openedAt) / 1e+09F >= 1.5860001F;
+   private boolean entranceReady(long now) {
+      return this.entrancePlayed || (float)(now - this.openedAt) / 1e+09F >= 1.5860001F;
    }
 
-   private static float stage(float var0, float var1, float var2) {
-      return clamp((var0 - var1) / var2, 0.0F, 1.0F);
+   private static float stage(float time, float start, float duration) {
+      return clamp((time - start) / duration, 0.0F, 1.0F);
    }
 
-   private static float easeOut(float var0) {
-      float var1 = 1.0F - clamp(var0, 0.0F, 1.0F);
-      return 1.0F - var1 * var1 * var1;
+   private static float easeOut(float progress) {
+      float inverse = 1.0F - clamp(progress, 0.0F, 1.0F);
+      return 1.0F - inverse * inverse * inverse;
    }
 
-   private static float approach(float var0, float var1, float var2, float var3) {
-      return var0 + (var1 - var0) * (1.0F - (float)Math.exp(-var3 * var2));
+   private static float approach(float current, float target, float deltaTime, float speed) {
+      return current + (target - current) * (1.0F - (float)Math.exp(-speed * deltaTime));
    }
 
-   private static float smooth(float var0) {
-      float var1 = clamp(var0, 0.0F, 1.0F);
-      return var1 * var1 * (3.0F - 2.0F * var1);
+   private static float smooth(float progress) {
+      float clamped = clamp(progress, 0.0F, 1.0F);
+      return clamped * clamped * (3.0F - 2.0F * clamped);
    }
 
-   private static float lerp(float var0, float var1, float var2) {
-      return var0 + (var1 - var0) * var2;
+   private static float lerp(float from, float to, float t) {
+      return from + (to - from) * t;
    }
 
-   private static int mix(int var0, int var1, float var2) {
-      float var3 = clamp(var2, 0.0F, 1.0F);
-      int var4 = Math.round((var0 >>> 24 & 0xFF) + ((var1 >>> 24 & 0xFF) - (var0 >>> 24 & 0xFF)) * var3);
-      int var5 = Math.round((var0 >>> 16 & 0xFF) + ((var1 >>> 16 & 0xFF) - (var0 >>> 16 & 0xFF)) * var3);
-      int var6 = Math.round((var0 >>> 8 & 0xFF) + ((var1 >>> 8 & 0xFF) - (var0 >>> 8 & 0xFF)) * var3);
-      int var7 = Math.round((var0 & 0xFF) + ((var1 & 0xFF) - (var0 & 0xFF)) * var3);
-      return UiTheme.argb(var4, var5, var6, var7);
+   private static int mix(int fromColor, int toColor, float progress) {
+      float clamped = clamp(progress, 0.0F, 1.0F);
+      int alpha = Math.round((fromColor >>> 24 & 0xFF) + ((toColor >>> 24 & 0xFF) - (fromColor >>> 24 & 0xFF)) * clamped);
+      int red = Math.round((fromColor >>> 16 & 0xFF) + ((toColor >>> 16 & 0xFF) - (fromColor >>> 16 & 0xFF)) * clamped);
+      int green = Math.round((fromColor >>> 8 & 0xFF) + ((toColor >>> 8 & 0xFF) - (fromColor >>> 8 & 0xFF)) * clamped);
+      int blue = Math.round((fromColor & 0xFF) + ((toColor & 0xFF) - (fromColor & 0xFF)) * clamped);
+      return UiTheme.argb(alpha, red, green, blue);
    }
 
-   private static int alpha(int var0, float var1) {
-      int var2 = var0 >>> 24;
-      return UiTheme.withAlpha(var0, Math.round(var2 * clamp(var1, 0.0F, 1.0F)));
+   private static int alpha(int color, float opacity) {
+      int alphaChannel = color >>> 24;
+      return UiTheme.withAlpha(color, Math.round(alphaChannel * clamp(opacity, 0.0F, 1.0F)));
    }
 
-   private static float clamp(float var0, float var1, float var2) {
-      return Math.max(var1, Math.min(var2, var0));
+   private static float clamp(float num, float min2, float max2) {
+      return Math.max(min2, Math.min(max2, num));
    }
 
    private static String cleanVersion() {
       return "26.1".replaceFirst("^[vV]", "");
    }
 
-   private void drawSilk(Canvas canvas, MainMenuScreen.Layout layout2, long var3) {
-      float var5 = Math.min(this.height * 0.27F, 72.0F);
-      float var6 = EvelynUiPolicy.TOUCH ? this.height * 0.18F : (float)Math.sin(var3 % 12000000000L / 1.2E10 * Math.PI * 2.0) * this.height * 0.28F;
-      int var7 = canvas.save();
+   private void drawSilk(Canvas canvas, MainMenuScreen.Layout layout2, long now) {
+      float waveHeight = Math.min(this.height * 0.27F, 72.0F);
+      float waveCenterY = EvelynUiPolicy.TOUCH ? this.height * 0.18F : (float)Math.sin(now % 12000000000L / 1.2E10 * Math.PI * 2.0) * this.height * 0.28F;
+      int save2 = canvas.save();
 
       try {
          canvas.translate(layout2.centerX(), layout2.centerY());
@@ -580,15 +580,15 @@ public final class MainMenuScreen extends AbstractSkijaScreen {
 
          for (int index = 3; index > 0; index--) {
             LINE_PAINT.setStrokeWidth(index * 1.25F).setColor(UiTheme.withAlpha(UiTheme.accent(), 9 + (3 - index) * 9));
-            canvas.drawLine(-index * 0.6F, var6 - var5 * (1.0F - 0.14F * index), -index * 0.6F, var6 + var5 * (1.0F - 0.14F * index), LINE_PAINT);
+            canvas.drawLine(-index * 0.6F, waveCenterY - waveHeight * (1.0F - 0.14F * index), -index * 0.6F, waveCenterY + waveHeight * (1.0F - 0.14F * index), LINE_PAINT);
          }
       } finally {
-         canvas.restoreToCount(var7);
+         canvas.restoreToCount(save2);
       }
    }
 
-   private void prismOpen(int var1) {
-      switch (var1) {
+   private void prismOpen(int index) {
+      switch (index) {
          case 0:
             this.minecraft.setScreen(new SelectWorldScreen(this));
             break;

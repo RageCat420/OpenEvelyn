@@ -29,82 +29,82 @@ final class UiControls {
    private UiControls() {
    }
 
-   static void shadow(Canvas canvas, UiControls.Box box, float var2) {
+   static void shadow(Canvas canvas, UiControls.Box box, float radius) {
       SkijaUi.rounded(
          canvas,
          box.x() - 1.0F,
          box.y() + 3.0F,
          box.width() + 2.0F,
          box.height() + 4.0F,
-         var2 + 1.0F,
+         radius + 1.0F,
          1660944384
       );
    }
 
-   static void surface(Canvas canvas, UiControls.Box box, int var2, int var3, float var4) {
+   static void surface(Canvas canvas, UiControls.Box box, int fillColor, int borderColor, float radius) {
       if (MenuThemes.prismForScreen()) {
-         PrismStyle.glass(canvas, box.x(), box.y(), box.width(), box.height(), var4, -1.0F, -1.0F, 1.0F, false);
+         PrismStyle.glass(canvas, box.x(), box.y(), box.width(), box.height(), radius, -1.0F, -1.0F, 1.0F, false);
       } else {
-         SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), var4, var3);
+         SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), radius, borderColor);
          SkijaUi.rounded(
             canvas,
             box.x() + 1.0F,
             box.y() + 1.0F,
             Math.max(0.0F, box.width() - 2.0F),
             Math.max(0.0F, box.height() - 2.0F),
-            Math.max(0.0F, var4 - 1.0F),
-            var2
+            Math.max(0.0F, radius - 1.0F),
+            fillColor
          );
          SkijaUi.rounded(canvas, box.x() + 2.0F, box.y() + 1.0F, Math.max(0.0F, box.width() - 4.0F), 1.0F, 0.5F, 520093695);
       }
    }
 
-   static void card(Canvas canvas, UiControls.Box box, boolean var2, boolean var3) {
+   static void card(Canvas canvas, UiControls.Box box, boolean hovered, boolean selected) {
       if (MenuThemes.prismForScreen()) {
-         PrismSurfaces.field(canvas, box.x, box.y, box.width, box.height, var3, var2);
+         PrismSurfaces.field(canvas, box.x, box.y, box.width, box.height, selected, hovered);
       } else {
-         int var4 = var3 ? UiTheme.withAlpha(UiTheme.accent(), 40) : (var2 ? -937680335 : -1726736346);
-         int var5 = var3 ? UiTheme.withAlpha(UiTheme.accent(), 150) : (var2 ? 754974719 : 385875967);
-         surface(canvas, box, var4, var5, 6.0F);
+         int fillColor = selected ? UiTheme.withAlpha(UiTheme.accent(), 40) : (hovered ? -937680335 : -1726736346);
+         int borderColor = selected ? UiTheme.withAlpha(UiTheme.accent(), 150) : (hovered ? 754974719 : 385875967);
+         surface(canvas, box, fillColor, borderColor, 6.0F);
       }
    }
 
-   static void disc(Canvas canvas, float var1, float var2, float var3, int var4) {
-      SkijaUi.rounded(canvas, var1, var2, var3, var3, var3 * 0.5F, var4);
+   static void disc(Canvas canvas, float x, float y, float diameter, int color) {
+      SkijaUi.rounded(canvas, x, y, diameter, diameter, diameter * 0.5F, color);
    }
 
-   static int onAccent(int var0) {
-      int var1 = var0 >> 16 & 0xFF;
-      int var2 = var0 >> 8 & 0xFF;
-      int var3 = var0 & 0xFF;
-      double var4 = (
-            0.299 * var1
-               + 0.587 * var2
-               + 0.114 * var3
+   static int onAccent(int color) {
+      int red = color >> 16 & 0xFF;
+      int green = color >> 8 & 0xFF;
+      int blue = color & 0xFF;
+      double luminance = (
+            0.299 * red
+               + 0.587 * green
+               + 0.114 * blue
          )
          / 255.0;
-      return var4 > 0.6 ? -16052716 : -854792;
+      return luminance > 0.6 ? -16052716 : -854792;
    }
 
-   static void brand(Canvas canvas, String text, float var2, float var3, float var4, int var5, float var6, float var7) {
-      float var8 = var2;
+   static void brand(Canvas canvas, String text, float x, float y, float height, int color, float fontSize, float letterSpacing) {
+      float cursorX = x;
 
       for (int index = 0; index < text.length(); index++) {
          String text2 = text.substring(index, index + 1);
-         SkijaUi.boldText(canvas, text2, var8, var3, var4, var5, var6);
-         var8 += SkijaUi.boldTextWidth(text2, var6) + var7;
+         SkijaUi.boldText(canvas, text2, cursorX, y, height, color, fontSize);
+         cursorX += SkijaUi.boldTextWidth(text2, fontSize) + letterSpacing;
       }
    }
 
-   static float brandWidth(String text, float var1, float var2) {
+   static float brandWidth(String text, float fontSize, float letterSpacing) {
       if (text != null && !text.isEmpty()) {
-         float var3 = -var2;
+         float totalWidth = -letterSpacing;
 
          for (int index = 0; index < text.length(); index++) {
-            var3 += SkijaUi.boldTextWidth(text.substring(index, index + 1), var1) + var2;
+            totalWidth += SkijaUi.boldTextWidth(text.substring(index, index + 1), fontSize) + letterSpacing;
          }
 
-         return var3;
+         return totalWidth;
       } else {
          return 0.0F;
       }
@@ -119,56 +119,56 @@ final class UiControls {
       surface(canvas, box, -1726736346, 385875967, 6.0F);
    }
 
-   static void button(Canvas canvas, UiControls.Box box, String text, boolean var3, boolean var4, UiControls.Tone tone) {
-      int var6 = UiTheme.accent();
+   static void button(Canvas canvas, UiControls.Box box, String text, boolean hovered, boolean enabled, UiControls.Tone tone) {
+      int accent2 = UiTheme.accent();
       if (MenuThemes.prismForScreen()) {
          PrismStyle.glass(
-            canvas, box.x, box.y, box.width, box.height, 3.0F, var3 ? box.x + box.width * 0.5F : -1.0F, var3 ? box.y : -1.0F, var4 ? 1.0F : 0.53F, false
+            canvas, box.x, box.y, box.width, box.height, 3.0F, hovered ? box.x + box.width * 0.5F : -1.0F, hovered ? box.y : -1.0F, enabled ? 1.0F : 0.53F, false
          );
-         if (var4 && (tone == UiControls.Tone.PRIMARY || tone == UiControls.Tone.DANGER)) {
+         if (enabled && (tone == UiControls.Tone.PRIMARY || tone == UiControls.Tone.DANGER)) {
             SkijaUi.rounded(canvas, box.x + 2.0F, box.y + 4.0F, 1.5F, box.height - 8.0F, 1.0F, tone == UiControls.Tone.DANGER ? -616535 : -6426396);
          }
 
-         centeredText(canvas, text, box, var4 ? -593158 : -5726787, true);
+         centeredText(canvas, text, box, enabled ? -593158 : -5726787, true);
       } else {
-         int var7;
-         int var8;
-         int var9;
-         if (!var4) {
-            var7 = 302912544;
-            var8 = 385875967;
-            var9 = -10722190;
+         int fillColor;
+         int borderColor;
+         int textColor;
+         if (!enabled) {
+            fillColor = 302912544;
+            borderColor = 385875967;
+            textColor = -10722190;
          } else if (tone == UiControls.Tone.PRIMARY) {
-            var7 = var3 ? var6 : UiTheme.withAlpha(var6, 205);
-            var8 = var6;
-            var9 = onAccent(var6);
+            fillColor = hovered ? accent2 : UiTheme.withAlpha(accent2, 205);
+            borderColor = accent2;
+            textColor = onAccent(accent2);
          } else if (tone == UiControls.Tone.DANGER) {
-            var7 = var3 ? -421506996 : 870338636;
-            var8 = var3 ? -2076596 : 1725976652;
-            var9 = var3 ? -854792 : -1006174;
+            fillColor = hovered ? -421506996 : 870338636;
+            borderColor = hovered ? -2076596 : 1725976652;
+            textColor = hovered ? -854792 : -1006174;
          } else {
-            var7 = var3 ? -937680335 : -1726736346;
-            var8 = var3 ? UiTheme.withAlpha(var6, 130) : 754974719;
-            var9 = -854792;
+            fillColor = hovered ? -937680335 : -1726736346;
+            borderColor = hovered ? UiTheme.withAlpha(accent2, 130) : 754974719;
+            textColor = -854792;
          }
 
-         SkijaUi.rounded(canvas, box.x, box.y, box.width, box.height, 6.0F, var8);
-         SkijaUi.rounded(canvas, box.x + 1.0F, box.y + 1.0F, Math.max(0.0F, box.width - 2.0F), Math.max(0.0F, box.height - 2.0F), Math.max(0.0F, 5.0F), var7);
-         if (var4 && tone != UiControls.Tone.PRIMARY) {
+         SkijaUi.rounded(canvas, box.x, box.y, box.width, box.height, 6.0F, borderColor);
+         SkijaUi.rounded(canvas, box.x + 1.0F, box.y + 1.0F, Math.max(0.0F, box.width - 2.0F), Math.max(0.0F, box.height - 2.0F), Math.max(0.0F, 5.0F), fillColor);
+         if (enabled && tone != UiControls.Tone.PRIMARY) {
             SkijaUi.rounded(canvas, box.x + 2.0F, box.y + 1.0F, Math.max(0.0F, box.width - 4.0F), 1.0F, 0.5F, 520093695);
          }
 
-         centeredText(canvas, text, box, var9, true);
+         centeredText(canvas, text, box, textColor, true);
       }
    }
 
-   static void menuItem(Canvas canvas, UiControls.Box box2, String text2, boolean var3, UiControls.Tone tone) {
-      int var5 = UiTheme.accent();
-      boolean var6 = tone == UiControls.Tone.DANGER;
-      int var7 = var3 ? -937680335 : -1726736346;
-      int var8 = var3 ? (var6 ? -2076596 : UiTheme.withAlpha(var5, 150)) : 385875967;
-      surface(canvas, box2, var7, var8, 6.0F);
-      if (var3) {
+   static void menuItem(Canvas canvas, UiControls.Box box2, String text2, boolean hovered, UiControls.Tone tone) {
+      int accent2 = UiTheme.accent();
+      boolean isDanger = tone == UiControls.Tone.DANGER;
+      int fillColor = hovered ? -937680335 : -1726736346;
+      int borderColor = hovered ? (isDanger ? -2076596 : UiTheme.withAlpha(accent2, 150)) : 385875967;
+      surface(canvas, box2, fillColor, borderColor, 6.0F);
+      if (hovered) {
          SkijaUi.rounded(
             canvas,
             box2.x() + 2.0F,
@@ -176,72 +176,72 @@ final class UiControls {
             3.0F,
             Math.max(0.0F, box2.height() - 8.0F),
             1.5F,
-            var6 ? -2076596 : var5
+            isDanger ? -2076596 : accent2
          );
       }
 
-      int var9 = var6 ? (var3 ? -809309 : -3176829) : (var3 ? -854792 : -6643024);
+      int textColor = isDanger ? (hovered ? -809309 : -3176829) : (hovered ? -854792 : -6643024);
       UiControls.Box box = new UiControls.Box(
          box2.x() + 16.0F, box2.y(), box2.width() - 20.0F, box2.height()
       );
       String text = ellipsize(text2, Math.max(0.0F, box.width()), true);
-      SkijaUi.boldText(canvas, text, box.x(), box.y(), box.height(), var9, 8.5F);
+      SkijaUi.boldText(canvas, text, box.x(), box.y(), box.height(), textColor, 8.5F);
    }
 
-   static void centeredText(Canvas canvas, String text3, UiControls.Box box, int var3, boolean var4) {
-      String text2 = ellipsize(text3, Math.max(0.0F, box.width - 8.0F), var4);
-      float var6 = var4 ? SkijaUi.boldTextWidth(text2) : SkijaUi.textWidth(text2);
-      float var7 = box.x + Math.max(0.0F, (box.width - var6) * 0.5F);
-      if (var4) {
-         SkijaUi.boldText(canvas, text2, var7, box.y, box.height, var3);
+   static void centeredText(Canvas canvas, String text3, UiControls.Box box, int color, boolean bold) {
+      String text2 = ellipsize(text3, Math.max(0.0F, box.width - 8.0F), bold);
+      float measuredWidth = bold ? SkijaUi.boldTextWidth(text2) : SkijaUi.textWidth(text2);
+      float textX = box.x + Math.max(0.0F, (box.width - measuredWidth) * 0.5F);
+      if (bold) {
+         SkijaUi.boldText(canvas, text2, textX, box.y, box.height, color);
       } else {
-         SkijaUi.text(canvas, text2, var7, box.y, box.height, var3);
+         SkijaUi.text(canvas, text2, textX, box.y, box.height, color);
       }
    }
 
-   static String ellipsize(String text, float var1) {
-      return ellipsize(text, var1, false);
+   static String ellipsize(String text, float maxWidth) {
+      return ellipsize(text, maxWidth, false);
    }
 
-   static String ellipsize(String text2, float var1, boolean var2) {
+   static String ellipsize(String text2, float maxWidth, boolean bold) {
       String text = Objects.requireNonNullElse(text2, "");
-      if (var1 <= 0.0F) {
+      if (maxWidth <= 0.0F) {
          return "";
       }
 
-      if (measure(text, var2) <= var1) {
+      if (measure(text, bold) <= maxWidth) {
          return text;
       }
 
       String text3 = "...";
       int count = text.length();
 
-      while (count > 0 && measure(text.substring(0, count) + text3, var2) > var1) {
+      while (count > 0 && measure(text.substring(0, count) + text3, bold) > maxWidth) {
          count = text.offsetByCodePoints(count, -1);
       }
 
-      return count == 0 && measure(text3, var2) > var1 ? "" : text.substring(0, count) + text3;
+      return count == 0 && measure(text3, bold) > maxWidth ? "" : text.substring(0, count) + text3;
    }
 
-   static float clamp(float var0, float var1, float var2) {
-      return Math.max(var1, Math.min(var2, var0));
+   static float clamp(float num, float min2, float max2) {
+      return Math.max(min2, Math.min(max2, num));
    }
 
-   private static float measure(String text, boolean var1) {
-      return var1 ? SkijaUi.boldTextWidth(text) : SkijaUi.textWidth(text);
+   private static float measure(String text, boolean bold) {
+      return bold ? SkijaUi.boldTextWidth(text) : SkijaUi.textWidth(text);
    }
 
    record Box(float x, float y, float width, float height) {
-      boolean contains(double var1, double var3) {
-         return var1 >= this.x && var1 < this.x + this.width && var3 >= this.y && var3 < this.y + this.height;
+      boolean contains(double pointX, double pointY) {
+         return pointX >= this.x && pointX < this.x + this.width && pointY >= this.y && pointY < this.y + this.height;
       }
 
-      UiControls.Box inset(float var1) {
+      UiControls.Box inset(float padding) {
          return new UiControls.Box(
-            this.x + var1,
-            this.y + var1,
-            Math.max(0.0F, this.width - var1 * 2.0F),
-            Math.max(0.0F, this.height - var1 * 2.0F)
+            this.x + padding,
+            this.y + padding,
+            Math.max(0.0F, this.width - padding * 2.0F),
+            Math.max(0.0F, this.height - padding * 2.0F)
          );
       }
    }
@@ -258,18 +258,18 @@ final class UiControls {
       private int viewStart;
       private boolean focused;
 
-      TextInput(int var1) {
-         this(var1, false, var0 -> true);
+      TextInput(int slotId) {
+         this(slotId, false, codepoint -> true);
       }
 
-      TextInput(int var1, boolean var2) {
-         this(var1, var2, var0 -> true);
+      TextInput(int lengthLimit, boolean isPassword) {
+         this(lengthLimit, isPassword, codepoint -> true);
       }
 
-      TextInput(int var1, boolean var2, IntPredicate intPredicate) {
-         this.maxLength = Math.max(0, var1);
-         this.password = var2;
-         this.characterFilter = intPredicate == null ? var0 -> true : intPredicate;
+      TextInput(int x, boolean isPassword, IntPredicate intPredicate) {
+         this.maxLength = Math.max(0, x);
+         this.password = isPassword;
+         this.characterFilter = intPredicate == null ? codepoint -> true : intPredicate;
       }
 
       void setBounds(UiControls.Box box) {
@@ -318,38 +318,38 @@ final class UiControls {
          this.anchor = this.cursor;
       }
 
-      boolean click(double var1, double var3, boolean var5) {
-         if (!this.bounds.contains(var1, var3)) {
+      boolean click(double mouseX, double mouseY, boolean doubleClick) {
+         if (!this.bounds.contains(mouseX, mouseY)) {
             this.blur();
             return false;
          }
 
          this.focused = true;
-         if (var5) {
+         if (doubleClick) {
             this.cursor = this.value.length();
             this.anchor = 0;
             return true;
          }
 
          String text2 = this.displayValue();
-         float var7 = (float)var1 - this.bounds.x - 5.0F;
-         int var8 = this.viewStart;
-         float var9 = Math.abs(var7);
+         float relativeX = (float)mouseX - this.bounds.x - 5.0F;
+         int viewStart2 = this.viewStart;
+         float bestDistance = Math.abs(relativeX);
 
          for (int index = this.viewStart; index <= text2.length(); index = nextIndex(text2, index)) {
-            float var11 = inputTextWidth(text2.substring(this.viewStart, index));
-            float var12 = Math.abs(var7 - var11);
-            if (var12 < var9) {
-               var8 = index;
-               var9 = var12;
+            float inputTextWidth2 = inputTextWidth(text2.substring(this.viewStart, index));
+            float distance = Math.abs(relativeX - inputTextWidth2);
+            if (distance < bestDistance) {
+               viewStart2 = index;
+               bestDistance = distance;
             }
 
-            if (var11 > this.bounds.width - 2.0F && var11 > var7 || index == text2.length()) {
+            if (inputTextWidth2 > this.bounds.width - 2.0F && inputTextWidth2 > relativeX || index == text2.length()) {
                break;
             }
          }
 
-         this.cursor = Math.min(var8, this.value.length());
+         this.cursor = Math.min(viewStart2, this.value.length());
          this.anchor = this.cursor;
          return true;
       }
@@ -389,32 +389,32 @@ final class UiControls {
                return true;
             }
 
-            boolean var3 = keyEvent.hasShiftDown();
+            boolean shiftDown = keyEvent.hasShiftDown();
             if (keyEvent.key() == 263) {
-               this.moveCursor(previousIndex(this.value, this.cursor), var3);
+               this.moveCursor(previousIndex(this.value, this.cursor), shiftDown);
                return true;
             }
 
             if (keyEvent.key() == 262) {
-               this.moveCursor(nextIndex(this.value, this.cursor), var3);
+               this.moveCursor(nextIndex(this.value, this.cursor), shiftDown);
                return true;
             }
 
             if (keyEvent.key() == 268) {
-               this.moveCursor(0, var3);
+               this.moveCursor(0, shiftDown);
                return true;
             }
 
             if (keyEvent.key() == 269) {
-               this.moveCursor(this.value.length(), var3);
+               this.moveCursor(this.value.length(), shiftDown);
                return true;
             }
 
             if (keyEvent.key() == 259) {
                if (!this.deleteSelection() && this.cursor > 0) {
-                  int var4 = previousIndex(this.value, this.cursor);
-                  this.value.delete(var4, this.cursor);
-                  this.cursor = var4;
+                  int previousIndex2 = previousIndex(this.value, this.cursor);
+                  this.value.delete(previousIndex2, this.cursor);
+                  this.cursor = previousIndex2;
                   this.anchor = this.cursor;
                }
 
@@ -441,17 +441,17 @@ final class UiControls {
          }
       }
 
-      void draw(Canvas canvas, int var2, int var3) {
-         this.draw(canvas, var2, var3, UiTheme.accent(), -1726736346, 754974719);
+      void draw(Canvas canvas, int mouseX, int mouseY) {
+         this.draw(canvas, mouseX, mouseY, UiTheme.accent(), -1726736346, 754974719);
       }
 
-      void draw(Canvas canvas, int var2, int var3, int var4, int var5, int var6) {
-         boolean var7 = this.bounds.contains(var2, var3);
-         int var8 = this.focused ? var4 : (var7 ? UiTheme.TEXT_FAINT : var6);
+      void draw(Canvas canvas, int mouseX, int width2, int height2, int fillColor, int borderColor) {
+         boolean contains2 = this.bounds.contains(mouseX, width2);
+         int focused2 = this.focused ? height2 : (contains2 ? UiTheme.TEXT_FAINT : borderColor);
          if (MenuThemes.prismForScreen()) {
-            PrismSurfaces.field(canvas, this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height, this.focused, var7);
+            PrismSurfaces.field(canvas, this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height, this.focused, contains2);
          } else {
-            SkijaUi.rounded(canvas, this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height, 4.0F, var8);
+            SkijaUi.rounded(canvas, this.bounds.x, this.bounds.y, this.bounds.width, this.bounds.height, 4.0F, focused2);
             SkijaUi.rounded(
                canvas,
                this.bounds.x + 1.0F,
@@ -459,7 +459,7 @@ final class UiControls {
                Math.max(0.0F, this.bounds.width - 2.0F),
                Math.max(0.0F, this.bounds.height - 2.0F),
                Math.max(0.0F, 3.0F),
-               var5
+               fillColor
             );
          }
 
@@ -477,62 +477,62 @@ final class UiControls {
             );
          } else {
             String text2 = this.displayValue();
-            float var10 = Math.max(0.0F, this.bounds.width - 10.0F);
-            this.keepCursorVisible(text2, var10);
-            int var11 = this.viewStart;
+            float textAreaWidth = Math.max(0.0F, this.bounds.width - 10.0F);
+            this.keepCursorVisible(text2, textAreaWidth);
+            int viewStart2 = this.viewStart;
 
-            while (var11 < text2.length()) {
-               int var12 = nextIndex(text2, var11);
-               if (inputTextWidth(text2.substring(this.viewStart, var12)) > var10) {
+            while (viewStart2 < text2.length()) {
+               int nextIndex2 = nextIndex(text2, viewStart2);
+               if (inputTextWidth(text2.substring(this.viewStart, nextIndex2)) > textAreaWidth) {
                   break;
                }
 
-               var11 = var12;
+               viewStart2 = nextIndex2;
             }
 
             if (this.hasSelection()) {
-               int var16 = Math.max(Math.min(this.cursor, this.anchor), this.viewStart);
-               int var13 = Math.min(Math.max(this.cursor, this.anchor), var11);
-               if (var16 < var13) {
-                  float var14 = this.bounds.x + 5.0F + inputTextWidth(text2.substring(this.viewStart, var16));
-                  float var15 = inputTextWidth(text2.substring(var16, var13));
-                  SkijaUi.fill(canvas, var14, this.bounds.y + 4.0F, var15, Math.max(1.0F, this.bounds.height - 8.0F), UiTheme.withAlpha(var4, 48));
+               int visibleSelectionStart = Math.max(Math.min(this.cursor, this.anchor), this.viewStart);
+               int visibleSelectionEnd = Math.min(Math.max(this.cursor, this.anchor), viewStart2);
+               if (visibleSelectionStart < visibleSelectionEnd) {
+                  float bounds2 = this.bounds.x + 5.0F + inputTextWidth(text2.substring(this.viewStart, visibleSelectionStart));
+                  float inputTextWidth2 = inputTextWidth(text2.substring(visibleSelectionStart, visibleSelectionEnd));
+                  SkijaUi.fill(canvas, bounds2, this.bounds.y + 4.0F, inputTextWidth2, Math.max(1.0F, this.bounds.height - 8.0F), UiTheme.withAlpha(height2, 48));
                }
             }
 
-            SkijaUi.textWithFallback(canvas, text2.substring(this.viewStart, var11), this.bounds.x + 5.0F, this.bounds.y, this.bounds.height, UiTheme.TEXT, 9.0F);
+            SkijaUi.textWithFallback(canvas, text2.substring(this.viewStart, viewStart2), this.bounds.x + 5.0F, this.bounds.y, this.bounds.height, UiTheme.TEXT, 9.0F);
             if (this.focused && System.currentTimeMillis() / 500L % 2L == 0L) {
-               int var17 = Math.max(this.viewStart, Math.min(this.cursor, var11));
-               float var18 = this.bounds.x + 5.0F + inputTextWidth(text2.substring(this.viewStart, var17));
-               SkijaUi.fill(canvas, var18, this.bounds.y + 4.0F, 1.0F, Math.max(1.0F, this.bounds.height - 8.0F), UiTheme.TEXT);
+               int visibleCursor = Math.max(this.viewStart, Math.min(this.cursor, viewStart2));
+               float bounds3 = this.bounds.x + 5.0F + inputTextWidth(text2.substring(this.viewStart, visibleCursor));
+               SkijaUi.fill(canvas, bounds3, this.bounds.y + 4.0F, 1.0F, Math.max(1.0F, this.bounds.height - 8.0F), UiTheme.TEXT);
             }
          }
       }
 
-      private void keepCursorVisible(String text2, float var2) {
+      private void keepCursorVisible(String text2, float maxWidth) {
          this.viewStart = Math.max(0, Math.min(this.viewStart, Math.min(this.cursor, text2.length())));
-         if (inputTextWidth(text2.substring(this.viewStart, this.cursor)) > var2) {
-            int var3 = this.cursor;
+         if (inputTextWidth(text2.substring(this.viewStart, this.cursor)) > maxWidth) {
+            int cursor2 = this.cursor;
 
-            while (var3 > 0) {
-               int var4 = previousIndex(text2, var3);
-               if (inputTextWidth(text2.substring(var4, this.cursor)) > var2) {
+            while (cursor2 > 0) {
+               int previousIndex2 = previousIndex(text2, cursor2);
+               if (inputTextWidth(text2.substring(previousIndex2, this.cursor)) > maxWidth) {
                   break;
                }
 
-               var3 = var4;
+               cursor2 = previousIndex2;
             }
 
-            this.viewStart = var3;
+            this.viewStart = cursor2;
          }
 
          while (this.cursor == text2.length() && this.viewStart > 0) {
-            int var5 = previousIndex(text2, this.viewStart);
-            if (inputTextWidth(text2.substring(var5, this.cursor)) > var2) {
+            int previousIndex3 = previousIndex(text2, this.viewStart);
+            if (inputTextWidth(text2.substring(previousIndex3, this.cursor)) > maxWidth) {
                break;
             }
 
-            this.viewStart = var5;
+            this.viewStart = previousIndex3;
          }
       }
 
@@ -554,9 +554,9 @@ final class UiControls {
          int count = this.maxLength - this.value.length();
          if (count > 0 && !text2.isEmpty()) {
             StringBuilder builder = new StringBuilder(Math.min(count, text2.length()));
-            text2.codePoints().forEach(var3x -> {
-               if (builder.length() < count && !Character.isISOControl(var3x) && this.characterFilter.test(var3x)) {
-                  String text3 = Character.toString(var3x);
+            text2.codePoints().forEach(codePoint -> {
+               if (builder.length() < count && !Character.isISOControl(codePoint) && this.characterFilter.test(codePoint)) {
+                  String text3 = Character.toString(codePoint);
                   if (builder.length() + text3.length() <= count) {
                      builder.append(text3);
                   }
@@ -580,37 +580,37 @@ final class UiControls {
             return false;
          }
 
-         int var1 = Math.min(this.cursor, this.anchor);
-         int var2 = Math.max(this.cursor, this.anchor);
-         this.value.delete(var1, var2);
-         this.cursor = var1;
-         this.anchor = var1;
+         int selectionStart = Math.min(this.cursor, this.anchor);
+         int selectionEnd = Math.max(this.cursor, this.anchor);
+         this.value.delete(selectionStart, selectionEnd);
+         this.cursor = selectionStart;
+         this.anchor = selectionStart;
          return true;
       }
 
-      private void moveCursor(int var1, boolean var2) {
-         this.cursor = Math.max(0, Math.min(this.value.length(), var1));
-         if (!var2) {
+      private void moveCursor(int position, boolean extendSelection) {
+         this.cursor = Math.max(0, Math.min(this.value.length(), position));
+         if (!extendSelection) {
             this.anchor = this.cursor;
          }
       }
 
-      private static int previousIndex(CharSequence charSequence, int var1) {
-         if (var1 <= 0) {
+      private static int previousIndex(CharSequence charSequence, int index) {
+         if (index <= 0) {
             return 0;
          }
 
-         char var2 = charSequence.charAt(var1 - 1);
-         return Character.isLowSurrogate(var2) && var1 > 1 && Character.isHighSurrogate(charSequence.charAt(var1 - 2)) ? var1 - 2 : var1 - 1;
+         char character = charSequence.charAt(index - 1);
+         return Character.isLowSurrogate(character) && index > 1 && Character.isHighSurrogate(charSequence.charAt(index - 2)) ? index - 2 : index - 1;
       }
 
-      private static int nextIndex(CharSequence charSequence, int var1) {
-         if (var1 >= charSequence.length()) {
+      private static int nextIndex(CharSequence charSequence, int index) {
+         if (index >= charSequence.length()) {
             return charSequence.length();
          }
 
-         char var2 = charSequence.charAt(var1);
-         return Character.isHighSurrogate(var2) && var1 + 1 < charSequence.length() && Character.isLowSurrogate(charSequence.charAt(var1 + 1)) ? var1 + 2 : var1 + 1;
+         char character = charSequence.charAt(index);
+         return Character.isHighSurrogate(character) && index + 1 < charSequence.length() && Character.isLowSurrogate(charSequence.charAt(index + 1)) ? index + 2 : index + 1;
       }
    }
 

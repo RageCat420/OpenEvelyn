@@ -197,9 +197,9 @@ public final class QQUtils {
       return result;
    }
 
-   private static String regQuery(String key, String value) {
+   private static String regQuery(String key, String valueName) {
       try {
-         ProcessBuilder pb = new ProcessBuilder("reg", "query", key, "/v", value);
+         ProcessBuilder pb = new ProcessBuilder("reg", "query", key, "/v", valueName);
          pb.redirectErrorStream(true);
          Process p = pb.start();
          BufferedReader reader = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8));
@@ -226,7 +226,7 @@ public final class QQUtils {
 
          reader.close();
          p.waitFor();
-         Matcher m = Pattern.compile(value + "\\s+REG_\\w+\\s+(\\S+)").matcher(output);
+         Matcher m = Pattern.compile(valueName + "\\s+REG_\\w+\\s+(\\S+)").matcher(output);
          if (m.find()) {
             String raw = m.group(1).trim();
             if (isValidQQ(raw)) {

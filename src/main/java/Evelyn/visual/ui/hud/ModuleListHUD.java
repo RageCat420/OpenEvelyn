@@ -78,87 +78,87 @@ public final class ModuleListHUD extends EpsilonHudModule {
    protected void renderHud(Render2DEvent event) {
       if (!this.noPlayer() && !this.isMinecraftFont()) {
          float scaleValue = this.scale.get().floatValue();
-         float var3 = 10.0F * scaleValue;
-         float var4 = var3 * 1.35F;
-         float var5 = 3.0F * scaleValue;
-         float var6 = 2.0F * scaleValue;
-         float var7 = 4.0F * scaleValue;
-         float var8 = iconDiameter(var4, scaleValue);
-         float var9 = this.iconGap(scaleValue);
-         float var10 = this.iconsEnabled() ? var8 + var9 : 0.0F;
+         float fontSize = 10.0F * scaleValue;
+         float rowHeight = fontSize * 1.35F;
+         float sidePadding = 3.0F * scaleValue;
+         float outerPadding = 2.0F * scaleValue;
+         float plainPadding = 4.0F * scaleValue;
+         float iconDiameter2 = iconDiameter(rowHeight, scaleValue);
+         float iconSpacing = this.iconGap(scaleValue);
+         float iconAreaWidth = this.iconsEnabled() ? iconDiameter2 + iconSpacing : 0.0F;
          List<ModuleListHUD.Row> list = this.collectRows();
          if (list.isEmpty()) {
             this.updateBounds(this.defaultWidth(), this.defaultHeight());
          } else {
-            float var12 = 0.0F;
+            float maxRowWidth = 0.0F;
 
             for (ModuleListHUD.Row row : list) {
                if (row.alpha() > 0.01F) {
-                  var12 = Math.max(var12, this.skijaWidth(row, var3));
+                  maxRowWidth = Math.max(maxRowWidth, this.skijaWidth(row, fontSize));
                }
             }
 
-            float var32 = var12 + (this.background.get() ? var5 * 2.0F + var6 : var7) + var10;
-            float var33 = this.renderX(event, var32);
-            float var15 = this.renderY(event, this.estimatedHeight(list, var4, scaleValue));
-            boolean var16 = this.xPosition.get() > 500;
+            float panelWidth = maxRowWidth + (this.background.get() ? sidePadding * 2.0F + outerPadding : plainPadding) + iconAreaWidth;
+            float panelX = this.renderX(event, panelWidth);
+            float panelY = this.renderY(event, this.estimatedHeight(list, rowHeight, scaleValue));
+            boolean rightAligned = this.xPosition.get() > 500;
             Canvas canvas2 = event.canvas();
-            float var18 = var15;
-            int var19 = 0;
+            float rowY = panelY;
+            int rowIndex = 0;
             ArrayList list2 = new ArrayList();
 
             for (ModuleListHUD.Row row2 : list) {
-               float var23 = row2.alpha();
-               if (!(var23 <= 0.01F)) {
-                  float var24 = this.clientTextWidth(row2.name(), var3);
-                  float var25 = var24 + (row2.suffix().isBlank() ? 0.0F : this.clientTextWidth(row2.suffix(), var3));
-                  float var26 = (1.0F - var23) * (var32 + 10.0F * scaleValue);
-                  float var28 = 0.0F;
-                  float var29 = 0.0F;
-                  float var30 = 0.0F;
-                  float var27;
+               float alpha2 = row2.alpha();
+               if (!(alpha2 <= 0.01F)) {
+                  float nameWidth = this.clientTextWidth(row2.name(), fontSize);
+                  float rowWidth = nameWidth + (row2.suffix().isBlank() ? 0.0F : this.clientTextWidth(row2.suffix(), fontSize));
+                  float slideOffset = (1.0F - alpha2) * (panelWidth + 10.0F * scaleValue);
+                  float backgroundX = 0.0F;
+                  float backgroundWidth = 0.0F;
+                  float iconX = 0.0F;
+                  float textX;
                   if (this.background.get()) {
-                     var29 = var25 + var5 * 2.0F + var6;
-                     var28 = var16 ? var33 + var32 - var10 - var29 + var26 : var33 - var26;
-                     var27 = var28 + var5 + (var16 ? 0.0F : var6);
-                     var30 = var28 + var29 + var9;
+                     backgroundWidth = rowWidth + sidePadding * 2.0F + outerPadding;
+                     backgroundX = rightAligned ? panelX + panelWidth - iconAreaWidth - backgroundWidth + slideOffset : panelX - slideOffset;
+                     textX = backgroundX + sidePadding + (rightAligned ? 0.0F : outerPadding);
+                     iconX = backgroundX + backgroundWidth + iconSpacing;
                   } else {
-                     float var31 = var16 ? var33 + var32 - var25 + var26 : var33 - var26;
-                     var27 = var16 ? var31 - 2.0F * scaleValue : var31 + 2.0F * scaleValue;
+                     float baseTextX = rightAligned ? panelX + panelWidth - rowWidth + slideOffset : panelX - slideOffset;
+                     textX = rightAligned ? baseTextX - 2.0F * scaleValue : baseTextX + 2.0F * scaleValue;
                   }
 
-                  list2.add(new ModuleListHUD.RowLayout(row2, var27, var18, var25, var24, var19++, var28, var29, var30, var8));
-                  var18 += (var4 + this.spacing.get().intValue() * scaleValue) * var23;
+                  list2.add(new ModuleListHUD.RowLayout(row2, textX, rowY, rowWidth, nameWidth, rowIndex++, backgroundX, backgroundWidth, iconX, iconDiameter2));
+                  rowY += (rowHeight + this.spacing.get().intValue() * scaleValue) * alpha2;
                }
             }
 
             if (this.background.get()) {
-               this.drawBackground(canvas2, list2, var4, scaleValue, var16, withAlpha(this.backgroundColor.argb(), maxAlpha(list2)), false);
+               this.drawBackground(canvas2, list2, rowHeight, scaleValue, rightAligned, withAlpha(this.backgroundColor.argb(), maxAlpha(list2)), false);
                if (this.bar.get()) {
-                  this.drawBar(canvas2, list2, var4, scaleValue, var16, var16 ? var33 + var32 : var33, list.size(), false);
+                  this.drawBar(canvas2, list2, rowHeight, scaleValue, rightAligned, rightAligned ? panelX + panelWidth : panelX, list.size(), false);
                }
             }
 
             if (this.iconsEnabled()) {
-               this.drawCategoryIcons(canvas2, list2, var4, list.size(), false);
+               this.drawCategoryIcons(canvas2, list2, rowHeight, list.size(), false);
             }
 
-            float var34 = Math.max(var4, var18 - var15);
+            float totalHeight = Math.max(rowHeight, rowY - panelY);
             if (this.glow.get()) {
                SkijaUi.glowLayer(
                   canvas2,
-                  var33,
-                  var15,
-                  var32,
-                  var34,
+                  panelX,
+                  panelY,
+                  panelWidth,
+                  totalHeight,
                   4.0F * scaleValue,
                   this.glowStrength.get(),
-                  () -> this.drawClientRows(canvas2, list2, list.size(), var4, var3, false)
+                  () -> this.drawClientRows(canvas2, list2, list.size(), rowHeight, fontSize, false)
                );
             }
 
-            this.drawClientRows(canvas2, list2, list.size(), var4, var3, true);
-            this.updateBounds(var32, var34);
+            this.drawClientRows(canvas2, list2, list.size(), rowHeight, fontSize, true);
+            this.updateBounds(panelWidth, totalHeight);
          }
       }
    }
@@ -167,88 +167,88 @@ public final class ModuleListHUD extends EpsilonHudModule {
    private void onVanillaHud(VanillaHudRenderEvent vanillaHudRenderEvent) {
       if (!this.noPlayer() && this.isMinecraftFont()) {
          float scaleValue = this.scale.get().floatValue();
-         byte var3 = 9;
-         float var4 = var3 + this.spacing.get();
-         float var5 = 3.0F;
-         float var6 = 2.0F;
-         float var7 = 4.0F;
-         float var8 = iconDiameter(var4, 1.0F);
-         float var9 = this.iconGap(1.0F);
-         float var10 = this.iconsEnabled() ? var8 + var9 : 0.0F;
+         byte rowHeight = 9;
+         float rowStep = rowHeight + this.spacing.get();
+         float sidePadding = 3.0F;
+         float outerPadding = 2.0F;
+         float plainPadding = 4.0F;
+         float iconDiameter2 = iconDiameter(rowStep, 1.0F);
+         float iconSpacing = this.iconGap(1.0F);
+         float iconAreaWidth = this.iconsEnabled() ? iconDiameter2 + iconSpacing : 0.0F;
          List<ModuleListHUD.Row> list2 = this.collectRows();
          if (list2.isEmpty()) {
             this.updateBounds(this.defaultWidth(), this.defaultHeight());
          } else {
-            float var12 = 0.0F;
+            float maxRowWidth = 0.0F;
 
             for (ModuleListHUD.Row row2 : list2) {
                if (row2.alpha() > 0.01F) {
-                  var12 = Math.max(var12, this.vanillaWidth(row2));
+                  maxRowWidth = Math.max(maxRowWidth, this.vanillaWidth(row2));
                }
             }
 
-            float var34 = var12 + (this.background.get() ? var5 * 2.0F + var6 : var7) + var10;
-            float var35 = this.estimatedHeight(list2, var4, 1.0F);
-            float var15 = var34 * scaleValue;
-            float var16 = var35 * scaleValue;
-            float var17 = this.renderX(vanillaHudRenderEvent.width(), var15);
-            float var18 = this.renderY(vanillaHudRenderEvent.height(), var16);
-            boolean var19 = this.xPosition.get() > 500;
-            this.updateBounds(var15, Math.max(var4 * scaleValue, var16));
-            float var20 = 0.0F;
-            int var21 = 0;
+            float panelWidth = maxRowWidth + (this.background.get() ? sidePadding * 2.0F + outerPadding : plainPadding) + iconAreaWidth;
+            float panelHeight = this.estimatedHeight(list2, rowStep, 1.0F);
+            float scaledWidth = panelWidth * scaleValue;
+            float scaledHeight = panelHeight * scaleValue;
+            float panelX = this.renderX(vanillaHudRenderEvent.width(), scaledWidth);
+            float panelY = this.renderY(vanillaHudRenderEvent.height(), scaledHeight);
+            boolean rightAligned = this.xPosition.get() > 500;
+            this.updateBounds(scaledWidth, Math.max(rowStep * scaleValue, scaledHeight));
+            float rowY = 0.0F;
+            int rowIndex = 0;
             ArrayList<ModuleListHUD.RowLayout> list = new ArrayList<>();
 
             for (ModuleListHUD.Row row3 : list2) {
-               float var25 = row3.alpha();
-               if (!(var25 <= 0.01F)) {
-                  int var26 = this.mc.font.width(row3.name());
-                  float var27 = var26 + (row3.suffix().isBlank() ? 0 : this.mc.font.width(row3.suffix()));
-                  float var28 = (1.0F - var25) * (var34 + 10.0F);
-                  float var30 = 0.0F;
-                  float var31 = 0.0F;
-                  float var32 = 0.0F;
-                  float var29;
+               float alpha2 = row3.alpha();
+               if (!(alpha2 <= 0.01F)) {
+                  int nameTextWidth = this.mc.font.width(row3.name());
+                  float rowWidth = nameTextWidth + (row3.suffix().isBlank() ? 0 : this.mc.font.width(row3.suffix()));
+                  float slideOffset = (1.0F - alpha2) * (panelWidth + 10.0F);
+                  float backgroundX = 0.0F;
+                  float backgroundWidth = 0.0F;
+                  float iconX = 0.0F;
+                  float rowTextX;
                   if (this.background.get()) {
-                     var31 = var27 + var5 * 2.0F + var6;
-                     var30 = var19 ? var34 - var10 - var31 + var28 : -var28;
-                     var29 = var30 + var5 + (var19 ? 0.0F : var6);
-                     var32 = var30 + var31 + var9;
+                     backgroundWidth = rowWidth + sidePadding * 2.0F + outerPadding;
+                     backgroundX = rightAligned ? panelWidth - iconAreaWidth - backgroundWidth + slideOffset : -slideOffset;
+                     rowTextX = backgroundX + sidePadding + (rightAligned ? 0.0F : outerPadding);
+                     iconX = backgroundX + backgroundWidth + iconSpacing;
                   } else {
-                     float var33 = var19 ? var34 - var27 + var28 : -var28;
-                     var29 = var19 ? var33 - 2.0F : var33 + 2.0F;
+                     float baseTextX = rightAligned ? panelWidth - rowWidth + slideOffset : -slideOffset;
+                     rowTextX = rightAligned ? baseTextX - 2.0F : baseTextX + 2.0F;
                   }
 
-                  list.add(new ModuleListHUD.RowLayout(row3, var29, var20, var27, var26, var21++, var30, var31, var32, var8));
-                  var20 += (var4 + this.spacing.get().intValue()) * var25;
+                  list.add(new ModuleListHUD.RowLayout(row3, rowTextX, rowY, rowWidth, nameTextWidth, rowIndex++, backgroundX, backgroundWidth, iconX, iconDiameter2));
+                  rowY += (rowStep + this.spacing.get().intValue()) * alpha2;
                }
             }
 
             if (this.background.get()) {
-               int var36 = this.applyOpacity(withAlpha(this.backgroundColor.argb(), maxAlpha(list)));
-               SkijaRenderer.renderMainTarget(var10x -> {
-                  int var11x = var10x.save();
+               int backgroundFillColor = this.applyOpacity(withAlpha(this.backgroundColor.argb(), maxAlpha(list)));
+               SkijaRenderer.renderMainTarget(canvas -> {
+                  int saveCount = canvas.save();
 
                   try {
-                     var10x.translate(var17, var18);
-                     var10x.scale(scaleValue, scaleValue);
-                     this.drawBackground(var10x, list, var4, 1.0F, var19, var36, true);
+                     canvas.translate(panelX, panelY);
+                     canvas.scale(scaleValue, scaleValue);
+                     this.drawBackground(canvas, list, rowStep, 1.0F, rightAligned, backgroundFillColor, true);
                      if (this.bar.get()) {
-                        this.drawBar(var10x, list, var4, 1.0F, var19, var19 ? var34 : 0.0F, list2.size(), true);
+                        this.drawBar(canvas, list, rowStep, 1.0F, rightAligned, rightAligned ? panelWidth : 0.0F, list2.size(), true);
                      }
 
                      if (this.iconsEnabled()) {
-                        this.drawCategoryIcons(var10x, list, var4, list2.size(), true);
+                        this.drawCategoryIcons(canvas, list, rowStep, list2.size(), true);
                      }
                   } finally {
-                     var10x.restoreToCount(var11x);
+                     canvas.restoreToCount(saveCount);
                   }
                });
             }
 
             GuiGraphicsExtractor graphics2 = vanillaHudRenderEvent.graphics();
             graphics2.pose().pushMatrix();
-            graphics2.pose().translate(var17, var18);
+            graphics2.pose().translate(panelX, panelY);
             graphics2.pose().scale(scaleValue, scaleValue);
 
             for (ModuleListHUD.RowLayout rowLayout : list) {
@@ -267,44 +267,44 @@ public final class ModuleListHUD extends EpsilonHudModule {
       }
    }
 
-   private void drawBackground(Canvas canvas, List<ModuleListHUD.RowLayout> list, float var3, float var4, boolean var5, int var6, boolean var7) {
-      if (!list.isEmpty() && (var6 >>> 24 & 0xFF) != 0) {
-         float var8 = this.continuous.get() ? 1.25F * var4 : -0.65F * var4;
-         float backgroundRadiusValue = this.backgroundRadius.get().intValue() * var4;
+   private void drawBackground(Canvas canvas, List<ModuleListHUD.RowLayout> list, float rowHeight, float scale, boolean rightAligned, int color, boolean opacityApplied) {
+      if (!list.isEmpty() && (color >>> 24 & 0xFF) != 0) {
+         float continuous2 = this.continuous.get() ? 1.25F * scale : -0.65F * scale;
+         float backgroundRadiusValue = this.backgroundRadius.get().intValue() * scale;
          PathBuilder pathBuilder = new PathBuilder();
 
          try {
             for (int index = 0; index < list.size(); index++) {
                ModuleListHUD.RowLayout rowLayout = (ModuleListHUD.RowLayout)list.get(index);
-               float var13 = rowLayout.backgroundX();
-               float var14 = rowLayout.backgroundWidth();
-               float var15 = rowLayout.y() - var8;
-               float var16 = rowLayout.y() + var3 + var8;
+               float backgroundX2 = rowLayout.backgroundX();
+               float backgroundWidth2 = rowLayout.backgroundWidth();
+               float rowTop = rowLayout.y() - continuous2;
+               float rowBottom = rowLayout.y() + rowHeight + continuous2;
                if (this.continuous.get() && index + 1 < list.size()) {
-                  var16 = Math.max(var16, ((ModuleListHUD.RowLayout)list.get(index + 1)).y() + var8);
+                  rowBottom = Math.max(rowBottom, ((ModuleListHUD.RowLayout)list.get(index + 1)).y() + continuous2);
                }
 
-               float var17 = Math.max(1.0F, var16 - var15);
-               boolean var18 = this.iconsEnabled() && this.iconContinuous.get();
-               float var19 = var14 + (var18 ? rowLayout.iconDiameter() : 0.0F);
-               float var20 = Math.min(backgroundRadiusValue, Math.min(var19, var17) * 0.5F);
-               float var21 = Math.min(var17 * 0.5F, Math.max(var20, rowLayout.iconDiameter() * 0.5F));
-               float[] array = var18
-                  ? new float[]{var20, var20, var21, var21, var21, var21, var20, var20}
+               float shapeHeight = Math.max(1.0F, rowBottom - rowTop);
+               boolean continuousIcons = this.iconsEnabled() && this.iconContinuous.get();
+               float rowBackgroundWidth = backgroundWidth2 + (continuousIcons ? rowLayout.iconDiameter() : 0.0F);
+               float leftRadius = Math.min(backgroundRadiusValue, Math.min(rowBackgroundWidth, shapeHeight) * 0.5F);
+               float rightRadius = Math.min(shapeHeight * 0.5F, Math.max(leftRadius, rowLayout.iconDiameter() * 0.5F));
+               float[] array = continuousIcons
+                  ? new float[]{leftRadius, leftRadius, rightRadius, rightRadius, rightRadius, rightRadius, leftRadius, leftRadius}
                   : (
                      this.iconsEnabled()
-                        ? new float[]{var20, var20, var20, var20, var20, var20, var20, var20}
+                        ? new float[]{leftRadius, leftRadius, leftRadius, leftRadius, leftRadius, leftRadius, leftRadius, leftRadius}
                         : (
-                           var5
-                              ? new float[]{var20, var20, 0.0F, 0.0F, 0.0F, 0.0F, var20, var20}
-                              : new float[]{0.0F, 0.0F, var20, var20, var20, var20, 0.0F, 0.0F}
+                           rightAligned
+                              ? new float[]{leftRadius, leftRadius, 0.0F, 0.0F, 0.0F, 0.0F, leftRadius, leftRadius}
+                              : new float[]{0.0F, 0.0F, leftRadius, leftRadius, leftRadius, leftRadius, 0.0F, 0.0F}
                         )
                   );
-               pathBuilder.addRRect(RRect.makeComplexXYWH(var13, var15, var19, var17, array));
-               if (this.iconsEnabled() && !var18) {
-                  float var23 = iconY(rowLayout, var3);
-                  float var24 = rowLayout.iconDiameter();
-                  pathBuilder.addRRect(RRect.makeXYWH(rowLayout.iconX(), var23, var24, var24, var24 * 0.5F));
+               pathBuilder.addRRect(RRect.makeComplexXYWH(backgroundX2, rowTop, rowBackgroundWidth, shapeHeight, array));
+               if (this.iconsEnabled() && !continuousIcons) {
+                  float iconY2 = iconY(rowLayout, rowHeight);
+                  float iconDiameter2 = rowLayout.iconDiameter();
+                  pathBuilder.addRRect(RRect.makeXYWH(rowLayout.iconX(), iconY2, iconDiameter2, iconDiameter2, iconDiameter2 * 0.5F));
                }
             }
 
@@ -312,18 +312,18 @@ public final class ModuleListHUD extends EpsilonHudModule {
 
             try {
                if (this.backgroundShadow.get()) {
-                  int var30 = withAlpha(-1946157056, maxAlpha(list));
-                  if (var7) {
-                     var30 = this.applyOpacity(var30);
+                  int withAlpha2 = withAlpha(-1946157056, maxAlpha(list));
+                  if (opacityApplied) {
+                     withAlpha2 = this.applyOpacity(withAlpha2);
                   }
 
-                  SkijaUi.dropShadowPath(canvas, path, 7.0F * var4, var30);
+                  SkijaUi.dropShadowPath(canvas, path, 7.0F * scale, withAlpha2);
                }
 
                if (MenuThemes.isPrism()) {
-                  HudRenderUtil.coloredPath(canvas, path, var6);
+                  HudRenderUtil.coloredPath(canvas, path, color);
                } else {
-                  SkijaUi.fillPath(canvas, path, var6);
+                  SkijaUi.fillPath(canvas, path, color);
                }
             } catch (Throwable error4) {
                if (path != null) {
@@ -354,24 +354,24 @@ public final class ModuleListHUD extends EpsilonHudModule {
       }
    }
 
-   private void drawCategoryIcons(Canvas canvas, List<ModuleListHUD.RowLayout> list, float var3, int var4, boolean var5) {
+   private void drawCategoryIcons(Canvas canvas, List<ModuleListHUD.RowLayout> list, float rowHeight, int rowCount, boolean opacityApplied) {
       for (ModuleListHUD.RowLayout rowLayout : list) {
-         float var8 = rowLayout.iconDiameter() * 0.64F;
+         float iconSize = rowLayout.iconDiameter() * 0.64F;
          String text = categoryIcon(rowLayout.row().category());
-         float var10 = SkijaUi.iconWidth(text, var8, SkijaUi.IconSet.LUCIDE);
-         int var11 = withAlpha(this.rowColor(rowLayout.index(), var4), rowLayout.row().alpha());
-         if (var5) {
-            var11 = this.applyOpacity(var11);
+         float glyphWidth = SkijaUi.iconWidth(text, iconSize, SkijaUi.IconSet.LUCIDE);
+         int withAlpha2 = withAlpha(this.rowColor(rowLayout.index(), rowCount), rowLayout.row().alpha());
+         if (opacityApplied) {
+            withAlpha2 = this.applyOpacity(withAlpha2);
          }
 
          SkijaUi.icon(
             canvas,
             text,
-            rowLayout.iconX() + (rowLayout.iconDiameter() - var10) * 0.5F,
-            iconY(rowLayout, var3),
+            rowLayout.iconX() + (rowLayout.iconDiameter() - glyphWidth) * 0.5F,
+            iconY(rowLayout, rowHeight),
             rowLayout.iconDiameter(),
-            var11,
-            var8,
+            withAlpha2,
+            iconSize,
             SkijaUi.IconSet.LUCIDE
          );
       }
@@ -381,103 +381,103 @@ public final class ModuleListHUD extends EpsilonHudModule {
       return this.background.get() && this.ico.get();
    }
 
-   private float iconGap(float var1) {
-      return this.iconContinuous.get() ? 0.0F : 2.5F * var1;
+   private float iconGap(float scale) {
+      return this.iconContinuous.get() ? 0.0F : 2.5F * scale;
    }
 
-   private static float iconDiameter(float var0, float var1) {
-      return Math.max(6.0F * var1, var0 - 2.0F * var1);
+   private static float iconDiameter(float rowHeight, float scale) {
+      return Math.max(6.0F * scale, rowHeight - 2.0F * scale);
    }
 
-   private static float iconY(ModuleListHUD.RowLayout rowLayout, float var1) {
-      return rowLayout.y() + (var1 - rowLayout.iconDiameter()) * 0.5F;
+   private static float iconY(ModuleListHUD.RowLayout rowLayout, float rowHeight) {
+      return rowLayout.y() + (rowHeight - rowLayout.iconDiameter()) * 0.5F;
    }
 
    private static String categoryIcon(Category category2) {
       return CategoryGlyphs.forCategory(category2);
    }
 
-   private void drawBar(Canvas canvas, List<ModuleListHUD.RowLayout> list, float var3, float var4, boolean var5, float var6, int var7, boolean var8) {
+   private void drawBar(Canvas canvas, List<ModuleListHUD.RowLayout> list, float rowHeight, float scale, boolean rightAligned, float barX, int rowCount, boolean opacityApplied) {
       if (!list.isEmpty()) {
-         float var9 = 1.25F * var4;
-         float var10 = Math.max(1.0F, 1.5F * var4);
-         float var11 = var5 ? var6 - var10 : var6;
+         float barOverlap = 1.25F * scale;
+         float barWidth = Math.max(1.0F, 1.5F * scale);
+         float barLeftX = rightAligned ? barX - barWidth : barX;
 
          for (int index2 = 0; index2 < list.size(); index2++) {
             ModuleListHUD.RowLayout rowLayout = (ModuleListHUD.RowLayout)list.get(index2);
-            float var14 = rowLayout.y() - var9;
-            float var15 = rowLayout.y() + var3 + var9;
+            float barTop = rowLayout.y() - barOverlap;
+            float barBottom = rowLayout.y() + rowHeight + barOverlap;
             if (index2 + 1 < list.size()) {
-               var15 = Math.max(var15, ((ModuleListHUD.RowLayout)list.get(index2 + 1)).y() + var9);
+               barBottom = Math.max(barBottom, ((ModuleListHUD.RowLayout)list.get(index2 + 1)).y() + barOverlap);
             }
 
-            int var16 = withAlpha(this.rowColor(rowLayout.index(), var7), rowLayout.row().alpha());
-            if (var8) {
-               var16 = this.applyOpacity(var16);
+            int withAlpha2 = withAlpha(this.rowColor(rowLayout.index(), rowCount), rowLayout.row().alpha());
+            if (opacityApplied) {
+               withAlpha2 = this.applyOpacity(withAlpha2);
             }
 
-            SkijaUi.fill(canvas, var11, var14, var10, Math.max(1.0F, var15 - var14), var16);
+            SkijaUi.fill(canvas, barLeftX, barTop, barWidth, Math.max(1.0F, barBottom - barTop), withAlpha2);
          }
       }
    }
 
    private static float maxAlpha(List<ModuleListHUD.RowLayout> list) {
-      float var1 = 0.0F;
+      float maxRowAlpha = 0.0F;
 
       for (ModuleListHUD.RowLayout rowLayout : list) {
-         var1 = Math.max(var1, rowLayout.row().alpha());
+         maxRowAlpha = Math.max(maxRowAlpha, rowLayout.row().alpha());
       }
 
-      return var1;
+      return maxRowAlpha;
    }
 
-   private void drawClientText(Canvas canvas, String text, float var3, float var4, float var5, int var6, float var7) {
+   private void drawClientText(Canvas canvas, String text, float x, float y, float height, int color, float fontSize) {
       if (this.shadow.get()) {
-         SkijaUi.textShadowWithFallback(canvas, text, var3, var4, var5, var6, var7, this.clientFontOverride());
+         SkijaUi.textShadowWithFallback(canvas, text, x, y, height, color, fontSize, this.clientFontOverride());
       } else {
-         SkijaUi.textWithFallback(canvas, text, var3, var4, var5, var6, var7, this.clientFontOverride());
+         SkijaUi.textWithFallback(canvas, text, x, y, height, color, fontSize, this.clientFontOverride());
       }
    }
 
-   private void drawClientRows(Canvas canvas, List<ModuleListHUD.RowLayout> list, int var3, float var4, float var5, boolean var6) {
+   private void drawClientRows(Canvas canvas, List<ModuleListHUD.RowLayout> list, int rowCount, float rowHeight, float fontSize, boolean useShadow) {
       for (ModuleListHUD.RowLayout rowLayout : list) {
          ModuleListHUD.Row row2 = rowLayout.row();
-         int var10 = withAlpha(this.rowColor(rowLayout.index(), var3), row2.alpha());
-         if (var6) {
-            this.drawClientText(canvas, row2.name(), rowLayout.textX(), rowLayout.y(), var4, var10, var5);
+         int withAlpha2 = withAlpha(this.rowColor(rowLayout.index(), rowCount), row2.alpha());
+         if (useShadow) {
+            this.drawClientText(canvas, row2.name(), rowLayout.textX(), rowLayout.y(), rowHeight, withAlpha2, fontSize);
          } else {
-            SkijaUi.textWithFallback(canvas, row2.name(), rowLayout.textX(), rowLayout.y(), var4, var10, var5, this.clientFontOverride());
+            SkijaUi.textWithFallback(canvas, row2.name(), rowLayout.textX(), rowLayout.y(), rowHeight, withAlpha2, fontSize, this.clientFontOverride());
          }
 
          if (!row2.suffix().isBlank()) {
-            int var11 = withAlpha(-5592406, row2.alpha());
-            if (var6) {
-               this.drawClientText(canvas, row2.suffix(), rowLayout.textX() + rowLayout.nameWidth(), rowLayout.y(), var4, var11, var5);
+            int withAlpha3 = withAlpha(-5592406, row2.alpha());
+            if (useShadow) {
+               this.drawClientText(canvas, row2.suffix(), rowLayout.textX() + rowLayout.nameWidth(), rowLayout.y(), rowHeight, withAlpha3, fontSize);
             } else {
-               SkijaUi.textWithFallback(canvas, row2.suffix(), rowLayout.textX() + rowLayout.nameWidth(), rowLayout.y(), var4, var11, var5, this.clientFontOverride());
+               SkijaUi.textWithFallback(canvas, row2.suffix(), rowLayout.textX() + rowLayout.nameWidth(), rowLayout.y(), rowHeight, withAlpha3, fontSize, this.clientFontOverride());
             }
          }
       }
    }
 
-   private void drawVanillaText(GuiGraphicsExtractor graphics, String text2, float var3, float var4, int var5) {
-      int var6 = Math.round(var3);
-      int var7 = Math.round(var4);
+   private void drawVanillaText(GuiGraphicsExtractor graphics, String text2, float x, float y, int color) {
+      int textX = Math.round(x);
+      int textY = Math.round(y);
       if (this.glow.get()) {
-         int var8 = 48 + Math.max(1, Math.min(10, this.glowStrength.get())) * 20;
-         int var9 = Math.min(var8, var5 >>> 24 & 0xFF);
-         int var10 = var9 << 24 | var5 & 16777215;
-         graphics.text(this.mc.font, text2, var6 - 1, var7, var10, false);
-         graphics.text(this.mc.font, text2, var6 + 1, var7, var10, false);
-         graphics.text(this.mc.font, text2, var6, var7 - 1, var10, false);
-         graphics.text(this.mc.font, text2, var6, var7 + 1, var10, false);
-         graphics.text(this.mc.font, text2, var6 - 1, var7 - 1, var10, false);
-         graphics.text(this.mc.font, text2, var6 + 1, var7 - 1, var10, false);
-         graphics.text(this.mc.font, text2, var6 - 1, var7 + 1, var10, false);
-         graphics.text(this.mc.font, text2, var6 + 1, var7 + 1, var10, false);
+         int glowAlphaCap = 48 + Math.max(1, Math.min(10, this.glowStrength.get())) * 20;
+         int glowAlpha = Math.min(glowAlphaCap, color >>> 24 & 0xFF);
+         int glowColor = glowAlpha << 24 | color & 16777215;
+         graphics.text(this.mc.font, text2, textX - 1, textY, glowColor, false);
+         graphics.text(this.mc.font, text2, textX + 1, textY, glowColor, false);
+         graphics.text(this.mc.font, text2, textX, textY - 1, glowColor, false);
+         graphics.text(this.mc.font, text2, textX, textY + 1, glowColor, false);
+         graphics.text(this.mc.font, text2, textX - 1, textY - 1, glowColor, false);
+         graphics.text(this.mc.font, text2, textX + 1, textY - 1, glowColor, false);
+         graphics.text(this.mc.font, text2, textX - 1, textY + 1, glowColor, false);
+         graphics.text(this.mc.font, text2, textX + 1, textY + 1, glowColor, false);
       }
 
-      graphics.text(this.mc.font, text2, var6, var7, var5, this.shadow.get());
+      graphics.text(this.mc.font, text2, textX, textY, color, this.shadow.get());
    }
 
    @Override
@@ -496,18 +496,18 @@ public final class ModuleListHUD extends EpsilonHudModule {
             && module.category() != Category.HUD
             && module.isToggleable()
             && (!this.onlyImportant.get() || module.category() != Category.RENDER)) {
-            float var4 = module.isEnabled() ? 1.0F : 0.0F;
-            float var5 = this.visibility.getOrDefault(module, var4);
-            var5 += (var4 - var5) * 0.16F;
-            if (Math.abs(var4 - var5) < 0.004F) {
-               var5 = var4;
+            float targetVisibility = module.isEnabled() ? 1.0F : 0.0F;
+            float visibility2 = this.visibility.getOrDefault(module, targetVisibility);
+            visibility2 += (targetVisibility - visibility2) * 0.16F;
+            if (Math.abs(targetVisibility - visibility2) < 0.004F) {
+               visibility2 = targetVisibility;
             }
 
-            this.visibility.put(module, var5);
-            if (!(var5 <= 0.01F)) {
+            this.visibility.put(module, visibility2);
+            if (!(visibility2 <= 0.01F)) {
                String text = splitName(module.displayName());
                String text2 = this.moduleInfo.get() && module.getInfo() != null ? " " + LocalizedText.freeform(module.getInfo().trim()) : "";
-               list.add(new ModuleListHUD.Row(text, text2, module.category(), var5));
+               list.add(new ModuleListHUD.Row(text, text2, module.category(), visibility2));
             }
          }
       }
@@ -516,50 +516,50 @@ public final class ModuleListHUD extends EpsilonHudModule {
       return list;
    }
 
-   private int rowColor(int var1, int var2) {
+   private int rowColor(int rowIndex, int rowCount) {
       return switch ((ModuleListHUD.ColorMode)this.colorMode.get()) {
-         case Sync -> HUD.INSTANCE.whiteMode.get() ? -1 : HUD.INSTANCE.getColor(var1);
-         case Gradient -> this.gradient(var1, var2);
-         case Rainbow -> rainbow(var1);
+         case Sync -> HUD.INSTANCE.whiteMode.get() ? -1 : HUD.INSTANCE.getColor(rowIndex);
+         case Gradient -> this.gradient(rowIndex, rowCount);
+         case Rainbow -> rainbow(rowIndex);
          case Custom -> this.customColor.argb();
       };
    }
 
-   private int gradient(int var1, int var2) {
-      float var3 = var2 <= 1 ? 0.0F : (float)var1 / (var2 - 1);
+   private int gradient(int index, int count) {
+      float progress = count <= 1 ? 0.0F : (float)index / (count - 1);
       Color color2 = this.gradientStart.get();
       Color color = this.gradientEnd.get();
-      int var6 = Math.round(color2.getRed() + (color.getRed() - color2.getRed()) * var3);
-      int var7 = Math.round(color2.getGreen() + (color.getGreen() - color2.getGreen()) * var3);
-      int var8 = Math.round(color2.getBlue() + (color.getBlue() - color2.getBlue()) * var3);
-      return 0xFF000000 | var6 << 16 | var7 << 8 | var8;
+      int red = Math.round(color2.getRed() + (color.getRed() - color2.getRed()) * progress);
+      int green = Math.round(color2.getGreen() + (color.getGreen() - color2.getGreen()) * progress);
+      int blue = Math.round(color2.getBlue() + (color.getBlue() - color2.getBlue()) * progress);
+      return 0xFF000000 | red << 16 | green << 8 | blue;
    }
 
-   private static int rainbow(int var0) {
-      double var1 = Math.ceil(System.currentTimeMillis() - var0 * 110L)
+   private static int rainbow(int index) {
+      double now = Math.ceil(System.currentTimeMillis() - index * 110L)
          / 11.0
          % 360.0;
-      int var3 = Color.HSBtoRGB(
-         (float)(var1 / 360.0), 1.0F, 1.0F
+      int rgb = Color.HSBtoRGB(
+         (float)(now / 360.0), 1.0F, 1.0F
       );
-      return 0xFF000000 | var3 & 16777215;
+      return 0xFF000000 | rgb & 16777215;
    }
 
-   private float estimatedHeight(List<ModuleListHUD.Row> list, float var2, float var3) {
-      float var4 = 0.0F;
+   private float estimatedHeight(List<ModuleListHUD.Row> list, float rowStep, float scale) {
+      float totalHeight = 0.0F;
 
       for (ModuleListHUD.Row row : list) {
          if (row.alpha() > 0.01F) {
-            var4 += (var2 + this.spacing.get().intValue() * var3) * row.alpha();
+            totalHeight += (rowStep + this.spacing.get().intValue() * scale) * row.alpha();
          }
       }
 
-      return Math.max(var2, var4);
+      return Math.max(rowStep, totalHeight);
    }
 
-   private float skijaWidth(ModuleListHUD.Row row, float var2) {
-      float var3 = this.clientTextWidth(row.name(), var2);
-      return row.suffix().isBlank() ? var3 : var3 + this.clientTextWidth(row.suffix(), var2);
+   private float skijaWidth(ModuleListHUD.Row row, float fontSize) {
+      float nameWidth = this.clientTextWidth(row.name(), fontSize);
+      return row.suffix().isBlank() ? nameWidth : nameWidth + this.clientTextWidth(row.suffix(), fontSize);
    }
 
    private void sortRowsByWidth(List<ModuleListHUD.Row> list) {
@@ -570,21 +570,21 @@ public final class ModuleListHUD extends EpsilonHudModule {
       }
 
       for (int index = list.size() - 1; index > 0; index--) {
-         boolean var4 = false;
+         boolean swapped = false;
 
          for (int index2 = 0; index2 < index; index2++) {
             if (array[index2] < array[index2 + 1]) {
                ModuleListHUD.Row row = (ModuleListHUD.Row)list.get(index2);
                list.set(index2, (ModuleListHUD.Row)list.get(index2 + 1));
                list.set(index2 + 1, row);
-               float var7 = array[index2];
+               float swapValue = array[index2];
                array[index2] = array[index2 + 1];
-               array[index2 + 1] = var7;
-               var4 = true;
+               array[index2 + 1] = swapValue;
+               swapped = true;
             }
          }
 
-         if (!var4) {
+         if (!swapped) {
             return;
          }
       }
@@ -602,8 +602,8 @@ public final class ModuleListHUD extends EpsilonHudModule {
       return "Client".equalsIgnoreCase(this.font.get()) ? null : this.font.get();
    }
 
-   private float clientTextWidth(String text, float var2) {
-      return SkijaUi.textWidthWithFallback(text, var2, this.clientFontOverride());
+   private float clientTextWidth(String text, float fontSize) {
+      return SkijaUi.textWidthWithFallback(text, fontSize, this.clientFontOverride());
    }
 
    private static List<String> fontChoices() {
@@ -613,17 +613,17 @@ public final class ModuleListHUD extends EpsilonHudModule {
    }
 
    private float vanillaWidth(ModuleListHUD.Row row) {
-      int var2 = this.mc.font.width(row.name());
-      return row.suffix().isBlank() ? var2 : var2 + this.mc.font.width(row.suffix());
+      int nameWidth = this.mc.font.width(row.name());
+      return row.suffix().isBlank() ? nameWidth : nameWidth + this.mc.font.width(row.suffix());
    }
 
    private static String splitName(String text) {
       return text.replaceAll("(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ");
    }
 
-   private static int withAlpha(int var0, float var1) {
-      int var2 = Math.max(0, Math.min(255, Math.round((var0 >>> 24 & 0xFF) * var1)));
-      return var2 << 24 | var0 & 16777215;
+   private static int withAlpha(int color, float alpha) {
+      int alphaByte = Math.max(0, Math.min(255, Math.round((color >>> 24 & 0xFF) * alpha)));
+      return alphaByte << 24 | color & 16777215;
    }
 
    @Override

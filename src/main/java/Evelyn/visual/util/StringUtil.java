@@ -9,32 +9,32 @@ public final class StringUtil {
    public static String slug(String text2) {
       String text = text2.toLowerCase(Locale.ROOT);
       StringBuilder builder = new StringBuilder(text.length());
-      boolean var3 = false;
+      boolean separatorAppended = false;
 
       for (int index = 0; index < text.length(); index++) {
-         char var5 = text.charAt(index);
-         if ((var5 < 'a' || var5 > 'z') && (var5 < '0' || var5 > '9')) {
-            if (!var3) {
+         char character = text.charAt(index);
+         if ((character < 'a' || character > 'z') && (character < '0' || character > '9')) {
+            if (!separatorAppended) {
                builder.append('_');
-               var3 = true;
+               separatorAppended = true;
             }
          } else {
-            builder.append(var5);
-            var3 = false;
+            builder.append(character);
+            separatorAppended = false;
          }
       }
 
-      int var6 = 0;
+      int start = 0;
       int count = builder.length();
 
-      while (var6 < count && builder.charAt(var6) == '_') {
-         var6++;
+      while (start < count && builder.charAt(start) == '_') {
+         start++;
       }
 
-      while (count > var6 && builder.charAt(count - 1) == '_') {
+      while (count > start && builder.charAt(count - 1) == '_') {
          count--;
       }
 
-      return builder.substring(var6, count);
+      return builder.substring(start, count);
    }
 }

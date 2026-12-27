@@ -240,10 +240,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       this.settingScroll = this.settingScrollGoal = 0.0F;
    }
 
-   public void extractBackground(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
-      int var5 = ClickGui.INSTANCE.popBackgroundBlur.get();
-      if (var5 > 0) {
-         this.applyMenuBlur(var5);
+   public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta2) {
+      int blurStrength = ClickGui.INSTANCE.popBackgroundBlur.get();
+      if (blurStrength > 0) {
+         this.applyMenuBlur(blurStrength);
          graphics.blurBeforeThisStratum();
       } else {
          this.restoreMenuBlur();
@@ -252,14 +252,14 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       graphics.fill(0, 0, this.width, this.height, 637601805);
    }
 
-   public void extractRenderState(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
-      this.pointerX = this.logical(var2);
-      this.pointerY = this.logical(var3);
+   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta2) {
+      this.pointerX = this.logical(mouseX);
+      this.pointerY = this.logical(mouseY);
       if (SkijaRenderer.hasFailed()) {
          graphics.fill(0, 0, this.width, this.height, -653783791);
          graphics.text(this.font, "Skija renderer failed - check latest.log", 8, 8, this.themeText(), false);
          if (!this.closing) {
-            this.searchBox.extractRenderState(graphics, var2, var3, var4);
+            this.searchBox.extractRenderState(graphics, mouseX, mouseY, delta2);
          }
       }
    }
@@ -283,9 +283,9 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
    }
 
    private void updateAnimations() {
-      long var1 = System.nanoTime();
-      this.delta = Math.min(0.05F, Math.max(0.0F, (float)(var1 - this.lastFrame) / 1.0E9F));
-      this.lastFrame = var1;
+      long now = System.nanoTime();
+      this.delta = Math.min(0.05F, Math.max(0.0F, (float)(now - this.lastFrame) / 1.0E9F));
+      this.lastFrame = now;
       this.introProgress = this.animate(this.introProgress, this.closing ? 0.0F : 1.0F, this.closing ? 13.5F : 7.5F);
       this.categoryProgress = this.animate(this.categoryProgress, this.categoryRequested ? 1.0F : 0.0F, this.closing ? 16.5F : 9.5F);
       this.settingsProgress = this.animate(this.settingsProgress, this.settingsRequested ? 1.0F : 0.0F, this.closing ? 18.0F : 10.5F);
@@ -329,8 +329,8 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       } else {
          for (Category category2 : CATEGORIES) {
             PopClickGuiScreen.Bubble bubble2 = this.bubble(category2, this.logicalWidth(), this.logicalHeight());
-            boolean var8 = this.selectedCategory == null && distance(this.pointerX, this.pointerY, bubble2.x(), bubble2.y()) <= 31.0F;
-            this.bubbleHover.put(category2, this.animate(this.bubbleHover.getOrDefault(category2, 0.0F), var8 ? 1.0F : 0.0F, 12.0F));
+            boolean bubbleHovered = this.selectedCategory == null && distance(this.pointerX, this.pointerY, bubble2.x(), bubble2.y()) <= 31.0F;
+            this.bubbleHover.put(category2, this.animate(this.bubbleHover.getOrDefault(category2, 0.0F), bubbleHovered ? 1.0F : 0.0F, 12.0F));
          }
 
          for (Module module : ModuleManager.INSTANCE.modules()) {
@@ -349,67 +349,67 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       }
    }
 
-   private void renderRing(Canvas canvas, float var2, float var3) {
-      float var4 = var2 * 0.5F;
-      float var5 = var3 * 0.5F;
-      float var6 = ringRadius(var2, var3);
-      float var7 = smooth(this.introProgress);
-      float var8 = smooth(this.categoryProgress);
+   private void renderRing(Canvas canvas, float width, float height) {
+      float centerX = width * 0.5F;
+      float centerY = height * 0.5F;
+      float ringRadius2 = ringRadius(width, height);
+      float smooth2 = smooth(this.introProgress);
+      float smooth3 = smooth(this.categoryProgress);
       RING_PAINT.setStrokeWidth(1.0F)
-         .setColor(withAlpha(accent(), Math.round(70.0F * var7 * (1.0F - var8))));
-      canvas.drawCircle(var4, var5, var6 * var7, RING_PAINT);
+         .setColor(withAlpha(accent(), Math.round(70.0F * smooth2 * (1.0F - smooth3))));
+      canvas.drawCircle(centerX, centerY, ringRadius2 * smooth2, RING_PAINT);
 
       for (Category category2 : CATEGORIES) {
-         PopClickGuiScreen.Bubble bubble2 = this.bubble(category2, var2, var3);
-         boolean var14 = category2 == this.selectedCategory;
-         float var15 = var14 ? 1.0F : 1.0F - var8;
-         if (!(var15 <= 0.01F)) {
-            float var16 = this.bubbleHover.getOrDefault(category2, 0.0F);
-            float var17 = 27.0F + var16 * 4.0F;
-            float var18 = lerp(var4, bubble2.x(), var7);
-            float var19 = lerp(var5, bubble2.y(), var7);
-            if (var14) {
-               PopClickGuiScreen.PopLayout popLayout = this.layout(var2, var3);
-               var18 = lerp(var18, popLayout.listX() + popLayout.panelWidth() * 0.5F, var8);
-               var19 = lerp(var19, popLayout.listY() + 22.0F, var8);
-               var17 = lerp(var17, 15.0F, var8);
+         PopClickGuiScreen.Bubble bubble2 = this.bubble(category2, width, height);
+         boolean selected = category2 == this.selectedCategory;
+         float bubbleOpacity = selected ? 1.0F : 1.0F - smooth3;
+         if (!(bubbleOpacity <= 0.01F)) {
+            float bubbleHover2 = this.bubbleHover.getOrDefault(category2, 0.0F);
+            float bubbleRadius = 27.0F + bubbleHover2 * 4.0F;
+            float lerp2 = lerp(centerX, bubble2.x(), smooth2);
+            float lerp3 = lerp(centerY, bubble2.y(), smooth2);
+            if (selected) {
+               PopClickGuiScreen.PopLayout popLayout = this.layout(width, height);
+               lerp2 = lerp(lerp2, popLayout.listX() + popLayout.panelWidth() * 0.5F, smooth3);
+               lerp3 = lerp(lerp3, popLayout.listY() + 22.0F, smooth3);
+               bubbleRadius = lerp(bubbleRadius, 15.0F, smooth3);
             }
 
-            int var22 = categoryColor(category2);
+            int categoryColor2 = categoryColor(category2);
             SkijaUi.rounded(
                canvas,
-               var18 - var17 - 1.0F,
-               var19 - var17 - 1.0F,
-               var17 * 2.0F + 2.0F,
-               var17 * 2.0F + 2.0F,
-               var17 + 1.0F,
-               withAlpha(var22, Math.round(120.0F * var15))
+               lerp2 - bubbleRadius - 1.0F,
+               lerp3 - bubbleRadius - 1.0F,
+               bubbleRadius * 2.0F + 2.0F,
+               bubbleRadius * 2.0F + 2.0F,
+               bubbleRadius + 1.0F,
+               withAlpha(categoryColor2, Math.round(120.0F * bubbleOpacity))
             );
             SkijaUi.rounded(
                canvas,
-               var18 - var17,
-               var19 - var17,
-               var17 * 2.0F,
-               var17 * 2.0F,
-               var17,
-               withAlpha(this.theme(-15656674, -525830), Math.round(238.0F * var15))
+               lerp2 - bubbleRadius,
+               lerp3 - bubbleRadius,
+               bubbleRadius * 2.0F,
+               bubbleRadius * 2.0F,
+               bubbleRadius,
+               withAlpha(this.theme(-15656674, -525830), Math.round(238.0F * bubbleOpacity))
             );
-            float var21 = var15 * (var14 ? 1.0F - smooth(var8) : 1.0F);
+            float contentAlpha = bubbleOpacity * (selected ? 1.0F - smooth(smooth3) : 1.0F);
             drawCenteredIcon(
                canvas,
                categoryIcon(category2),
-               var18,
-               var19 - 6.0F,
-               withAlpha(var22, Math.round(255.0F * var21)),
+               lerp2,
+               lerp3 - 6.0F,
+               withAlpha(categoryColor2, Math.round(255.0F * contentAlpha)),
                14.0F
             );
-            if (!var14 || var8 < 0.35F) {
+            if (!selected || smooth3 < 0.35F) {
                drawCenteredText(
                   canvas,
                   categoryTitle(category2),
-                  var18,
-                  var19 + 8.0F,
-                  withAlpha(this.themeText(), Math.round(220.0F * var21)),
+                  lerp2,
+                  lerp3 + 8.0F,
+                  withAlpha(this.themeText(), Math.round(220.0F * contentAlpha)),
                   6.5F,
                   true
                );
@@ -418,7 +418,7 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       }
 
       if (this.selectedCategory == null && !watermarkLogoTransferActive()) {
-         this.drawPopLogo(canvas, var4, var5, var7);
+         this.drawPopLogo(canvas, centerX, centerY, smooth2);
       }
    }
 
@@ -426,51 +426,51 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       return WatermarkHUD.INSTANCE.isEnabled() && WatermarkHUD.INSTANCE.logo.get();
    }
 
-   private void drawPopLogo(Canvas canvas, float var2, float var3, float var4) {
-      boolean var5 = watermarkLogoTransferActive();
-      if (var5 || !(var4 <= 0.001F)) {
-         float var6 = smooth(var4);
-         float var7 = var2;
-         float var8 = var3;
-         float var9 = 38.0F * lerp(0.78F, 1.0F, var6);
-         int var10 = Math.round(255.0F * var4);
-         if (var5) {
-            float var11 = WatermarkHUD.INSTANCE.scale.get().floatValue();
-            float var12 = 11.0F * var11 * 1.28F / this.activeScale;
-            float var13 = (
+   private void drawPopLogo(Canvas canvas, float centerX, float centerY, float progress) {
+      boolean transferActive = watermarkLogoTransferActive();
+      if (transferActive || !(progress <= 0.001F)) {
+         float smooth2 = smooth(progress);
+         float logoX = centerX;
+         float logoY = centerY;
+         float logoSize = 38.0F * lerp(0.78F, 1.0F, smooth2);
+         int logoAlpha = Math.round(255.0F * progress);
+         if (transferActive) {
+            float scale2 = WatermarkHUD.INSTANCE.scale.get().floatValue();
+            float targetSize = 11.0F * scale2 * 1.28F / this.activeScale;
+            float targetX = (
                   WatermarkHUD.INSTANCE.hudX(this.width)
-                     + 5.0F * var11
-                     + var12 * this.activeScale * 0.5F
+                     + 5.0F * scale2
+                     + targetSize * this.activeScale * 0.5F
                )
                / this.activeScale;
-            float var14 = (
+            float targetY = (
                   WatermarkHUD.INSTANCE.hudY(this.height)
-                     + 2.0F * var11
-                     + var12 * this.activeScale * 0.5F
+                     + 2.0F * scale2
+                     + targetSize * this.activeScale * 0.5F
                )
                / this.activeScale;
-            var7 = lerp(var13, var2, var6);
-            var8 = lerp(var14, var3, var6);
-            var9 = lerp(var12, 38.0F, var6);
-            var10 = 255;
+            logoX = lerp(targetX, centerX, smooth2);
+            logoY = lerp(targetY, centerY, smooth2);
+            logoSize = lerp(targetSize, 38.0F, smooth2);
+            logoAlpha = 255;
          }
 
-         Rect rect = Rect.makeXYWH(var7 - var9 * 0.5F, var8 - var9 * 0.5F, var9, var9);
-         float var19 = var7;
-         float var20 = var8;
-         float var21 = var9;
-         int var15 = var10;
-         Runnable action = () -> drawLogoE(canvas, var19, var20, var21, var15);
-         float var17 = var5 ? var6 : var4;
-         if (var17 > 0.01F) {
+         Rect rect = Rect.makeXYWH(logoX - logoSize * 0.5F, logoY - logoSize * 0.5F, logoSize, logoSize);
+         float drawX = logoX;
+         float drawY = logoY;
+         float drawSize = logoSize;
+         int drawAlpha = logoAlpha;
+         Runnable action = () -> drawLogoE(canvas, drawX, drawY, drawSize, drawAlpha);
+         float glowStrength = transferActive ? smooth2 : progress;
+         if (glowStrength > 0.01F) {
             SkijaUi.glowLayer(
                canvas,
                rect.getLeft(),
                rect.getTop(),
                rect.getWidth(),
                rect.getHeight(),
-               8.0F * var17,
-               Math.max(1, Math.round(6.0F * var17)),
+               8.0F * glowStrength,
+               Math.max(1, Math.round(6.0F * glowStrength)),
                action
             );
          }
@@ -537,201 +537,201 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       return path;
    }
 
-   private static void drawLogoE(Canvas canvas, float var1, float var2, float var3, int var4) {
-      int var5 = canvas.save();
+   private static void drawLogoE(Canvas canvas, float centerX, float centerY, float size, int alpha) {
+      int save2 = canvas.save();
 
       try {
-         canvas.translate(var1 - var3 * 0.5F, var2 - var3 * 0.5F);
-         canvas.scale(var3 / 256.0F, var3 / 256.0F);
-         int var6 = canvas.save();
+         canvas.translate(centerX - size * 0.5F, centerY - size * 0.5F);
+         canvas.scale(size / 256.0F, size / 256.0F);
+         int save3 = canvas.save();
 
          try {
             canvas.clipPath(LOGO_CYAN_REGION, ClipMode.DIFFERENCE, true);
-            SkijaUi.fillPath(canvas, LOGO_E, withAlpha(-724770, var4));
+            SkijaUi.fillPath(canvas, LOGO_E, withAlpha(-724770, alpha));
          } finally {
-            canvas.restoreToCount(var6);
+            canvas.restoreToCount(save3);
          }
 
          canvas.clipPath(LOGO_CYAN_REGION, true);
-         SkijaUi.fillPath(canvas, LOGO_E, withAlpha(-10299440, var4));
+         SkijaUi.fillPath(canvas, LOGO_E, withAlpha(-10299440, alpha));
       } finally {
-         canvas.restoreToCount(var5);
+         canvas.restoreToCount(save2);
       }
    }
 
    private void renderModulePanel(Canvas canvas, PopClickGuiScreen.PopLayout popLayout) {
-      float var3 = smooth(this.categoryProgress);
+      float smooth2 = smooth(this.categoryProgress);
       PopClickGuiScreen.Bubble bubble2 = this.bubble(this.selectedCategory, popLayout.screenWidth(), popLayout.screenHeight());
-      float var5 = bubble2.x() - 27.0F;
-      float var6 = bubble2.y() - 27.0F;
-      float var7 = 54.0F;
-      float var8 = lerp(var5, popLayout.listX(), var3);
-      float var9 = lerp(var6, popLayout.listY(), var3);
-      float var10 = lerp(var7, popLayout.panelWidth(), var3);
-      float var11 = lerp(var7, popLayout.listHeight(), var3);
-      float var12 = lerp(27.0F, 9.0F, var3);
-      int var13 = categoryColor(this.selectedCategory);
+      float bubbleX = bubble2.x() - 27.0F;
+      float bubbleY = bubble2.y() - 27.0F;
+      float bubbleSize = 54.0F;
+      float lerp2 = lerp(bubbleX, popLayout.listX(), smooth2);
+      float lerp3 = lerp(bubbleY, popLayout.listY(), smooth2);
+      float lerp4 = lerp(bubbleSize, popLayout.panelWidth(), smooth2);
+      float lerp5 = lerp(bubbleSize, popLayout.listHeight(), smooth2);
+      float lerp6 = lerp(27.0F, 9.0F, smooth2);
+      int categoryColor2 = categoryColor(this.selectedCategory);
       if (prism()) {
-         PrismStyle.panelGlass(canvas, var8, var9, var10, var11, var12, this.pointerX, this.pointerY, var3, this.day());
+         PrismStyle.panelGlass(canvas, lerp2, lerp3, lerp4, lerp5, lerp6, this.pointerX, this.pointerY, smooth2, this.day());
       } else {
-         SkijaUi.rounded(canvas, var8 - 1.0F, var9 - 1.0F, var10 + 2.0F, var11 + 2.0F, var12 + 1.0F, withAlpha(var13, Math.round(150.0F * var3)));
-         SkijaUi.rounded(canvas, var8, var9, var10, var11, var12, withAlpha(this.themePanel(), Math.round(255.0F * var3)));
+         SkijaUi.rounded(canvas, lerp2 - 1.0F, lerp3 - 1.0F, lerp4 + 2.0F, lerp5 + 2.0F, lerp6 + 1.0F, withAlpha(categoryColor2, Math.round(150.0F * smooth2)));
+         SkijaUi.rounded(canvas, lerp2, lerp3, lerp4, lerp5, lerp6, withAlpha(this.themePanel(), Math.round(255.0F * smooth2)));
       }
 
-      if (!(var3 < 0.36F)) {
-         float var14 = smooth((var3 - 0.36F) / 0.64F);
-         this.renderPanelHeader(canvas, var8, var9, var10, this.selectedCategory,
-            this.searchResults == null ? categoryTitle(this.selectedCategory) : "Search results", var14, true);
-         float var15 = var9 + 44.0F;
-         float var16 = var11 - 44.0F;
+      if (!(smooth2 < 0.36F)) {
+         float smooth3 = smooth((smooth2 - 0.36F) / 0.64F);
+         this.renderPanelHeader(canvas, lerp2, lerp3, lerp4, this.selectedCategory,
+            this.searchResults == null ? categoryTitle(this.selectedCategory) : "Search results", smooth3, true);
+         float listTop = lerp3 + 44.0F;
+         float listViewHeight = lerp5 - 44.0F;
          canvas.save();
-         canvas.clipRect(Rect.makeXYWH(var8, var15, var10, var16));
-         float var17 = this.moduleRowHeight();
-         float var18 = prism() ? this.categoryShift : 0.0F;
+         canvas.clipRect(Rect.makeXYWH(lerp2, listTop, lerp4, listViewHeight));
+         float moduleRowHeight2 = this.moduleRowHeight();
+         float prism2 = prism() ? this.categoryShift : 0.0F;
          List<Module> list = this.categoryModules();
          if (this.searchResults != null && list.isEmpty()) {
-            drawCenteredText(canvas, "No modules found", var8 + var10 / 2.0F, var15 + 12.0F, this.themeText(), 9.0F, false);
+            drawCenteredText(canvas, "No modules found", lerp2 + lerp4 / 2.0F, listTop + 12.0F, this.themeText(), 9.0F, false);
          }
-         int var20 = Math.max(0, (int)Math.floor(this.moduleScroll / var17));
-         int count = Math.min(list.size(), (int)Math.ceil((this.moduleScroll + var16) / var17));
+         int firstVisibleIndex = Math.max(0, (int)Math.floor(this.moduleScroll / moduleRowHeight2));
+         int count = Math.min(list.size(), (int)Math.ceil((this.moduleScroll + listViewHeight) / moduleRowHeight2));
 
-         for (int index = var20; index < count; index++) {
-            float var23 = var15 + index * var17 - this.moduleScroll;
-            this.renderModuleRow(canvas, list.get(index), var8 + var18, var23, var10, var14);
+         for (int index = firstVisibleIndex; index < count; index++) {
+            float rowY = listTop + index * moduleRowHeight2 - this.moduleScroll;
+            this.renderModuleRow(canvas, list.get(index), lerp2 + prism2, rowY, lerp4, smooth3);
          }
 
          canvas.restore();
-         this.renderScrollbar(canvas, var8, var15, var10, var16, list.size() * this.moduleRowHeight(), this.moduleScroll, var13);
+         this.renderScrollbar(canvas, lerp2, listTop, lerp4, listViewHeight, list.size() * this.moduleRowHeight(), this.moduleScroll, categoryColor2);
       }
    }
 
-   private void renderPanelHeader(Canvas canvas, float var2, float var3, float var4, Category category2, String text2, float var7, boolean var8) {
-      int var9 = categoryColor(category2);
+   private void renderPanelHeader(Canvas canvas, float x, float y, float width, Category category2, String text2, float alpha, boolean isModuleList) {
+      int categoryColor2 = categoryColor(category2);
       if (prism()) {
-         boolean var10 = !var8;
-         PrismStyle.panelGlass(canvas, var2 + 8.0F, var3 + 8.0F, 28.0F, 28.0F, 6.0F, this.pointerX, this.pointerY, var7, this.day());
-         if (var10) {
-            this.renderModuleKeybindBadge(canvas, var2 + 22.0F, var3 + 22.0F, var7);
+         boolean isSettings = !isModuleList;
+         PrismStyle.panelGlass(canvas, x + 8.0F, y + 8.0F, 28.0F, 28.0F, 6.0F, this.pointerX, this.pointerY, alpha, this.day());
+         if (isSettings) {
+            this.renderModuleKeybindBadge(canvas, x + 22.0F, y + 22.0F, alpha);
          } else {
-            drawCenteredIcon(canvas, categoryIcon(category2), var2 + 22.0F, var3 + 22.0F, withAlpha(this.themeValue(), Math.round(255.0F * var7)), 11.0F);
+            drawCenteredIcon(canvas, categoryIcon(category2), x + 22.0F, y + 22.0F, withAlpha(this.themeValue(), Math.round(255.0F * alpha)), 11.0F);
          }
 
-         float var11 = var10 && this.singleColumn() ? (this.hasCompactPreview() ? 143 : 91) : 51.0F;
-         SkijaUi.text(canvas, var10 ? "参数设置" : "模块列表", var2 + 43.0F, var3 + 5.0F, 10.0F, withAlpha(this.themeTextDim(), Math.round(235.0F * var7)), 6.0F);
+         float reservedWidth = isSettings && this.singleColumn() ? (this.hasCompactPreview() ? 143 : 91) : 51.0F;
+         SkijaUi.text(canvas, isSettings ? "参数设置" : "模块列表", x + 43.0F, y + 5.0F, 10.0F, withAlpha(this.themeTextDim(), Math.round(235.0F * alpha)), 6.0F);
          SkijaUi.boldText(
             canvas,
-            fit(var10 ? text2 : prismLabel(category2), Math.max(0.0F, var4 - var11), 9.0F, true),
-            var2 + 43.0F,
-            var3 + 15.0F,
+            fit(isSettings ? text2 : prismLabel(category2), Math.max(0.0F, width - reservedWidth), 9.0F, true),
+            x + 43.0F,
+            y + 15.0F,
             21.0F,
-            withAlpha(this.themeText(), Math.round(255.0F * var7)),
+            withAlpha(this.themeText(), Math.round(255.0F * alpha)),
             9.0F
          );
-         SkijaUi.fill(canvas, var2 + 8.0F, var3 + 44.0F - 1.0F, Math.max(0.0F, var4 - 16.0F), 0.65F, withAlpha(this.themeValue(), Math.round(91.0F * var7)));
+         SkijaUi.fill(canvas, x + 8.0F, y + 44.0F - 1.0F, Math.max(0.0F, width - 16.0F), 0.65F, withAlpha(this.themeValue(), Math.round(91.0F * alpha)));
       } else {
-         SkijaUi.rounded(canvas, var2 + 8.0F, var3 + 8.0F, 28.0F, 28.0F, 14.0F, withAlpha(var9, Math.round(205.0F * var7)));
-         if (var8) {
-            drawCenteredIcon(canvas, categoryIcon(category2), var2 + 22.0F, var3 + 22.0F, withAlpha(this.themeText(), Math.round(255.0F * var7)), 11.0F);
+         SkijaUi.rounded(canvas, x + 8.0F, y + 8.0F, 28.0F, 28.0F, 14.0F, withAlpha(categoryColor2, Math.round(205.0F * alpha)));
+         if (isModuleList) {
+            drawCenteredIcon(canvas, categoryIcon(category2), x + 22.0F, y + 22.0F, withAlpha(this.themeText(), Math.round(255.0F * alpha)), 11.0F);
          } else {
-            this.renderModuleKeybindBadge(canvas, var2 + 22.0F, var3 + 22.0F, var7);
+            this.renderModuleKeybindBadge(canvas, x + 22.0F, y + 22.0F, alpha);
          }
 
          SkijaUi.boldText(
             canvas,
-            fit(text2, Math.max(0.0F, var4 - (!var8 && this.singleColumn() ? (this.hasCompactPreview() ? 151.0F : 99.0F) : 58.0F)), 8.6F, true),
-            var2 + 44.0F,
-            var3,
+            fit(text2, Math.max(0.0F, width - (!isModuleList && this.singleColumn() ? (this.hasCompactPreview() ? 151.0F : 99.0F) : 58.0F)), 8.6F, true),
+            x + 44.0F,
+            y,
             44.0F,
-            withAlpha(this.themeText(), Math.round(255.0F * var7)),
+            withAlpha(this.themeText(), Math.round(255.0F * alpha)),
             8.6F
          );
-         SkijaUi.fill(canvas, var2 + 12.0F, var3 + 44.0F - 1.0F, Math.max(0.0F, var4 - 24.0F), 1.0F, withAlpha(var9, Math.round(105.0F * var7)));
+         SkijaUi.fill(canvas, x + 12.0F, y + 44.0F - 1.0F, Math.max(0.0F, width - 24.0F), 1.0F, withAlpha(categoryColor2, Math.round(105.0F * alpha)));
       }
    }
 
-   private void renderModuleRow(Canvas canvas, Module module, float var3, float var4, float var5, float var6) {
-      float var7 = this.moduleRowHeight();
+   private void renderModuleRow(Canvas canvas, Module module, float x, float y, float rowWidth, float alpha) {
+      float moduleRowHeight2 = this.moduleRowHeight();
       boolean unavailable = OfflineModuleCatalog.isEntry(module);
-      boolean var8 = this.settingsRequested && module == this.selectedModule;
-      boolean var9 = !unavailable && !EvelynUiPolicy.TOUCH && inside(this.pointerX, this.pointerY, var3 + 5.0F, var4 + 1.0F, var5 - 10.0F, var7 - 2.0F);
-      int var10 = Math.round(var6 * 255.0F);
+      boolean isSelected = this.settingsRequested && module == this.selectedModule;
+      boolean hovered = !unavailable && !EvelynUiPolicy.TOUCH && inside(this.pointerX, this.pointerY, x + 5.0F, y + 1.0F, rowWidth - 10.0F, moduleRowHeight2 - 2.0F);
+      int rowAlpha = Math.round(alpha * 255.0F);
       if (prism()) {
-         PrismStyle.markRow(canvas, var3, var4, var5, var7, var8, var9, var6, this.day());
-      } else if (var8 || var9) {
+         PrismStyle.markRow(canvas, x, y, rowWidth, moduleRowHeight2, isSelected, hovered, alpha, this.day());
+      } else if (isSelected || hovered) {
          SkijaUi.rounded(
             canvas,
-            var3 + 6.0F,
-            var4 + 1.0F,
-            var5 - 12.0F,
-            var7 - 2.0F,
+            x + 6.0F,
+            y + 1.0F,
+            rowWidth - 12.0F,
+            moduleRowHeight2 - 2.0F,
             5.0F,
-            var8 ? withAlpha(accent(), Math.round(42.0F * var6)) : withAlpha(this.themeTrack(), Math.round(100.0F * var6))
+            isSelected ? withAlpha(accent(), Math.round(42.0F * alpha)) : withAlpha(this.themeTrack(), Math.round(100.0F * alpha))
          );
       }
 
-      if (var8 && !prism()) {
-         SkijaUi.rounded(canvas, var3 + 6.0F, var4 + 5.0F, 2.0F, var7 - 10.0F, 1.0F, withAlpha(accent(), var10));
+      if (isSelected && !prism()) {
+         SkijaUi.rounded(canvas, x + 6.0F, y + 5.0F, 2.0F, moduleRowHeight2 - 10.0F, 1.0F, withAlpha(accent(), rowAlpha));
       }
 
-      int textColor = withAlpha(unavailable ? this.themeTextDim() : this.themeText(), var10);
-      SkijaUi.text(canvas, fit(module.displayName(), var5 - 75.0F, 7.6F, false), var3 + 13.0F, var4, var7, textColor, 7.6F);
-      float var11 = var3 + var5 - 12.0F;
-      float var12 = var4 + var7 * 0.5F;
+      int textColor = withAlpha(unavailable ? this.themeTextDim() : this.themeText(), rowAlpha);
+      SkijaUi.text(canvas, fit(module.displayName(), rowWidth - 75.0F, 7.6F, false), x + 13.0F, y, moduleRowHeight2, textColor, 7.6F);
+      float rightX = x + rowWidth - 12.0F;
+      float centerY = y + moduleRowHeight2 * 0.5F;
       if (unavailable) {
-         drawRight(canvas, OfflineModuleCatalog.statusLabel(), var11, var4, var7, textColor, 6.8F);
+         drawRight(canvas, OfflineModuleCatalog.statusLabel(), rightX, y, moduleRowHeight2, textColor, 6.8F);
       } else if (!module.isToggleable()) {
-         drawRight(canvas, "OPEN", var11, var4, var7, withAlpha(this.themeTextDim(), var10), 6.8F);
+         drawRight(canvas, "OPEN", rightX, y, moduleRowHeight2, withAlpha(this.themeTextDim(), rowAlpha), 6.8F);
       } else {
-         boolean var13 = module.isEnabled();
-         float var14 = this.moduleEnabled.getOrDefault(module, var13 ? 1.0F : 0.0F);
+         boolean enabled = module.isEnabled();
+         float moduleEnabled2 = this.moduleEnabled.getOrDefault(module, enabled ? 1.0F : 0.0F);
          if (prism()) {
-            float var15 = this.animate(var14, var13 ? 1.0F : 0.0F, 14.0F);
-            if (Math.abs(var15 - (var13 ? 1 : 0)) < 0.003F) {
-               var15 = var13 ? 1.0F : 0.0F;
+            float enabledProgress = this.animate(moduleEnabled2, enabled ? 1.0F : 0.0F, 14.0F);
+            if (Math.abs(enabledProgress - (enabled ? 1 : 0)) < 0.003F) {
+               enabledProgress = enabled ? 1.0F : 0.0F;
             }
 
-            if (var15 != var14 || !this.moduleEnabled.containsKey(module)) {
-               this.moduleEnabled.put(module, var15);
+            if (enabledProgress != moduleEnabled2 || !this.moduleEnabled.containsKey(module)) {
+               this.moduleEnabled.put(module, enabledProgress);
             }
 
-            var14 = var15;
+            moduleEnabled2 = enabledProgress;
          }
 
-         float var16 = var11 - 30.0F;
-         SkijaUi.rounded(canvas, var16, var12 - 6.0F, 30.0F, 12.0F, 6.0F, withAlpha(mix(this.themeTrack(), accent(), var14), var10));
-         SkijaUi.rounded(canvas, var16 + 2.0F + var14 * 18.0F, var12 - 4.0F, 8.0F, 8.0F, 4.0F, withAlpha(this.themeText(), var10));
-         drawCenteredText(canvas, var13 ? "I" : "O", var16 + (var13 ? 8 : 22), var12, withAlpha(this.themeText(), var10), 6.0F, true);
+         float toggleX = rightX - 30.0F;
+         SkijaUi.rounded(canvas, toggleX, centerY - 6.0F, 30.0F, 12.0F, 6.0F, withAlpha(mix(this.themeTrack(), accent(), moduleEnabled2), rowAlpha));
+         SkijaUi.rounded(canvas, toggleX + 2.0F + moduleEnabled2 * 18.0F, centerY - 4.0F, 8.0F, 8.0F, 4.0F, withAlpha(this.themeText(), rowAlpha));
+         drawCenteredText(canvas, enabled ? "I" : "O", toggleX + (enabled ? 8 : 22), centerY, withAlpha(this.themeText(), rowAlpha), 6.0F, true);
       }
    }
 
    private void renderSettingsPanel(Canvas canvas, PopClickGuiScreen.PopLayout popLayout) {
-      float var3 = smooth(this.settingsProgress);
-      float var4 = this.currentSettingsX(popLayout);
-      float var5 = this.currentSettingsY(popLayout);
-      float var6 = this.currentSettingsHeight(popLayout);
-      int var7 = categoryColor(this.selectedCategory);
+      float smooth2 = smooth(this.settingsProgress);
+      float panelX = this.currentSettingsX(popLayout);
+      float panelY = this.currentSettingsY(popLayout);
+      float panelHeight = this.currentSettingsHeight(popLayout);
+      int categoryColor2 = categoryColor(this.selectedCategory);
       if (prism()) {
-         PrismStyle.panelGlass(canvas, var4, var5, popLayout.panelWidth(), var6, 8.0F, this.pointerX, this.pointerY, var3, this.day());
+         PrismStyle.panelGlass(canvas, panelX, panelY, popLayout.panelWidth(), panelHeight, 8.0F, this.pointerX, this.pointerY, smooth2, this.day());
       } else {
-         SkijaUi.rounded(canvas, var4 - 1.0F, var5 - 1.0F, popLayout.panelWidth() + 2.0F, var6 + 2.0F, 10.0F, withAlpha(var7, Math.round(145.0F * var3)));
-         SkijaUi.rounded(canvas, var4, var5, popLayout.panelWidth(), var6, 9.0F, withAlpha(this.themePanel(), Math.round(255.0F * var3)));
+         SkijaUi.rounded(canvas, panelX - 1.0F, panelY - 1.0F, popLayout.panelWidth() + 2.0F, panelHeight + 2.0F, 10.0F, withAlpha(categoryColor2, Math.round(145.0F * smooth2)));
+         SkijaUi.rounded(canvas, panelX, panelY, popLayout.panelWidth(), panelHeight, 9.0F, withAlpha(this.themePanel(), Math.round(255.0F * smooth2)));
       }
 
-      if (!(var3 < 0.18F)) {
-         float var8 = smooth((var3 - 0.18F) / 0.82F);
-         this.renderPanelHeader(canvas, var4, var5, popLayout.panelWidth(), this.selectedCategory, this.selectedModule.displayName(), var8, false);
+      if (!(smooth2 < 0.18F)) {
+         float smooth3 = smooth((smooth2 - 0.18F) / 0.82F);
+         this.renderPanelHeader(canvas, panelX, panelY, popLayout.panelWidth(), this.selectedCategory, this.selectedModule.displayName(), smooth3, false);
          if (this.singleColumn()) {
-            float var9 = var4 + popLayout.panelWidth() - 8.0F;
-            SkijaUi.rounded(canvas, var9 - 38.0F, var5 + 8.0F, 38.0F, 28.0F, 5.0F, withAlpha(this.themeTrack(), Math.round(230.0F * var8)));
-            drawCenteredText(canvas, "< List", var9 - 19.0F, var5 + 22.0F, withAlpha(this.themeText(), Math.round(255.0F * var8)), 6.8F, true);
+            float rightX = panelX + popLayout.panelWidth() - 8.0F;
+            SkijaUi.rounded(canvas, rightX - 38.0F, panelY + 8.0F, 38.0F, 28.0F, 5.0F, withAlpha(this.themeTrack(), Math.round(230.0F * smooth3)));
+            drawCenteredText(canvas, "< List", rightX - 19.0F, panelY + 22.0F, withAlpha(this.themeText(), Math.round(255.0F * smooth3)), 6.8F, true);
             if (this.hasCompactPreview()) {
-               SkijaUi.rounded(canvas, var9 - 92.0F, var5 + 8.0F, 49.0F, 28.0F, 5.0F, withAlpha(this.themeTrack(), Math.round(230.0F * var8)));
+               SkijaUi.rounded(canvas, rightX - 92.0F, panelY + 8.0F, 49.0F, 28.0F, 5.0F, withAlpha(this.themeTrack(), Math.round(230.0F * smooth3)));
                drawCenteredText(
                   canvas,
                   this.inPreview() ? "Settings" : "Preview",
-                  var9 - 67.0F,
-                  var5 + 22.0F,
-                  withAlpha(this.themeText(), Math.round(255.0F * var8)),
+                  rightX - 67.0F,
+                  panelY + 22.0F,
+                  withAlpha(this.themeText(), Math.round(255.0F * smooth3)),
                   6.8F,
                   true
                );
@@ -739,41 +739,41 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          }
 
          if (!this.inPreview()) {
-            float var18 = var5 + 44.0F;
-            float var10 = var6 - 44.0F;
+            float contentTop = panelY + 44.0F;
+            float contentHeight = panelHeight - 44.0F;
             canvas.save();
-            canvas.clipRect(Rect.makeXYWH(var4, var18, popLayout.panelWidth(), var10));
-            float var11 = var18 - this.settingScroll;
-            float var12 = var18 + var10;
+            canvas.clipRect(Rect.makeXYWH(panelX, contentTop, popLayout.panelWidth(), contentHeight));
+            float rowY = contentTop - this.settingScroll;
+            float contentBottom = contentTop + contentHeight;
             List list = this.visibleSettings();
-            int var14 = 0;
+            int startIndex = 0;
             if (this.readingFrame) {
                int count = list.size();
 
-               while (var14 < count) {
-                  int var16 = var14 + count >>> 1;
-                  if (this.frameOffsets[var16 + 1] <= this.settingScroll) {
-                     var14 = var16 + 1;
+               while (startIndex < count) {
+                  int midIndex = startIndex + count >>> 1;
+                  if (this.frameOffsets[midIndex + 1] <= this.settingScroll) {
+                     startIndex = midIndex + 1;
                   } else {
-                     count = var16;
+                     count = midIndex;
                   }
                }
 
-               var11 += this.frameOffsets[var14];
+               rowY += this.frameOffsets[startIndex];
             }
 
-            for (int index = var14; index < list.size() && var11 < var12; index++) {
+            for (int index = startIndex; index < list.size() && rowY < contentBottom; index++) {
                Setting setting = (Setting)list.get(index);
-               float var17 = this.readingFrame ? this.frameOffsets[index + 1] - this.frameOffsets[index] : settingHeight(setting);
-               if (var11 + var17 > var18) {
-                  this.renderSetting(canvas, setting, var4, var11, popLayout.panelWidth(), var8);
+               float readingFrame2 = this.readingFrame ? this.frameOffsets[index + 1] - this.frameOffsets[index] : settingHeight(setting);
+               if (rowY + readingFrame2 > contentTop) {
+                  this.renderSetting(canvas, setting, panelX, rowY, popLayout.panelWidth(), smooth3);
                }
 
-               var11 += var17;
+               rowY += readingFrame2;
             }
 
             canvas.restore();
-            this.renderScrollbar(canvas, var4, var18, popLayout.panelWidth(), var10, this.settingsContentHeight(), this.settingScroll, var7);
+            this.renderScrollbar(canvas, panelX, contentTop, popLayout.panelWidth(), contentHeight, this.settingsContentHeight(), this.settingScroll, categoryColor2);
          }
       }
    }
@@ -781,46 +781,46 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
    private void renderEspPreview(Canvas canvas, PopClickGuiScreen.PopLayout popLayout) {
       this.espPreviewHits.clear();
       this.espViewportWidth = this.espViewportHeight = 0.0F;
-      boolean var3 = this.selectedModule == ESP.INSTANCE;
-      boolean var4 = this.selectedModule == TargetHud.INSTANCE;
-      if (var3 || var4 || this.selectedModule == KillEffect.INSTANCE) {
+      boolean isEsp = this.selectedModule == ESP.INSTANCE;
+      boolean isTargetHud = this.selectedModule == TargetHud.INSTANCE;
+      if (isEsp || isTargetHud || this.selectedModule == KillEffect.INSTANCE) {
          if (!(popLayout.previewWidth() < 80.0F)) {
-            float var5 = smooth(this.settingsProgress);
-            if (!(var5 <= 0.01F)) {
-               float var6 = lerp(this.currentSettingsX(popLayout) + popLayout.panelWidth() - popLayout.previewWidth(), popLayout.previewX(), var5);
-               float var7 = popLayout.previewY();
-               float var8 = popLayout.previewWidth();
-               float var9 = popLayout.previewHeight();
-               int var10 = categoryColor(Category.RENDER);
-               SkijaUi.rounded(canvas, var6 - 1.0F, var7 - 1.0F, var8 + 2.0F, var9 + 2.0F, 10.0F, withAlpha(var10, Math.round(145.0F * var5)));
-               SkijaUi.rounded(canvas, var6, var7, var8, var9, 9.0F, withAlpha(this.themePanel(), Math.round(255.0F * var5)));
-               float var11 = smooth((var5 - 0.16F) / 0.84F);
-               String text = var3 ? "ESP PREVIEW" : (var4 ? "TARGET HUD PREVIEW" : "KILL EFFECT PREVIEW");
-               SkijaUi.boldText(canvas, text, var6 + 12.0F, var7, 36.0F, withAlpha(this.themeText(), Math.round(240.0F * var11)), 7.4F);
-               SkijaUi.fill(canvas, var6 + 12.0F, var7 + 35.0F, var8 - 24.0F, 1.0F, withAlpha(var10, Math.round(95.0F * var11)));
-               float var13 = var6 + 10.0F;
-               float var14 = var7 + 45.0F;
-               float var15 = var8 - 20.0F;
-               float var16 = var9 - 55.0F;
-               this.espViewportX = var13;
-               this.espViewportY = var14;
-               this.espViewportWidth = var15;
-               this.espViewportHeight = var16;
-               SkijaUi.rounded(canvas, var13, var14, var15, var16, 6.0F, withAlpha(this.themePanelInner(), Math.round(215.0F * var11)));
+            float smooth2 = smooth(this.settingsProgress);
+            if (!(smooth2 <= 0.01F)) {
+               float lerp2 = lerp(this.currentSettingsX(popLayout) + popLayout.panelWidth() - popLayout.previewWidth(), popLayout.previewX(), smooth2);
+               float previewY2 = popLayout.previewY();
+               float previewWidth2 = popLayout.previewWidth();
+               float previewHeight2 = popLayout.previewHeight();
+               int categoryColor2 = categoryColor(Category.RENDER);
+               SkijaUi.rounded(canvas, lerp2 - 1.0F, previewY2 - 1.0F, previewWidth2 + 2.0F, previewHeight2 + 2.0F, 10.0F, withAlpha(categoryColor2, Math.round(145.0F * smooth2)));
+               SkijaUi.rounded(canvas, lerp2, previewY2, previewWidth2, previewHeight2, 9.0F, withAlpha(this.themePanel(), Math.round(255.0F * smooth2)));
+               float smooth3 = smooth((smooth2 - 0.16F) / 0.84F);
+               String text = isEsp ? "ESP PREVIEW" : (isTargetHud ? "TARGET HUD PREVIEW" : "KILL EFFECT PREVIEW");
+               SkijaUi.boldText(canvas, text, lerp2 + 12.0F, previewY2, 36.0F, withAlpha(this.themeText(), Math.round(240.0F * smooth3)), 7.4F);
+               SkijaUi.fill(canvas, lerp2 + 12.0F, previewY2 + 35.0F, previewWidth2 - 24.0F, 1.0F, withAlpha(categoryColor2, Math.round(95.0F * smooth3)));
+               float viewportX = lerp2 + 10.0F;
+               float viewportY = previewY2 + 45.0F;
+               float viewportWidth = previewWidth2 - 20.0F;
+               float viewportHeight = previewHeight2 - 55.0F;
+               this.espViewportX = viewportX;
+               this.espViewportY = viewportY;
+               this.espViewportWidth = viewportWidth;
+               this.espViewportHeight = viewportHeight;
+               SkijaUi.rounded(canvas, viewportX, viewportY, viewportWidth, viewportHeight, 6.0F, withAlpha(this.themePanelInner(), Math.round(215.0F * smooth3)));
                canvas.save();
-               canvas.clipRect(Rect.makeXYWH(var13, var14, var15, var16));
-               if (var3) {
-                  this.drawEspPlayer(canvas, var13, var14, var15, var16, var11);
-                  this.drawPreviewChest(canvas, var13, var14, var15, var16, var11);
-                  this.drawEspPreviewHover(canvas, var11);
-               } else if (var4) {
-                  int var17 = canvas.saveLayerAlpha(null, Math.round(255.0F * var11));
-                  TargetHud.INSTANCE.renderPreview(canvas, var13, var14, var15, var16);
-                  canvas.restoreToCount(var17);
+               canvas.clipRect(Rect.makeXYWH(viewportX, viewportY, viewportWidth, viewportHeight));
+               if (isEsp) {
+                  this.drawEspPlayer(canvas, viewportX, viewportY, viewportWidth, viewportHeight, smooth3);
+                  this.drawPreviewChest(canvas, viewportX, viewportY, viewportWidth, viewportHeight, smooth3);
+                  this.drawEspPreviewHover(canvas, smooth3);
+               } else if (isTargetHud) {
+                  int targetHudLayer = canvas.saveLayerAlpha(null, Math.round(255.0F * smooth3));
+                  TargetHud.INSTANCE.renderPreview(canvas, viewportX, viewportY, viewportWidth, viewportHeight);
+                  canvas.restoreToCount(targetHudLayer);
                } else {
-                  int var18 = canvas.saveLayerAlpha(null, Math.round(255.0F * var11));
-                  KillEffect.INSTANCE.renderPreview(canvas, var13, var14, var15, var16);
-                  canvas.restoreToCount(var18);
+                  int killEffectLayer = canvas.saveLayerAlpha(null, Math.round(255.0F * smooth3));
+                  KillEffect.INSTANCE.renderPreview(canvas, viewportX, viewportY, viewportWidth, viewportHeight);
+                  canvas.restoreToCount(killEffectLayer);
                }
 
                canvas.restore();
@@ -829,349 +829,349 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       }
    }
 
-   private void drawEspPlayer(Canvas canvas, float var2, float var3, float var4, float var5, float var6) {
-      float var7 = Math.max(
+   private void drawEspPlayer(Canvas canvas, float viewportX, float viewportY, float viewportWidth, float viewportHeight, float alpha) {
+      float figureScale = Math.max(
          1.0F,
          Math.min(
-            (var4 - 42.0F) / 16.0F,
-            (var5 - 34.0F) / 32.0F
+            (viewportWidth - 42.0F) / 16.0F,
+            (viewportHeight - 34.0F) / 32.0F
          )
       );
-      float var8 = 16.0F * var7;
-      float var9 = 32.0F * var7;
-      float var10 = var2 + (var4 - var8) * 0.5F;
-      float var11 = var3 + (var5 - var9) * 0.5F;
-      float var12 = Math.max(3.0F, var7 * 0.8F);
-      boolean var13 = false;
+      float figureWidth = 16.0F * figureScale;
+      float figureHeight = 32.0F * figureScale;
+      float figureX = viewportX + (viewportWidth - figureWidth) * 0.5F;
+      float figureY = viewportY + (viewportHeight - figureHeight) * 0.5F;
+      float boxPadding = Math.max(3.0F, figureScale * 0.8F);
+      boolean skinDrawn = false;
       if (this.minecraft.player != null && this.minecraft.player.getSkin() != null && this.minecraft.player.getSkin().body() != null) {
          Identifier id = this.minecraft.player.getSkin().body().texturePath();
 
          try (SkijaRenderer.BorrowedImage borrowedImage = SkijaRenderer.borrowTexture(id)) {
             if (borrowedImage != null) {
-               drawSkinFigure(canvas, borrowedImage.image(), var10, var11, var7, var6);
-               var13 = true;
+               drawSkinFigure(canvas, borrowedImage.image(), figureX, figureY, figureScale, alpha);
+               skinDrawn = true;
             }
          } catch (Throwable error) {
          }
       }
 
-      if (!var13) {
-         this.drawFallbackFigure(canvas, var10, var11, var7, var6);
+      if (!skinDrawn) {
+         this.drawFallbackFigure(canvas, figureX, figureY, figureScale, alpha);
       }
 
       if (ESP.INSTANCE.players.get()) {
-         int var24 = multiplyAlpha(ESP.INSTANCE.playerColor.argb(), var6);
-         float var25 = var10 - var12;
-         float var16 = var11 - var12;
-         float var17 = var8 + var12 * 2.0F;
-         float var18 = var9 + var12 * 2.0F;
+         int multiplyAlpha2 = multiplyAlpha(ESP.INSTANCE.playerColor.argb(), alpha);
+         float boxX = figureX - boxPadding;
+         float boxY = figureY - boxPadding;
+         float boxWidth = figureWidth + boxPadding * 2.0F;
+         float boxHeight = figureHeight + boxPadding * 2.0F;
          switch ((ESP.PlayerMode)ESP.INSTANCE.playerMode.get()) {
             case CSGO:
-               this.drawPreviewCsgo(canvas, var25, var16, var17, var18, var24, var6);
+               this.drawPreviewCsgo(canvas, boxX, boxY, boxWidth, boxHeight, multiplyAlpha2, alpha);
                break;
             case Outline:
-               drawPreviewPlayerOutline(canvas, var10, var11, var7, var24);
+               drawPreviewPlayerOutline(canvas, figureX, figureY, figureScale, multiplyAlpha2);
                break;
             case Box2D:
-               float var19 = var25 + ESP.INSTANCE.playerOffsetX.get().floatValue();
-               float var20 = var16 + ESP.INSTANCE.playerOffsetY.get().floatValue();
-               drawPreviewBox(canvas, var19, var20, var17, var18, var24);
+               float playerOffsetX2 = boxX + ESP.INSTANCE.playerOffsetX.get().floatValue();
+               float playerOffsetY2 = boxY + ESP.INSTANCE.playerOffsetY.get().floatValue();
+               drawPreviewBox(canvas, playerOffsetX2, playerOffsetY2, boxWidth, boxHeight, multiplyAlpha2);
                this.addEspPreviewHit(
                   PopClickGuiScreen.EspPreviewPart.PLAYER,
-                  var19 - 2.0F,
-                  var20 - 2.0F,
-                  var17 + 4.0F,
-                  var18 + 4.0F
+                  playerOffsetX2 - 2.0F,
+                  playerOffsetY2 - 2.0F,
+                  boxWidth + 4.0F,
+                  boxHeight + 4.0F
                );
                break;
             case Box3D:
-               drawPreview3DBox(canvas, var25, var16, var17, var18, var24);
+               drawPreview3DBox(canvas, boxX, boxY, boxWidth, boxHeight, multiplyAlpha2);
                break;
             case Cylinder:
-               drawPreviewCylinder(canvas, var25, var16, var17, var18, var24);
+               drawPreviewCylinder(canvas, boxX, boxY, boxWidth, boxHeight, multiplyAlpha2);
          }
 
-         this.drawPreviewEquipment(canvas, var25, var16, var17, var6);
-         this.drawPreviewEffects(canvas, var25, var16, var17, var6);
+         this.drawPreviewEquipment(canvas, boxX, boxY, boxWidth, alpha);
+         this.drawPreviewEffects(canvas, boxX, boxY, boxWidth, alpha);
       }
    }
 
-   private void drawPreviewEquipment(Canvas canvas, float var2, float var3, float var4, float var5) {
+   private void drawPreviewEquipment(Canvas canvas, float x, float y, float width, float alpha) {
       if (ESP.INSTANCE.showEquipment.get()) {
-         int var6 = ESP.INSTANCE.showHands.get() ? 6 : 4;
-         float var7 = 8.0F;
-         float var8 = 1.5F;
-         float var9 = var6 * var7 + (var6 - 1) * var8;
-         float var10 = var2
-            + var4 * 0.5F
-            - var9 * 0.5F
+         int slotCount = ESP.INSTANCE.showHands.get() ? 6 : 4;
+         float slotSize = 8.0F;
+         float slotGap = 1.5F;
+         float totalWidth = slotCount * slotSize + (slotCount - 1) * slotGap;
+         float equipmentOffsetX2 = x
+            + width * 0.5F
+            - totalWidth * 0.5F
             + ESP.INSTANCE.equipmentOffsetX.get().floatValue();
-         float var11 = var3 - var7 - 4.0F + ESP.INSTANCE.equipmentOffsetY.get().floatValue();
+         float equipmentOffsetY2 = y - slotSize - 4.0F + ESP.INSTANCE.equipmentOffsetY.get().floatValue();
          int[] array = new int[]{-3549731, -7419941, -9401435, -10127989, -6520861, -2629145};
 
-         for (int index = 0; index < var6; index++) {
-            float var14 = var10 + index * (var7 + var8);
-            SkijaUi.rounded(canvas, var14, var11, var7, var7, 1.5F, multiplyAlpha(-1340991459, var5));
-            float var15 = index != 0 && index != var6 - 1 ? 1.7F : 2.2F;
+         for (int index = 0; index < slotCount; index++) {
+            float slotX = equipmentOffsetX2 + index * (slotSize + slotGap);
+            SkijaUi.rounded(canvas, slotX, equipmentOffsetY2, slotSize, slotSize, 1.5F, multiplyAlpha(-1340991459, alpha));
+            float inset = index != 0 && index != slotCount - 1 ? 1.7F : 2.2F;
             SkijaUi.rounded(
                canvas,
-               var14 + var15,
-               var11 + var15,
-               var7 - var15 * 2.0F,
-               var7 - var15 * 2.0F,
+               slotX + inset,
+               equipmentOffsetY2 + inset,
+               slotSize - inset * 2.0F,
+               slotSize - inset * 2.0F,
                0.8F,
-               multiplyAlpha(array[index], var5)
+               multiplyAlpha(array[index], alpha)
             );
          }
 
          this.addEspPreviewHit(
             PopClickGuiScreen.EspPreviewPart.EQUIPMENT,
-            var10 - 2.0F,
-            var11 - 2.0F,
-            var9 + 4.0F,
-            var7 + 4.0F
+            equipmentOffsetX2 - 2.0F,
+            equipmentOffsetY2 - 2.0F,
+            totalWidth + 4.0F,
+            slotSize + 4.0F
          );
       }
    }
 
-   private void drawPreviewEffects(Canvas canvas, float var2, float var3, float var4, float var5) {
+   private void drawPreviewEffects(Canvas canvas, float x, float y, float width, float alpha) {
       if (ESP.INSTANCE.showEffects.get()) {
          String[] array2 = new String[]{"Speed II 1:24", "Strength I 0:48"};
          int[] array = new int[]{-8599822, -1018764};
-         float var8 = 5.8F;
-         float var9 = 8.0F;
-         float var10 = 1.0F;
-         float var11 = var2 + var4 * 0.5F + ESP.INSTANCE.effectsOffsetX.get().floatValue();
-         float var12 = var3 + 2.0F + ESP.INSTANCE.effectsOffsetY.get().floatValue();
-         float var13 = 3.4028235e+38F;
-         float var14 = -3.4028235e+38F;
+         float fontSize = 5.8F;
+         float rowHeight = 8.0F;
+         float rowGap = 1.0F;
+         float effectsOffsetX2 = x + width * 0.5F + ESP.INSTANCE.effectsOffsetX.get().floatValue();
+         float effectsOffsetY2 = y + 2.0F + ESP.INSTANCE.effectsOffsetY.get().floatValue();
+         float minX = 3.4028235e+38F;
+         float maxX = -3.4028235e+38F;
 
          for (int index = 0; index < array2.length; index++) {
-            float var16 = SkijaUi.textWidth(array2[index], var8) + 5.0F;
-            float var17 = var11 - var16 * 0.5F;
-            float var18 = var12 + index * (var9 + var10);
-            SkijaUi.fill(canvas, var17, var18, var16, var9, multiplyAlpha(ESP.INSTANCE.infoBackgroundColor.argb(), var5));
-            SkijaUi.text(canvas, array2[index], var17 + 2.5F, var18, var9, multiplyAlpha(array[index], var5), var8);
-            var13 = Math.min(var13, var17);
-            var14 = Math.max(var14, var17 + var16);
+            float labelWidth = SkijaUi.textWidth(array2[index], fontSize) + 5.0F;
+            float labelX = effectsOffsetX2 - labelWidth * 0.5F;
+            float labelY = effectsOffsetY2 + index * (rowHeight + rowGap);
+            SkijaUi.fill(canvas, labelX, labelY, labelWidth, rowHeight, multiplyAlpha(ESP.INSTANCE.infoBackgroundColor.argb(), alpha));
+            SkijaUi.text(canvas, array2[index], labelX + 2.5F, labelY, rowHeight, multiplyAlpha(array[index], alpha), fontSize);
+            minX = Math.min(minX, labelX);
+            maxX = Math.max(maxX, labelX + labelWidth);
          }
 
          this.addEspPreviewHit(
             PopClickGuiScreen.EspPreviewPart.EFFECTS,
-            var13 - 2.0F,
-            var12 - 2.0F,
-            var14 - var13 + 4.0F,
-            array2.length * var9 + (array2.length - 1) * var10 + 4.0F
+            minX - 2.0F,
+            effectsOffsetY2 - 2.0F,
+            maxX - minX + 4.0F,
+            array2.length * rowHeight + (array2.length - 1) * rowGap + 4.0F
          );
       }
    }
 
-   private void drawPreviewChest(Canvas canvas, float var2, float var3, float var4, float var5, float var6) {
+   private void drawPreviewChest(Canvas canvas, float x, float y, float width, float height, float alpha) {
       if (ESP.INSTANCE.chests.get()) {
-         float var7 = 23.0F;
-         float var8 = 15.0F;
-         float var9 = var2 + var4 - var7 - 8.0F;
-         float var10 = var3 + var5 - var8 - 7.0F;
-         SkijaUi.fill(canvas, var9, var10, var7, var8, multiplyAlpha(ESP.INSTANCE.color.argb(), var6));
+         float chestWidth = 23.0F;
+         float chestHeight = 15.0F;
+         float chestX = x + width - chestWidth - 8.0F;
+         float chestY = y + height - chestHeight - 7.0F;
+         SkijaUi.fill(canvas, chestX, chestY, chestWidth, chestHeight, multiplyAlpha(ESP.INSTANCE.color.argb(), alpha));
          SkijaUi.fill(
-            canvas, var9, var10 + 4.0F, var7, 1.0F, multiplyAlpha(ESP.INSTANCE.outlineColor.argb(), var6)
+            canvas, chestX, chestY + 4.0F, chestWidth, 1.0F, multiplyAlpha(ESP.INSTANCE.outlineColor.argb(), alpha)
          );
          SkijaUi.fill(
             canvas,
-            var9 + var7 * 0.5F - 1.5F,
-            var10 + 5.0F,
+            chestX + chestWidth * 0.5F - 1.5F,
+            chestY + 5.0F,
             3.0F,
             4.0F,
-            multiplyAlpha(ESP.INSTANCE.outlineColor.argb(), var6)
+            multiplyAlpha(ESP.INSTANCE.outlineColor.argb(), alpha)
          );
          if (ESP.INSTANCE.outline.get()) {
             PREVIEW_OUTLINE_PAINT.setStrokeWidth(ESP.INSTANCE.outlineThickness.get().floatValue())
-               .setColor(multiplyAlpha(ESP.INSTANCE.outlineColor.argb(), var6));
-            canvas.drawRect(Rect.makeXYWH(var9, var10, var7, var8), PREVIEW_OUTLINE_PAINT);
+               .setColor(multiplyAlpha(ESP.INSTANCE.outlineColor.argb(), alpha));
+            canvas.drawRect(Rect.makeXYWH(chestX, chestY, chestWidth, chestHeight), PREVIEW_OUTLINE_PAINT);
          }
 
          if (ESP.INSTANCE.minecartChests.get()) {
             SkijaUi.fill(
                canvas,
-               var9 - 2.0F,
-               var10 + var8 + 2.0F,
-               var7 + 4.0F,
+               chestX - 2.0F,
+               chestY + chestHeight + 2.0F,
+               chestWidth + 4.0F,
                1.0F,
-               multiplyAlpha(ESP.INSTANCE.outlineColor.argb(), var6)
+               multiplyAlpha(ESP.INSTANCE.outlineColor.argb(), alpha)
             );
             SkijaUi.rounded(
                canvas,
-               var9 + 2.0F,
-               var10 + var8,
+               chestX + 2.0F,
+               chestY + chestHeight,
                4.0F,
                4.0F,
                2.0F,
-               multiplyAlpha(-9338229, var6)
+               multiplyAlpha(-9338229, alpha)
             );
             SkijaUi.rounded(
                canvas,
-               var9 + var7 - 6.0F,
-               var10 + var8,
+               chestX + chestWidth - 6.0F,
+               chestY + chestHeight,
                4.0F,
                4.0F,
                2.0F,
-               multiplyAlpha(-9338229, var6)
+               multiplyAlpha(-9338229, alpha)
             );
          }
       }
    }
 
-   private void addEspPreviewHit(PopClickGuiScreen.EspPreviewPart espPreviewPart, float var2, float var3, float var4, float var5) {
-      this.espPreviewHits.add(new PopClickGuiScreen.EspPreviewHit(espPreviewPart, var2, var3, var4, var5));
+   private void addEspPreviewHit(PopClickGuiScreen.EspPreviewPart espPreviewPart, float x, float y, float width, float height) {
+      this.espPreviewHits.add(new PopClickGuiScreen.EspPreviewHit(espPreviewPart, x, y, width, height));
    }
 
-   private void drawEspPreviewHover(Canvas canvas, float var2) {
+   private void drawEspPreviewHover(Canvas canvas, float alpha) {
       for (int index = this.espPreviewHits.size() - 1; index >= 0; index--) {
          PopClickGuiScreen.EspPreviewHit espPreviewHit = this.espPreviewHits.get(index);
          if (espPreviewHit.part() == this.draggingEspPreview || inside(this.pointerX, this.pointerY, espPreviewHit.x(), espPreviewHit.y(), espPreviewHit.width(), espPreviewHit.height())) {
-            drawPreviewOutline(canvas, espPreviewHit.x(), espPreviewHit.y(), espPreviewHit.width(), espPreviewHit.height(), multiplyAlpha(accent(), var2 * 0.7F));
+            drawPreviewOutline(canvas, espPreviewHit.x(), espPreviewHit.y(), espPreviewHit.width(), espPreviewHit.height(), multiplyAlpha(accent(), alpha * 0.7F));
             return;
          }
       }
    }
 
-   private void drawPreviewCsgo(Canvas canvas, float var2, float var3, float var4, float var5, int var6, float var7) {
+   private void drawPreviewCsgo(Canvas canvas, float x, float y, float width, float height, int color, float alpha) {
       if (ESP.INSTANCE.playerBox.get()) {
-         float var8 = var2 + ESP.INSTANCE.playerOffsetX.get().floatValue();
-         float var9 = var3 + ESP.INSTANCE.playerOffsetY.get().floatValue();
-         drawPreviewBox(canvas, var8, var9, var4, var5, var6);
+         float playerOffsetX2 = x + ESP.INSTANCE.playerOffsetX.get().floatValue();
+         float playerOffsetY2 = y + ESP.INSTANCE.playerOffsetY.get().floatValue();
+         drawPreviewBox(canvas, playerOffsetX2, playerOffsetY2, width, height, color);
          this.addEspPreviewHit(
             PopClickGuiScreen.EspPreviewPart.PLAYER,
-            var8 - 2.0F,
-            var9 - 2.0F,
-            var4 + 4.0F,
-            var5 + 4.0F
+            playerOffsetX2 - 2.0F,
+            playerOffsetY2 - 2.0F,
+            width + 4.0F,
+            height + 4.0F
          );
       }
 
       if (ESP.INSTANCE.healthBar.get()) {
-         float var16 = var2 - 7.0F + ESP.INSTANCE.healthOffsetX.get().floatValue();
-         float var18 = var3 + ESP.INSTANCE.healthOffsetY.get().floatValue();
-         SkijaUi.fill(canvas, var16, var18, 4.0F, var5, multiplyAlpha(-16777216, var7));
+         float healthOffsetX2 = x - 7.0F + ESP.INSTANCE.healthOffsetX.get().floatValue();
+         float healthOffsetY2 = y + ESP.INSTANCE.healthOffsetY.get().floatValue();
+         SkijaUi.fill(canvas, healthOffsetX2, healthOffsetY2, 4.0F, height, multiplyAlpha(-16777216, alpha));
          SkijaUi.fill(
             canvas,
-            var16 + 1.0F,
-            var18 + 1.0F,
+            healthOffsetX2 + 1.0F,
+            healthOffsetY2 + 1.0F,
             2.0F,
-            var5 - 2.0F,
-            multiplyAlpha(-14406866, var7)
+            height - 2.0F,
+            multiplyAlpha(-14406866, alpha)
          );
-         float var10 = 0.72F;
-         float var11 = (var5 - 2.0F) * var10;
+         float healthFraction = 0.72F;
+         float healthFillHeight = (height - 2.0F) * healthFraction;
          SkijaUi.fill(
             canvas,
-            var16 + 1.0F,
-            var18 + var5 - 1.0F - var11,
+            healthOffsetX2 + 1.0F,
+            healthOffsetY2 + height - 1.0F - healthFillHeight,
             2.0F,
-            var11,
-            multiplyAlpha(-8527009, var7)
+            healthFillHeight,
+            multiplyAlpha(-8527009, alpha)
          );
-         this.addEspPreviewHit(PopClickGuiScreen.EspPreviewPart.HEALTH, var16 - 3.0F, var18, 10.0F, var5);
+         this.addEspPreviewHit(PopClickGuiScreen.EspPreviewPart.HEALTH, healthOffsetX2 - 3.0F, healthOffsetY2, 10.0F, height);
       }
 
       if (ESP.INSTANCE.armorBar.get()) {
-         float var17 = var2 + var4 + 3.0F + ESP.INSTANCE.armorOffsetX.get().floatValue();
-         float var19 = var3 + ESP.INSTANCE.armorOffsetY.get().floatValue();
-         float var20 = 1.0F;
-         float var21 = (var5 - var20 * 3.0F) / 4.0F;
+         float armorOffsetX2 = x + width + 3.0F + ESP.INSTANCE.armorOffsetX.get().floatValue();
+         float armorOffsetY2 = y + ESP.INSTANCE.armorOffsetY.get().floatValue();
+         float armorGap = 1.0F;
+         float armorSegmentHeight = (height - armorGap * 3.0F) / 4.0F;
 
          for (int index = 0; index < 4; index++) {
-            float var13 = var19 + index * (var21 + var20);
-            SkijaUi.fill(canvas, var17, var13, 4.0F, var21, multiplyAlpha(-16777216, var7));
-            float var14 = 1.0F - index * 0.12F;
-            float var15 = Math.max(1.0F, (var21 - 2.0F) * var14);
+            float armorSegmentY = armorOffsetY2 + index * (armorSegmentHeight + armorGap);
+            SkijaUi.fill(canvas, armorOffsetX2, armorSegmentY, 4.0F, armorSegmentHeight, multiplyAlpha(-16777216, alpha));
+            float armorFillRatio = 1.0F - index * 0.12F;
+            float armorFillHeight = Math.max(1.0F, (armorSegmentHeight - 2.0F) * armorFillRatio);
             SkijaUi.fill(
                canvas,
-               var17 + 1.0F,
-               var13 + var21 - 1.0F - var15,
+               armorOffsetX2 + 1.0F,
+               armorSegmentY + armorSegmentHeight - 1.0F - armorFillHeight,
                2.0F,
-               var15,
-               multiplyAlpha(-11612443, var7)
+               armorFillHeight,
+               multiplyAlpha(-11612443, alpha)
             );
          }
 
-         this.addEspPreviewHit(PopClickGuiScreen.EspPreviewPart.ARMOR, var17 - 2.0F, var19, 8.0F, var5);
+         this.addEspPreviewHit(PopClickGuiScreen.EspPreviewPart.ARMOR, armorOffsetX2 - 2.0F, armorOffsetY2, 8.0F, height);
       }
    }
 
-   private static void drawPreviewBox(Canvas canvas, float var1, float var2, float var3, float var4, int var5) {
+   private static void drawPreviewBox(Canvas canvas, float x, float y, float width, float height, int color) {
       drawPreviewOutline(
          canvas,
-         var1 - 1.0F,
-         var2 - 1.0F,
-         var3 + 2.0F,
-         var4 + 2.0F,
-         multiplyAlpha(-16777216, (var5 >>> 24 & 0xFF) / 255.0F)
+         x - 1.0F,
+         y - 1.0F,
+         width + 2.0F,
+         height + 2.0F,
+         multiplyAlpha(-16777216, (color >>> 24 & 0xFF) / 255.0F)
       );
-      drawPreviewOutline(canvas, var1, var2, var3, var4, var5);
+      drawPreviewOutline(canvas, x, y, width, height, color);
       drawPreviewOutline(
          canvas,
-         var1 + 1.0F,
-         var2 + 1.0F,
-         var3 - 2.0F,
-         var4 - 2.0F,
-         multiplyAlpha(-16777216, (var5 >>> 24 & 0xFF) / 255.0F)
+         x + 1.0F,
+         y + 1.0F,
+         width - 2.0F,
+         height - 2.0F,
+         multiplyAlpha(-16777216, (color >>> 24 & 0xFF) / 255.0F)
       );
    }
 
-   private static void drawPreviewPlayerOutline(Canvas canvas, float var1, float var2, float var3, int var4) {
-      PREVIEW_OUTLINE_PAINT.setStrokeWidth(Math.max(1.0F, var3 * 0.38F)).setColor(var4);
+   private static void drawPreviewPlayerOutline(Canvas canvas, float x, float y, float scale, int color) {
+      PREVIEW_OUTLINE_PAINT.setStrokeWidth(Math.max(1.0F, scale * 0.38F)).setColor(color);
       canvas.drawRect(
-         Rect.makeXYWH(var1 + 4.0F * var3, var2, 8.0F * var3, 8.0F * var3),
+         Rect.makeXYWH(x + 4.0F * scale, y, 8.0F * scale, 8.0F * scale),
          PREVIEW_OUTLINE_PAINT
       );
       canvas.drawRect(
          Rect.makeXYWH(
-            var1 + 4.0F * var3,
-            var2 + 8.0F * var3,
-            8.0F * var3,
-            12.0F * var3
+            x + 4.0F * scale,
+            y + 8.0F * scale,
+            8.0F * scale,
+            12.0F * scale
          ),
          PREVIEW_OUTLINE_PAINT
       );
       canvas.drawRect(
-         Rect.makeXYWH(var1, var2 + 8.0F * var3, 4.0F * var3, 12.0F * var3),
+         Rect.makeXYWH(x, y + 8.0F * scale, 4.0F * scale, 12.0F * scale),
          PREVIEW_OUTLINE_PAINT
       );
       canvas.drawRect(
          Rect.makeXYWH(
-            var1 + 12.0F * var3,
-            var2 + 8.0F * var3,
-            4.0F * var3,
-            12.0F * var3
-         ),
-         PREVIEW_OUTLINE_PAINT
-      );
-      canvas.drawRect(
-         Rect.makeXYWH(
-            var1 + 4.0F * var3,
-            var2 + 20.0F * var3,
-            4.0F * var3,
-            12.0F * var3
+            x + 12.0F * scale,
+            y + 8.0F * scale,
+            4.0F * scale,
+            12.0F * scale
          ),
          PREVIEW_OUTLINE_PAINT
       );
       canvas.drawRect(
          Rect.makeXYWH(
-            var1 + 8.0F * var3,
-            var2 + 20.0F * var3,
-            4.0F * var3,
-            12.0F * var3
+            x + 4.0F * scale,
+            y + 20.0F * scale,
+            4.0F * scale,
+            12.0F * scale
+         ),
+         PREVIEW_OUTLINE_PAINT
+      );
+      canvas.drawRect(
+         Rect.makeXYWH(
+            x + 8.0F * scale,
+            y + 20.0F * scale,
+            4.0F * scale,
+            12.0F * scale
          ),
          PREVIEW_OUTLINE_PAINT
       );
    }
 
-   private static void drawPreview3DBox(Canvas canvas, float var1, float var2, float var3, float var4, int var5) {
-      float var6 = Math.max(4.0F, var3 * 0.16F);
-      PREVIEW_OUTLINE_PAINT.setStrokeWidth(1.2F).setColor(var5);
-      Rect rect2 = Rect.makeXYWH(var1, var2 + var6, var3 - var6, var4 - var6);
-      Rect rect = Rect.makeXYWH(var1 + var6, var2, var3 - var6, var4 - var6);
+   private static void drawPreview3DBox(Canvas canvas, float x, float y, float width, float height, int color) {
+      float depthOffset = Math.max(4.0F, width * 0.16F);
+      PREVIEW_OUTLINE_PAINT.setStrokeWidth(1.2F).setColor(color);
+      Rect rect2 = Rect.makeXYWH(x, y + depthOffset, width - depthOffset, height - depthOffset);
+      Rect rect = Rect.makeXYWH(x + depthOffset, y, width - depthOffset, height - depthOffset);
       canvas.drawRect(rect2, PREVIEW_OUTLINE_PAINT);
       canvas.drawRect(rect, PREVIEW_OUTLINE_PAINT);
       canvas.drawLine(rect2.getLeft(), rect2.getTop(), rect.getLeft(), rect.getTop(), PREVIEW_OUTLINE_PAINT);
@@ -1180,33 +1180,33 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       canvas.drawLine(rect2.getRight(), rect2.getBottom(), rect.getRight(), rect.getBottom(), PREVIEW_OUTLINE_PAINT);
    }
 
-   private static void drawPreviewCylinder(Canvas canvas, float var1, float var2, float var3, float var4, int var5) {
-      float var6 = Math.max(5.0F, var3 * 0.28F);
-      PREVIEW_OUTLINE_PAINT.setStrokeWidth(1.2F).setColor(var5);
-      canvas.drawOval(Rect.makeXYWH(var1, var2, var3, var6), PREVIEW_OUTLINE_PAINT);
-      canvas.drawOval(Rect.makeXYWH(var1, var2 + var4 - var6, var3, var6), PREVIEW_OUTLINE_PAINT);
-      canvas.drawLine(var1, var2 + var6 * 0.5F, var1, var2 + var4 - var6 * 0.5F, PREVIEW_OUTLINE_PAINT);
+   private static void drawPreviewCylinder(Canvas canvas, float x, float y, float width, float height, int color) {
+      float capHeight = Math.max(5.0F, width * 0.28F);
+      PREVIEW_OUTLINE_PAINT.setStrokeWidth(1.2F).setColor(color);
+      canvas.drawOval(Rect.makeXYWH(x, y, width, capHeight), PREVIEW_OUTLINE_PAINT);
+      canvas.drawOval(Rect.makeXYWH(x, y + height - capHeight, width, capHeight), PREVIEW_OUTLINE_PAINT);
+      canvas.drawLine(x, y + capHeight * 0.5F, x, y + height - capHeight * 0.5F, PREVIEW_OUTLINE_PAINT);
       canvas.drawLine(
-         var1 + var3, var2 + var6 * 0.5F, var1 + var3, var2 + var4 - var6 * 0.5F, PREVIEW_OUTLINE_PAINT
+         x + width, y + capHeight * 0.5F, x + width, y + height - capHeight * 0.5F, PREVIEW_OUTLINE_PAINT
       );
    }
 
-   private static void drawPreviewOutline(Canvas canvas, float var1, float var2, float var3, float var4, int var5) {
-      SkijaUi.fill(canvas, var1, var2, var3, 1.0F, var5);
-      SkijaUi.fill(canvas, var1, var2 + var4 - 1.0F, var3, 1.0F, var5);
-      SkijaUi.fill(canvas, var1, var2 + 1.0F, 1.0F, var4 - 2.0F, var5);
+   private static void drawPreviewOutline(Canvas canvas, float x, float y, float width, float height, int color) {
+      SkijaUi.fill(canvas, x, y, width, 1.0F, color);
+      SkijaUi.fill(canvas, x, y + height - 1.0F, width, 1.0F, color);
+      SkijaUi.fill(canvas, x, y + 1.0F, 1.0F, height - 2.0F, color);
       SkijaUi.fill(
          canvas,
-         var1 + var3 - 1.0F,
-         var2 + 1.0F,
+         x + width - 1.0F,
+         y + 1.0F,
          1.0F,
-         var4 - 2.0F,
-         var5
+         height - 2.0F,
+         color
       );
    }
 
-   private static void drawSkinFigure(Canvas canvas, Image image, float var2, float var3, float var4, float var5) {
-      SKIN_PAINT.setColor(-1).setAlpha(Math.round(255.0F * var5));
+   private static void drawSkinFigure(Canvas canvas, Image image, float x, float y, float scale, float alpha) {
+      SKIN_PAINT.setColor(-1).setAlpha(Math.round(255.0F * alpha));
       drawSkinPart(
          canvas,
          image,
@@ -1214,10 +1214,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          8.0F,
          8.0F,
          8.0F,
-         var2 + 4.0F * var4,
-         var3,
-         8.0F * var4,
-         8.0F * var4
+         x + 4.0F * scale,
+         y,
+         8.0F * scale,
+         8.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1226,10 +1226,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          20.0F,
          8.0F,
          12.0F,
-         var2 + 4.0F * var4,
-         var3 + 8.0F * var4,
-         8.0F * var4,
-         12.0F * var4
+         x + 4.0F * scale,
+         y + 8.0F * scale,
+         8.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1238,10 +1238,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          20.0F,
          4.0F,
          12.0F,
-         var2,
-         var3 + 8.0F * var4,
-         4.0F * var4,
-         12.0F * var4
+         x,
+         y + 8.0F * scale,
+         4.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1250,10 +1250,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          52.0F,
          4.0F,
          12.0F,
-         var2 + 12.0F * var4,
-         var3 + 8.0F * var4,
-         4.0F * var4,
-         12.0F * var4
+         x + 12.0F * scale,
+         y + 8.0F * scale,
+         4.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1262,10 +1262,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          20.0F,
          4.0F,
          12.0F,
-         var2 + 4.0F * var4,
-         var3 + 20.0F * var4,
-         4.0F * var4,
-         12.0F * var4
+         x + 4.0F * scale,
+         y + 20.0F * scale,
+         4.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1274,10 +1274,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          52.0F,
          4.0F,
          12.0F,
-         var2 + 8.0F * var4,
-         var3 + 20.0F * var4,
-         4.0F * var4,
-         12.0F * var4
+         x + 8.0F * scale,
+         y + 20.0F * scale,
+         4.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1286,10 +1286,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          8.0F,
          8.0F,
          8.0F,
-         var2 + 4.0F * var4,
-         var3,
-         8.0F * var4,
-         8.0F * var4
+         x + 4.0F * scale,
+         y,
+         8.0F * scale,
+         8.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1298,10 +1298,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          36.0F,
          8.0F,
          12.0F,
-         var2 + 4.0F * var4,
-         var3 + 8.0F * var4,
-         8.0F * var4,
-         12.0F * var4
+         x + 4.0F * scale,
+         y + 8.0F * scale,
+         8.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1310,10 +1310,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          36.0F,
          4.0F,
          12.0F,
-         var2,
-         var3 + 8.0F * var4,
-         4.0F * var4,
-         12.0F * var4
+         x,
+         y + 8.0F * scale,
+         4.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1322,10 +1322,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          52.0F,
          4.0F,
          12.0F,
-         var2 + 12.0F * var4,
-         var3 + 8.0F * var4,
-         4.0F * var4,
-         12.0F * var4
+         x + 12.0F * scale,
+         y + 8.0F * scale,
+         4.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1334,10 +1334,10 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          36.0F,
          4.0F,
          12.0F,
-         var2 + 4.0F * var4,
-         var3 + 20.0F * var4,
-         4.0F * var4,
-         12.0F * var4
+         x + 4.0F * scale,
+         y + 20.0F * scale,
+         4.0F * scale,
+         12.0F * scale
       );
       drawSkinPart(
          canvas,
@@ -1346,61 +1346,61 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          52.0F,
          4.0F,
          12.0F,
-         var2 + 8.0F * var4,
-         var3 + 20.0F * var4,
-         4.0F * var4,
-         12.0F * var4
+         x + 8.0F * scale,
+         y + 20.0F * scale,
+         4.0F * scale,
+         12.0F * scale
       );
       SKIN_PAINT.setAlpha(255);
    }
 
-   private static void drawSkinPart(Canvas canvas, Image image, float var2, float var3, float var4, float var5, float var6, float var7, float var8, float var9) {
-      float var10 = image.getWidth();
-      float var11 = image.getHeight();
+   private static void drawSkinPart(Canvas canvas, Image image, float srcX, float srcY, float srcWidth, float srcHeight, float destX, float destY, float destWidth, float destHeight) {
+      float width = image.getWidth();
+      float height = image.getHeight();
       Rect rect = Rect.makeLTRB(
-         var2 / 64.0F * var10,
-         var3 / 64.0F * var11,
-         (var2 + var4) / 64.0F * var10,
-         (var3 + var5) / 64.0F * var11
+         srcX / 64.0F * width,
+         srcY / 64.0F * height,
+         (srcX + srcWidth) / 64.0F * width,
+         (srcY + srcHeight) / 64.0F * height
       );
-      canvas.drawImageRect(image, rect, Rect.makeXYWH(var6, var7, var8, var9), SamplingMode.DEFAULT, SKIN_PAINT, true);
+      canvas.drawImageRect(image, rect, Rect.makeXYWH(destX, destY, destWidth, destHeight), SamplingMode.DEFAULT, SKIN_PAINT, true);
    }
 
-   private void drawFallbackFigure(Canvas canvas, float var2, float var3, float var4, float var5) {
-      int var6 = withAlpha(this.themeTextDim(), Math.round(170.0F * var5));
+   private void drawFallbackFigure(Canvas canvas, float x, float y, float scale, float alpha) {
+      int withAlpha2 = withAlpha(this.themeTextDim(), Math.round(170.0F * alpha));
       SkijaUi.rounded(
          canvas,
-         var2 + 4.0F * var4,
-         var3,
-         8.0F * var4,
-         8.0F * var4,
-         var4,
-         var6
+         x + 4.0F * scale,
+         y,
+         8.0F * scale,
+         8.0F * scale,
+         scale,
+         withAlpha2
       );
       SkijaUi.rounded(
          canvas,
-         var2,
-         var3 + 8.0F * var4,
-         16.0F * var4,
-         12.0F * var4,
-         var4,
-         var6
+         x,
+         y + 8.0F * scale,
+         16.0F * scale,
+         12.0F * scale,
+         scale,
+         withAlpha2
       );
       SkijaUi.rounded(
          canvas,
-         var2 + 4.0F * var4,
-         var3 + 20.0F * var4,
-         8.0F * var4,
-         12.0F * var4,
-         var4,
-         var6
+         x + 4.0F * scale,
+         y + 20.0F * scale,
+         8.0F * scale,
+         12.0F * scale,
+         scale,
+         withAlpha2
       );
    }
 
-   private void renderModuleKeybindBadge(Canvas canvas, float var2, float var3, float var4) {
-      int var5 = withAlpha(this.themeText(), Math.round(255.0F * var4));
+   private void renderModuleKeybindBadge(Canvas canvas, float centerX, float centerY, float alpha) {
+      int withAlpha2 = withAlpha(this.themeText(), Math.round(255.0F * alpha));
       if (this.capturingModule == this.selectedModule) {
-         drawCenteredText(canvas, "...", var2, var3, var5, 7.4F, true);
+         drawCenteredText(canvas, "...", centerX, centerY, withAlpha2, 7.4F, true);
       } else {
          String text = KeyBindText.of(this.selectedModule.keyBind());
          if (text != null && !text.isBlank()) {
@@ -1410,27 +1410,27 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
             }
 
             float count = text2.length() <= 2 ? 8.0F : (text2.length() <= 4 ? 6.5F : 5.1F);
-            drawCenteredText(canvas, fit(text2, 20.0F, count, true), var2, var3, var5, count, true);
+            drawCenteredText(canvas, fit(text2, 20.0F, count, true), centerX, centerY, withAlpha2, count, true);
          } else {
-            this.drawKeyboardIcon(canvas, var2, var3, var5);
+            this.drawKeyboardIcon(canvas, centerX, centerY, withAlpha2);
          }
       }
    }
 
-   private void drawKeyboardIcon(Canvas canvas, float var2, float var3, int var4) {
+   private void drawKeyboardIcon(Canvas canvas, float centerX, float centerY, int color) {
       SkijaUi.rounded(
          canvas,
-         var2 - 7.5F,
-         var3 - 5.0F,
+         centerX - 7.5F,
+         centerY - 5.0F,
          15.0F,
          10.0F,
          2.0F,
-         var4
+         color
       );
       SkijaUi.rounded(
          canvas,
-         var2 - 6.3F,
-         var3 - 3.8F,
+         centerX - 6.3F,
+         centerY - 3.8F,
          12.6F,
          7.6F,
          1.2F,
@@ -1441,79 +1441,79 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          for (int index2 = 0; index2 < 4; index2++) {
             SkijaUi.rounded(
                canvas,
-               var2 - 5.2F + index2 * 2.8F,
-               var3 - 2.8F + index * 2.8F,
+               centerX - 5.2F + index2 * 2.8F,
+               centerY - 2.8F + index * 2.8F,
                1.7F,
                1.5F,
                0.4F,
-               var4
+               color
             );
          }
       }
 
       SkijaUi.rounded(
          canvas,
-         var2 - 3.7F,
-         var3 + 2.4F,
+         centerX - 3.7F,
+         centerY + 2.4F,
          7.4F,
          1.0F,
          0.4F,
-         var4
+         color
       );
    }
 
-   private void renderSetting(Canvas canvas, Setting<?> setting, float var3, float var4, float var5, float var6) {
-      float var7 = settingHeight(setting);
-      this.renderSettingSurface(canvas, var3, var4, var5, var7, var6);
-      int var8 = withAlpha(this.themeTextDim(), Math.round(255.0F * var6));
-      int var9 = withAlpha(this.themeValue(), Math.round(255.0F * var6));
+   private void renderSetting(Canvas canvas, Setting<?> setting, float x, float y, float width, float alpha) {
+      float settingHeight2 = settingHeight(setting);
+      this.renderSettingSurface(canvas, x, y, width, settingHeight2, alpha);
+      int withAlpha2 = withAlpha(this.themeTextDim(), Math.round(255.0F * alpha));
+      int withAlpha3 = withAlpha(this.themeValue(), Math.round(255.0F * alpha));
       if (setting instanceof ButtonSetting) {
-         drawCenteredText(canvas, setting.name(), var3 + var5 * 0.5F, var4 + var7 * 0.5F, var9, 7.4F, true);
+         drawCenteredText(canvas, setting.name(), x + width * 0.5F, y + settingHeight2 * 0.5F, withAlpha3, 7.4F, true);
       } else {
-         float var10 = setting instanceof ColorSetting ? 112.0F : (!(setting instanceof IntSetting) && !(setting instanceof DoubleSetting) ? 68.0F : 102.0F);
-         SkijaUi.text(canvas, fit(setting.name(), var5 - var10, 7.2F, false), var3 + 13.0F, var4, 31.0F, var8, 7.2F);
+         float reservedWidth = setting instanceof ColorSetting ? 112.0F : (!(setting instanceof IntSetting) && !(setting instanceof DoubleSetting) ? 68.0F : 102.0F);
+         SkijaUi.text(canvas, fit(setting.name(), width - reservedWidth, 7.2F, false), x + 13.0F, y, 31.0F, withAlpha2, 7.2F);
          if (setting instanceof BooleanSetting booleanSetting) {
-            float var17 = booleanSetting.get() ? 1.0F : 0.0F;
-            float var18 = this.toggleProgress.getOrDefault(setting, var17);
+            float targetToggle = booleanSetting.get() ? 1.0F : 0.0F;
+            float toggleProgress2 = this.toggleProgress.getOrDefault(setting, targetToggle);
             if (prism()) {
-               float var19 = this.animate(var18, var17, 14.0F);
-               if (Math.abs(var19 - var17) < 0.003F) {
-                  var19 = var17;
+               float animatedToggle = this.animate(toggleProgress2, targetToggle, 14.0F);
+               if (Math.abs(animatedToggle - targetToggle) < 0.003F) {
+                  animatedToggle = targetToggle;
                }
 
-               if (var19 != var18 || !this.toggleProgress.containsKey(setting)) {
-                  this.toggleProgress.put(setting, var19);
+               if (animatedToggle != toggleProgress2 || !this.toggleProgress.containsKey(setting)) {
+                  this.toggleProgress.put(setting, animatedToggle);
                }
 
-               var18 = var19;
+               toggleProgress2 = animatedToggle;
             }
 
-            float var26 = var3 + var5 - 40.0F;
-            float var20 = var4 + 10.0F;
-            SkijaUi.rounded(canvas, var26, var20, 27.0F, 12.0F, 6.0F, mix(this.themeTrack(), accent(), var18));
-            SkijaUi.rounded(canvas, var26 + 2.0F + var18 * 15.0F, var20 + 2.0F, 8.0F, 8.0F, 4.0F, this.themeText());
+            float toggleX = x + width - 40.0F;
+            float toggleY = y + 10.0F;
+            SkijaUi.rounded(canvas, toggleX, toggleY, 27.0F, 12.0F, 6.0F, mix(this.themeTrack(), accent(), toggleProgress2));
+            SkijaUi.rounded(canvas, toggleX + 2.0F + toggleProgress2 * 15.0F, toggleY + 2.0F, 8.0F, 8.0F, 4.0F, this.themeText());
          } else if (setting instanceof FontSetting fontSetting) {
-            drawRight(canvas, fit(fontSetting.displayValue(), 66.0F, 7.0F, false), var3 + var5 - 13.0F, var4, 31.0F, var9, 7.0F);
+            drawRight(canvas, fit(fontSetting.displayValue(), 66.0F, 7.0F, false), x + width - 13.0F, y, 31.0F, withAlpha3, 7.0F);
          } else if (setting instanceof EnumSetting enumSetting) {
-            drawRight(canvas, fit(((Enum)enumSetting.get()).name(), 66.0F, 7.0F, false), var3 + var5 - 13.0F, var4, 31.0F, var9, 7.0F);
+            drawRight(canvas, fit(((Enum)enumSetting.get()).name(), 66.0F, 7.0F, false), x + width - 13.0F, y, 31.0F, withAlpha3, 7.0F);
             if (MusicPresetPreview.matches(setting)) {
-               MusicPresetPreview.draw(canvas, var3 + 13.0F, var4 + 31.0F, Math.max(1.0F, var5 - 26.0F), var7 - 31.0F, var6);
+               MusicPresetPreview.draw(canvas, x + 13.0F, y + 31.0F, Math.max(1.0F, width - 26.0F), settingHeight2 - 31.0F, alpha);
             }
          } else if (!(setting instanceof IntSetting) && !(setting instanceof DoubleSetting)) {
             if (setting instanceof ColorSetting colorSetting) {
-               this.renderColor(canvas, colorSetting, var3, var4, var5, var6);
+               this.renderColor(canvas, colorSetting, x, y, width, alpha);
             } else if (setting instanceof KeybindSetting keybindSetting) {
                String text2 = this.capturingKeybind == keybindSetting ? "..." : KeyBindText.of(keybindSetting.get());
-               drawRight(canvas, text2 != null && !text2.isBlank() ? text2 : "NONE", var3 + var5 - 13.0F, var4, 31.0F, var9, 7.0F);
+               drawRight(canvas, text2 != null && !text2.isBlank() ? text2 : "NONE", x + width - 13.0F, y, 31.0F, withAlpha3, 7.0F);
             } else if (setting instanceof StringSetting stringSetting) {
                String text3 = this.editingString == stringSetting ? this.textWithCursor() : stringSetting.get();
-               float var25 = var3 + var5 - 78.0F;
-               SkijaUi.rounded(canvas, var25, var4 + 7.0F, 65.0F, 17.0F, 4.0F, this.editingString == stringSetting ? withAlpha(accent(), 92) : this.themeTrack());
+               float stringFieldX = x + width - 78.0F;
+               SkijaUi.rounded(canvas, stringFieldX, y + 7.0F, 65.0F, 17.0F, 4.0F, this.editingString == stringSetting ? withAlpha(accent(), 92) : this.themeTrack());
                SkijaUi.text(
                   canvas,
                   fit(text3.isEmpty() ? "Empty" : text3, 57.0F, 6.8F, false),
-                  var25 + 4.0F,
-                  var4 + 7.0F,
+                  stringFieldX + 4.0F,
+                  y + 7.0F,
                   17.0F,
                   text3.isEmpty() ? this.themeTextFaint() : this.themeText(),
                   6.8F
@@ -1521,76 +1521,76 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
             }
          } else {
             String text4 = this.editingNumber == setting ? this.textWithCursor() : numberLabel(setting);
-            float var24 = var3 + var5 - 8.0F;
-            SkijaUi.rounded(canvas, var24 - 88.0F, var4 + 5.0F, 88.0F, 20.0F, 4.0F, withAlpha(this.themeTrack(), Math.round(var6 * 220.0F)));
-            drawCenteredText(canvas, "−", var24 - 77.0F, var4 + 15.0F, var9, 9.0F, true);
-            drawCenteredText(canvas, fit(text4, 44.0F, 7.0F, false), var24 - 44.0F, var4 + 15.0F, var9, 7.0F, true);
-            drawCenteredText(canvas, "+", var24 - 11.0F, var4 + 15.0F, var9, 9.0F, true);
-            float var27 = setting instanceof IntSetting intSetting ? intSetting.fraction() : ((DoubleSetting)setting).fraction();
-            this.renderSlider(canvas, var3 + 13.0F, var4 + 33.0F, var5 - 26.0F, var27, var9);
+            float stepperRightX = x + width - 8.0F;
+            SkijaUi.rounded(canvas, stepperRightX - 88.0F, y + 5.0F, 88.0F, 20.0F, 4.0F, withAlpha(this.themeTrack(), Math.round(alpha * 220.0F)));
+            drawCenteredText(canvas, "−", stepperRightX - 77.0F, y + 15.0F, withAlpha3, 9.0F, true);
+            drawCenteredText(canvas, fit(text4, 44.0F, 7.0F, false), stepperRightX - 44.0F, y + 15.0F, withAlpha3, 7.0F, true);
+            drawCenteredText(canvas, "+", stepperRightX - 11.0F, y + 15.0F, withAlpha3, 9.0F, true);
+            float fraction2 = setting instanceof IntSetting intSetting ? intSetting.fraction() : ((DoubleSetting)setting).fraction();
+            this.renderSlider(canvas, x + 13.0F, y + 33.0F, width - 26.0F, fraction2, withAlpha3);
          }
       }
    }
 
-   private void renderSettingSurface(Canvas canvas, float var2, float var3, float var4, float var5, float var6) {
-      boolean var7 = inside(this.pointerX, this.pointerY, var2 + 7.0F, var3 + 2.0F, var4 - 14.0F, var5 - 4.0F);
+   private void renderSettingSurface(Canvas canvas, float x, float y, float width, float height, float alpha) {
+      boolean hovered = inside(this.pointerX, this.pointerY, x + 7.0F, y + 2.0F, width - 14.0F, height - 4.0F);
       if (!prism()) {
          SkijaUi.rounded(
             canvas,
-            var2 + 7.0F,
-            var3 + 2.0F,
-            var4 - 14.0F,
-            Math.max(1.0F, var5 - 4.0F),
+            x + 7.0F,
+            y + 2.0F,
+            width - 14.0F,
+            Math.max(1.0F, height - 4.0F),
             5.0F,
-            withAlpha(var7 ? this.theme(ROW_HOVER, LIGHT_ROW_HOVER) : this.themePanelInner(), Math.round((var7 ? 155.0F : 205.0F) * var6))
+            withAlpha(hovered ? this.theme(ROW_HOVER, LIGHT_ROW_HOVER) : this.themePanelInner(), Math.round((hovered ? 155.0F : 205.0F) * alpha))
          );
       } else {
-         if (var7 && !EvelynUiPolicy.TOUCH) {
-            PrismStyle.markRow(canvas, var2, var3, var4, var5, false, true, var6, this.day());
+         if (hovered && !EvelynUiPolicy.TOUCH) {
+            PrismStyle.markRow(canvas, x, y, width, height, false, true, alpha, this.day());
          } else {
-            SkijaUi.fill(canvas, var2 + 12.0F, var3 + var5 - 1.0F, Math.max(0.0F, var4 - 24.0F), 0.65F, withAlpha(this.themeTrack(), Math.round(110.0F * var6)));
+            SkijaUi.fill(canvas, x + 12.0F, y + height - 1.0F, Math.max(0.0F, width - 24.0F), 0.65F, withAlpha(this.themeTrack(), Math.round(110.0F * alpha)));
          }
       }
    }
 
-   private void renderSlider(Canvas canvas, float var2, float var3, float var4, float var5, int var6) {
-      float var7 = clamp(var5, 0.0F, 1.0F);
-      float var8 = var2 + var4 * var7;
-      SkijaUi.rounded(canvas, var2, var3, var4, 2.0F, 1.0F, this.themeTrack());
-      SkijaUi.rounded(canvas, var2, var3, var4 * var7, 2.0F, 1.0F, var6);
+   private void renderSlider(Canvas canvas, float x, float y, float width, float fraction, int color) {
+      float clamped = clamp(fraction, 0.0F, 1.0F);
+      float thumbX = x + width * clamped;
+      SkijaUi.rounded(canvas, x, y, width, 2.0F, 1.0F, this.themeTrack());
+      SkijaUi.rounded(canvas, x, y, width * clamped, 2.0F, 1.0F, color);
       SkijaUi.rounded(
          canvas,
-         var8 - 3.0F,
-         var3 - 3.0F,
+         thumbX - 3.0F,
+         y - 3.0F,
          6.0F,
          8.0F,
          3.0F,
-         var6
+         color
       );
    }
 
-   private void renderColor(Canvas canvas, ColorSetting colorSetting, float var3, float var4, float var5, float var6) {
+   private void renderColor(Canvas canvas, ColorSetting colorSetting, float x, float y, float width, float alpha) {
       Color color = colorSetting.get();
-      float var8 = var3 + var5 - 105.0F;
-      float var9 = var4 + 7.0F;
-      float var10 = 68.0F;
-      float var11 = 17.0F;
-      boolean var12 = this.editingColor == colorSetting;
-      String text2 = var12 ? this.textWithCursor() : colorSetting.hex();
-      SkijaUi.rounded(canvas, var8, var9, var10, var11, 4.0F, var12 ? withAlpha(accent(), 92) : this.themeTrack());
+      float hexFieldX = x + width - 105.0F;
+      float hexFieldY = y + 7.0F;
+      float hexFieldWidth = 68.0F;
+      float hexFieldHeight = 17.0F;
+      boolean isEditing = this.editingColor == colorSetting;
+      String text2 = isEditing ? this.textWithCursor() : colorSetting.hex();
+      SkijaUi.rounded(canvas, hexFieldX, hexFieldY, hexFieldWidth, hexFieldHeight, 4.0F, isEditing ? withAlpha(accent(), 92) : this.themeTrack());
       SkijaUi.text(
          canvas,
-         fit(text2, var10 - 8.0F, 6.6F, false),
-         var8 + 4.0F,
-         var9,
-         var11,
-         var12 ? this.themeText() : this.themeTextDim(),
+         fit(text2, hexFieldWidth - 8.0F, 6.6F, false),
+         hexFieldX + 4.0F,
+         hexFieldY,
+         hexFieldHeight,
+         isEditing ? this.themeText() : this.themeTextDim(),
          6.6F
       );
       SkijaUi.rounded(
          canvas,
-         var3 + var5 - 31.0F,
-         var4 + 8.0F,
+         x + width - 31.0F,
+         y + 8.0F,
          18.0F,
          15.0F,
          4.0F,
@@ -1599,68 +1599,68 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       int[] array3 = new int[]{color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha()};
       int[] array2 = new int[]{-1549477, -11151488, -10838037, -1644310};
       String[] array = new String[]{"R", "G", "B", "A"};
-      int var17 = colorSetting.allowAlpha() ? 4 : 3;
+      int channelCount = colorSetting.allowAlpha() ? 4 : 3;
 
-      for (int index = 0; index < var17; index++) {
-         float var19 = var4 + 31.0F + index * 18.0F;
+      for (int index = 0; index < channelCount; index++) {
+         float channelY = y + 31.0F + index * 18.0F;
          SkijaUi.boldText(
             canvas,
             array[index],
-            var3 + 13.0F,
-            var19,
+            x + 13.0F,
+            channelY,
             18.0F,
-            withAlpha(array2[index], Math.round(255.0F * var6)),
+            withAlpha(array2[index], Math.round(255.0F * alpha)),
             6.6F
          );
          drawRight(
             canvas,
             Integer.toString(array3[index]),
-            var3 + var5 - 13.0F,
-            var19,
+            x + width - 13.0F,
+            channelY,
             18.0F,
             this.themeText(),
             6.4F
          );
          this.renderSlider(
             canvas,
-            var3 + 28.0F,
-            var19 + 10.0F,
-            var5 - 76.0F,
+            x + 28.0F,
+            channelY + 10.0F,
+            width - 76.0F,
             array3[index] / 255.0F,
-            withAlpha(array2[index], Math.round(255.0F * var6))
+            withAlpha(array2[index], Math.round(255.0F * alpha))
          );
       }
    }
 
-   private void renderScrollbar(Canvas canvas, float var2, float var3, float var4, float var5, float var6, float var7, int var8) {
-      if (!(var6 <= var5) && !(var5 <= 0.0F)) {
-         float var9 = Math.max(18.0F, var5 * var5 / var6);
-         float var10 = var6 - var5;
-         float var11 = var3 + var7 / var10 * (var5 - var9);
+   private void renderScrollbar(Canvas canvas, float x, float y, float width, float height, float contentHeight, float scroll, int color) {
+      if (!(contentHeight <= height) && !(height <= 0.0F)) {
+         float thumbHeight = Math.max(18.0F, height * height / contentHeight);
+         float scrollRange = contentHeight - height;
+         float thumbY = y + scroll / scrollRange * (height - thumbHeight);
          SkijaUi.rounded(
             canvas,
-            var2 + var4 - 3.0F,
-            var3 + 4.0F,
+            x + width - 3.0F,
+            y + 4.0F,
             2.0F,
-            var5 - 8.0F,
+            height - 8.0F,
             1.0F,
             withAlpha(this.themeTrack(), 150)
          );
          SkijaUi.rounded(
-            canvas, var2 + var4 - 3.0F, var11, 2.0F, var9, 1.0F, var8
+            canvas, x + width - 3.0F, thumbY, 2.0F, thumbHeight, 1.0F, color
          );
       }
    }
 
-   public boolean mouseClicked(MouseButtonEvent event, boolean var2) {
+   public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
       if (this.closing) {
          return true;
       }
 
-      float var3 = this.logical(event.x());
-      float var4 = this.logical(event.y());
-      int var5 = event.button();
-      if (EvelynUiPolicy.TOUCH && var5 == 0) {
+      float clickX = this.logical(event.x());
+      float clickY = this.logical(event.y());
+      int button2 = event.button();
+      if (EvelynUiPolicy.TOUCH && button2 == 0) {
          this.swipeEntry = NotificationManager.INSTANCE.menuHit((float)event.x(), (float)event.y(), this);
          if (this.swipeEntry != null) {
             this.swipeX = (float)event.x();
@@ -1673,24 +1673,24 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       this.finishTextEditing();
       this.capturingModule = null;
       this.capturingKeybind = null;
-      if (this.searchBox.handleClick(this, event, var2)) {
+      if (this.searchBox.handleClick(this, event, doubleClick)) {
          return true;
       }
-      if (prism() && var5 == 0 && inside(var3, var4, this.tabLeft(), this.tabTop(), this.tabWidth() * CATEGORIES.length, this.tabHeight())) {
-         int count = Math.clamp((int)((var3 - this.tabLeft()) / this.tabWidth()), 0, CATEGORIES.length - 1);
+      if (prism() && button2 == 0 && inside(clickX, clickY, this.tabLeft(), this.tabTop(), this.tabWidth() * CATEGORIES.length, this.tabHeight())) {
+         int count = Math.clamp((int)((clickX - this.tabLeft()) / this.tabWidth()), 0, CATEGORIES.length - 1);
          this.searchBox.setValue("");
          this.selectPrismCategory(CATEGORIES[count]);
          return true;
       }
 
       if (this.selectedCategory == null) {
-         if (var5 != 0) {
+         if (button2 != 0) {
             return false;
          }
 
          for (Category category2 : CATEGORIES) {
             PopClickGuiScreen.Bubble bubble2 = this.bubble(category2, this.logicalWidth(), this.logicalHeight());
-            if (distance(var3, var4, bubble2.x(), bubble2.y()) <= 33.0F) {
+            if (distance(clickX, clickY, bubble2.x(), bubble2.y()) <= 33.0F) {
                this.selectedCategory = category2;
                this.categoryRequested = true;
                this.moduleScroll = this.moduleScrollGoal = 0.0F;
@@ -1701,11 +1701,11 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          return false;
       } else {
          PopClickGuiScreen.PopLayout popLayout = this.layout(this.logicalWidth(), this.logicalHeight());
-         if ((!this.singleColumn() || this.inPreview()) && var5 == 0 && this.settingsProgress > 0.7F && this.beginEspPreviewDrag(var3, var4)) {
+         if ((!this.singleColumn() || this.inPreview()) && button2 == 0 && this.settingsProgress > 0.7F && this.beginEspPreviewDrag(clickX, clickY)) {
             return true;
          }
 
-         if (!this.detailPage() && this.categoryProgress > 0.75F && inside(var3, var4, popLayout.listX() + 8.0F, popLayout.listY() + 8.0F, 28.0F, 28.0F)) {
+         if (!this.detailPage() && this.categoryProgress > 0.75F && inside(clickX, clickY, popLayout.listX() + 8.0F, popLayout.listY() + 8.0F, 28.0F, 28.0F)) {
             if (this.searchResults != null) {
                this.searchBox.setValue("");
                return true;
@@ -1720,25 +1720,25 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
             }
          } else {
             if (this.settingsRequested && this.settingsProgress > 0.7F && this.selectedModule != null) {
-               float var7 = this.currentSettingsX(popLayout);
-               float var8 = this.currentSettingsY(popLayout);
-               if (this.singleColumn() && var5 == 0 && inside(var3, var4, var7 + popLayout.panelWidth() - 50.0F, var8, 50.0F, 44.0F)) {
+               float settingsX = this.currentSettingsX(popLayout);
+               float settingsY = this.currentSettingsY(popLayout);
+               if (this.singleColumn() && button2 == 0 && inside(clickX, clickY, settingsX + popLayout.panelWidth() - 50.0F, settingsY, 50.0F, 44.0F)) {
                   this.settingsRequested = false;
                   this.previewPage = false;
                   return true;
                }
 
-               if (this.hasCompactPreview() && var5 == 0 && inside(var3, var4, var7 + popLayout.panelWidth() - 103.0F, var8, 53.0F, 44.0F)) {
+               if (this.hasCompactPreview() && button2 == 0 && inside(clickX, clickY, settingsX + popLayout.panelWidth() - 103.0F, settingsY, 53.0F, 44.0F)) {
                   this.previewPage = !this.previewPage;
                   this.espPreviewHits.clear();
                   return true;
                }
 
-               if (inside(var3, var4, var7 + 8.0F, var8 + 8.0F, 28.0F, 28.0F)) {
-                  if (var5 == 1) {
+               if (inside(clickX, clickY, settingsX + 8.0F, settingsY + 8.0F, 28.0F, 28.0F)) {
+                  if (button2 == 1) {
                      this.selectedModule.setKeyBind(-1);
                      this.capturingModule = null;
-                  } else if (var5 == 0) {
+                  } else if (button2 == 0) {
                      this.capturingModule = this.selectedModule;
                   }
 
@@ -1750,14 +1750,14 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
                }
 
                if (EvelynUiPolicy.TOUCH
-                  && var5 == 0
-                  && inside(var3, var4, var7, var8 + 44.0F, popLayout.panelWidth(), this.currentSettingsHeight(popLayout) - 44.0F)
-                  && !this.directSettingDrag(popLayout, var3, var4)) {
-                  this.armTouch(2, var3, var4);
+                  && button2 == 0
+                  && inside(clickX, clickY, settingsX, settingsY + 44.0F, popLayout.panelWidth(), this.currentSettingsHeight(popLayout) - 44.0F)
+                  && !this.directSettingDrag(popLayout, clickX, clickY)) {
+                  this.armTouch(2, clickX, clickY);
                   return true;
                }
 
-               if (this.handleSettingClick(popLayout, var3, var4, var5)) {
+               if (this.handleSettingClick(popLayout, clickX, clickY, button2)) {
                   return true;
                }
             }
@@ -1765,26 +1765,26 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
             if (this.detailPage()) {
                return true;
             } else if (EvelynUiPolicy.TOUCH
-               && var5 == 0
+               && button2 == 0
                && this.categoryProgress > 0.75F
-               && inside(var3, var4, popLayout.listX(), popLayout.listY() + 44.0F, popLayout.panelWidth(), popLayout.listHeight() - 44.0F)) {
-               this.armTouch(1, var3, var4);
+               && inside(clickX, clickY, popLayout.listX(), popLayout.listY() + 44.0F, popLayout.panelWidth(), popLayout.listHeight() - 44.0F)) {
+               this.armTouch(1, clickX, clickY);
                return true;
             } else {
-               return this.categoryProgress > 0.75F && this.handleModuleClick(popLayout, var3, var4, var5) ? true : super.mouseClicked(event, var2);
+               return this.categoryProgress > 0.75F && this.handleModuleClick(popLayout, clickX, clickY, button2) ? true : super.mouseClicked(event, doubleClick);
             }
          }
       }
    }
 
-   private boolean beginEspPreviewDrag(float var1, float var2) {
-      if (this.selectedModule == ESP.INSTANCE && inside(var1, var2, this.espViewportX, this.espViewportY, this.espViewportWidth, this.espViewportHeight)) {
+   private boolean beginEspPreviewDrag(float pointerX, float pointerY) {
+      if (this.selectedModule == ESP.INSTANCE && inside(pointerX, pointerY, this.espViewportX, this.espViewportY, this.espViewportWidth, this.espViewportHeight)) {
          for (int index = this.espPreviewHits.size() - 1; index >= 0; index--) {
             PopClickGuiScreen.EspPreviewHit espPreviewHit = this.espPreviewHits.get(index);
-            if (inside(var1, var2, espPreviewHit.x(), espPreviewHit.y(), espPreviewHit.width(), espPreviewHit.height())) {
+            if (inside(pointerX, pointerY, espPreviewHit.x(), espPreviewHit.y(), espPreviewHit.width(), espPreviewHit.height())) {
                this.draggingEspPreview = espPreviewHit.part();
-               this.espDragStartX = var1;
-               this.espDragStartY = var2;
+               this.espDragStartX = pointerX;
+               this.espDragStartY = pointerY;
                this.espOffsetStartX = espOffsetX(espPreviewHit.part()).get();
                this.espOffsetStartY = espOffsetY(espPreviewHit.part()).get();
                return true;
@@ -1797,16 +1797,16 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       }
    }
 
-   private void updateEspPreviewDrag(float var1, float var2) {
+   private void updateEspPreviewDrag(float pointerX, float pointerY) {
       if (this.draggingEspPreview != null) {
-         float var3 = clamp(
-            var1, this.espViewportX + 1.0F, this.espViewportX + this.espViewportWidth - 1.0F
+         float clamped = clamp(
+            pointerX, this.espViewportX + 1.0F, this.espViewportX + this.espViewportWidth - 1.0F
          );
-         float var4 = clamp(
-            var2, this.espViewportY + 1.0F, this.espViewportY + this.espViewportHeight - 1.0F
+         float clamped2 = clamp(
+            pointerY, this.espViewportY + 1.0F, this.espViewportY + this.espViewportHeight - 1.0F
          );
-         espOffsetX(this.draggingEspPreview).set(this.espOffsetStartX + var3 - this.espDragStartX);
-         espOffsetY(this.draggingEspPreview).set(this.espOffsetStartY + var4 - this.espDragStartY);
+         espOffsetX(this.draggingEspPreview).set(this.espOffsetStartX + clamped - this.espDragStartX);
+         espOffsetY(this.draggingEspPreview).set(this.espOffsetStartY + clamped2 - this.espDragStartY);
       }
    }
 
@@ -1830,26 +1830,26 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       };
    }
 
-   private boolean handleModuleClick(PopClickGuiScreen.PopLayout popLayout, float var2, float var3, int var4) {
-      if (!inside(var2, var3, popLayout.listX(), popLayout.listY() + 44.0F, popLayout.panelWidth(), popLayout.listHeight() - 44.0F)) {
+   private boolean handleModuleClick(PopClickGuiScreen.PopLayout popLayout, float clickX, float clickY, int button) {
+      if (!inside(clickX, clickY, popLayout.listX(), popLayout.listY() + 44.0F, popLayout.panelWidth(), popLayout.listHeight() - 44.0F)) {
          return false;
       }
 
       if (prism()) {
-         var2 -= this.categoryShift;
+         clickX -= this.categoryShift;
       }
 
-      float var5 = popLayout.listY() + 44.0F - this.moduleScroll;
+      float rowY = popLayout.listY() + 44.0F - this.moduleScroll;
 
       for (Module module : this.categoryModules()) {
-         if (inside(var2, var3, popLayout.listX(), var5, popLayout.panelWidth(), this.moduleRowHeight())) {
+         if (inside(clickX, clickY, popLayout.listX(), rowY, popLayout.panelWidth(), this.moduleRowHeight())) {
             if (OfflineModuleCatalog.isEntry(module)) {
                return true;
             }
-            if (var4 == 0 && EvelynUiPolicy.actionZone(var2, popLayout.listX(), popLayout.panelWidth())) {
+            if (button == 0 && EvelynUiPolicy.actionZone(clickX, popLayout.listX(), popLayout.panelWidth())) {
                module.interactFromClickGui();
-            } else if (var4 == 0 || var4 == 1) {
-               if (var4 == 1 && this.selectedModule == module && this.settingsRequested) {
+            } else if (button == 0 || button == 1) {
+               if (button == 1 && this.selectedModule == module && this.settingsRequested) {
                   this.settingsRequested = false;
                } else {
                   if (this.selectedModule != module || !this.settingsRequested) {
@@ -1865,126 +1865,126 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
             return true;
          }
 
-         var5 += this.moduleRowHeight();
+         rowY += this.moduleRowHeight();
       }
 
       return false;
    }
 
-   private boolean handleSettingClick(PopClickGuiScreen.PopLayout popLayout, float var2, float var3, int var4) {
-      float var5 = this.currentSettingsX(popLayout);
-      float var6 = this.currentSettingsY(popLayout);
-      float var7 = this.currentSettingsHeight(popLayout);
-      float var8 = var6 + 44.0F;
-      if (!inside(var2, var3, var5, var8, popLayout.panelWidth(), var7 - 44.0F)) {
+   private boolean handleSettingClick(PopClickGuiScreen.PopLayout popLayout, float clickX, float clickY, int button) {
+      float panelX = this.currentSettingsX(popLayout);
+      float panelY = this.currentSettingsY(popLayout);
+      float panelHeight = this.currentSettingsHeight(popLayout);
+      float contentTop = panelY + 44.0F;
+      if (!inside(clickX, clickY, panelX, contentTop, popLayout.panelWidth(), panelHeight - 44.0F)) {
          return false;
       }
 
-      float var9 = var8 - this.settingScroll;
+      float rowY = contentTop - this.settingScroll;
 
       for (Setting setting : this.visibleSettings()) {
-         float var12 = settingHeight(setting);
-         if (inside(var2, var3, var5, var9, popLayout.panelWidth(), var12)) {
-            this.clickSetting(setting, popLayout, var9, var2, var3, var4);
+         float settingHeight2 = settingHeight(setting);
+         if (inside(clickX, clickY, panelX, rowY, popLayout.panelWidth(), settingHeight2)) {
+            this.clickSetting(setting, popLayout, rowY, clickX, clickY, button);
             return true;
          }
 
-         var9 += var12;
+         rowY += settingHeight2;
       }
 
       return false;
    }
 
-   private void clickSetting(Setting<?> setting, PopClickGuiScreen.PopLayout popLayout, float var3, float var4, float var5, int var6) {
+   private void clickSetting(Setting<?> setting, PopClickGuiScreen.PopLayout popLayout, float rowY, float clickX, float clickY, int button) {
       if (setting instanceof BooleanSetting booleanSetting) {
-         if (var6 == 0 || var6 == 1) {
+         if (button == 0 || button == 1) {
             NotificationManager.INSTANCE.withoutModuleFeedback(booleanSetting::toggle);
          }
       } else if (setting instanceof FontSetting fontSetting) {
-         fontSetting.cycle(var6 == 1 ? -1 : 1);
+         fontSetting.cycle(button == 1 ? -1 : 1);
       } else if (setting instanceof EnumSetting enumSetting) {
-         enumSetting.cycle(var6 == 1 ? -1 : 1);
+         enumSetting.cycle(button == 1 ? -1 : 1);
       } else if (setting instanceof IntSetting || setting instanceof DoubleSetting) {
-         float var17 = this.currentSettingsX(popLayout) + popLayout.panelWidth() - 8.0F;
-         if (var6 == 1) {
+         float stepperRightX = this.currentSettingsX(popLayout) + popLayout.panelWidth() - 8.0F;
+         if (button == 1) {
             nudge(setting, -1);
-         } else if (var6 == 0 && var5 < var3 + 26.0F && var4 >= var17 - 88.0F && var4 <= var17) {
-            if (var4 < var17 - 66.0F) {
+         } else if (button == 0 && clickY < rowY + 26.0F && clickX >= stepperRightX - 88.0F && clickX <= stepperRightX) {
+            if (clickX < stepperRightX - 66.0F) {
                nudge(setting, -1);
-            } else if (var4 >= var17 - 22.0F) {
+            } else if (clickX >= stepperRightX - 22.0F) {
                nudge(setting, 1);
             } else {
                this.focusNumber(setting);
             }
-         } else if (var6 == 0 && var5 >= var3 + 26.0F) {
-            this.beginNumberDrag(setting, this.currentSettingsX(popLayout) + 13.0F, popLayout.panelWidth() - 26.0F, var4);
+         } else if (button == 0 && clickY >= rowY + 26.0F) {
+            this.beginNumberDrag(setting, this.currentSettingsX(popLayout) + 13.0F, popLayout.panelWidth() - 26.0F, clickX);
          }
       } else if (setting instanceof ColorSetting colorSetting) {
-         float var14 = this.currentSettingsX(popLayout) + popLayout.panelWidth() - 105.0F;
-         if (var6 == 0 && inside(var4, var5, var14, var3 + 7.0F, 68.0F, 17.0F)) {
+         float hexFieldX = this.currentSettingsX(popLayout) + popLayout.panelWidth() - 105.0F;
+         if (button == 0 && inside(clickX, clickY, hexFieldX, rowY + 7.0F, 68.0F, 17.0F)) {
             this.focusColor(colorSetting);
-         } else if (var6 == 1) {
+         } else if (button == 1) {
             colorSetting.reset();
-         } else if (var6 == 0 && var5 >= var3 + 31.0F) {
-            int var15 = (int)((var5 - var3 - 31.0F) / 18.0F);
-            int var16 = colorSetting.allowAlpha() ? 4 : 3;
-            if (var15 >= 0 && var15 < var16) {
+         } else if (button == 0 && clickY >= rowY + 31.0F) {
+            int channelIndex = (int)((clickY - rowY - 31.0F) / 18.0F);
+            int channelCount = colorSetting.allowAlpha() ? 4 : 3;
+            if (channelIndex >= 0 && channelIndex < channelCount) {
                this.draggingColor = colorSetting;
-               this.draggingColorChannel = var15;
+               this.draggingColorChannel = channelIndex;
                this.draggingTrackX = this.currentSettingsX(popLayout) + 28.0F;
                this.draggingTrackWidth = popLayout.panelWidth() - 76.0F;
-               this.updateColor(var4);
+               this.updateColor(clickX);
             }
          }
       } else if (setting instanceof KeybindSetting keybindSetting) {
-         if (var6 == 1) {
+         if (button == 1) {
             keybindSetting.set(-1);
-         } else if (var6 == 0) {
+         } else if (button == 0) {
             this.capturingKeybind = keybindSetting;
          }
       } else if (setting instanceof StringSetting stringSetting) {
-         if (var6 == 1) {
+         if (button == 1) {
             stringSetting.reset();
-         } else if (var6 == 0) {
+         } else if (button == 0) {
             this.focusString(stringSetting);
          }
-      } else if (setting instanceof ButtonSetting buttonSetting && var6 == 0) {
+      } else if (setting instanceof ButtonSetting buttonSetting && button == 0) {
          buttonSetting.press();
       }
    }
 
-   public boolean mouseDragged(MouseButtonEvent event, double var2, double var4) {
+   public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
       if (this.closing || this.swipeEntry != null) {
          return true;
       }
 
       if (this.touchArea == 0) {
-         float var8 = this.logical(event.x());
-         float var9 = this.logical(event.y());
+         float pointerX = this.logical(event.x());
+         float pointerY = this.logical(event.y());
          if (this.draggingEspPreview != null) {
-            this.updateEspPreviewDrag(var8, var9);
+            this.updateEspPreviewDrag(pointerX, pointerY);
             return true;
          } else if (this.draggingNumber != null) {
-            this.updateNumber(var8);
+            this.updateNumber(pointerX);
             return true;
          } else if (this.draggingColor != null) {
-            this.updateColor(var8);
+            this.updateColor(pointerX);
             return true;
          } else {
-            return super.mouseDragged(event, var2, var4);
+            return super.mouseDragged(event, deltaX, deltaY);
          }
       } else {
-         float var6 = this.logical(event.x());
-         float var7 = this.logical(event.y());
-         if (Math.abs(var6 - this.touchStartX) > 5.0F || Math.abs(var7 - this.touchStartY) > 5.0F) {
+         float touchX = this.logical(event.x());
+         float touchY = this.logical(event.y());
+         if (Math.abs(touchX - this.touchStartX) > 5.0F || Math.abs(touchY - this.touchStartY) > 5.0F) {
             this.touchMoved = true;
          }
 
          if (this.touchMoved) {
             if (this.touchArea == 1) {
-               this.moduleScrollGoal = this.moduleScroll = this.touchStartScroll + this.touchStartY - var7;
+               this.moduleScrollGoal = this.moduleScroll = this.touchStartScroll + this.touchStartY - touchY;
             } else {
-               this.settingScrollGoal = this.settingScroll = this.touchStartScroll + this.touchStartY - var7;
+               this.settingScrollGoal = this.settingScroll = this.touchStartScroll + this.touchStartY - touchY;
             }
 
             this.clampScrolls(this.layout(this.logicalWidth(), this.logicalHeight()));
@@ -2007,11 +2007,11 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          this.swipeEntry = null;
          return true;
       } else if (this.touchArea != 0) {
-         int var2 = this.touchArea;
+         int touchArea2 = this.touchArea;
          this.touchArea = 0;
          if (!this.touchMoved && Math.abs(this.logical(event.x()) - this.touchStartX) <= 5.0F && Math.abs(this.logical(event.y()) - this.touchStartY) <= 5.0F) {
             PopClickGuiScreen.PopLayout popLayout = this.layout(this.logicalWidth(), this.logicalHeight());
-            if (var2 == 1) {
+            if (touchArea2 == 1) {
                this.handleModuleClick(popLayout, this.touchStartX, this.touchStartY, event.button());
             } else if (this.settingsRequested && this.selectedModule != null) {
                this.handleSettingClick(popLayout, this.touchStartX, this.touchStartY, event.button());
@@ -2029,13 +2029,13 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       }
    }
 
-   public boolean mouseScrolled(double var1, double var3, double var5, double var7) {
-      if (this.closing || this.searchBox.isMouseOver(var1, var3)) {
+   public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+      if (this.closing || this.searchBox.isMouseOver(mouseX, mouseY)) {
          return true;
       }
 
-      float var9 = this.logical(var1);
-      float var10 = this.logical(var3);
+      float pointerX = this.logical(mouseX);
+      float pointerY = this.logical(mouseY);
       PopClickGuiScreen.PopLayout popLayout = this.layout(this.logicalWidth(), this.logicalHeight());
       if (this.inPreview()) {
          return true;
@@ -2043,11 +2043,11 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
 
       if (this.settingsRequested
          && this.settingsProgress > 0.65F
-         && inside(var9, var10, this.currentSettingsX(popLayout), this.currentSettingsY(popLayout), popLayout.panelWidth(), this.currentSettingsHeight(popLayout))) {
+         && inside(pointerX, pointerY, this.currentSettingsX(popLayout), this.currentSettingsY(popLayout), popLayout.panelWidth(), this.currentSettingsHeight(popLayout))) {
          if (!prism() && !EvelynUiPolicy.TOUCH && !this.singleColumn()) {
-            this.settingScrollGoal = this.settingScroll -= (float)var7 * 24.0F;
+            this.settingScrollGoal = this.settingScroll -= (float)verticalAmount * 24.0F;
          } else {
-            this.settingScrollGoal -= (float)var7 * 24.0F;
+            this.settingScrollGoal -= (float)verticalAmount * 24.0F;
          }
 
          this.clampScrolls(popLayout);
@@ -2055,17 +2055,17 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       } else if (!this.detailPage()
          && this.selectedCategory != null
          && this.categoryProgress > 0.65F
-         && inside(var9, var10, popLayout.listX(), popLayout.listY(), popLayout.panelWidth(), popLayout.listHeight())) {
+         && inside(pointerX, pointerY, popLayout.listX(), popLayout.listY(), popLayout.panelWidth(), popLayout.listHeight())) {
          if (!prism() && !EvelynUiPolicy.TOUCH && !this.singleColumn()) {
-            this.moduleScrollGoal = this.moduleScroll -= (float)var7 * 24.0F;
+            this.moduleScrollGoal = this.moduleScroll -= (float)verticalAmount * 24.0F;
          } else {
-            this.moduleScrollGoal -= (float)var7 * 24.0F;
+            this.moduleScrollGoal -= (float)verticalAmount * 24.0F;
          }
 
          this.clampScrolls(popLayout);
          return true;
       } else {
-         return super.mouseScrolled(var1, var3, var5, var7);
+         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
       }
    }
 
@@ -2236,14 +2236,14 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
    private void insertText(String text) {
       if (text != null && !text.isEmpty()) {
          StringBuilder builder = new StringBuilder();
-         text.codePoints().filter(var0 -> var0 >= 32 && var0 != 127).forEach(builder::appendCodePoint);
+         text.codePoints().filter(codePoint -> codePoint >= 32 && codePoint != 127).forEach(builder::appendCodePoint);
          if (this.selectAll) {
             this.editText = "";
             this.editCursor = 0;
          }
 
-         int var3 = this.editingColor != null ? 9 : (this.editingNumber != null ? 24 : 128);
-         int count = var3 - this.editText.length();
+         int editingColor2 = this.editingColor != null ? 9 : (this.editingNumber != null ? 24 : 128);
+         int count = editingColor2 - this.editText.length();
          if (count > 0) {
             String text2 = builder.length() > count ? builder.substring(0, count) : builder.toString();
             this.editText = this.editText.substring(0, this.editCursor) + text2 + this.editText.substring(this.editCursor);
@@ -2293,39 +2293,39 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       return this.editText.substring(0, count) + "|" + this.editText.substring(count);
    }
 
-   private void beginNumberDrag(Setting<?> setting, float var2, float var3, float var4) {
+   private void beginNumberDrag(Setting<?> setting, float trackX, float trackWidth, float pointerX) {
       this.draggingNumber = setting;
-      this.draggingTrackX = var2;
-      this.draggingTrackWidth = var3;
-      this.updateNumber(var4);
+      this.draggingTrackX = trackX;
+      this.draggingTrackWidth = trackWidth;
+      this.updateNumber(pointerX);
    }
 
-   private void updateNumber(float var1) {
-      float var2 = clamp((var1 - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F);
+   private void updateNumber(float pointerX) {
+      float clamped = clamp((pointerX - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F);
       if (this.draggingNumber instanceof IntSetting intSetting) {
-         double var9 = Math.round((intSetting.max() - intSetting.min()) * var2 / intSetting.step());
-         intSetting.set((int)Math.round(intSetting.min() + var9 * intSetting.step()));
+         double intStepIndex = Math.round((intSetting.max() - intSetting.min()) * clamped / intSetting.step());
+         intSetting.set((int)Math.round(intSetting.min() + intStepIndex * intSetting.step()));
       } else if (this.draggingNumber instanceof DoubleSetting doubleSetting) {
-         double var11 = doubleSetting.min() + (doubleSetting.max() - doubleSetting.min()) * var2;
-         double var7 = Math.round((var11 - doubleSetting.min()) / doubleSetting.step());
-         doubleSetting.set(doubleSetting.min() + var7 * doubleSetting.step());
+         double rawValue = doubleSetting.min() + (doubleSetting.max() - doubleSetting.min()) * clamped;
+         double doubleStepIndex = Math.round((rawValue - doubleSetting.min()) / doubleSetting.step());
+         doubleSetting.set(doubleSetting.min() + doubleStepIndex * doubleSetting.step());
       }
    }
 
-   private void updateColor(float var1) {
+   private void updateColor(float pointerX) {
       if (this.draggingColor != null && this.draggingColorChannel >= 0) {
-         int var2 = Math.round(
-            clamp((var1 - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F)
+         int channelValue = Math.round(
+            clamp((pointerX - this.draggingTrackX) / this.draggingTrackWidth, 0.0F, 1.0F)
                * 255.0F
          );
          Color color = this.draggingColor.get();
          this.draggingColor
             .set(
                new Color(
-                  this.draggingColorChannel == 0 ? var2 : color.getRed(),
-                  this.draggingColorChannel == 1 ? var2 : color.getGreen(),
-                  this.draggingColorChannel == 2 ? var2 : color.getBlue(),
-                  this.draggingColorChannel == 3 ? var2 : color.getAlpha()
+                  this.draggingColorChannel == 0 ? channelValue : color.getRed(),
+                  this.draggingColorChannel == 1 ? channelValue : color.getGreen(),
+                  this.draggingColorChannel == 2 ? channelValue : color.getBlue(),
+                  this.draggingColorChannel == 3 ? channelValue : color.getAlpha()
                )
             );
       }
@@ -2375,13 +2375,13 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       super.removed();
    }
 
-   private void applyMenuBlur(int var1) {
+   private void applyMenuBlur(int blurStrength) {
       if (this.originalMenuBlur == null) {
          this.originalMenuBlur = this.minecraft.options.getMenuBackgroundBlurriness();
       }
 
-      if (this.minecraft.options.getMenuBackgroundBlurriness() != var1) {
-         this.minecraft.options.menuBackgroundBlurriness().set(var1);
+      if (this.minecraft.options.getMenuBackgroundBlurriness() != blurStrength) {
+         this.minecraft.options.menuBackgroundBlurriness().set(blurStrength);
       }
    }
 
@@ -2428,13 +2428,13 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
          return this.frameOffsets[count];
       }
 
-      float var1 = 0.0F;
+      float totalHeight = 0.0F;
 
       for (Setting setting : this.visibleSettings()) {
-         var1 += settingHeight(setting);
+         totalHeight += settingHeight(setting);
       }
 
-      return var1;
+      return totalHeight;
    }
 
    private static float settingHeight(Setting<?> setting) {
@@ -2450,79 +2450,79 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
 
    private void clampScrolls(PopClickGuiScreen.PopLayout popLayout) {
       float count = this.selectedCategory == null ? 0.0F : this.categoryModules().size() * this.moduleRowHeight();
-      float var3 = Math.max(0.0F, count - (popLayout.listHeight() - 44.0F));
-      float var4 = Math.max(0.0F, this.settingsContentHeight() - (popLayout.settingsHeight() - 44.0F));
-      this.moduleScroll = clamp(this.moduleScroll, 0.0F, var3);
-      this.moduleScrollGoal = clamp(this.moduleScrollGoal, 0.0F, var3);
-      this.settingScroll = clamp(this.settingScroll, 0.0F, var4);
-      this.settingScrollGoal = clamp(this.settingScrollGoal, 0.0F, var4);
+      float maxModuleScroll = Math.max(0.0F, count - (popLayout.listHeight() - 44.0F));
+      float maxSettingScroll = Math.max(0.0F, this.settingsContentHeight() - (popLayout.settingsHeight() - 44.0F));
+      this.moduleScroll = clamp(this.moduleScroll, 0.0F, maxModuleScroll);
+      this.moduleScrollGoal = clamp(this.moduleScrollGoal, 0.0F, maxModuleScroll);
+      this.settingScroll = clamp(this.settingScroll, 0.0F, maxSettingScroll);
+      this.settingScrollGoal = clamp(this.settingScrollGoal, 0.0F, maxSettingScroll);
    }
 
-   private PopClickGuiScreen.PopLayout layout(float var1, float var2) {
+   private PopClickGuiScreen.PopLayout layout(float screenWidth, float screenHeight) {
       if (prism()) {
-         return this.prismLayout(var1, var2);
+         return this.prismLayout(screenWidth, screenHeight);
       }
 
       float panelTop = this.searchBottom();
-      float panelSpace = Math.max(1.0F, var2 - panelTop - 6.0F);
-      if (EvelynUiPolicy.singleColumn(var1)) {
-         float var18 = Math.max(1.0F, Math.min(288.0F, var1 - 12.0F));
-         float var20 = Math.min(407.0F, panelSpace);
-         float var22 = (var1 - var18) / 2.0F;
-         float var24 = Math.max(panelTop, (var2 - var20) / 2.0F);
-         boolean var25 = this.previewPage && this.settingsRequested && this.selectedModule != null && var20 >= 146.0F && var18 >= 124.0F;
+      float panelSpace = Math.max(1.0F, screenHeight - panelTop - 6.0F);
+      if (EvelynUiPolicy.singleColumn(screenWidth)) {
+         float panelWidth = Math.max(1.0F, Math.min(288.0F, screenWidth - 12.0F));
+         float panelHeight = Math.min(407.0F, panelSpace);
+         float panelX = (screenWidth - panelWidth) / 2.0F;
+         float panelY = Math.max(panelTop, (screenHeight - panelHeight) / 2.0F);
+         boolean previewVisible = this.previewPage && this.settingsRequested && this.selectedModule != null && panelHeight >= 146.0F && panelWidth >= 124.0F;
          return new PopClickGuiScreen.PopLayout(
-            var1,
-            var2,
-            var18,
-            var20,
-            var20,
-            var22,
-            var22,
-            var24,
-            var22,
-            var24,
-            var22 + 3.0F,
-            var24 + 44.0F + 2.0F,
-            var25 ? var18 - 6.0F : 0.0F,
-            var25 ? var20 - 44.0F - 5.0F : 0.0F
+            screenWidth,
+            screenHeight,
+            panelWidth,
+            panelHeight,
+            panelHeight,
+            panelX,
+            panelX,
+            panelY,
+            panelX,
+            panelY,
+            panelX + 3.0F,
+            panelY + 44.0F + 2.0F,
+            previewVisible ? panelWidth - 6.0F : 0.0F,
+            previewVisible ? panelHeight - 44.0F - 5.0F : 0.0F
          );
       }
 
-      float var3 = Math.max(220.0F, var1 - 28.0F);
-      float var4 = clamp(var1 * 0.23F, 142.0F, 196.0F);
-      var4 = Math.min(var4, (var3 - 10.0F) * 0.5F);
-      float var5 = clamp(var2 * 0.61F, 218.0F, 322.0F);
-      var5 = Math.min(var5, panelSpace);
-      float var6 = clamp(var2 * 0.75F, 260.0F, 405.0F);
-      var6 = Math.min(var6, panelSpace);
-      float var7 = (var1 - var4) * 0.5F;
-      float var8 = 0.0F;
+      float maxLayoutWidth = Math.max(220.0F, screenWidth - 28.0F);
+      float clamped = clamp(screenWidth * 0.23F, 142.0F, 196.0F);
+      clamped = Math.min(clamped, (maxLayoutWidth - 10.0F) * 0.5F);
+      float clamped2 = clamp(screenHeight * 0.61F, 218.0F, 322.0F);
+      clamped2 = Math.min(clamped2, panelSpace);
+      float clamped3 = clamp(screenHeight * 0.75F, 260.0F, 405.0F);
+      clamped3 = Math.min(clamped3, panelSpace);
+      float closedListX = (screenWidth - clamped) * 0.5F;
+      float previewWidth = 0.0F;
       if (this.selectedModule == ESP.INSTANCE || this.selectedModule == TargetHud.INSTANCE || this.selectedModule == KillEffect.INSTANCE) {
-         float var9 = var1 - 16.0F - var4 * 2.0F - 20.0F;
-         float var10 = this.selectedModule == TargetHud.INSTANCE
-            ? clamp(var4 * 0.95F, 128.0F, 176.0F)
-            : (this.selectedModule == KillEffect.INSTANCE ? clamp(var4 * 0.9F, 128.0F, 170.0F) : clamp(var4 * 0.76F, 112.0F, 148.0F));
-         var8 = Math.min(var10, Math.max(0.0F, var9));
-         if (var8 < 92.0F) {
-            var8 = 0.0F;
+         float previewSpace = screenWidth - 16.0F - clamped * 2.0F - 20.0F;
+         float selectedModule2 = this.selectedModule == TargetHud.INSTANCE
+            ? clamp(clamped * 0.95F, 128.0F, 176.0F)
+            : (this.selectedModule == KillEffect.INSTANCE ? clamp(clamped * 0.9F, 128.0F, 170.0F) : clamp(clamped * 0.76F, 112.0F, 148.0F));
+         previewWidth = Math.min(selectedModule2, Math.max(0.0F, previewSpace));
+         if (previewWidth < 92.0F) {
+            previewWidth = 0.0F;
          }
       }
 
-      float var26 = var4 * 2.0F + 10.0F;
-      if (var8 > 0.0F) {
-         var26 += 10.0F + var8;
+      float totalWidth = clamped * 2.0F + 10.0F;
+      if (previewWidth > 0.0F) {
+         totalWidth += 10.0F + previewWidth;
       }
 
-      float var27 = (var1 - var26) * 0.5F;
-      float var11 = lerp(var7, var27, smooth(this.settingsProgress));
-      float var12 = Math.max(panelTop, (var2 - var5) * 0.5F);
-      float var13 = var27 + var4 + 10.0F;
-      float var14 = Math.max(panelTop, (var2 - var6) * 0.5F);
-      float var15 = var8 > 0.0F ? Math.min(clamp(var6 * 0.62F, 190.0F, 250.0F), panelSpace) : 0.0F;
-      float var16 = var13 + var4 + 10.0F;
-      float var17 = Math.max(panelTop, (var2 - var15) * 0.5F);
-      return new PopClickGuiScreen.PopLayout(var1, var2, var4, var5, var6, var7, var11, var12, var13, var14, var16, var17, var8, var15);
+      float expandedListX = (screenWidth - totalWidth) * 0.5F;
+      float lerp2 = lerp(closedListX, expandedListX, smooth(this.settingsProgress));
+      float listY = Math.max(panelTop, (screenHeight - clamped2) * 0.5F);
+      float settingsX = expandedListX + clamped + 10.0F;
+      float settingsY = Math.max(panelTop, (screenHeight - clamped3) * 0.5F);
+      float previewHeight = previewWidth > 0.0F ? Math.min(clamp(clamped3 * 0.62F, 190.0F, 250.0F), panelSpace) : 0.0F;
+      float previewX = settingsX + clamped + 10.0F;
+      float previewY = Math.max(panelTop, (screenHeight - previewHeight) * 0.5F);
+      return new PopClickGuiScreen.PopLayout(screenWidth, screenHeight, clamped, clamped2, clamped3, closedListX, lerp2, listY, settingsX, settingsY, previewX, previewY, previewWidth, previewHeight);
    }
 
    private float currentSettingsX(PopClickGuiScreen.PopLayout popLayout) {
@@ -2537,27 +2537,27 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       return lerp(popLayout.listHeight(), popLayout.settingsHeight(), smooth(this.settingsProgress));
    }
 
-   private PopClickGuiScreen.Bubble bubble(Category category2, float var2, float var3) {
-      int var4 = 0;
+   private PopClickGuiScreen.Bubble bubble(Category category2, float width, float height) {
+      int categoryIndex = 0;
 
-      while (var4 < CATEGORIES.length && CATEGORIES[var4] != category2) {
-         var4++;
+      while (categoryIndex < CATEGORIES.length && CATEGORIES[categoryIndex] != category2) {
+         categoryIndex++;
       }
 
-      float count = -90.0F + var4 * (360.0F / CATEGORIES.length);
-      double var6 = Math.toRadians(count);
-      float var8 = ringRadius(var2, var3);
+      float count = -90.0F + categoryIndex * (360.0F / CATEGORIES.length);
+      double angleRadians = Math.toRadians(count);
+      float ringRadius2 = ringRadius(width, height);
       return new PopClickGuiScreen.Bubble(
-         var2 * 0.5F + (float)Math.cos(var6) * var8, var3 * 0.5F + (float)Math.sin(var6) * var8
+         width * 0.5F + (float)Math.cos(angleRadians) * ringRadius2, height * 0.5F + (float)Math.sin(angleRadians) * ringRadius2
       );
    }
 
-   private static float ringRadius(float var0, float var1) {
-      return clamp(Math.min(var0, var1) * 0.27F, 78.0F, 135.0F);
+   private static float ringRadius(float width, float height) {
+      return clamp(Math.min(width, height) * 0.27F, 78.0F, 135.0F);
    }
 
-   private float animate(float var1, float var2, float var3) {
-      return var1 + (var2 - var1) * (1.0F - (float)Math.exp(-var3 * this.delta));
+   private float animate(float current, float target, float speed) {
+      return current + (target - current) * (1.0F - (float)Math.exp(-speed * this.delta));
    }
 
    private float configuredScale() {
@@ -2566,8 +2566,8 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       );
    }
 
-   private float logical(double var1) {
-      return (float)(var1 / this.activeScale);
+   private float logical(double screenValue) {
+      return (float)(screenValue / this.activeScale);
    }
 
    private float logicalWidth() {
@@ -2578,36 +2578,36 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       return this.height / this.activeScale;
    }
 
-   private static void drawCenteredIcon(Canvas canvas, String text, float var2, float var3, int var4, float var5) {
-      float var6 = SkijaUi.iconWidth(text, var5, SkijaUi.IconSet.LUCIDE);
+   private static void drawCenteredIcon(Canvas canvas, String text, float centerX, float centerY, int color, float iconSize) {
+      float glyphWidth = SkijaUi.iconWidth(text, iconSize, SkijaUi.IconSet.LUCIDE);
       SkijaUi.icon(
-         canvas, text, var2 - var6 * 0.5F, var3 - var5 * 0.5F, var5, var4, var5, SkijaUi.IconSet.LUCIDE
+         canvas, text, centerX - glyphWidth * 0.5F, centerY - iconSize * 0.5F, iconSize, color, iconSize, SkijaUi.IconSet.LUCIDE
       );
    }
 
-   private static void drawCenteredText(Canvas canvas, String text2, float var2, float var3, int var4, float var5, boolean var6) {
-      float var7 = var6 ? SkijaUi.boldTextWidth(text2, var5) : SkijaUi.textWidth(text2, var5);
-      if (var6) {
-         SkijaUi.boldText(canvas, text2, var2 - var7 * 0.5F, var3 - var5 * 0.5F, var5, var4, var5);
+   private static void drawCenteredText(Canvas canvas, String text2, float centerX, float centerY, int color, float fontSize, boolean bold) {
+      float labelWidth = bold ? SkijaUi.boldTextWidth(text2, fontSize) : SkijaUi.textWidth(text2, fontSize);
+      if (bold) {
+         SkijaUi.boldText(canvas, text2, centerX - labelWidth * 0.5F, centerY - fontSize * 0.5F, fontSize, color, fontSize);
       } else {
-         SkijaUi.text(canvas, text2, var2 - var7 * 0.5F, var3 - var5 * 0.5F, var5, var4, var5);
+         SkijaUi.text(canvas, text2, centerX - labelWidth * 0.5F, centerY - fontSize * 0.5F, fontSize, color, fontSize);
       }
    }
 
-   private static void drawRight(Canvas canvas, String text2, float var2, float var3, float var4, int var5, float var6) {
-      SkijaUi.text(canvas, text2, var2 - SkijaUi.textWidth(text2, var6), var3, var4, var5, var6);
+   private static void drawRight(Canvas canvas, String text2, float rightX, float y, float height, int color, float fontSize) {
+      SkijaUi.text(canvas, text2, rightX - SkijaUi.textWidth(text2, fontSize), y, height, color, fontSize);
    }
 
-   private static String fit(String text2, float var1, float var2, boolean var3) {
-      if (text2 != null && !(var1 <= 0.0F)) {
-         if ((var3 ? SkijaUi.boldTextWidth(text2, var2) : SkijaUi.textWidth(text2, var2)) <= var1) {
+   private static String fit(String text2, float maxWidth, float fontSize, boolean bold) {
+      if (text2 != null && !(maxWidth <= 0.0F)) {
+         if ((bold ? SkijaUi.boldTextWidth(text2, fontSize) : SkijaUi.textWidth(text2, fontSize)) <= maxWidth) {
             return text2;
          }
 
          for (String text3 = text2; !text3.isEmpty(); text3 = text3.substring(0, text3.length() - 1)) {
             String text = text3 + "...";
-            float var6 = var3 ? SkijaUi.boldTextWidth(text, var2) : SkijaUi.textWidth(text, var2);
-            if (var6 <= var1) {
+            float truncatedWidth = bold ? SkijaUi.boldTextWidth(text, fontSize) : SkijaUi.textWidth(text, fontSize);
+            if (truncatedWidth <= maxWidth) {
                return text;
             }
          }
@@ -2618,8 +2618,8 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       }
    }
 
-   private static String trim(double var0) {
-      String text = String.format(Locale.ROOT, "%.3f", var0);
+   private static String trim(double number) {
+      String text = String.format(Locale.ROOT, "%.3f", number);
 
       while (text.contains(".") && (text.endsWith("0") || text.endsWith("."))) {
          text = text.substring(0, text.length() - 1);
@@ -2665,8 +2665,8 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       return argb(255, color.getRed(), color.getGreen(), color.getBlue());
    }
 
-   private int theme(int var1, int var2) {
-      return mix(var1, var2, smooth(this.daylightProgress));
+   private int theme(int darkColor, int lightColor) {
+      return mix(darkColor, lightColor, smooth(this.daylightProgress));
    }
 
    private int themePanel() {
@@ -2697,50 +2697,50 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       return this.theme(accent(), -14866386);
    }
 
-   private static float distance(float var0, float var1, float var2, float var3) {
-      return (float)Math.hypot(var0 - var2, var1 - var3);
+   private static float distance(float x1, float y1, float x2, float y2) {
+      return (float)Math.hypot(x1 - x2, y1 - y2);
    }
 
-   private static boolean inside(float var0, float var1, float var2, float var3, float var4, float var5) {
-      return var0 >= var2 && var0 < var2 + var4 && var1 >= var3 && var1 < var3 + var5;
+   private static boolean inside(float pointX, float pointY, float rectX, float rectY, float rectWidth, float rectHeight) {
+      return pointX >= rectX && pointX < rectX + rectWidth && pointY >= rectY && pointY < rectY + rectHeight;
    }
 
-   private static float smooth(float var0) {
-      float var1 = clamp(var0, 0.0F, 1.0F);
-      return var1 * var1 * (3.0F - 2.0F * var1);
+   private static float smooth(float progress) {
+      float clamped = clamp(progress, 0.0F, 1.0F);
+      return clamped * clamped * (3.0F - 2.0F * clamped);
    }
 
-   private static float lerp(float var0, float var1, float var2) {
-      return var0 + (var1 - var0) * var2;
+   private static float lerp(float start, float end, float t) {
+      return start + (end - start) * t;
    }
 
-   private static float clamp(float var0, float var1, float var2) {
-      return Math.max(var1, Math.min(var2, var0));
+   private static float clamp(float num, float min2, float max2) {
+      return Math.max(min2, Math.min(max2, num));
    }
 
-   private static int withAlpha(int var0, int var1) {
-      return clamp(var1, 0, 255) << 24 | var0 & 16777215;
+   private static int withAlpha(int color, int alpha) {
+      return clamp(alpha, 0, 255) << 24 | color & 16777215;
    }
 
-   private static int multiplyAlpha(int var0, float var1) {
-      return withAlpha(var0, Math.round((var0 >>> 24 & 0xFF) * clamp(var1, 0.0F, 1.0F)));
+   private static int multiplyAlpha(int color, float factor) {
+      return withAlpha(color, Math.round((color >>> 24 & 0xFF) * clamp(factor, 0.0F, 1.0F)));
    }
 
-   private static int mix(int var0, int var1, float var2) {
-      float var3 = clamp(var2, 0.0F, 1.0F);
-      int var4 = Math.round((var0 >>> 24 & 0xFF) + ((var1 >>> 24 & 0xFF) - (var0 >>> 24 & 0xFF)) * var3);
-      int var5 = Math.round((var0 >>> 16 & 0xFF) + ((var1 >>> 16 & 0xFF) - (var0 >>> 16 & 0xFF)) * var3);
-      int var6 = Math.round((var0 >>> 8 & 0xFF) + ((var1 >>> 8 & 0xFF) - (var0 >>> 8 & 0xFF)) * var3);
-      int var7 = Math.round((var0 & 0xFF) + ((var1 & 0xFF) - (var0 & 0xFF)) * var3);
-      return argb(var4, var5, var6, var7);
+   private static int mix(int fromColor, int toColor, float progress) {
+      float clamped = clamp(progress, 0.0F, 1.0F);
+      int alpha = Math.round((fromColor >>> 24 & 0xFF) + ((toColor >>> 24 & 0xFF) - (fromColor >>> 24 & 0xFF)) * clamped);
+      int red = Math.round((fromColor >>> 16 & 0xFF) + ((toColor >>> 16 & 0xFF) - (fromColor >>> 16 & 0xFF)) * clamped);
+      int green = Math.round((fromColor >>> 8 & 0xFF) + ((toColor >>> 8 & 0xFF) - (fromColor >>> 8 & 0xFF)) * clamped);
+      int blue = Math.round((fromColor & 0xFF) + ((toColor & 0xFF) - (fromColor & 0xFF)) * clamped);
+      return argb(alpha, red, green, blue);
    }
 
-   private static int argb(int var0, int var1, int var2, int var3) {
-      return clamp(var0, 0, 255) << 24 | clamp(var1, 0, 255) << 16 | clamp(var2, 0, 255) << 8 | clamp(var3, 0, 255);
+   private static int argb(int alpha, int red, int green, int blue) {
+      return clamp(alpha, 0, 255) << 24 | clamp(red, 0, 255) << 16 | clamp(green, 0, 255) << 8 | clamp(blue, 0, 255);
    }
 
-   private static int clamp(int var0, int var1, int var2) {
-      return Math.max(var1, Math.min(var2, var0));
+   private static int clamp(int input, int lowerBound, int upperBound) {
+      return Math.max(lowerBound, Math.min(upperBound, input));
    }
 
    private float moduleRowHeight() {
@@ -2765,31 +2765,31 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       return this.detailPage() && this.previewPage && this.hasCompactPreview();
    }
 
-   private void armTouch(int var1, float var2, float var3) {
-      if (var1 == 1) {
+   private void armTouch(int area, float startX, float startY) {
+      if (area == 1) {
          this.moduleScrollGoal = this.moduleScroll;
       } else {
          this.settingScrollGoal = this.settingScroll;
       }
 
-      this.touchArea = var1;
-      this.touchStartX = var2;
-      this.touchStartY = var3;
-      this.touchStartScroll = var1 == 1 ? this.moduleScroll : this.settingScroll;
+      this.touchArea = area;
+      this.touchStartX = startX;
+      this.touchStartY = startY;
+      this.touchStartScroll = area == 1 ? this.moduleScroll : this.settingScroll;
       this.touchMoved = false;
    }
 
-   private boolean directSettingDrag(PopClickGuiScreen.PopLayout popLayout, float var2, float var3) {
-      float var4 = this.currentSettingsY(popLayout) + 44.0F - this.settingScroll;
+   private boolean directSettingDrag(PopClickGuiScreen.PopLayout popLayout, float clickX, float clickY) {
+      float rowY = this.currentSettingsY(popLayout) + 44.0F - this.settingScroll;
 
       for (Setting setting : this.visibleSettings()) {
-         float var7 = settingHeight(setting);
-         if (var3 >= var4 && var3 < var4 + var7) {
-            return (setting instanceof IntSetting || setting instanceof DoubleSetting) && var3 >= var4 + 26.0F
-               || setting instanceof ColorSetting && var3 >= var4 + 31.0F;
+         float settingHeight2 = settingHeight(setting);
+         if (clickY >= rowY && clickY < rowY + settingHeight2) {
+            return (setting instanceof IntSetting || setting instanceof DoubleSetting) && clickY >= rowY + 26.0F
+               || setting instanceof ColorSetting && clickY >= rowY + 31.0F;
          }
 
-         var4 += var7;
+         rowY += settingHeight2;
       }
 
       return false;
@@ -2808,20 +2808,20 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       this.selectAll = true;
    }
 
-   private static void nudge(Setting<?> setting, int var1) {
+   private static void nudge(Setting<?> setting, int direction) {
       if (setting instanceof IntSetting intSetting) {
-         setNumber(intSetting, intSetting.get().intValue() + (double)var1 * intSetting.step());
+         setNumber(intSetting, intSetting.get().intValue() + (double)direction * intSetting.step());
       } else if (setting instanceof DoubleSetting doubleSetting) {
-         setNumber(doubleSetting, doubleSetting.get() + var1 * doubleSetting.step());
+         setNumber(doubleSetting, doubleSetting.get() + direction * doubleSetting.step());
       }
    }
 
-   private static void setNumber(Setting<?> setting, double var1) {
-      if (Double.isFinite(var1)) {
+   private static void setNumber(Setting<?> setting, double targetValue) {
+      if (Double.isFinite(targetValue)) {
          if (setting instanceof IntSetting intSetting) {
-            intSetting.set((int)Math.round(EvelynUiPolicy.snap(var1, intSetting.min(), intSetting.max(), intSetting.step())));
+            intSetting.set((int)Math.round(EvelynUiPolicy.snap(targetValue, intSetting.min(), intSetting.max(), intSetting.step())));
          } else if (setting instanceof DoubleSetting doubleSetting) {
-            doubleSetting.set(EvelynUiPolicy.snap(var1, doubleSetting.min(), doubleSetting.max(), doubleSetting.step()));
+            doubleSetting.set(EvelynUiPolicy.snap(targetValue, doubleSetting.min(), doubleSetting.max(), doubleSetting.step()));
          }
       }
    }
@@ -2857,24 +2857,24 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
    }
 
    private void drawPrismTabs(Canvas canvas) {
-      float var2 = this.tabWidth();
-      float var3 = this.tabLeft();
-      float var4 = this.tabTop();
-      float var5 = this.tabHeight();
-      PrismStyle.panelGlass(canvas, var3 - 1.0F, var4 - 1.0F, var2 * CATEGORIES.length + 2.0F, var5 + 2.0F, 5.0F, -1.0F, -1.0F, 0.95F, this.day());
+      float tabWidth2 = this.tabWidth();
+      float tabLeft2 = this.tabLeft();
+      float tabTop2 = this.tabTop();
+      float tabHeight2 = this.tabHeight();
+      PrismStyle.panelGlass(canvas, tabLeft2 - 1.0F, tabTop2 - 1.0F, tabWidth2 * CATEGORIES.length + 2.0F, tabHeight2 + 2.0F, 5.0F, -1.0F, -1.0F, 0.95F, this.day());
       PrismStyle.panelGlass(
-         canvas, var3 + this.tabPosition * var2 + 1.0F, var4 + 1.0F, var2 - 2.0F, var5 - 2.0F, 4.0F, this.pointerX, this.pointerY, 1.0F, this.day()
+         canvas, tabLeft2 + this.tabPosition * tabWidth2 + 1.0F, tabTop2 + 1.0F, tabWidth2 - 2.0F, tabHeight2 - 2.0F, 4.0F, this.pointerX, this.pointerY, 1.0F, this.day()
       );
 
       for (int index = 0; index < CATEGORIES.length; index++) {
          Category category2 = CATEGORIES[index];
          PrismStyle.tab(
-            canvas, var3 + index * var2 + 1.0F, var4 + 1.0F, var2 - 2.0F, var5 - 2.0F, prismLabel(category2), false, this.pointerX, this.pointerY, this.day()
+            canvas, tabLeft2 + index * tabWidth2 + 1.0F, tabTop2 + 1.0F, tabWidth2 - 2.0F, tabHeight2 - 2.0F, prismLabel(category2), false, this.pointerX, this.pointerY, this.day()
          );
       }
 
-      float var8 = var3 + this.tabPosition * var2 + 6.0F;
-      SkijaUi.rounded(canvas, var8, var4 + var5 - 2.0F, Math.max(1.0F, var2 - 12.0F), 1.4F, 0.7F, this.day() ? -12175778 : -6426396);
+      float indicatorX = tabLeft2 + this.tabPosition * tabWidth2 + 6.0F;
+      SkijaUi.rounded(canvas, indicatorX, tabTop2 + tabHeight2 - 2.0F, Math.max(1.0F, tabWidth2 - 12.0F), 1.4F, 0.7F, this.day() ? -12175778 : -6426396);
    }
 
    private static String prismLabel(Category category2) {
@@ -2894,21 +2894,21 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
    }
 
    private void selectPrismCategory(Category category2) {
-      boolean var2 = this.selectedCategory == null;
-      boolean var3 = this.selectedCategory != category2;
-      int var4 = 0;
+      boolean isFirstSelection = this.selectedCategory == null;
+      boolean categoryChanged = this.selectedCategory != category2;
+      int categoryIndex = 0;
 
-      while (var4 < CATEGORIES.length - 1 && CATEGORIES[var4] != category2) {
-         var4++;
+      while (categoryIndex < CATEGORIES.length - 1 && CATEGORIES[categoryIndex] != category2) {
+         categoryIndex++;
       }
 
-      if (var2) {
-         this.tabPosition = var4;
+      if (isFirstSelection) {
+         this.tabPosition = categoryIndex;
       }
 
-      this.categoryShift = !var2 && var3 ? Math.copySign(5.0F, var4 - this.tabGoal) : 0.0F;
-      this.tabGoal = var4;
-      if (!var2 && !this.singleColumn() && this.selectedModule != null && this.settingsProgress > 0.01F) {
+      this.categoryShift = !isFirstSelection && categoryChanged ? Math.copySign(5.0F, categoryIndex - this.tabGoal) : 0.0F;
+      this.tabGoal = categoryIndex;
+      if (!isFirstSelection && !this.singleColumn() && this.selectedModule != null && this.settingsProgress > 0.01F) {
          PopClickGuiScreen.PopLayout popLayout = this.layout(this.logicalWidth(), this.logicalHeight());
          this.departingX = this.currentSettingsX(popLayout);
          this.departingY = this.currentSettingsY(popLayout);
@@ -2927,120 +2927,120 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
       this.previewPage = false;
    }
 
-   private PopClickGuiScreen.PopLayout prismLayout(float var1, float var2) {
-      float var3 = Math.max(this.searchBottom(), this.tabTop() + this.tabHeight() + 6.0F);
-      float var4 = Math.max(1.0F, var2 - var3 - 6.0F);
+   private PopClickGuiScreen.PopLayout prismLayout(float screenWidth, float screenHeight) {
+      float contentTop = Math.max(this.searchBottom(), this.tabTop() + this.tabHeight() + 6.0F);
+      float availableHeight = Math.max(1.0F, screenHeight - contentTop - 6.0F);
       if (this.singleColumn()) {
-         float var16 = Math.max(1.0F, Math.min(370.0F, var1 - 12.0F));
-         float var17 = Math.min(430.0F, var4);
-         float var18 = (var1 - var16) * 0.5F;
-         boolean var19 = this.previewPage && this.settingsRequested && this.selectedModule != null && var17 >= 120.0F && var16 >= 124.0F;
+         float compactPanelWidth = Math.max(1.0F, Math.min(370.0F, screenWidth - 12.0F));
+         float compactPanelHeight = Math.min(430.0F, availableHeight);
+         float panelX = (screenWidth - compactPanelWidth) * 0.5F;
+         boolean previewVisible = this.previewPage && this.settingsRequested && this.selectedModule != null && compactPanelHeight >= 120.0F && compactPanelWidth >= 124.0F;
          return new PopClickGuiScreen.PopLayout(
-            var1,
-            var2,
-            var16,
-            var17,
-            var17,
-            var18,
-            var18,
-            var3,
-            var18,
-            var3,
-            var18 + 4.0F,
-            var3 + 44.0F + 2.0F,
-            var19 ? var16 - 8.0F : 0.0F,
-            var19 ? var17 - 44.0F - 6.0F : 0.0F
+            screenWidth,
+            screenHeight,
+            compactPanelWidth,
+            compactPanelHeight,
+            compactPanelHeight,
+            panelX,
+            panelX,
+            contentTop,
+            panelX,
+            contentTop,
+            panelX + 4.0F,
+            contentTop + 44.0F + 2.0F,
+            previewVisible ? compactPanelWidth - 8.0F : 0.0F,
+            previewVisible ? compactPanelHeight - 44.0F - 6.0F : 0.0F
          );
       }
 
-      float var5 = 10.0F;
-      float var6 = Math.max(1.0F, Math.min(260.0F, (var1 - 28.0F - var5) * 0.47F));
-      float var7 = Math.min(400.0F, var4);
-      float var8 = var3 + (var4 - var7) * 0.34F;
-      float var9 = var1 - 24.0F - var6 * 2.0F - 2.0F * var5;
-      boolean var10 = this.selectedModule == ESP.INSTANCE
+      float panelGap = 10.0F;
+      float listPanelWidth = Math.max(1.0F, Math.min(260.0F, (screenWidth - 28.0F - panelGap) * 0.47F));
+      float listPanelHeight = Math.min(400.0F, availableHeight);
+      float panelY = contentTop + (availableHeight - listPanelHeight) * 0.34F;
+      float previewSpace = screenWidth - 24.0F - listPanelWidth * 2.0F - 2.0F * panelGap;
+      boolean previewSupported = this.selectedModule == ESP.INSTANCE
          || this.selectedModule == TargetHud.INSTANCE
          || this.selectedModule == KillEffect.INSTANCE
          || this.departingPreview && !this.settingsRequested && this.settingsProgress > 0.01F;
-      float var11 = var6;
-      if (var10 && var1 >= 520.0F) {
-         float var12 = Math.min(var6, (var1 - 36.0F - 2.0F * var5) / 2.72F);
-         var6 = this.departingPreview && !this.settingsRequested ? lerp(var11, var12, smooth(this.settingsProgress)) : var12;
-         var9 = var1 - 24.0F - var6 * 2.0F - 2.0F * var5;
+      float basePanelWidth = listPanelWidth;
+      if (previewSupported && screenWidth >= 520.0F) {
+         float narrowPanelWidth = Math.min(listPanelWidth, (screenWidth - 36.0F - 2.0F * panelGap) / 2.72F);
+         listPanelWidth = this.departingPreview && !this.settingsRequested ? lerp(basePanelWidth, narrowPanelWidth, smooth(this.settingsProgress)) : narrowPanelWidth;
+         previewSpace = screenWidth - 24.0F - listPanelWidth * 2.0F - 2.0F * panelGap;
       }
 
-      float var20 = var10 && var9 >= 95.0F ? Math.min(170.0F, var9) : 0.0F;
+      float previewWidth = previewSupported && previewSpace >= 95.0F ? Math.min(170.0F, previewSpace) : 0.0F;
       if (this.departingPreview && !this.settingsRequested) {
-         var20 *= smooth(this.settingsProgress);
+         previewWidth *= smooth(this.settingsProgress);
       }
 
-      float var13 = var6 * 2.0F + var5 + (var20 > 0.0F ? var20 + var5 : 0.0F);
-      float var14 = (var1 - var13) * 0.5F;
-      float var15 = (var1 - var6) * 0.5F;
+      float totalWidth = listPanelWidth * 2.0F + panelGap + (previewWidth > 0.0F ? previewWidth + panelGap : 0.0F);
+      float expandedListX = (screenWidth - totalWidth) * 0.5F;
+      float closedListX = (screenWidth - listPanelWidth) * 0.5F;
       return new PopClickGuiScreen.PopLayout(
-         var1,
-         var2,
-         var6,
-         var7,
-         var7,
-         var15,
-         lerp(var15, var14, smooth(this.settingsProgress)),
-         var8,
-         var14 + var6 + var5,
-         var8,
-         var14 + 2.0F * (var6 + var5),
-         var8,
-         var20,
-         var20 > 0.0F ? Math.min(var7, 224.0F) : 0.0F
+         screenWidth,
+         screenHeight,
+         listPanelWidth,
+         listPanelHeight,
+         listPanelHeight,
+         closedListX,
+         lerp(closedListX, expandedListX, smooth(this.settingsProgress)),
+         panelY,
+         expandedListX + listPanelWidth + panelGap,
+         panelY,
+         expandedListX + 2.0F * (listPanelWidth + panelGap),
+         panelY,
+         previewWidth,
+         previewWidth > 0.0F ? Math.min(listPanelHeight, 224.0F) : 0.0F
       );
    }
 
-   private float scrollFrame(float var1, float var2) {
-      float var3 = this.animate(var1, var2, 21.0F);
-      return Math.abs(var3 - var2) < 0.09F ? var2 : var3;
+   private float scrollFrame(float current, float target) {
+      float animated = this.animate(current, target, 21.0F);
+      return Math.abs(animated - target) < 0.09F ? target : animated;
    }
 
    private void drawPopFrame(Canvas canvas) {
       this.updateAnimations();
       if (!this.completeCloseWhenReady()) {
-         float var2 = this.logicalWidth();
-         float var3 = this.logicalHeight();
+         float logicalWidth2 = this.logicalWidth();
+         float logicalHeight2 = this.logicalHeight();
          canvas.save();
          canvas.scale(this.activeScale, this.activeScale);
          if (prism()) {
-            PrismStyle.backdrop(canvas, var2, var3, this.pointerX, this.pointerY, true, this.day());
+            PrismStyle.backdrop(canvas, logicalWidth2, logicalHeight2, this.pointerX, this.pointerY, true, this.day());
          } else {
-            SkijaUi.fill(canvas, 0.0F, 0.0F, var2 + 1.0F, var3 + 1.0F, multiplyAlpha(BACKDROP, smooth(this.introProgress)));
+            SkijaUi.fill(canvas, 0.0F, 0.0F, logicalWidth2 + 1.0F, logicalHeight2 + 1.0F, multiplyAlpha(BACKDROP, smooth(this.introProgress)));
          }
 
          canvas.save();
          if (this.closing) {
-            float var4 = lerp(0.16F, 1.0F, smooth(this.introProgress));
-            canvas.translate(var2 * 0.5F, var3 * 0.5F);
-            canvas.scale(var4, var4);
-            canvas.translate(-var2 * 0.5F, -var3 * 0.5F);
+            float lerp2 = lerp(0.16F, 1.0F, smooth(this.introProgress));
+            canvas.translate(logicalWidth2 * 0.5F, logicalHeight2 * 0.5F);
+            canvas.scale(lerp2, lerp2);
+            canvas.translate(-logicalWidth2 * 0.5F, -logicalHeight2 * 0.5F);
          }
 
          if (prism()) {
             this.drawPrismTabs(canvas);
          } else {
-            this.renderRing(canvas, var2, var3);
+            this.renderRing(canvas, logicalWidth2, logicalHeight2);
          }
 
          if (this.selectedCategory != null) {
-            PopClickGuiScreen.PopLayout popLayout = this.layout(var2, var3);
+            PopClickGuiScreen.PopLayout popLayout = this.layout(logicalWidth2, logicalHeight2);
             if (prism() && !this.settingsRequested && !this.singleColumn() && this.departingWidth > 0.0F && this.settingsProgress > 0.01F) {
-               float var5 = smooth(this.settingsProgress);
+               float smooth2 = smooth(this.settingsProgress);
                PrismStyle.panelGlass(
                   canvas,
-                  this.departingX + (1.0F - var5) * 8.0F,
+                  this.departingX + (1.0F - smooth2) * 8.0F,
                   this.departingY,
                   this.departingWidth,
                   this.departingHeight,
                   9.0F,
                   -1.0F,
                   -1.0F,
-                  var5,
+                  smooth2,
                   this.day()
                );
             }
@@ -3057,7 +3057,7 @@ public final class PopClickGuiScreen extends Screen implements SkijaScreen {
 
          canvas.restore();
          if (!prism() && watermarkLogoTransferActive() && (this.closing || this.selectedCategory == null)) {
-            this.drawPopLogo(canvas, var2 * 0.5F, var3 * 0.5F, smooth(this.introProgress));
+            this.drawPopLogo(canvas, logicalWidth2 * 0.5F, logicalHeight2 * 0.5F, smooth(this.introProgress));
          }
 
          canvas.restore();

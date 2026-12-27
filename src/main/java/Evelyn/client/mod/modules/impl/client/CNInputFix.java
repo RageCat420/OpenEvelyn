@@ -56,7 +56,7 @@ public class CNInputFix extends Module {
          1.0
       )
    );
-   private boolean a = true;
+   private boolean wasTyping = true;
 
    public CNInputFix() {
       super("CNInputFix", Module.Category.Client);
@@ -68,7 +68,7 @@ public class CNInputFix extends Module {
    public void onEnable() {
       super.onEnable();
       ImeUtils.startImeMonitor();
-      this.a = true;
+      this.wasTyping = true;
    }
 
    @Override
@@ -78,7 +78,7 @@ public class CNInputFix extends Module {
       ImeUtils.setImeAllowed(true);
    }
 
-   private boolean a() {
+   private boolean isTypingScreen() {
       if (mc != null && mc.screen != null) {
          Screen s = mc.screen;
          if (s.getFocused() instanceof EditBox) {
@@ -104,9 +104,9 @@ public class CNInputFix extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (this.isOn() && mc != null) {
-         boolean isTypingNow = this.a();
-         if (isTypingNow != this.a) {
-            this.a = isTypingNow;
+         boolean isTypingNow = this.isTypingScreen();
+         if (isTypingNow != this.wasTyping) {
+            this.wasTyping = isTypingNow;
             ImeUtils.setImeAllowed(isTypingNow);
          }
       }
@@ -119,7 +119,7 @@ public class CNInputFix extends Module {
             return;
          }
 
-         if (!this.a()) {
+         if (!this.isTypingScreen()) {
             return;
          }
 

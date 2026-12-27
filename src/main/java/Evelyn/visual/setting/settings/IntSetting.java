@@ -9,11 +9,11 @@ public class IntSetting extends Setting<Integer> {
    private final int max;
    private final int step;
 
-   public IntSetting(String text, int var2, int var3, int var4, int var5) {
-      super(text, var2);
-      this.min = var3;
-      this.max = var4;
-      this.step = Math.max(1, var5);
+   public IntSetting(String text, int defaultValue, int x, int y, int stepSize) {
+      super(text, defaultValue);
+      this.min = x;
+      this.max = y;
+      this.step = Math.max(1, stepSize);
    }
 
    public void set(Integer integer) {
@@ -36,8 +36,8 @@ public class IntSetting extends Setting<Integer> {
       return this.max == this.min ? 0.0F : (float)(this.get() - this.min) / (this.max - this.min);
    }
 
-   private int clamp(int var1) {
-      return Math.max(this.min, Math.min(this.max, var1));
+   private int clamp(int rawValue) {
+      return Math.max(this.min, Math.min(this.max, rawValue));
    }
 
    @Override

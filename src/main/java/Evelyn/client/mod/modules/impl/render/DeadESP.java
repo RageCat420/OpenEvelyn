@@ -71,34 +71,34 @@ public class DeadESP extends PortModule {
 
    @Override
    public void onRender3D(PoseStack poseStack) {
-      long var2 = System.currentTimeMillis();
-      this.ghosts.removeIf(var2x -> var2 - var2x.start() >= var2x.life() || var2x.level() != mc.level);
+      long now = System.currentTimeMillis();
+      this.ghosts.removeIf(candidateGhost -> now - candidateGhost.start() >= candidateGhost.life() || candidateGhost.level() != mc.level);
       if (!Module.nullCheck() && !this.ghosts.isEmpty()) {
-         float var4 = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-         boolean var5 = false;
+         float partialTick = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+         boolean needsFlush = false;
 
          for (DeadESP.Ghost ghost : this.ghosts) {
             if (ghost.model() == null) {
-               EntityDrawing.submit(ghost.player(), poseStack, var4);
-               var5 = true;
+               EntityDrawing.submit(ghost.player(), poseStack, partialTick);
+               needsFlush = true;
             } else {
-               ghost.model().render(poseStack, this.fill, this.line, pulse((double)(var2 - ghost.start()) / ghost.life()), 0.0, 1.0, 0.0, true, false);
+               ghost.model().render(poseStack, this.fill, this.line, pulse((double)(now - ghost.start()) / ghost.life()), 0.0, 1.0, 0.0, true, false);
             }
          }
 
-         if (var5) {
+         if (needsFlush) {
             mc.gameRenderer.getFeatureRenderDispatcher().renderAllFeatures();
             mc.renderBuffers().bufferSource().endBatch();
          }
       }
    }
 
-   private static double pulse(double var0) {
-      double var2 = Math.max(0.0, Math.min(1.0, var0)) * 3.0;
-      if (var2 < 1.0) {
-         return 0.75 - 0.5 * var2;
+   private static double pulse(double progress) {
+      double phase = Math.max(0.0, Math.min(1.0, progress)) * 3.0;
+      if (phase < 1.0) {
+         return 0.75 - 0.5 * phase;
       } else {
-         return var2 < 2.0 ? 0.25 + 0.5 * (var2 - 1.0) : 0.75 * (3.0 - var2);
+         return phase < 2.0 ? 0.25 + 0.5 * (phase - 1.0) : 0.75 * (3.0 - phase);
       }
    }
 

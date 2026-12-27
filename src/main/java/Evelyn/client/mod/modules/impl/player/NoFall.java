@@ -30,22 +30,22 @@ public class NoFall extends Module {
          0.1
       )
    );
-   private boolean a;
-   private int b;
+   private boolean spoofApplied;
+   private int fallTicks;
 
    public NoFall() {
       super("NoFall", "Prevents fall damage.", Module.Category.Player);
       this.setChinese("没有摔落伤害");
    }
 
-   private boolean a() {
+   private boolean isMaceSpoofActive() {
       return mc.player == null ? false : MaceSpoof.INSTANCE != null && MaceSpoof.INSTANCE.isOn() && mc.player.getMainHandItem().getItem() == Items.MACE;
    }
 
    @Override
    public void onDisable() {
-      this.a = false;
-      this.b = 0;
+      this.spoofApplied = false;
+      this.fallTicks = 0;
       super.onDisable();
    }
 
@@ -57,8 +57,8 @@ public class NoFall extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
-         if (!this.a()) {
-            if (this.mode.is(NoFall.NoFallMode.Grim) && this.b()) {
+         if (!this.isMaceSpoofActive()) {
+            if (this.mode.is(NoFall.NoFallMode.Grim) && this.isFallingTooFar()) {
                mc.getConnection()
                   .send(
                      new PosRot(
@@ -75,7 +75,7 @@ public class NoFall extends Module {
             }
 
             if (this.mode.is(NoFall.NoFallMode.Exploit) && !mc.player.onGround()) {
-               this.b = mc.player.fallDistance > (float)this.distance.getValue() ? ++this.b : 0;
+               this.fallTicks = mc.player.fallDistance > (float)this.distance.getValue() ? ++this.fallTicks : 0;
             }
          }
       }
@@ -84,10 +84,10 @@ public class NoFall extends Module {
    @EventListener
    public void onKeyboardInput(KeyboardInputEvent event) {
       if (!nullCheck()) {
-         if (!this.a()) {
-            if (this.mode.is(NoFall.NoFallMode.Exploit) && this.a) {
+         if (!this.isMaceSpoofActive()) {
+            if (this.mode.is(NoFall.NoFallMode.Exploit) && this.spoofApplied) {
                InputCompatibility.setJumping(mc.player.input, true);
-               this.a = false;
+               this.spoofApplied = false;
             }
          }
       }
@@ -96,7 +96,7 @@ public class NoFall extends Module {
    @EventListener
    public void onPacketSend(PacketEvent.Send event) {
       if (!nullCheck()) {
-         if (!this.a()) {
+         if (!this.isMaceSpoofActive()) {
             for (ItemStack is : InventoryView.armor(mc.player)) {
                if (is.getItem() == Items.ELYTRA) {
                   return;
@@ -111,21 +111,21 @@ public class NoFall extends Module {
             }
 
             if (this.mode.is(NoFall.NoFallMode.Exploit) && event.getPacket() instanceof ServerboundMovePlayerPacket packet) {
-               if (this.a && this.b == 0) {
+               if (this.spoofApplied && this.fallTicks == 0) {
                   event.setCancelled(true);
                   return;
                }
 
-               if (mc.player.onGround() && this.b > 0 && !this.a) {
+               if (mc.player.onGround() && this.fallTicks > 0 && !this.spoofApplied) {
                   ((IPlayerMoveC2SPacket)packet).setY(mc.player.getY() + 10.0);
-                  this.a = true;
+                  this.spoofApplied = true;
                }
             }
          }
       }
    }
 
-   private boolean b() {
+   private boolean isFallingTooFar() {
       return mc.player.fallDistance > mc.player.getMaxFallDistance() && !mc.player.onGround() && !mc.player.isFallFlying();
    }
 

@@ -20,18 +20,18 @@ import org.joml.Matrix3x2fStack;
 
 public class NotificationHud extends Module implements HudElement {
    public static NotificationHud INSTANCE;
-   private static final float a = 170.0F;
-   private static final float b = 36.0F;
-   private static final float c = 2.0F;
-   private static final float d = 10.0F;
-   private static final float e = 12.0F;
-   private static final float f = 2.0F;
-   private static final float g = 4.0F;
-   private static final float h = 8.5F;
-   private static final float i = 9.0F;
-   private static final long j = 1000L;
-   private static final long k = 300L;
-   private static final long l = 200L;
+   private static final float CARD_WIDTH = 170.0F;
+   private static final float CARD_HEIGHT = 36.0F;
+   private static final float ACCENT_WIDTH = 2.0F;
+   private static final float TEXT_PADDING = 10.0F;
+   private static final float CONTENT_PADDING = 12.0F;
+   private static final float LINE_GAP = 2.0F;
+   private static final float CARD_GAP = 4.0F;
+   private static final float TITLE_FONT_SIZE = 8.5F;
+   private static final float MESSAGE_FONT_SIZE = 9.0F;
+   private static final long HOLD_DURATION_MS = 1000L;
+   private static final long EXPAND_DURATION_MS = 300L;
+   private static final long REVEAL_DURATION_MS = 200L;
    private final SliderSetting scale = this.add(
       new SliderSetting(
          "Scale",
@@ -66,8 +66,8 @@ public class NotificationHud extends Module implements HudElement {
          1.0
       )
    );
-   private int w = 10;
-   private int x = 10;
+   private int elementX = 10;
+   private int elementY = 10;
    private final List<NotificationHud.Notification> list = new CopyOnWriteArrayList<>();
 
    public NotificationHud() {
@@ -76,35 +76,35 @@ public class NotificationHud extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private static float a() {
+   private static float getCardWidth() {
       return 170.0F * INSTANCE.scale.getValueFloat();
    }
 
-   private static float b() {
+   private static float getCardHeight() {
       return 36.0F * INSTANCE.scale.getValueFloat();
    }
 
-   private static float c() {
+   private static float getAccentWidth() {
       return 2.0F * INSTANCE.scale.getValueFloat();
    }
 
-   private static float d() {
+   private static float getTextPadding() {
       return 10.0F * INSTANCE.scale.getValueFloat();
    }
 
-   private static float e() {
+   private static float getLineGap() {
       return 2.0F * INSTANCE.scale.getValueFloat();
    }
 
-   private static float f() {
+   private static float getCardGap() {
       return 4.0F * INSTANCE.scale.getValueFloat();
    }
 
-   private static float g() {
+   private static float getTitleFontSize() {
       return 8.5F * INSTANCE.scale.getValueFloat();
    }
 
-   private static float h() {
+   private static float getMessageFontSize() {
       return 9.0F * INSTANCE.scale.getValueFloat();
    }
 
@@ -122,13 +122,13 @@ public class NotificationHud extends Module implements HudElement {
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
       if (!this.list.isEmpty()) {
-         float currentY = this.x;
+         float currentY = this.elementY;
 
          for (NotificationHud.Notification notif : this.list) {
             notif.updateY(currentY);
             notif.render(context);
             if (!notif.isDead) {
-               currentY += (b() + f()) * notif.getHeightProgress();
+               currentY += (getCardHeight() + getCardGap()) * notif.getHeightProgress();
             }
          }
 
@@ -143,32 +143,32 @@ public class NotificationHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.w;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.w = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.x;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.x = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      return (int)a();
+      return (int)getCardWidth();
    }
 
    @Override
    public int getElementHeight() {
-      return (int)b();
+      return (int)getCardHeight();
    }
 
    @Override
@@ -245,7 +245,7 @@ public class NotificationHud extends Module implements HudElement {
             if (elapsed > t_s1r_end) {
                this.isDead = true;
             } else {
-               int x = NotificationHud.INSTANCE.w;
+               int x = NotificationHud.INSTANCE.elementX;
                int y = Math.round(this.renderY);
                if (elapsed <= t_s1_end) {
                   float delta = (float)elapsed / 300.0F;
@@ -278,8 +278,8 @@ public class NotificationHud extends Module implements HudElement {
       private void renderStage1(GuiGraphicsExtractor context, int x, int y, float progress) {
          Color accent = this.getAccentColor();
          Matrix3x2fStack ms = context.pose();
-         float cardW = NotificationHud.a();
-         float cardH = NotificationHud.b();
+         float cardW = NotificationHud.getCardWidth();
+         float cardH = NotificationHud.getCardHeight();
          float drawW = cardW * progress;
          Render2DUtil.drawRect(ms, x, y, drawW, cardH, accent);
       }
@@ -289,9 +289,9 @@ public class NotificationHud extends Module implements HudElement {
          Color bg = inst.bgColor.getValue();
          Color accent = this.getAccentColor();
          Matrix3x2fStack ms = context.pose();
-         float cardW = NotificationHud.a();
-         float cardH = NotificationHud.b();
-         float accentW = NotificationHud.c();
+         float cardW = NotificationHud.getCardWidth();
+         float cardH = NotificationHud.getCardHeight();
+         float accentW = NotificationHud.getAccentWidth();
          this.applyBlurIfNeeded(context, x, y, (int)cardW, (int)cardH);
          Render2DUtil.drawRect(ms, x, y, cardW, cardH, bg);
          int alpha = (int)(255.0F * progress);
@@ -309,9 +309,9 @@ public class NotificationHud extends Module implements HudElement {
          Color bg = inst.bgColor.getValue();
          Color accent = this.getAccentColor();
          Matrix3x2fStack ms = context.pose();
-         float cardW = NotificationHud.a();
-         float cardH = NotificationHud.b();
-         float accentW = NotificationHud.c();
+         float cardW = NotificationHud.getCardWidth();
+         float cardH = NotificationHud.getCardHeight();
+         float accentW = NotificationHud.getAccentWidth();
          this.applyBlurIfNeeded(context, x, y, (int)cardW, (int)cardH);
          Render2DUtil.drawRect(ms, x, y, cardW, cardH, bg);
          Render2DUtil.drawRect(ms, x + cardW - accentW, y, accentW, cardH, accent);
@@ -321,16 +321,16 @@ public class NotificationHud extends Module implements HudElement {
       private void drawNotifText(GuiGraphicsExtractor context, int x, int y, int alpha) {
          NotificationHud inst = NotificationHud.INSTANCE;
          int textOffsetY = inst.textOffset.getValueInt();
-         float titleSize = NotificationHud.g();
-         float msgSize = NotificationHud.h();
+         float titleSize = NotificationHud.getTitleFontSize();
+         float msgSize = NotificationHud.getMessageFontSize();
          FontRenderer titleFont = FontManager.getNotificationFont(titleSize);
          FontRenderer msgFont = FontManager.getNotificationFont(msgSize);
          float titleH = titleFont.getFontHeight("A");
          float msgH = msgFont.getFontHeight("A");
-         float lineGap = NotificationHud.e();
+         float lineGap = NotificationHud.getLineGap();
          float totalTextH = titleH + lineGap + msgH;
-         float cardH = NotificationHud.b();
-         float paddingL = NotificationHud.d();
+         float cardH = NotificationHud.getCardHeight();
+         float paddingL = NotificationHud.getTextPadding();
          float textStartY = y + (cardH - totalTextH) * 0.5F + textOffsetY;
          float textX = x + paddingL;
          Color titleC = inst.titleColor.getValue();

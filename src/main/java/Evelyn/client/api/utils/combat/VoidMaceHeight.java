@@ -4,41 +4,41 @@ public final class VoidMaceHeight {
    private VoidMaceHeight() {
    }
 
-   public static VoidMaceHeight.Decision pick(double var0, int var2, VoidMaceHeight.Server server, VoidMaceHeight.Page page) {
-      double var5 = Math.max(
-         0.0, 1.0 - Math.min(20, Math.max(0, var2)) * server.protectionPerLevel()
+   public static VoidMaceHeight.Decision pick(double targetHp, int protectionLevel, VoidMaceHeight.Server server, VoidMaceHeight.Page page) {
+      double multiplier = Math.max(
+         0.0, 1.0 - Math.min(20, Math.max(0, protectionLevel)) * server.protectionPerLevel()
       );
-      if (Double.isFinite(var0) && !(var0 <= 0.0)) {
-         if (server.finisherHP() > 0.0 && var0 <= server.finisherHP()) {
-            return new VoidMaceHeight.Decision(VoidMaceHeight.Branch.FINISH, 0.0, var5, Double.NaN, Double.NaN, true);
+      if (Double.isFinite(targetHp) && !(targetHp <= 0.0)) {
+         if (server.finisherHP() > 0.0 && targetHp <= server.finisherHP()) {
+            return new VoidMaceHeight.Decision(VoidMaceHeight.Branch.FINISH, 0.0, multiplier, Double.NaN, Double.NaN, true);
          }
 
          VoidMaceHeight.Branch branch;
-         double var8;
-         if (page.deepKill() && var0 >= Math.min(server.deepMinHP(), server.deepMaxHP()) && var0 <= Math.max(server.deepMinHP(), server.deepMaxHP())) {
+         double height;
+         if (page.deepKill() && targetHp >= Math.min(server.deepMinHP(), server.deepMaxHP()) && targetHp <= Math.max(server.deepMinHP(), server.deepMaxHP())) {
             branch = VoidMaceHeight.Branch.DEEP_KILL;
-            var8 = page.deepFall();
-         } else if (page.lowHP() > 0.0 && var0 <= page.lowHP()) {
+            height = page.deepFall();
+         } else if (page.lowHP() > 0.0 && targetHp <= page.lowHP()) {
             branch = VoidMaceHeight.Branch.LOW_HP;
-            var8 = page.lowHPFall();
+            height = page.lowHPFall();
          } else if (page.autoHeight()) {
             branch = VoidMaceHeight.Branch.AUTO;
-            if (var5 <= 0.0 || server.damagePerBlock() <= 0.0) {
-               return new VoidMaceHeight.Decision(branch, 0.0, var5, 0.0, var0, false);
+            if (multiplier <= 0.0 || server.damagePerBlock() <= 0.0) {
+               return new VoidMaceHeight.Decision(branch, 0.0, multiplier, 0.0, targetHp, false);
             }
 
-            var8 = ((var0 - server.keepHP()) / var5 - server.baseDamage()) / server.damagePerBlock();
+            height = ((targetHp - server.keepHP()) / multiplier - server.baseDamage()) / server.damagePerBlock();
          } else {
             branch = VoidMaceHeight.Branch.PAGE;
-            var8 = page.deepFall();
+            height = page.deepFall();
          }
 
-         var8 = Math.min(page.maxFall(), Math.max(server.minFall(), var8));
-         double var10 = (server.baseDamage() + server.damagePerBlock() * var8) * var5;
-         boolean var12 = Double.isFinite(var8) && Double.isFinite(var10) && var8 >= server.minFall();
-         return new VoidMaceHeight.Decision(branch, var8, var5, var10, var0 - var10, var12);
+         height = Math.min(page.maxFall(), Math.max(server.minFall(), height));
+         double predictedDamage = (server.baseDamage() + server.damagePerBlock() * height) * multiplier;
+         boolean finite = Double.isFinite(height) && Double.isFinite(predictedDamage) && height >= server.minFall();
+         return new VoidMaceHeight.Decision(branch, height, multiplier, predictedDamage, targetHp - predictedDamage, finite);
       } else {
-         return new VoidMaceHeight.Decision(VoidMaceHeight.Branch.PAGE, 0.0, var5, 0.0, var0, false);
+         return new VoidMaceHeight.Decision(VoidMaceHeight.Branch.PAGE, 0.0, multiplier, 0.0, targetHp, false);
       }
    }
 

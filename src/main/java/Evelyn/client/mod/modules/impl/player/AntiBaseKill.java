@@ -78,8 +78,8 @@ public class AntiBaseKill extends Module {
       )
    );
    private final Set<String> set = new HashSet<>();
-   private boolean i = false;
-   private int j = 0;
+   private boolean protectionActive = false;
+   private int lockTicks = 0;
 
    public AntiBaseKill() {
       super("AntiBaseKill", "Auto friend players when in base", Module.Category.Player);
@@ -89,20 +89,20 @@ public class AntiBaseKill extends Module {
 
    @Override
    public void onEnable() {
-      this.i = false;
+      this.protectionActive = false;
       this.set.clear();
-      this.j = 0;
-      this.a();
+      this.lockTicks = 0;
+      this.ensureFriendEnabled();
    }
 
    @Override
    public void onDisable() {
-      this.c();
-      this.i = false;
-      this.j = 0;
+      this.removeTempFriends();
+      this.protectionActive = false;
+      this.lockTicks = 0;
    }
 
-   private void a() {
+   private void ensureFriendEnabled() {
       if (Evelyn.client.mod.modules.impl.misc.Friend.INSTANCE != null && !Evelyn.client.mod.modules.impl.misc.Friend.INSTANCE.isOn()) {
          Evelyn.client.mod.modules.impl.misc.Friend.INSTANCE.toggle();
          CommandManager.sendMessage("§7[AntiSB] §e自动开启好友模块。");
@@ -119,7 +119,7 @@ public class AntiBaseKill extends Module {
             double deltaZ = packetZ - mc.player.getZ();
             double distXZ = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
             if (distXZ >= this.c03Range.getValue()) {
-               this.j = 30;
+               this.lockTicks = 30;
                CommandManager.sendMessage("§7[AntiSB] §6检测到超穿 (" + (int)distXZ + "m)，进入免战锁。");
             }
          }
@@ -130,16 +130,16 @@ public class AntiBaseKill extends Module {
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
          if (mc.player.tickCount % 20 == 0) {
-            this.a();
+            this.ensureFriendEnabled();
          }
 
          boolean isBase = false;
-         if (this.j > 0) {
-            this.j--;
+         if (this.lockTicks > 0) {
+            this.lockTicks--;
             isBase = true;
          } else {
             if (!this.chest.getValue() && !this.sign.getValue() && !this.donkey.getValue()) {
-               this.a(false);
+               this.updateProtection(false);
                return;
             }
 
@@ -195,26 +195,26 @@ public class AntiBaseKill extends Module {
             }
          }
 
-         this.a(isBase);
+         this.updateProtection(isBase);
       }
    }
 
-   private void a(boolean isBase) {
+   private void updateProtection(boolean isBase) {
       if (isBase) {
-         if (!this.i) {
+         if (!this.protectionActive) {
             CommandManager.sendMessage("§7[AntiSB] §a免战保护已开启。");
-            this.i = true;
+            this.protectionActive = true;
          }
 
-         this.b();
-      } else if (this.i) {
+         this.addNearbyFriends();
+      } else if (this.protectionActive) {
          CommandManager.sendMessage("§7[AntiSB] §c免战保护已关闭。");
-         this.i = false;
-         this.c();
+         this.protectionActive = false;
+         this.removeTempFriends();
       }
    }
 
-   private void b() {
+   private void addNearbyFriends() {
       double rangeSq = this.checkRange.getValue() * this.checkRange.getValue();
 
       for (Player player : mc.level.players()) {
@@ -229,7 +229,7 @@ public class AntiBaseKill extends Module {
       }
    }
 
-   private void c() {
+   private void removeTempFriends() {
       if (!this.set.isEmpty()) {
          for (String playerName : this.set) {
             FlowerClient.FRIEND.remove(playerName);

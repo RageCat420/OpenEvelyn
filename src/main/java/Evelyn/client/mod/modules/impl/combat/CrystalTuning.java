@@ -36,8 +36,8 @@ public final class CrystalTuning {
       collide = crystalBot.add(new BooleanSetting("Collide", false, new CrystalExtras.Visible(crystalBot.page, CrystalBot.Page.FACEPLACE, crystalBot.facePlace)));
    }
 
-   static boolean blocked(double var0, SliderSetting sliderSetting) {
-      return sliderSetting != null && sliderSetting.getValue() < 6.0 && var0 > sliderSetting.getValue() * sliderSetting.getValue();
+   static boolean blocked(double distanceSqr, SliderSetting sliderSetting) {
+      return sliderSetting != null && sliderSetting.getValue() < 6.0 && distanceSqr > sliderSetting.getValue() * sliderSetting.getValue();
    }
 
    private static boolean crystalHidden(Vec3 vec) {
@@ -45,8 +45,8 @@ public final class CrystalTuning {
       if (client.player != null && client.level != null && vec != null && blocked(client.player.distanceToSqr(vec), breakWallRange)) {
          Vec3 vec2 = client.player.getEyePosition();
 
-         for (double var6 : new double[]{1.0, 1.9, 0.1}) {
-            if (AutoCrystalDamage.getFirstCollision(client.level, vec2, vec.add(0.0, var6, 0.0), null) == null) {
+         for (double yOffset : new double[]{1.0, 1.9, 0.1}) {
+            if (AutoCrystalDamage.getFirstCollision(client.level, vec2, vec.add(0.0, yOffset, 0.0), null) == null) {
                return false;
             }
          }
@@ -82,39 +82,39 @@ public final class CrystalTuning {
       }
    }
 
-   public static float breakSelf(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5) {
-      return crystalHidden(vec) ? 1000000.0F : CrystalExtras.breakDamage(level, target, box, vec, pos, var5);
+   public static float breakSelf(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean ignoreTerrain) {
+      return crystalHidden(vec) ? 1000000.0F : CrystalExtras.breakDamage(level, target, box, vec, pos, ignoreTerrain);
    }
 
-   public static float placeSelf(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean var5) {
-      return baseHidden(BlockPos.containing(vec.x, vec.y - 0.5, vec.z)) ? 1000000.0F : CrystalExtras.placeDamage(level, target, box, vec, pos, var5);
+   public static float placeSelf(Level level, LivingEntity target, AABB box, Vec3 vec, BlockPos pos, boolean ignoreTerrain) {
+      return baseHidden(BlockPos.containing(vec.x, vec.y - 0.5, vec.z)) ? 1000000.0F : CrystalExtras.placeDamage(level, target, box, vec, pos, ignoreTerrain);
    }
 
-   public static boolean holdAttack(int var0, Vec3 vec) {
-      return crystalHidden(vec) || CrystalExtras.holdAttack(var0, vec);
+   public static boolean holdAttack(int entityId, Vec3 vec) {
+      return crystalHidden(vec) || CrystalExtras.holdAttack(entityId, vec);
    }
 
-   static boolean feetLevel(BlockPos pos, double var1) {
-      return pos.getY() + 1 == Mth.floor(var1 + 1.0E-4);
+   static boolean feetLevel(BlockPos pos, double targetY) {
+      return pos.getY() + 1 == Mth.floor(targetY + 1.0E-4);
    }
 
-   public static double score(double var0, BlockPos pos, Player targetPlayer) {
+   public static double score(double damage, BlockPos pos, Player targetPlayer) {
       if (pos != null && targetPlayer != null) {
          if (feetPriority != null && feetPriority.getValue() > 0.0 && feetLevel(pos, targetPlayer.getY())) {
-            var0 += feetPriority.getValue();
+            damage += feetPriority.getValue();
          }
 
-         return runningInto(targetPlayer, pos) ? var0 + 1.0 : var0;
+         return runningInto(targetPlayer, pos) ? damage + 1.0 : damage;
       } else {
-         return var0;
+         return damage;
       }
    }
 
    static boolean hits(AABB box2, AABB box, BlockPos pos) {
-      double var3 = (box.minX + box.maxX - box2.minX - box2.maxX) * 0.5;
-      double var5 = box.minY - box2.minY;
-      double var7 = (box.minZ + box.maxZ - box2.minZ - box2.maxZ) * 0.5;
-      return var3 * var3 + var5 * var5 + var7 * var7 > 3.49E-4 && box.inflate(0.0341, 0.0, 0.0341).intersects(new AABB(pos));
+      double centerX = (box.minX + box.maxX - box2.minX - box2.maxX) * 0.5;
+      double minY2 = box.minY - box2.minY;
+      double centerZ = (box.minZ + box.maxZ - box2.minZ - box2.maxZ) * 0.5;
+      return centerX * centerX + minY2 * minY2 + centerZ * centerZ > 3.49E-4 && box.inflate(0.0341, 0.0, 0.0341).intersects(new AABB(pos));
    }
 
    private static boolean runningInto(Player targetPlayer, BlockPos pos) {
@@ -124,8 +124,8 @@ public final class CrystalTuning {
             return false;
          }
 
-         long var3 = System.nanoTime();
-         if (cachedPlayer != targetPlayer.getId() || var3 - cachedAt > 20000000L) {
+         long now = System.nanoTime();
+         if (cachedPlayer != targetPlayer.getId() || now - cachedAt > 20000000L) {
             Minecraft client = Minecraft.getInstance();
 
             for (int index = 1; index <= 2; index++) {
@@ -133,7 +133,7 @@ public final class CrystalTuning {
             }
 
             cachedPlayer = targetPlayer.getId();
-            cachedAt = var3;
+            cachedAt = now;
          }
 
          for (AABB box2 : cachedBoxes) {
@@ -148,8 +148,8 @@ public final class CrystalTuning {
       }
    }
 
-   public static boolean fastFace(boolean var0) {
+   public static boolean fastFace(boolean targetLowHealth) {
       CrystalBot crystalBot = CrystalBot.INSTANCE;
-      return var0 || crystalBot != null && runningInto(crystalBot.target, crystalBot.getPlacePos());
+      return targetLowHealth || crystalBot != null && runningInto(crystalBot.target, crystalBot.getPlacePos());
    }
 }

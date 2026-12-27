@@ -85,7 +85,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
    public final ColorSetting crystalColor = this.add(new ColorSetting("CrystalColor", new Color(255, 0, 0, 50), this.render::getValue).injectBoolean(true));
    public final ColorSetting pistonColor = this.add(new ColorSetting("PistonColor", new Color(255, 255, 255, 50), this.render::getValue).injectBoolean(true));
    public final ColorSetting redstoneColor = this.add(new ColorSetting("RedstoneColor", new Color(255, 100, 0, 50), this.render::getValue).injectBoolean(true));
-   private long a = 0L;
+   private long lastActionAt = 0L;
    private BlockPos pos2 = null;
    private BlockPos pos3 = null;
    private BlockPos pos4 = null;
@@ -173,12 +173,12 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
             this.releaseFacing();
          }
 
-         if (this.b()) {
+         if (this.shouldPause()) {
             this.releaseFacing();
          } else {
-            long var2 = System.nanoTime() / 1000000L;
+            long now = System.nanoTime() / 1000000L;
             int delayValue = Math.max(0, this.delay.getValueInt());
-            if (this.site != null || var2 >= this.a + delayValue && var2 >= this.nextSearch) {
+            if (this.site != null || now >= this.lastActionAt + delayValue && now >= this.nextSearch) {
                Player targetPlayer = CombatUtil.getClosestEnemy(this.targetRange.getValueFloat());
                if (targetPlayer == null) {
                   if (this.levelOwner != null) {
@@ -200,12 +200,12 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                      this.diagnosis = new PistonSites.Diagnosis();
                   }
 
-                  int var7 = pistonSiteView.latency();
-                  long var8 = Math.max(180L, 2L * var7 + 60L);
+                  int latency2 = pistonSiteView.latency();
+                  long latencyWindow = Math.max(180L, 2L * latency2 + 60L);
                   if (this.site != null && this.tracked != null) {
                      if ((this.tracked.bound() ? mc.level.getEntity(this.tracked.id()) : pistonSiteView.bindCrystal(this.tracked, this.site)) instanceof EndCrystal crystal2
                         && crystal2.isAlive()) {
-                        boolean var12 = PistonRush.sample(
+                        boolean readyToAttack = PistonRush.sample(
                            this.tracked,
                            this.site,
                            crystal2.getUUID(),
@@ -214,13 +214,13 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                            pistonSiteView.finished(this.site),
                            pistonSiteView.pistonHere(this.site.piston(), this.site.push()) && pistonSiteView.extended(this.site.piston())
                         );
-                        if (var12
+                        if (readyToAttack
                            && PistonRush.safeAt(pistonSiteView, crystal2.position())
                            && this.timer.passedMs(this.breakDelay.getValueInt())
-                           && (!this.attacked || var2 - this.a >= Math.max(1, this.breakDelay.getValueInt()))) {
+                           && (!this.attacked || now - this.lastActionAt >= Math.max(1, this.breakDelay.getValueInt()))) {
                            PistonRush.attack(crystal2, false, false);
                            this.timer.reset();
-                           this.a = var2;
+                           this.lastActionAt = now;
                            this.attacked = true;
                            if (PistonRush.fired()) {
                               this.clearCompletedSite();
@@ -232,21 +232,21 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                            this.serverConfirmed = true;
                         }
 
-                        long var13 = var2 - this.armedAt;
-                        long var15 = Math.max(Math.max(1800L, 6L * delayValue), 4L * var7 + 800L);
+                        long armedElapsed = now - this.armedAt;
+                        long armTimeout = Math.max(Math.max(1800L, 6L * delayValue), 4L * latency2 + 800L);
                         if (!this.serverConfirmed && !pistonSiteView.extended(this.site.piston())) {
-                           if (var13 < Math.max(Math.max(400L, 2L * delayValue), 2L * var7 + 150L)) {
+                           if (armedElapsed < Math.max(Math.max(400L, 2L * delayValue), 2L * latency2 + 150L)) {
                               return;
                            }
 
-                           if (var13 < var15) {
+                           if (armedElapsed < armTimeout) {
                               this.tracked = null;
                            }
-                        } else if (var13 < var15) {
+                        } else if (armedElapsed < armTimeout) {
                            return;
                         }
                      } else {
-                        if (!this.attacked && var2 - this.armedAt < Math.max(300L, 2L * var7 + 100L)) {
+                        if (!this.attacked && now - this.armedAt < Math.max(300L, 2L * latency2 + 100L)) {
                            return;
                         }
 
@@ -256,12 +256,12 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                      }
 
                      if (this.tracked != null) {
-                        this.rejectSite(var2);
+                        this.rejectSite(now);
                         return;
                      }
                   }
 
-                  if (this.site != null || var2 >= this.a + delayValue && var2 >= this.nextSearch) {
+                  if (this.site != null || now >= this.lastActionAt + delayValue && now >= this.nextSearch) {
                      if (this.pos5 != null
                         && this.mine.getValue()
                         && this.cleanupFace != null
@@ -276,7 +276,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                         if (direction != null) {
                            mc.gameMode.startDestroyBlock(this.pos5, direction);
                            this.mining = true;
-                           this.a = var2;
+                           this.lastActionAt = now;
                         }
                      }
 
@@ -289,12 +289,12 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                         this.mining = false;
                      }
 
-                     int var28 = this.a();
+                     int redstoneSlot = this.findRedstoneSlot();
                      int inventoryValue2 = this.inventory.getValue() ? InventoryUtil.findItemInventorySlot(Items.END_CRYSTAL) : InventoryUtil.findItem(Items.END_CRYSTAL);
                      int inventoryValue = this.inventory.getValue()
                         ? InventoryUtil.findClassInventorySlot(PistonBaseBlock.class)
                         : InventoryUtil.findClass(PistonBaseBlock.class);
-                     PistonSites.Stock stock = new PistonSites.Stock(inventoryValue >= 0, inventoryValue2 >= 0, var28 >= 0);
+                     PistonSites.Stock stock = new PistonSites.Stock(inventoryValue >= 0, inventoryValue2 >= 0, redstoneSlot >= 0);
                      if (this.rejected == null) {
                         this.rejected = new HashMap<>();
                      }
@@ -303,42 +303,42 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                         Iterator iterator2 = this.rejected.values().iterator();
 
                         while (iterator2.hasNext()) {
-                           if ((Long)iterator2.next() <= var2) {
+                           if ((Long)iterator2.next() <= now) {
                               iterator2.remove();
                            }
                         }
                      }
 
-                     boolean var32 = delayValue < 50;
-                     boolean var33 = this.pos2 != null && this.crystalSentAt != 0L && var2 - this.crystalSentAt < var8 && !pistonSiteView.crystalHere(this.pos2);
-                     PistonSites.View view = var32 && var33 ? PistonSites.assumeCrystal(pistonSiteView, this.pos2) : pistonSiteView;
+                     boolean lowDelay = delayValue < 50;
+                     boolean crystalPending = this.pos2 != null && this.crystalSentAt != 0L && now - this.crystalSentAt < latencyWindow && !pistonSiteView.crystalHere(this.pos2);
+                     PistonSites.View view = lowDelay && crystalPending ? PistonSites.assumeCrystal(pistonSiteView, this.pos2) : pistonSiteView;
                      PistonSites.Step step = this.site == null ? PistonSites.Step.INVALID : PistonSites.next(this.site, view, stock);
                      if (step == PistonSites.Step.INVALID && this.site != null) {
-                        if (this.awaiting != null && var2 - this.lastSend < var8) {
+                        if (this.awaiting != null && now - this.lastSend < latencyWindow) {
                            return;
                         }
 
-                        this.rejectSite(var2);
+                        this.rejectSite(now);
                         step = PistonSites.Step.INVALID;
                      }
 
                      if (this.site == null) {
                         if (!stock.piston() && !stock.crystal() && !stock.power()) {
-                           this.nextSearch = var2 + 100L;
+                           this.nextSearch = now + 100L;
                            return;
                         }
 
                         this.diagnosis.reset();
                         PistonSites.Layout layout = PistonSites.choose(pistonSiteView.anchors(), pistonSiteView, stock, this.rejected.keySet(), this.diagnosis);
                         if (layout == null) {
-                           this.nextSearch = var2 + Math.max(80, delayValue);
+                           this.nextSearch = now + Math.max(80, delayValue);
                            if (this.noPlanSince == 0L) {
-                              this.noPlanSince = var2;
+                              this.noPlanSince = now;
                            }
 
-                           if (var2 - this.noPlanSince >= 1500L && var2 - this.reportedAt >= 20000L) {
+                           if (now - this.noPlanSince >= 1500L && now - this.reportedAt >= 20000L) {
                               this.sendMessage(this.diagnosis.report());
-                              this.reportedAt = var2;
+                              this.reportedAt = now;
                            }
 
                            return;
@@ -354,40 +354,40 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                      }
 
                      if (step == PistonSites.Step.ARRIVED) {
-                        this.rejectSite(var2);
+                        this.rejectSite(now);
                      } else if (step != PistonSites.Step.INVALID) {
-                        if (step != PistonSites.Step.CRYSTAL || !var33) {
+                        if (step != PistonSites.Step.CRYSTAL || !crystalPending) {
                            if (step == PistonSites.Step.PISTON
                               && this.rotate.getValue()
                               && inventoryValue2 >= 0
-                              && !var33
+                              && !crystalPending
                               && !PistonLook.ready(mc.player, this.direction4)
                               && PistonSites.canStart(this.site, view, stock, PistonSites.Step.CRYSTAL)) {
                               PistonLook.begin(mc.player, this.direction4);
                               step = PistonSites.Step.CRYSTAL;
                            }
 
-                           if (step == PistonSites.Step.WAIT || this.a == 0L || delayValue <= 100 && this.awaiting != step || var2 - this.a >= delayValue) {
+                           if (step == PistonSites.Step.WAIT || this.lastActionAt == 0L || delayValue <= 100 && this.awaiting != step || now - this.lastActionAt >= delayValue) {
                               if (this.awaiting != step) {
                                  this.awaiting = step;
-                                 this.since = var2;
+                                 this.since = now;
                                  this.lastSend = 0L;
                                  this.attempts = 0;
                               }
 
-                              long var35 = Math.max(Math.max(1000L, 4L * delayValue), 3L * var7 + 400L);
-                              long var20 = Math.max(var8, delayValue);
-                              if ((var2 - this.since <= var35 || step != PistonSites.Step.WAIT && this.attempts < 2 && this.attempts != 0)
-                                 && (this.attempts < 3 || var2 - this.lastSend < var20)) {
-                                 if (step != PistonSites.Step.WAIT && (this.attempts <= 0 || var2 - this.lastSend >= var20)) {
-                                    boolean var22 = var33;
-                                    int var23 = 0;
+                              long stepTimeout = Math.max(Math.max(1000L, 4L * delayValue), 3L * latency2 + 400L);
+                              long resendInterval = Math.max(latencyWindow, delayValue);
+                              if ((now - this.since <= stepTimeout || step != PistonSites.Step.WAIT && this.attempts < 2 && this.attempts != 0)
+                                 && (this.attempts < 3 || now - this.lastSend < resendInterval)) {
+                                 if (step != PistonSites.Step.WAIT && (this.attempts <= 0 || now - this.lastSend >= resendInterval)) {
+                                    boolean crystalAssumed = crystalPending;
+                                    int retryCount = 0;
 
                                     while (true) {
-                                       boolean var24 = step == PistonSites.Step.POWER && pistonSiteView.pistonHere(this.pos3, this.site.push())
+                                       boolean stepConfirmed = step == PistonSites.Step.POWER && pistonSiteView.pistonHere(this.pos3, this.site.push())
                                           || step == PistonSites.Step.PISTON && (pistonSiteView.powerHere(this.pos4, this.pos3) || pistonSiteView.otherSignal(this.pos3));
-                                       EndCrystal crystal3 = var24 ? pistonSiteView.centerCrystal(this.pos2) : null;
-                                       if (!var24 || crystal3 != null || var32 && var22) {
+                                       EndCrystal crystal3 = stepConfirmed ? pistonSiteView.centerCrystal(this.pos2) : null;
+                                       if (!stepConfirmed || crystal3 != null || lowDelay && crystalAssumed) {
                                           if (step == PistonSites.Step.PISTON) {
                                              if (inventoryValue < 0) {
                                                 return;
@@ -411,27 +411,27 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                                                 return;
                                              }
 
-                                             var22 = true;
-                                             this.crystalSentAt = var2;
+                                             crystalAssumed = true;
+                                             this.crystalSentAt = now;
                                              PistonRush.crystalSent(this.site, this.target);
                                           } else {
                                              if (step != PistonSites.Step.POWER) {
                                                 return;
                                              }
 
-                                             if (var28 < 0) {
+                                             if (redstoneSlot < 0) {
                                                 return;
                                              }
 
                                              Direction direction2 = this.redStoneMode.getValue() == PistonCrystalPlus.RedstoneMode.Torch
                                                 ? pistonSiteView.torchSupport(this.pos4, this.pos3)
                                                 : BlockUtil.getPlaceSide(this.pos4);
-                                             if (direction2 == null || !this.useFace(var28, this.pos4.relative(direction2), direction2.getOpposite())) {
+                                             if (direction2 == null || !this.useFace(redstoneSlot, this.pos4.relative(direction2), direction2.getOpposite())) {
                                                 return;
                                              }
                                           }
 
-                                          if (var24) {
+                                          if (stepConfirmed) {
                                              Vec3 vec2 = pistonSiteView.landingPoint(this.site);
                                              PistonMotion.Track track;
                                              if (crystal3 != null) {
@@ -446,40 +446,40 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                                              }
 
                                              this.tracked = track;
-                                             this.armedAt = var2;
+                                             this.armedAt = now;
                                              this.serverConfirmed = false;
                                              this.attacked = false;
                                           }
 
                                           if (this.awaiting != step) {
                                              this.awaiting = step;
-                                             this.since = var2;
+                                             this.since = now;
                                              this.attempts = 0;
                                           }
 
-                                          this.a = var2;
-                                          this.lastSend = var2;
+                                          this.lastActionAt = now;
+                                          this.lastSend = now;
                                           this.attempts++;
-                                          if (var32 && !var24 && var23 < 2) {
+                                          if (lowDelay && !stepConfirmed && retryCount < 2) {
                                              pistonSiteView = new PistonSiteView(this, targetPlayer);
-                                             view = var22 ? PistonSites.assumeCrystal(pistonSiteView, this.pos2) : pistonSiteView;
+                                             view = crystalAssumed ? PistonSites.assumeCrystal(pistonSiteView, this.pos2) : pistonSiteView;
                                              step = PistonSites.next(this.site, view, stock);
                                              if (step != PistonSites.Step.PISTON && step != PistonSites.Step.CRYSTAL && step != PistonSites.Step.POWER) {
                                                 return;
                                              }
 
-                                             if (step == PistonSites.Step.CRYSTAL && var22) {
+                                             if (step == PistonSites.Step.CRYSTAL && crystalAssumed) {
                                                 return;
                                              }
 
-                                             var23++;
+                                             retryCount++;
                                              continue;
                                           }
 
                                           return;
                                        }
 
-                                       this.rejectSite(var2);
+                                       this.rejectSite(now);
                                        return;
                                     }
                                  }
@@ -488,7 +488,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                                     this.diagnosis.unconfirmed();
                                  }
 
-                                 this.rejectSite(var2);
+                                 this.rejectSite(now);
                               }
                            }
                         }
@@ -500,7 +500,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
       }
    }
 
-   private int a() {
+   private int findRedstoneSlot() {
       if (this.redStoneMode.getValue() == PistonCrystalPlus.RedstoneMode.Torch) {
          return this.inventory.getValue() ? InventoryUtil.findItemInventorySlot(Items.REDSTONE_TORCH) : InventoryUtil.findItem(Items.REDSTONE_TORCH);
       } else {
@@ -525,7 +525,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
       }
    }
 
-   private void a(Player target) {
+   private void searchLayoutForTarget(Player target) {
       BlockPos base = target.blockPosition();
       BlockPos tempCrystalPos = null;
       BlockPos tempPistonPos = null;
@@ -543,7 +543,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
             if ((this.yawDeceive.getValue() || dir == mc.player.getDirection())
                && BlockUtil.canPlaceCrystal(temp1 = base.relative(dir).above())
                && !(mc.player.getEyePosition().distanceTo(temp1.getCenter()) > this.range.getValueFloat())) {
-               label275:
+               pistonSearch:
                for (Direction dir2 : Plane.HORIZONTAL) {
                   BlockPos temp2;
                   if (dir2 != dir.getOpposite()
@@ -559,12 +559,12 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                               && !(mc.player.getEyePosition().distanceTo(temp2.relative(help).getCenter()) > this.range.getValueFloat())) {
                               BlockPos helpPos = temp2.relative(help);
                               int old = mc.player.getInventory().getSelectedSlot();
-                              this.a(this.a());
+                              this.switchToSlot(this.findRedstoneSlot());
                               BlockUtil.placeBlock(helpPos, this.rotate.getValue());
                               if (this.inventory.getValue()) {
-                                 this.a(this.a());
+                                 this.switchToSlot(this.findRedstoneSlot());
                               } else {
-                                 this.a(old);
+                                 this.switchToSlot(old);
                               }
 
                               return;
@@ -580,12 +580,12 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                                  || BlockUtil.getBlock(temp3) instanceof RedstoneTorchBlock
                                     && this.redStoneMode.getValue() == PistonCrystalPlus.RedstoneMode.Torch) {
                                  tempRedstonePos = tempPistonPos.relative(dir3);
-                                 break label275;
+                                 break pistonSearch;
                               }
 
                               if (BlockUtil.canPlace(temp3) && !(mc.player.getEyePosition().distanceTo(temp3.getCenter()) > this.range.getValueFloat())) {
                                  tempRedstonePos = tempPistonPos.relative(dir3);
-                                 break label275;
+                                 break pistonSearch;
                               }
                            }
                         }
@@ -638,7 +638,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
             if ((this.yawDeceive.getValue() || dirx == mc.player.getDirection())
                && BlockUtil.canPlaceCrystal(temp1 = base.relative(dirx).above(2))
                && !(mc.player.getEyePosition().distanceTo(temp1.getCenter()) > this.range.getValueFloat())) {
-               label202:
+               pistonTopSearch:
                for (Direction dir2x : Plane.HORIZONTAL) {
                   BlockPos temp2;
                   if (dir2x != dirx.getOpposite()
@@ -654,12 +654,12 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                               && !(mc.player.getEyePosition().distanceTo(temp2.relative(helpx).getCenter()) > this.range.getValueFloat())) {
                               BlockPos helpPos = temp2.relative(helpx);
                               int old = mc.player.getInventory().getSelectedSlot();
-                              this.a(this.a());
+                              this.switchToSlot(this.findRedstoneSlot());
                               BlockUtil.placeBlock(helpPos, this.rotate.getValue());
                               if (this.inventory.getValue()) {
-                                 this.a(this.a());
+                                 this.switchToSlot(this.findRedstoneSlot());
                               } else {
-                                 this.a(old);
+                                 this.switchToSlot(old);
                               }
 
                               return;
@@ -675,12 +675,12 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
                                  || BlockUtil.getBlock(temp3x) instanceof RedstoneTorchBlock
                                     && this.redStoneMode.getValue() == PistonCrystalPlus.RedstoneMode.Torch) {
                                  tempRedstonePos = tempPistonPos.relative(dir3x);
-                                 break label202;
+                                 break pistonTopSearch;
                               }
 
                               if (BlockUtil.canPlace(temp3x) && !(mc.player.getEyePosition().distanceTo(temp3x.getCenter()) > this.range.getValueFloat())) {
                                  tempRedstonePos = tempPistonPos.relative(dir3x);
-                                 break label202;
+                                 break pistonTopSearch;
                               }
                            }
                         }
@@ -716,11 +716,11 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
       }
    }
 
-   private void a(Item item, int slot, BlockPos pos, Direction dir) {
+   private void placeItemWithFacing(Item item, int slot, BlockPos pos, Direction dir) {
       Direction side = BlockUtil.getPlaceSide(pos);
       if (side != null && slot != -1) {
          int old = mc.player.getInventory().getSelectedSlot();
-         this.a(slot);
+         this.switchToSlot(slot);
          if (this.rotate.getValue()) {
             FlowerClient.ROTATION
                .snapAt(
@@ -745,14 +745,14 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
          }
 
          if (this.inventory.getValue()) {
-            this.a(slot);
+            this.switchToSlot(slot);
          } else {
-            this.a(old);
+            this.switchToSlot(old);
          }
       }
    }
 
-   private boolean b() {
+   private boolean shouldPause() {
       return this.usingPause.getValue() && this.checkPause(this.onlyMain.getValue());
    }
 
@@ -772,39 +772,39 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
       }
    }
 
-   private void a(BlockPos pos, int slot) {
+   private void placeCrystalAt(BlockPos pos, int slot) {
       BlockPos base = pos.below();
       Direction side = BlockUtil.getClickSide(base);
       if (side != null && slot != -1) {
          int old = mc.player.getInventory().getSelectedSlot();
-         this.a(slot);
+         this.switchToSlot(slot);
          BlockUtil.clickBlock(base, side, this.rotate.getValue());
          if (this.inventory.getValue()) {
-            this.a(slot);
+            this.switchToSlot(slot);
          } else {
-            this.a(old);
+            this.switchToSlot(old);
          }
       }
    }
 
-   private void b(BlockPos pos, int var2) {
-      if (var2 >= 0 && this.target != null) {
+   private void placeTorchAt(BlockPos pos, int slot) {
+      if (slot >= 0 && this.target != null) {
          Direction direction = new PistonSiteView(this, this.target).torchSupport(pos, this.pos3);
          if (direction != null) {
-            int var4 = mc.player.getInventory().getSelectedSlot();
-            this.a(var2);
+            int selectedSlot = mc.player.getInventory().getSelectedSlot();
+            this.switchToSlot(slot);
 
             try {
                BlockUtil.placedPos.add(pos);
                BlockUtil.clickBlock(pos.relative(direction), direction.getOpposite(), this.rotate.getValue());
             } finally {
-               this.a(this.inventory.getValue() ? var2 : var4);
+               this.switchToSlot(this.inventory.getValue() ? slot : selectedSlot);
             }
          }
       }
    }
 
-   private void a(int slot) {
+   private void switchToSlot(int slot) {
       if (!this.inventory.getValue()) {
          InventoryUtil.switchToSlot(slot);
       } else {
@@ -864,9 +864,9 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
       return target2 != null ? target2 : super.evelyn$runtimeTarget();
    }
 
-   private void rejectSite(long var1) {
+   private void rejectSite(long now) {
       if (this.site != null) {
-         this.rejected.put(this.site, var1 + Math.max(500L, 2L * this.delay.getValueInt()));
+         this.rejected.put(this.site, now + Math.max(500L, 2L * this.delay.getValueInt()));
       }
 
       this.clearCompletedSite();
@@ -902,13 +902,13 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
       this.crystalSentAt = 0L;
       this.direction4 = this.cleanupFace = null;
       this.pos2 = this.pos3 = this.pos4 = this.pos5 = this.pos6 = this.pos7 = null;
-      this.since = this.lastSend = this.nextSearch = this.a = 0L;
+      this.since = this.lastSend = this.nextSearch = this.lastActionAt = 0L;
       if (this.rejected != null) {
          this.rejected.clear();
       }
    }
 
-   private boolean placeFacingPiston(int var1, BlockPos pos, Direction direction) {
+   private boolean placeFacingPiston(int slot, BlockPos pos, Direction direction) {
       Direction direction2 = BlockUtil.getPlaceSide(pos);
       if (direction2 != null && mc.gameMode != null) {
          if (this.rotate.getValue()) {
@@ -926,7 +926,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
          PistonLook.placing(mc.player);
 
          try {
-            return this.useFace(var1, pos.relative(direction2), direction2.getOpposite());
+            return this.useFace(slot, pos.relative(direction2), direction2.getOpposite());
          } finally {
             this.releaseFacing();
          }
@@ -936,11 +936,11 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
       }
    }
 
-   private boolean useFace(int var1, BlockPos pos, Direction direction) {
-      if (mc.gameMode != null && var1 >= 0) {
+   private boolean useFace(int slot, BlockPos pos, Direction direction) {
+      if (mc.gameMode != null && slot >= 0) {
          Vec3 vec = pos.getCenter().add(0.5 * direction.getStepX(), 0.5 * direction.getStepY(), 0.5 * direction.getStepZ());
-         int var5 = mc.player.getInventory().getSelectedSlot();
-         this.a(var1);
+         int selectedSlot = mc.player.getInventory().getSelectedSlot();
+         this.switchToSlot(slot);
 
          try {
             InteractionResult interactionResult = mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, new BlockHitResult(vec, direction, pos, false));
@@ -951,7 +951,7 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
             mc.player.swing(InteractionHand.MAIN_HAND);
             return true;
          } finally {
-            this.a(this.inventory.getValue() ? var1 : var5);
+            this.switchToSlot(this.inventory.getValue() ? slot : selectedSlot);
          }
       } else {
          return false;
@@ -968,8 +968,8 @@ public class PistonCrystalPlus extends Module implements PistonRush.Host {
    }
 
    @Override
-   public void rushReject(long var1) {
-      this.rejectSite(var1);
+   public void rushReject(long now) {
+      this.rejectSite(now);
    }
 
    public enum RedstoneMode {

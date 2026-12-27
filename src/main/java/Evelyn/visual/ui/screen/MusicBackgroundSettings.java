@@ -38,8 +38,8 @@ public final class MusicBackgroundSettings {
                throw new IOException("The selected image does not exist.");
             }
 
-            long var6 = Files.size(path2);
-            if (var6 <= 0L || var6 > 33554432L) {
+            long fileSize = Files.size(path2);
+            if (fileSize <= 0L || fileSize > 33554432L) {
                throw new IOException("The image must be smaller than 32 MB.");
             }
 
@@ -50,9 +50,9 @@ public final class MusicBackgroundSettings {
             }
 
             moveReplacing(path3, path);
-         } catch (IOException | RuntimeException var16) {
-            Setsuna.LOGGER.warn("Unable to import NetEase Music background {}", path2, var16);
-            showError(var16.getMessage());
+         } catch (IOException | RuntimeException error2) {
+            Setsuna.LOGGER.warn("Unable to import NetEase Music background {}", path2, error2);
+            showError(error2.getMessage());
          } finally {
             if (bufferedImage != null) {
                bufferedImage.flush();
@@ -87,8 +87,8 @@ public final class MusicBackgroundSettings {
 
       try {
          return Image.makeFromEncoded(Files.readAllBytes(path));
-      } catch (IOException | RuntimeException var2) {
-         Setsuna.LOGGER.warn("Unable to load NetEase Music background", var2);
+      } catch (IOException | RuntimeException error) {
+         Setsuna.LOGGER.warn("Unable to load NetEase Music background", error);
          return null;
       }
    }
@@ -108,9 +108,9 @@ public final class MusicBackgroundSettings {
 
          try {
             imageReader.setInput(imageInputStream, true, true);
-            int var4 = imageReader.getWidth(0);
-            int var5 = imageReader.getHeight(0);
-            if (var4 <= 0 || var5 <= 0 || (long)var4 * var5 > 40000000L) {
+            int width = imageReader.getWidth(0);
+            int height = imageReader.getHeight(0);
+            if (width <= 0 || height <= 0 || (long)width * height > 40000000L) {
                throw new IOException("The image resolution is too large.");
             } else {
                BufferedImage bufferedImage = imageReader.read(0);

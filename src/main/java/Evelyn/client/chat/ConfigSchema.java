@@ -19,42 +19,42 @@ public final class ConfigSchema {
 
    public static ConfigSchema.Rule bool(ConfigSchema.Scope scope) {
       return new ConfigSchema.Rule(scope, text -> {
-         String value = text.strip();
-         if (!value.equalsIgnoreCase("true") && !value.equalsIgnoreCase("false")) {
+         String trimmed = text.strip();
+         if (!trimmed.equalsIgnoreCase("true") && !trimmed.equalsIgnoreCase("false")) {
             throw new IllegalArgumentException();
          }
-         return value.toLowerCase(Locale.ROOT);
+         return trimmed.toLowerCase(Locale.ROOT);
       });
    }
 
    public static ConfigSchema.Rule integer(ConfigSchema.Scope scope, int min, int max) {
       return new ConfigSchema.Rule(scope, text -> {
-         int value = Integer.parseInt(text.strip());
-         if (value < min || value > max) {
+         int parsed = Integer.parseInt(text.strip());
+         if (parsed < min || parsed > max) {
             throw new IllegalArgumentException();
          }
-         return Integer.toString(value);
+         return Integer.toString(parsed);
       });
    }
 
    public static ConfigSchema.Rule slider(double min, double max) {
       return new ConfigSchema.Rule(ConfigSchema.Scope.MODULE, text -> {
-         double value = Double.parseDouble(text.strip());
-         if (!Double.isFinite(value) || !Float.isFinite((float)value) || value < min || value > max) {
+         double parsed = Double.parseDouble(text.strip());
+         if (!Double.isFinite(parsed) || !Float.isFinite((float)parsed) || parsed < min || parsed > max) {
             throw new IllegalArgumentException();
          }
-         return Double.toString(value);
+         return Double.toString(parsed);
       });
    }
 
    public static ConfigSchema.Rule enumeration(Collection<String> items) {
       Set<String> allowed = Set.copyOf(items);
       return new ConfigSchema.Rule(ConfigSchema.Scope.MODULE, text -> {
-         String value = text.strip();
-         if (!allowed.contains(value)) {
+         String trimmed = text.strip();
+         if (!allowed.contains(trimmed)) {
             throw new IllegalArgumentException();
          }
-         return value;
+         return trimmed;
       });
    }
 
@@ -130,7 +130,7 @@ public final class ConfigSchema {
          }
       }
 
-      overrides.forEach((key, value) -> builder.append(key).append(':').append(value).append('\n'));
+      overrides.forEach((key, overrideValue) -> builder.append(key).append(':').append(overrideValue).append('\n'));
       return builder.toString();
    }
 

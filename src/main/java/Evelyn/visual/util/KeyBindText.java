@@ -6,12 +6,12 @@ public final class KeyBindText {
    private KeyBindText() {
    }
 
-   public static String of(int var0) {
-      if (var0 != -1 && var0 != -1) {
+   public static String of(int keyCode) {
+      if (keyCode != -1 && keyCode != -1) {
          try {
-            return Type.KEYSYM.getOrCreate(var0).getDisplayName().getString();
+            return Type.KEYSYM.getOrCreate(keyCode).getDisplayName().getString();
          } catch (Exception error) {
-            return String.valueOf(var0);
+            return String.valueOf(keyCode);
          }
       } else {
          return "";

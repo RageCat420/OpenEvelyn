@@ -61,11 +61,11 @@ public class BreakESP extends Module {
       INSTANCE = this;
    }
 
-   private Color a(Player player) {
+   private Color getFillColor(Player player) {
       return FlowerClient.FRIEND.isFriend(player) ? this.fillFriend.getValue() : this.fill.getValue();
    }
 
-   private Color b(Player player) {
+   private Color getBoxColor(Player player) {
       return FlowerClient.FRIEND.isFriend(player) ? this.boxFriend.getValue() : this.box.getValue();
    }
 
@@ -78,11 +78,11 @@ public class BreakESP extends Module {
                * (1.0 - breakData.boxProgress(this.enumSetting.getValue()));
             AABB cbox = new AABB(breakData.pos).contract(size, size, size).contract(-size, -size, -size);
             if (this.fill.booleanValue) {
-               Render3DUtil.drawFill(matrixStack, cbox, this.a(player));
+               Render3DUtil.drawFill(matrixStack, cbox, this.getFillColor(player));
             }
 
             if (this.box.booleanValue) {
-               Render3DUtil.drawBox(matrixStack, cbox, this.b(player));
+               Render3DUtil.drawBox(matrixStack, cbox, this.getBoxColor(player));
             }
 
             Render3DUtil.drawText3D(

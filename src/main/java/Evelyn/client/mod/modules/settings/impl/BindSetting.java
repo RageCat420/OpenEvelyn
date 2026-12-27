@@ -12,24 +12,24 @@ public class BindSetting extends Setting {
    private boolean pressed = false;
    private boolean holdEnable = false;
 
-   public BindSetting(String name, int value) {
+   public BindSetting(String name, int defaultKey) {
       super(name);
-      this.defaultValue = value;
-      this.value = value;
+      this.defaultValue = defaultKey;
+      this.value = defaultKey;
    }
 
-   public BindSetting(String name, int value, BooleanSupplier visibilityIn) {
+   public BindSetting(String name, int defaultKey, BooleanSupplier visibilityIn) {
       super(name, visibilityIn);
-      this.defaultValue = value;
-      this.value = value;
+      this.defaultValue = defaultKey;
+      this.value = defaultKey;
    }
 
    public int getValue() {
       return this.value;
    }
 
-   public void setValue(int value) {
-      this.value = value;
+   public void setValue(int keyCode) {
+      this.value = keyCode;
    }
 
    public String getKeyString() {

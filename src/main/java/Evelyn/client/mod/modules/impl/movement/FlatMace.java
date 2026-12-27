@@ -64,23 +64,23 @@ public class FlatMace extends Module {
    );
    private final BooleanSetting camRotate = this.add(new BooleanSetting("Rotate", true, () -> this.internalCam.getValue()));
    private final Timer timer = new Timer();
-   private float i;
-   private float j;
-   private float k;
-   private float l;
-   private double m;
-   private double n;
-   private double o;
-   private double p;
-   private double q;
-   private double r;
-   private float s;
-   private float t;
-   private boolean u;
-   private boolean v;
+   private float camYaw;
+   private float camPitch;
+   private float prevCamYaw;
+   private float prevCamPitch;
+   private double camX;
+   private double camY;
+   private double camZ;
+   private double prevCamX;
+   private double prevCamY;
+   private double prevCamZ;
+   private float overrideYaw;
+   private float overridePitch;
+   private boolean maceSpoofEnabledByUs;
+   private boolean auraEnabledByUs;
    private MaceSpoof.LagMode lagMode;
    private MaceSpoof.TimerMode timerMode;
-   private double y;
+   private double savedLandDistance;
 
    public FlatMace() {
       super("FlatMace", Module.Category.Mace);
@@ -100,47 +100,47 @@ public class FlatMace extends Module {
          this.disable();
       } else {
          if (this.internalCam.getValue()) {
-            this.s = this.a();
-            this.t = this.b();
-            this.j = this.b();
-            this.i = this.a();
-            this.l = this.j;
-            this.k = this.i;
-            this.m = mc.player.getX();
-            this.n = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
-            this.o = mc.player.getZ();
-            this.p = this.m;
-            this.q = this.n;
-            this.r = this.o;
+            this.overrideYaw = this.getPlayerYaw();
+            this.overridePitch = this.getPlayerPitch();
+            this.camPitch = this.getPlayerPitch();
+            this.camYaw = this.getPlayerYaw();
+            this.prevCamPitch = this.camPitch;
+            this.prevCamYaw = this.camYaw;
+            this.camX = mc.player.getX();
+            this.camY = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
+            this.camZ = mc.player.getZ();
+            this.prevCamX = this.camX;
+            this.prevCamY = this.camY;
+            this.prevCamZ = this.camZ;
          }
 
          if (this.autoMaceSpoof.getValue()) {
             if (MaceSpoof.INSTANCE != null && !MaceSpoof.INSTANCE.isOn()) {
-               this.u = true;
+               this.maceSpoofEnabledByUs = true;
                this.lagMode = MaceSpoof.INSTANCE.getLagMode();
                this.timerMode = MaceSpoof.INSTANCE.getTimerMode();
-               this.y = MaceSpoof.INSTANCE.getLandDistance();
+               this.savedLandDistance = MaceSpoof.INSTANCE.getLandDistance();
                MaceSpoof.INSTANCE.enable();
                MaceSpoof.INSTANCE.setLagMode(MaceSpoof.LagMode.Progressive);
             } else {
-               this.u = false;
+               this.maceSpoofEnabledByUs = false;
             }
          }
 
          if (Aura.INSTANCE != null && !Aura.INSTANCE.isOn()) {
-            this.v = true;
+            this.auraEnabledByUs = true;
             Aura.INSTANCE.enable();
          } else {
-            this.v = false;
+            this.auraEnabledByUs = false;
          }
       }
    }
 
    @Override
    public void onDisable() {
-      boolean wasMaceSpoofEnabledByUs = this.u;
-      this.v = false;
-      this.u = false;
+      boolean wasMaceSpoofEnabledByUs = this.maceSpoofEnabledByUs;
+      this.auraEnabledByUs = false;
+      this.maceSpoofEnabledByUs = false;
       if (Aura.INSTANCE != null && Aura.INSTANCE.isOn()) {
          try {
             Aura.INSTANCE.disable();
@@ -153,7 +153,7 @@ public class FlatMace extends Module {
             if (wasMaceSpoofEnabledByUs) {
                MaceSpoof.INSTANCE.setLagMode(this.lagMode);
                MaceSpoof.INSTANCE.setTimerMode(this.timerMode);
-               MaceSpoof.INSTANCE.setLandDistance(this.y);
+               MaceSpoof.INSTANCE.setLandDistance(this.savedLandDistance);
             }
          } catch (Throwable error) {
          }
@@ -170,23 +170,23 @@ public class FlatMace extends Module {
       if (this.internalCam.getValue()) {
          if (this.camRotate.getValue() && mc.getCameraEntity() != null && mc.getCameraEntity().position() != null) {
             float[] array2 = RotationManager.getRotation(mc.getCameraEntity().position());
-            this.s = array2[0];
-            this.t = array2[1];
+            this.overrideYaw = array2[0];
+            this.overridePitch = array2[1];
          }
 
          if (BaritoneUtil.isPathing()) {
             double[] array = MovementUtil.directionSpeed(this.camSpeed.getValue());
-            this.p = this.m;
-            this.q = this.n;
-            this.r = this.o;
-            this.m = this.m + array[0];
-            this.o = this.o + array[1];
+            this.prevCamX = this.camX;
+            this.prevCamY = this.camY;
+            this.prevCamZ = this.camZ;
+            this.camX = this.camX + array[0];
+            this.camZ = this.camZ + array[1];
             if (mc.options.keyUp.isDown()) {
-               this.n = this.n + this.camVSpeed.getValue();
+               this.camY = this.camY + this.camVSpeed.getValue();
             }
 
             if (mc.options.keyDown.isDown()) {
-               this.n = this.n - this.camVSpeed.getValue();
+               this.camY = this.camY - this.camVSpeed.getValue();
             }
          }
       }
@@ -195,26 +195,26 @@ public class FlatMace extends Module {
    @EventListener(priority = 200)
    public void onRotate(UpdateRotateEvent event) {
       if (this.internalCam.getValue() && !nullCheck() && this.isOn() && !BaritoneUtil.isPathing() && !event.isModified()) {
-         event.setYawWithoutSync(this.s);
-         event.setPitchWithoutSync(this.t);
+         event.setYawWithoutSync(this.overrideYaw);
+         event.setPitchWithoutSync(this.overridePitch);
       }
    }
 
    @Override
    public void onRender3D(PoseStack poseStack) {
       if (this.internalCam.getValue() && !nullCheck() && this.isOn()) {
-         this.k = this.i;
-         this.l = this.j;
-         this.i = this.a();
-         this.j = this.b();
+         this.prevCamYaw = this.camYaw;
+         this.prevCamPitch = this.camPitch;
+         this.camYaw = this.getPlayerYaw();
+         this.camPitch = this.getPlayerPitch();
       }
    }
 
-   private float a() {
+   private float getPlayerYaw() {
       return mc.player.getYRot();
    }
 
-   private float b() {
+   private float getPlayerPitch() {
       return mc.player.getXRot();
    }
 
@@ -222,17 +222,17 @@ public class FlatMace extends Module {
    public void onKeyboardInput(KeyboardInputEvent keyboardInputEvent) {
       if (this.internalCam.getValue() && !nullCheck() && this.isOn() && mc.player != null) {
          double[] array = MovementUtil.directionSpeed(this.camSpeed.getValue());
-         this.p = this.m;
-         this.q = this.n;
-         this.r = this.o;
-         this.m = this.m + array[0];
-         this.o = this.o + array[1];
+         this.prevCamX = this.camX;
+         this.prevCamY = this.camY;
+         this.prevCamZ = this.camZ;
+         this.camX = this.camX + array[0];
+         this.camZ = this.camZ + array[1];
          if (mc.options.keyUp.isDown()) {
-            this.n = this.n + this.camVSpeed.getValue();
+            this.camY = this.camY + this.camVSpeed.getValue();
          }
 
          if (mc.options.keyDown.isDown()) {
-            this.n = this.n - this.camVSpeed.getValue();
+            this.camY = this.camY - this.camVSpeed.getValue();
          }
 
          InputCompatibility.setForward(mc.player.input, 0.0F);
@@ -243,33 +243,33 @@ public class FlatMace extends Module {
    }
 
    public double getFakeX() {
-      return MathUtil.interpolate(this.p, this.m, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.prevCamX, this.camX, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public double getFakeY() {
-      return MathUtil.interpolate(this.q, this.n, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.prevCamY, this.camY, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public double getFakeZ() {
-      return MathUtil.interpolate(this.r, this.o, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.prevCamZ, this.camZ, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public float getFakeYaw() {
-      return MathUtil.interpolate(this.k, this.i, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.prevCamYaw, this.camYaw, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    public float getFakePitch() {
-      return MathUtil.interpolate(this.l, this.j, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
+      return MathUtil.interpolate(this.prevCamPitch, this.camPitch, mc.getDeltaTracker().getGameTimeDeltaPartialTick(true));
    }
 
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!nullCheck() && !event.isPost() && (!this.holdMode.getValue() || mc.options.keyUp.isDown()) && this.timer.passedMs((long)this.delay.getValue())) {
-         double var2 = mc.player.getX();
+         double x = mc.player.getX();
          double heightValue = mc.player.getY() + this.height.getValue();
-         double var6 = mc.player.getZ();
-         TPUtils.newTeleport(new Vec3(var2, heightValue, var6));
-         mc.player.snapTo(var2, heightValue, var6);
+         double z = mc.player.getZ();
+         TPUtils.newTeleport(new Vec3(x, heightValue, z));
+         mc.player.snapTo(x, heightValue, z);
          this.timer.reset();
       }
    }

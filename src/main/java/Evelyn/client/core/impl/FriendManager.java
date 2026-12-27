@@ -15,7 +15,6 @@ import org.apache.commons.io.IOUtils;
 
 public class FriendManager extends Manager {
    public final ArrayList<String> friendList = new ArrayList<>();
-   public static boolean a;
 
    private final boolean localOnly;
 
@@ -88,8 +87,6 @@ public class FriendManager extends Manager {
    }
 
    public void read() {
-      boolean var1 = XrayManager.a;
-
       try {
          File file = getFile("friends.txt");
          if (!file.exists()) {
@@ -98,9 +95,6 @@ public class FriendManager extends Manager {
 
          for (String text : IOUtils.readLines(new FileInputStream(file), StandardCharsets.UTF_8)) {
             this.add(text);
-            if (var1 || var1) {
-               break;
-            }
          }
       } catch (Exception error) {
          error.printStackTrace();
@@ -108,22 +102,12 @@ public class FriendManager extends Manager {
    }
 
    public void save() {
-      boolean var1 = XrayManager.a;
-
       try {
          File file = getFile("friends.txt");
          PrintWriter printWriter = new PrintWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8));
 
          for (String text : this.friendList) {
-            if (var1) {
-               return;
-            }
-
             printWriter.println(text);
-            if (var1) {
-               a = !a;
-               break;
-            }
          }
 
          printWriter.close();

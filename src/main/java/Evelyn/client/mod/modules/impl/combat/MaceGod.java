@@ -177,8 +177,8 @@ public class MaceGod extends Module {
          () -> this.smartCobweb.getValue() && this.webSpoof.isOpen() && this.webNormalLag.getValue()
       )
    );
-   private boolean v = false;
-   private boolean w = false;
+   private boolean interactTweaksDisabled = false;
+   private boolean spoofEnabled = false;
    private final Timer timer = new Timer();
    private final Timer timer2 = new Timer();
 
@@ -196,25 +196,25 @@ public class MaceGod extends Module {
 
       if (this.disableInteract.getValue() && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE != null && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.isOn()) {
          Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.disable();
-         this.v = true;
+         this.interactTweaksDisabled = true;
       }
 
-      this.w = false;
+      this.spoofEnabled = false;
       this.timer2.reset();
    }
 
    @Override
    public void onDisable() {
-      if (this.v && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE != null && !Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.isOn()) {
+      if (this.interactTweaksDisabled && Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE != null && !Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.isOn()) {
          Evelyn.client.mod.modules.impl.player.InteractTweaks.INSTANCE.enable();
       }
 
-      this.v = false;
-      if (this.w && MaceSpoof.INSTANCE != null && MaceSpoof.INSTANCE.isOn()) {
+      this.interactTweaksDisabled = false;
+      if (this.spoofEnabled && MaceSpoof.INSTANCE != null && MaceSpoof.INSTANCE.isOn()) {
          MaceSpoof.INSTANCE.disable();
       }
 
-      this.w = false;
+      this.spoofEnabled = false;
       if (this.smartCobweb.getValue()) {
          this.webSpoof.setValue(true);
       }
@@ -232,142 +232,142 @@ public class MaceGod extends Module {
 
                if (this.webSpoof.getValue() && MaceSpoof.INSTANCE != null && !MaceSpoof.INSTANCE.isOn()) {
                   MaceSpoof.INSTANCE.enable();
-                  this.w = true;
+                  this.spoofEnabled = true;
                }
             } else if (this.webSpoof.getValue() && this.timer2.passedMs(500.0)) {
                this.webSpoof.setValue(false);
-               if (this.w && MaceSpoof.INSTANCE != null && MaceSpoof.INSTANCE.isOn()) {
+               if (this.spoofEnabled && MaceSpoof.INSTANCE != null && MaceSpoof.INSTANCE.isOn()) {
                   MaceSpoof.INSTANCE.disable();
-                  this.w = false;
+                  this.spoofEnabled = false;
                }
             }
          }
 
-         Player targetPlayer = this.l();
+         Player targetPlayer = this.findTarget();
          if (targetPlayer != null) {
-            int var3 = (int)this.b();
+            int actionCount = (int)this.getApt();
 
-            for (int index = 0; index < var3; index++) {
-               this.a(targetPlayer);
+            for (int index = 0; index < actionCount; index++) {
+               this.performAction(targetPlayer);
             }
 
-            if (this.g() && this.timer.passedMs(this.i())) {
+            if (this.isNormalLagEnabled() && this.timer.passedMs(this.getNormalDelay())) {
                this.timer.reset();
-               this.k();
+               this.sendNormalLagTeleport();
             }
          }
       }
    }
 
-   private double a() {
+   private double getAttackRange() {
       return this.webSpoof.getValue() ? this.webAttackRange.getValue() : this.attackRange.getValue();
    }
 
-   private double b() {
+   private double getApt() {
       return this.webSpoof.getValue() ? this.webApt.getValue() : this.apt.getValue();
    }
 
-   private double c() {
+   private double getSmartXZ() {
       return this.webSpoof.getValue() ? this.webSmartX.getValue() : this.smartX.getValue();
    }
 
-   private double d() {
+   private double getSmartUp() {
       return this.webSpoof.getValue() ? this.webSmartUp.getValue() : this.smartUp.getValue();
    }
 
-   private double e() {
+   private double getSmartDown() {
       return this.webSpoof.getValue() ? this.webSmartDown.getValue() : this.smartDown.getValue();
    }
 
-   private double f() {
+   private double getSmartDistance() {
       return this.webSpoof.getValue() ? this.webSmartDistance.getValue() : this.smartDistance.getValue();
    }
 
-   private boolean g() {
+   private boolean isNormalLagEnabled() {
       return this.webSpoof.getValue() ? this.webNormalLag.getValue() : this.normalLag.getValue();
    }
 
-   private double h() {
+   private double getNormalDistance() {
       return this.webSpoof.getValue() ? this.webNormalDistance.getValue() : this.normalDistance.getValue();
    }
 
-   private double i() {
+   private double getNormalDelay() {
       return this.webSpoof.getValue() ? this.webNormalDelay.getValue() : this.normalDelay.getValue();
    }
 
-   private void a(Player targetPlayer) {
-      this.j();
-      this.b(targetPlayer);
+   private void performAction(Player targetPlayer) {
+      this.teleportToSmartPos();
+      this.attackTarget(targetPlayer);
    }
 
-   private void j() {
+   private void teleportToSmartPos() {
       BlockPos pos = null;
-      double var2 = 1.7976931348623157e+308;
-      double var4 = mc.player.getX();
-      double var6 = mc.player.getY();
-      double var8 = mc.player.getZ();
-      double var10 = this.c();
-      double var12 = this.d();
-      double var14 = this.e();
-      double var16 = this.f();
+      double bestDistance = 1.7976931348623157e+308;
+      double x = mc.player.getX();
+      double y = mc.player.getY();
+      double z = mc.player.getZ();
+      double rangeXZ = this.getSmartXZ();
+      double rangeUp = this.getSmartUp();
+      double rangeDown = this.getSmartDown();
+      double minDistance = this.getSmartDistance();
 
-      for (double var18 = var4 - var10; var18 <= var4 + var10; var18 += 1.0) {
-         for (double var20 = var8 - var10; var20 <= var8 + var10; var20 += 1.0) {
-            for (double var22 = var6 - var14; var22 <= var6 + var12; var22 += 1.0) {
-               BlockPos pos2 = BlockPos.containing(var18, var22, var20);
-               double var25 = mc.player.distanceToSqr(pos2.getCenter());
-               double var27 = mc.player
+      for (double progress = x - rangeXZ; progress <= x + rangeXZ; progress += 1.0) {
+         for (double progress2 = z - rangeXZ; progress2 <= z + rangeXZ; progress2 += 1.0) {
+            for (double progress3 = y - rangeDown; progress3 <= y + rangeUp; progress3 += 1.0) {
+               BlockPos pos2 = BlockPos.containing(progress, progress3, progress2);
+               double centerDistanceSqr = mc.player.distanceToSqr(pos2.getCenter());
+               double feetDistanceSqr = mc.player
                   .distanceToSqr(
                      pos2.getCenter().add(0.0, -0.5, 0.0)
                   );
-               if (this.a(pos2) && var27 >= var16 * var16 && var25 < var2) {
+               if (this.isValidStandPos(pos2) && feetDistanceSqr >= minDistance * minDistance && centerDistanceSqr < bestDistance) {
                   pos = pos2;
-                  var2 = var25;
+                  bestDistance = centerDistanceSqr;
                }
             }
          }
       }
 
       if (pos != null) {
-         this.a(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
+         this.teleportTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5);
       } else {
-         this.a(var4, var6, var8);
+         this.teleportTo(x, y, z);
       }
    }
 
-   private void k() {
-      double var1 = mc.player.getX() + this.h();
-      double var3 = mc.player.getZ() + this.h();
-      mc.getConnection().send(new Pos(var1, mc.player.getY(), var3, false, MovementPackets.horizontalCollision()));
+   private void sendNormalLagTeleport() {
+      double x = mc.player.getX() + this.getNormalDistance();
+      double z = mc.player.getZ() + this.getNormalDistance();
+      mc.getConnection().send(new Pos(x, mc.player.getY(), z, false, MovementPackets.horizontalCollision()));
       mc.player.setPos(mc.player.getX(), mc.player.getY(), mc.player.getZ());
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean isValidStandPos(BlockPos pos) {
       return mc.level.isEmptyBlock(pos) && mc.level.isEmptyBlock(pos.above());
    }
 
-   private void a(double var1, double var3, double var5) {
-      mc.getConnection().send(new Pos(var1, var3, var5, false, MovementPackets.horizontalCollision()));
-      mc.player.setPos(var1, var3, var5);
+   private void teleportTo(double x, double y, double z) {
+      mc.getConnection().send(new Pos(x, y, z, false, MovementPackets.horizontalCollision()));
+      mc.player.setPos(x, y, z);
    }
 
-   private void b(Player targetPlayer) {
+   private void attackTarget(Player targetPlayer) {
       if (targetPlayer != null) {
          mc.getConnection().send(EntityPackets.attack(targetPlayer, mc.player.isShiftKeyDown()));
       }
    }
 
-   private Player l() {
+   private Player findTarget() {
       Player targetPlayer = null;
-      double var2 = this.a();
-      double var4 = var2 * var2;
+      double attackRange = this.getAttackRange();
+      double bestDistanceSqr = attackRange * attackRange;
 
       for (Player targetPlayer2 : mc.level.players()) {
          if (targetPlayer2 != mc.player && targetPlayer2.isAlive() && !targetPlayer2.isDeadOrDying() && !FlowerClient.FRIEND.isFriend(targetPlayer2)) {
-            double var8 = mc.player.distanceToSqr(targetPlayer2);
-            if (var8 <= var2 * var2 && (TargetPriority.compare(targetPlayer2, targetPlayer) < 0 || TargetPriority.compare(targetPlayer2, targetPlayer) == 0 && var8 <= var4)) {
+            double distanceSqr = mc.player.distanceToSqr(targetPlayer2);
+            if (distanceSqr <= attackRange * attackRange && (TargetPriority.compare(targetPlayer2, targetPlayer) < 0 || TargetPriority.compare(targetPlayer2, targetPlayer) == 0 && distanceSqr <= bestDistanceSqr)) {
                targetPlayer = targetPlayer2;
-               var4 = var8;
+               bestDistanceSqr = distanceSqr;
             }
          }
       }

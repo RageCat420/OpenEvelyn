@@ -93,12 +93,12 @@ public class PhaseESP extends Module {
 
    @Override
    public void onRender3D(PoseStack matrixStack) {
-      this.a(matrixStack, this.safe, this.safeFill, this.safeBox);
-      this.a(matrixStack, this.unsafe, this.unsafeFill, this.unsafeBox);
-      this.a(matrixStack, this.semiSafe, this.semiSafeFill, this.semiSafeBox);
+      this.renderBoxes(matrixStack, this.safe, this.safeFill, this.safeBox);
+      this.renderBoxes(matrixStack, this.unsafe, this.unsafeFill, this.unsafeBox);
+      this.renderBoxes(matrixStack, this.semiSafe, this.semiSafeFill, this.semiSafeBox);
    }
 
-   private void a(PoseStack matrixStack, List<BlockPos> list, ColorSetting fill, ColorSetting box) {
+   private void renderBoxes(PoseStack matrixStack, List<BlockPos> list, ColorSetting fill, ColorSetting box) {
       for (BlockPos pos : list) {
          AABB espBox = new AABB(pos.getX(), pos.getY(), pos.getZ(), pos.getX() + 1, pos.getY(), pos.getZ() + 1);
          if (fill.booleanValue) {

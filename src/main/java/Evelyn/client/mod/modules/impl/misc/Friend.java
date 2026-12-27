@@ -19,10 +19,10 @@ public class Friend extends Module {
    private final BindSetting addFriend = this.add(new BindSetting("AddFriend", -1));
    private final BooleanSetting booleanSetting = this.add(new BooleanSetting("SendMessage", false));
    private final BooleanSetting sound = this.add(new BooleanSetting("Sound", true));
-   private boolean d = false;
+   private boolean addKeyHeld = false;
    private String text = null;
-   private boolean f = false;
-   private int g = 0;
+   private boolean pendingIsAdd = false;
+   private int messageDelayTicks = 0;
 
    public Friend() {
       super("Friend", Module.Category.Misc);
@@ -40,16 +40,16 @@ public class Friend extends Module {
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck()) {
-         if (this.text != null && this.g > 0) {
-            this.g--;
-            if (this.g == 0) {
-               this.a(this.text, this.f);
+         if (this.text != null && this.messageDelayTicks > 0) {
+            this.messageDelayTicks--;
+            if (this.messageDelayTicks == 0) {
+               this.sendPrivateMessage(this.text, this.pendingIsAdd);
                this.text = null;
             }
          }
 
          if (this.addFriend.isPressed() && mc.screen == null) {
-            if (!this.d && mc.hitResult instanceof EntityHitResult entityHitResult && entityHitResult.getEntity() instanceof Player player) {
+            if (!this.addKeyHeld && mc.hitResult instanceof EntityHitResult entityHitResult && entityHitResult.getEntity() instanceof Player player) {
                String playerName = player.getGameProfile().name();
                FlowerClient.FRIEND.friend(player);
                boolean isNowFriend = FlowerClient.FRIEND.friendList.contains(playerName);
@@ -88,24 +88,24 @@ public class Friend extends Module {
                }
             }
 
-            this.d = true;
+            this.addKeyHeld = true;
          } else {
-            this.d = false;
+            this.addKeyHeld = false;
          }
       }
    }
 
    public void scheduleFriendMessage(String playerName, boolean isAdd) {
       this.text = playerName;
-      this.f = isAdd;
-      this.g = 10;
+      this.pendingIsAdd = isAdd;
+      this.messageDelayTicks = 10;
    }
 
    public boolean shouldSendMessage() {
       return this.isOn() && this.booleanSetting.getValue();
    }
 
-   private void a(String playerName, boolean isAdd) {
+   private void sendPrivateMessage(String playerName, boolean isAdd) {
       try {
          if (mc.getConnection() == null) {
             return;
@@ -136,9 +136,9 @@ public class Friend extends Module {
 
    @Override
    public void onDisable() {
-      this.d = false;
+      this.addKeyHeld = false;
       this.text = null;
-      this.g = 0;
+      this.messageDelayTicks = 0;
    }
 
    @Override

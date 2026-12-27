@@ -47,43 +47,43 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class FastMoveatAi extends Module {
    public static FastMoveatAi INSTANCE;
-   private static final int a = 2;
-   private static final int b = 3;
-   private static final double c = 24.0;
-   private static final double d = 16.0;
-   private static final double e = 0.15;
-   private static final double f = 1.25;
-   private static final double g = 0.65;
-   private static final double h = 1.0;
-   private static final double i = 2.0;
-   private static final double j = 6.0;
-   private static final double k = 2.5;
-   private static final double l = 1.0;
-   private static final double m = -0.25;
-   private static final double n = 16.0;
-   private static final double o = 80.0;
-   private static final double p = 160.0;
-   private static final double q = 32.0;
-   private static final double r = 0.25;
-   private static final double s = 0.02;
-   private static final int t = 20;
-   private static final int u = 6;
-   private static final int v = 2;
-   private static final int w = 512;
-   private static final int x = 50;
-   private static final double y = 9.0;
-   private static final int z = 12;
-   private static final double A = 4.0;
-   private static final int B = 38;
-   private static final int C = 26;
-   private static final int D = 26;
-   private static final int E = 12;
-   private static final int F = 6;
-   private static final int G = 36;
-   private static final int H = 10;
-   private static final int I = 8;
-   private static final int J = 6;
-   private static final double K = 0.05;
+   private static final int PASSABLE_HEIGHT = 2;
+   private static final int OBSTACLE_SCAN_HEIGHT = 3;
+   private static final double MAX_HORIZONTAL_STEP = 24.0;
+   private static final double NEAR_TARGET_DISTANCE_SQ = 16.0;
+   private static final double REACH_MARGIN = 0.15;
+   private static final double FLY_VERTICAL_THRESHOLD = 1.25;
+   private static final double VERTICAL_AIM_TOLERANCE = 0.65;
+   private static final double DEFAULT_STEP_DISTANCE = 1.0;
+   private static final double FORWARD_PROBE_DISTANCE = 2.0;
+   private static final double MAX_CLEAR_DISTANCE = 6.0;
+   private static final double MIN_CLEAR_DISTANCE = 2.5;
+   private static final double MIN_STEP_DISTANCE = 1.0;
+   private static final double MIN_FORWARD_PROGRESS = -0.25;
+   private static final double TARGET_REACH_DISTANCE_SQ = 16.0;
+   private static final double CRUISE_HEIGHT_OFFSET = 80.0;
+   private static final double FAR_DISTANCE_THRESHOLD = 160.0;
+   private static final double NEAR_DISTANCE_THRESHOLD = 32.0;
+   private static final double ELYTRA_CLEARANCE_STEP = 0.25;
+   private static final double COLLISION_SHRINK = 0.02;
+   private static final int PATH_RETRY_TICKS = 20;
+   private static final int MAX_MINE_RANGE = 6;
+   private static final int CHEST_ARMOR_INDEX = 2;
+   private static final int PATH_REGION_CACHE_LIMIT = 512;
+   private static final int MAX_DURABILITY_THRESHOLD = 50;
+   private static final double WAYPOINT_REACH_DISTANCE_SQ = 9.0;
+   private static final int WAYPOINT_LOOKAHEAD = 12;
+   private static final double MIN_ARRIVE_DISTANCE = 4.0;
+   private static final int PACKED_X_SHIFT = 38;
+   private static final int PACKED_X_BITS = 26;
+   private static final int PACKED_Z_BITS = 26;
+   private static final int PACKED_Y_BITS = 12;
+   private static final int STUCK_TICK_THRESHOLD = 6;
+   private static final int INVENTORY_SIZE = 36;
+   private static final int ACTION_COOLDOWN_TICKS = 10;
+   private static final int LAST_HOTBAR_SLOT = 8;
+   private static final int CHEST_SLOT = 6;
+   private static final double FOOTING_INSET = 0.05;
    private final SliderSetting targetX = this.add(
       new SliderSetting(
          "TargetX",
@@ -162,35 +162,35 @@ public class FastMoveatAi extends Module {
          this.renderPath::getValue
       )
    );
-   private boolean X;
-   private int Y;
+   private boolean navigating;
+   private int stuckTicks;
    private BlockPos pos2;
-   private FastMoveatAi.StartResult aa = FastMoveatAi.StartResult.FAILED;
-   private boolean ab;
-   private boolean ac;
-   private int ad;
-   private boolean ae;
-   private int af = -1;
-   private int ag;
-   private BlockPos ah;
-   private Direction ai;
-   private boolean aj;
-   private boolean ak;
-   private boolean al;
-   private double am;
-   private Vec3 an;
-   private float ao;
-   private float ap;
-   private boolean aq;
-   private boolean ar;
-   private boolean as;
+   private FastMoveatAi.StartResult startResult = FastMoveatAi.StartResult.FAILED;
+   private boolean eating;
+   private boolean emergencyHealing;
+   private int healCooldownTicks;
+   private boolean savedKeyUse;
+   private int savedHotbarSlot = -1;
+   private int eatingTicks;
+   private BlockPos miningPos;
+   private Direction miningSide;
+   private boolean miningActive;
+   private boolean speedMineDisabled;
+   private boolean cruiseYComputed;
+   private double cachedCruiseY;
+   private Vec3 detourWaypoint;
+   private float targetYaw;
+   private float targetPitch;
+   private boolean movementKeysOverridden;
+   private boolean savedKeyUp;
+   private boolean savedKeyDown;
    private boolean at;
-   private boolean au;
-   private boolean av;
-   private boolean aw;
-   private boolean ax;
-   private boolean ay;
-   private boolean az;
+   private boolean savedKeyRight;
+   private boolean savedKeyJump;
+   private boolean savedKeyShift;
+   private boolean forwardKey;
+   private boolean backKey;
+   private boolean leftKey;
    private boolean aA;
    private boolean aB;
    private boolean aC;
@@ -223,9 +223,9 @@ public class FastMoveatAi extends Module {
       this.targetZ.setValue(z);
       if (this.isOff()) {
          this.enable();
-         return this.aa;
+         return this.startResult;
       } else {
-         return this.a();
+         return this.startNavigation();
       }
    }
 
@@ -234,33 +234,33 @@ public class FastMoveatAi extends Module {
          this.disable();
       } else {
          BaritoneUtil.cancelEverything();
-         this.g();
-         this.u();
-         this.x();
-         this.t();
-         this.L();
+         this.restoreOriginalKeys();
+         this.stopMining();
+         this.reenableElytra();
+         this.restoreSpeedMine();
+         this.resetNavigationState();
       }
    }
 
    public BlockPos getTarget() {
-      return this.K();
+      return this.getConfiguredTarget();
    }
 
    @Override
    public void onEnable() {
-      this.a();
+      this.startNavigation();
    }
 
    @Override
    public void onDisable() {
       BaritoneUtil.cancelEverything();
-      this.J();
-      this.b(false);
-      this.g();
-      this.u();
-      this.x();
-      this.t();
-      this.L();
+      this.resetPathfinder();
+      this.stopEating(false);
+      this.restoreOriginalKeys();
+      this.stopMining();
+      this.reenableElytra();
+      this.restoreSpeedMine();
+      this.resetNavigationState();
    }
 
    @Override
@@ -270,48 +270,48 @@ public class FastMoveatAi extends Module {
 
    @Override
    public String getInfo() {
-      BlockPos target = this.pos2 != null ? this.pos2 : this.K();
+      BlockPos target = this.pos2 != null ? this.pos2 : this.getConfiguredTarget();
       return target.getX() + "," + target.getY() + "," + target.getZ();
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      if (this.a(true)) {
-         BlockPos finalTarget = this.pos2 != null ? this.pos2 : this.K();
-         BlockPos target = this.g(finalTarget);
-         if (!this.l()) {
-            if (!target.equals(finalTarget) && this.f(target)) {
-               this.k();
-               this.I();
-               target = this.g(finalTarget);
+      if (this.validateDimension(true)) {
+         BlockPos finalTarget = this.pos2 != null ? this.pos2 : this.getConfiguredTarget();
+         BlockPos target = this.getStageTarget(finalTarget);
+         if (!this.handleEmergencyHeal()) {
+            if (!target.equals(finalTarget) && this.isArrived(target)) {
+               this.forceFinalStage();
+               this.resetPath();
+               target = this.getStageTarget(finalTarget);
             }
 
-            if (this.f(finalTarget)) {
+            if (this.isArrived(finalTarget)) {
                this.sendMessage("[FastMoveatAi] Arrived at " + format(finalTarget));
                if (this.autoDisable.getValue()) {
                   this.disable();
                } else {
                   BaritoneUtil.cancelEverything();
-                  this.g();
-                  this.u();
-                  this.x();
-                  this.t();
-                  this.L();
+                  this.restoreOriginalKeys();
+                  this.stopMining();
+                  this.reenableElytra();
+                  this.restoreSpeedMine();
+                  this.resetNavigationState();
                }
             } else {
-               this.z();
-               this.A();
-               this.d(finalTarget);
-               this.D();
-               if (!this.i(target)) {
-                  this.e(target);
-                  if (!this.c()) {
-                     this.Y++;
-                     if (this.Y >= 20) {
-                        this.a(target);
+               this.decrementCooldown();
+               this.updateStuckDetection();
+               this.ensureElytraEnabled(finalTarget);
+               this.ensureElytraEquipped();
+               if (!this.updateMining(target)) {
+                  this.updateSteering(target);
+                  if (!this.isNavigating()) {
+                     this.stuckTicks++;
+                     if (this.stuckTicks >= 20) {
+                        this.beginPathTo(target);
                      }
                   } else {
-                     this.Y = 0;
+                     this.stuckTicks = 0;
                   }
                }
             }
@@ -319,61 +319,61 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private FastMoveatAi.StartResult a() {
-      this.L();
-      if (!this.a(false)) {
-         this.aa = FastMoveatAi.StartResult.FAILED;
+   private FastMoveatAi.StartResult startNavigation() {
+      this.resetNavigationState();
+      if (!this.validateDimension(false)) {
+         this.startResult = FastMoveatAi.StartResult.FAILED;
          this.disable();
          return FastMoveatAi.StartResult.FAILED;
       }
 
-      BlockPos target = this.K();
-      if (this.f(target)) {
+      BlockPos target = this.getConfiguredTarget();
+      if (this.isArrived(target)) {
          this.sendMessage("[FastMoveatAi] Already at " + format(target));
-         this.aa = FastMoveatAi.StartResult.ARRIVED;
+         this.startResult = FastMoveatAi.StartResult.ARRIVED;
          this.disable();
          return FastMoveatAi.StartResult.ARRIVED;
       }
 
-      this.s();
+      this.disableSpeedMine();
       if (this.mode.is(FastMoveatAi.Mode.path)) {
-         this.G();
+         this.isPathModeAvailable();
       }
 
-      this.a(target);
-      this.sendMessage("[FastMoveatAi] Pathing to " + this.i() + " " + format(target));
-      this.aa = FastMoveatAi.StartResult.STARTED;
+      this.beginPathTo(target);
+      this.sendMessage("[FastMoveatAi] Pathing to " + this.getDimensionName() + " " + format(target));
+      this.startResult = FastMoveatAi.StartResult.STARTED;
       return FastMoveatAi.StartResult.STARTED;
    }
 
-   private void a(BlockPos target) {
+   private void beginPathTo(BlockPos target) {
       BaritoneUtil.cancelEverything();
       if (ElytraFlight.INSTANCE != null) {
          ElytraFlight.INSTANCE.enable();
       }
 
-      this.b(target);
+      this.getCruiseY(target);
       this.pos2 = target;
-      this.j();
-      this.X = true;
-      this.Y = 0;
-      this.I();
+      this.initAxisStage();
+      this.navigating = true;
+      this.stuckTicks = 0;
+      this.resetPath();
    }
 
-   private double b(BlockPos target) {
-      if (!this.al) {
-         this.am = this.c(target);
-         this.al = true;
+   private double getCruiseY(BlockPos target) {
+      if (!this.cruiseYComputed) {
+         this.cachedCruiseY = this.computeCruiseY(target);
+         this.cruiseYComputed = true;
       }
 
-      return this.am;
+      return this.cachedCruiseY;
    }
 
-   private double c(BlockPos target) {
+   private double computeCruiseY(BlockPos target) {
       double currentY = mc.player != null
          ? mc.player.getY() + 1.0
          : target.getY() + 1.0;
-      if (!this.b()) {
+      if (!this.needsCruiseAltitude()) {
          return currentY;
       }
 
@@ -385,12 +385,12 @@ public class FastMoveatAi extends Module {
       return Mth.clamp(Math.max(raisedY, targetSafeY), target.getY() + 8.0, topY);
    }
 
-   private boolean b() {
+   private boolean needsCruiseAltitude() {
       return mc.level != null && (mc.level.dimension() == Level.OVERWORLD || mc.level.dimension() == Level.END);
    }
 
-   private void d(BlockPos target) {
-      this.c(false);
+   private void ensureElytraEnabled(BlockPos target) {
+      this.updateElytraForMining(false);
       if (!this.aG) {
          if (ElytraFlight.INSTANCE != null && ElytraFlight.INSTANCE.isOff()) {
             ElytraFlight.INSTANCE.enable();
@@ -398,36 +398,36 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private boolean c() {
-      return this.X && this.pos2 != null;
+   private boolean isNavigating() {
+      return this.navigating && this.pos2 != null;
    }
 
-   private void e(BlockPos target) {
+   private void updateSteering(BlockPos target) {
       if (mc.player != null) {
-         Vec3 aim = this.n(target);
+         Vec3 aim = this.getWaypoint(target);
          Vec3 eyes = mc.player.getEyePosition();
          Vec3 diff = aim.subtract(eyes);
          double diffXZ = Math.sqrt(diff.x * diff.x + diff.z * diff.z);
          if (diff.lengthSqr() > 0.0001) {
-            this.ao = (float)Mth.wrapDegrees(Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90.0);
+            this.targetYaw = (float)Mth.wrapDegrees(Math.toDegrees(Math.atan2(diff.z, diff.x)) - 90.0);
             double verticalDelta = aim.y - (mc.player.getY() + 1.0);
             if (Math.abs(verticalDelta) <= 0.65) {
-               this.ap = 0.0F;
+               this.targetPitch = 0.0F;
             } else {
-               this.ap = (float)Mth.clamp(
+               this.targetPitch = (float)Mth.clamp(
                   -Math.toDegrees(Math.atan2(diff.y, diffXZ)), -18.0, 18.0
                );
             }
          } else {
-            this.ao = mc.player.getYRot();
-            this.ap = 0.0F;
+            this.targetYaw = mc.player.getYRot();
+            this.targetPitch = 0.0F;
          }
 
-         this.a(aim);
+         this.steerToward(aim);
       }
    }
 
-   private void a(Vec3 aim) {
+   private void steerToward(Vec3 aim) {
       Vec3 playerPos = mc.player.position();
       Vec3 diff = aim.subtract(playerPos);
       double horizontalSq = diff.x * diff.x + diff.z * diff.z;
@@ -453,58 +453,58 @@ public class FastMoveatAi extends Module {
          }
       }
 
-      this.a(forward, back, left, right, this.b(aim), this.c(aim));
+      this.setMovementKeys(forward, back, left, right, this.shouldJump(aim), this.shouldSneak(aim));
    }
 
-   private void a(boolean forward, boolean back, boolean left, boolean right, boolean jump, boolean sneak) {
-      if (!this.aq) {
-         this.ar = mc.options.keyUp.isDown();
-         this.as = mc.options.keyDown.isDown();
+   private void setMovementKeys(boolean forward, boolean back, boolean left, boolean right, boolean jump, boolean sneak) {
+      if (!this.movementKeysOverridden) {
+         this.savedKeyUp = mc.options.keyUp.isDown();
+         this.savedKeyDown = mc.options.keyDown.isDown();
          this.at = mc.options.keyLeft.isDown();
-         this.au = mc.options.keyRight.isDown();
-         this.av = mc.options.keyJump.isDown();
-         this.aw = mc.options.keyShift.isDown();
-         this.aq = true;
+         this.savedKeyRight = mc.options.keyRight.isDown();
+         this.savedKeyJump = mc.options.keyJump.isDown();
+         this.savedKeyShift = mc.options.keyShift.isDown();
+         this.movementKeysOverridden = true;
       }
 
-      this.ax = forward;
-      this.ay = back;
-      this.az = left;
+      this.forwardKey = forward;
+      this.backKey = back;
+      this.leftKey = left;
       this.aA = right;
       this.aB = jump;
       this.aC = sneak;
-      this.d();
+      this.applyMovementKeys();
    }
 
-   private void d() {
+   private void applyMovementKeys() {
       if (mc.player != null) {
-         mc.options.keyUp.setDown(this.ax);
-         mc.options.keyDown.setDown(this.ay);
-         mc.options.keyLeft.setDown(this.az);
+         mc.options.keyUp.setDown(this.forwardKey);
+         mc.options.keyDown.setDown(this.backKey);
+         mc.options.keyLeft.setDown(this.leftKey);
          mc.options.keyRight.setDown(this.aA);
          mc.options.keyJump.setDown(this.aB);
          mc.options.keyShift.setDown(this.aC);
-         InputCompatibility.setForwardKey(mc.player.input, this.ax);
-         InputCompatibility.setBackwardKey(mc.player.input, this.ay);
-         InputCompatibility.setLeftKey(mc.player.input, this.az);
+         InputCompatibility.setForwardKey(mc.player.input, this.forwardKey);
+         InputCompatibility.setBackwardKey(mc.player.input, this.backKey);
+         InputCompatibility.setLeftKey(mc.player.input, this.leftKey);
          InputCompatibility.setRightKey(mc.player.input, this.aA);
-         InputCompatibility.setForward(mc.player.input, this.a(this.ax, this.ay));
-         InputCompatibility.setStrafe(mc.player.input, this.a(this.az, this.aA));
+         InputCompatibility.setForward(mc.player.input, this.toAxisValue(this.forwardKey, this.backKey));
+         InputCompatibility.setStrafe(mc.player.input, this.toAxisValue(this.leftKey, this.aA));
          InputCompatibility.setJumping(mc.player.input, this.aB);
          InputCompatibility.setSneaking(mc.player.input, this.aC);
       }
    }
 
-   private boolean b(Vec3 aim) {
+   private boolean shouldJump(Vec3 aim) {
       if (mc.player == null) {
          return false;
       }
 
       double verticalDelta = aim.y - (mc.player.getY() + 1.0);
-      return !mc.player.isFallFlying() ? this.e() : verticalDelta > 1.25;
+      return !mc.player.isFallFlying() ? this.isFootingClear() : verticalDelta > 1.25;
    }
 
-   private boolean c(Vec3 aim) {
+   private boolean shouldSneak(Vec3 aim) {
       if (mc.player != null && mc.player.isFallFlying()) {
          double verticalDelta = aim.y - (mc.player.getY() + 1.0);
          return verticalDelta < -1.25;
@@ -513,11 +513,11 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private boolean e() {
-      return mc.player != null && mc.level != null ? this.h(mc.player.position()) == null : false;
+   private boolean isFootingClear() {
+      return mc.player != null && mc.level != null ? this.findObstacleAtFeet(mc.player.position()) == null : false;
    }
 
-   private float a(boolean positive, boolean negative) {
+   private float toAxisValue(boolean positive, boolean negative) {
       if (positive == negative) {
          return 0.0F;
       } else {
@@ -525,41 +525,41 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private void f() {
+   private void releaseMovementKeys() {
       if (mc.player != null) {
-         this.a(false, false, false, false, false, false);
+         this.setMovementKeys(false, false, false, false, false, false);
       }
    }
 
-   private void g() {
-      if (this.aq) {
-         mc.options.keyUp.setDown(this.ar);
-         mc.options.keyDown.setDown(this.as);
+   private void restoreOriginalKeys() {
+      if (this.movementKeysOverridden) {
+         mc.options.keyUp.setDown(this.savedKeyUp);
+         mc.options.keyDown.setDown(this.savedKeyDown);
          mc.options.keyLeft.setDown(this.at);
-         mc.options.keyRight.setDown(this.au);
-         mc.options.keyJump.setDown(this.av);
-         mc.options.keyShift.setDown(this.aw);
+         mc.options.keyRight.setDown(this.savedKeyRight);
+         mc.options.keyJump.setDown(this.savedKeyJump);
+         mc.options.keyShift.setDown(this.savedKeyShift);
          if (mc.player != null) {
-            InputCompatibility.setForwardKey(mc.player.input, this.ar);
-            InputCompatibility.setBackwardKey(mc.player.input, this.as);
+            InputCompatibility.setForwardKey(mc.player.input, this.savedKeyUp);
+            InputCompatibility.setBackwardKey(mc.player.input, this.savedKeyDown);
             InputCompatibility.setLeftKey(mc.player.input, this.at);
-            InputCompatibility.setRightKey(mc.player.input, this.au);
-            InputCompatibility.setForward(mc.player.input, this.a(this.ar, this.as));
-            InputCompatibility.setStrafe(mc.player.input, this.a(this.at, this.au));
-            InputCompatibility.setJumping(mc.player.input, this.av);
-            InputCompatibility.setSneaking(mc.player.input, this.aw);
+            InputCompatibility.setRightKey(mc.player.input, this.savedKeyRight);
+            InputCompatibility.setForward(mc.player.input, this.toAxisValue(this.savedKeyUp, this.savedKeyDown));
+            InputCompatibility.setStrafe(mc.player.input, this.toAxisValue(this.at, this.savedKeyRight));
+            InputCompatibility.setJumping(mc.player.input, this.savedKeyJump);
+            InputCompatibility.setSneaking(mc.player.input, this.savedKeyShift);
          }
 
-         this.aq = false;
-         this.ar = false;
-         this.as = false;
+         this.movementKeysOverridden = false;
+         this.savedKeyUp = false;
+         this.savedKeyDown = false;
          this.at = false;
-         this.au = false;
-         this.av = false;
-         this.aw = false;
-         this.ax = false;
-         this.ay = false;
-         this.az = false;
+         this.savedKeyRight = false;
+         this.savedKeyJump = false;
+         this.savedKeyShift = false;
+         this.forwardKey = false;
+         this.backKey = false;
+         this.leftKey = false;
          this.aA = false;
          this.aB = false;
          this.aC = false;
@@ -568,34 +568,34 @@ public class FastMoveatAi extends Module {
 
    @EventListener(priority = -20000)
    public void onKeyboardInput(KeyboardInputEvent event) {
-      if (this.aq && !nullCheck()) {
-         this.d();
+      if (this.movementKeysOverridden && !nullCheck()) {
+         this.applyMovementKeys();
       }
    }
 
    @EventListener(priority = -20000)
    public void onRotate(UpdateRotateEvent event) {
-      if (this.aq && !nullCheck()) {
-         event.setYaw(this.ao);
-         event.setPitch(this.ap);
+      if (this.movementKeysOverridden && !nullCheck()) {
+         event.setYaw(this.targetYaw);
+         event.setPitch(this.targetPitch);
       }
    }
 
    @EventListener(priority = 999999)
    public void onClickBlock(ClickBlockEvent event) {
-      if (this.p()) {
+      if (this.isEmergencyHealing()) {
          event.cancel();
-         this.q();
+         this.abortMining();
       }
    }
 
    @EventListener(priority = 999999)
    public void onPacketSend(PacketEvent.Send event) {
-      if (this.p()) {
+      if (this.isEmergencyHealing()) {
          if (event.getPacket() instanceof ServerboundPlayerActionPacket packet) {
             Action action = packet.getAction();
             if (action == Action.START_DESTROY_BLOCK || action == Action.STOP_DESTROY_BLOCK) {
-               this.q();
+               this.abortMining();
                event.cancel();
             }
          }
@@ -605,36 +605,36 @@ public class FastMoveatAi extends Module {
    @Override
    public void onRender3D(PoseStack matrixStack) {
       if (this.renderPath.getValue() && !nullCheck()) {
-         BlockPos target = this.pos2 != null ? this.pos2 : this.K();
+         BlockPos target = this.pos2 != null ? this.pos2 : this.getConfiguredTarget();
          Color color = this.pathColor.getValue();
          float width = this.lineWidth.getValueFloat();
          Vec3 start = mc.player.position().add(0.0, 0.2, 0.0);
-         Vec3 waypoint = this.n(target);
+         Vec3 waypoint = this.getWaypoint(target);
          if (this.mode.is(FastMoveatAi.Mode.path) && this.aR.size() > 1) {
             Vec3 last = start;
 
             for (int i = Math.max(0, this.aQ); i < this.aR.size(); i++) {
                Vec3 point = this.aR.get(i);
-               this.a(last, point, color, width);
+               this.drawPathLine(last, point, color, width);
                last = point;
             }
          } else {
-            this.a(start, waypoint, color, width);
-            this.a(waypoint, target.getCenter(), color, width);
+            this.drawPathLine(start, waypoint, color, width);
+            this.drawPathLine(waypoint, target.getCenter(), color, width);
          }
       }
    }
 
-   private void a(Vec3 start, Vec3 end, Color color, float width) {
+   private void drawPathLine(Vec3 start, Vec3 end, Color color, float width) {
       Render3DUtil.drawLine(start.x, start.y, start.z, end.x, end.y, end.z, color, width);
    }
 
-   private boolean a(boolean disableOnFailure) {
+   private boolean validateDimension(boolean disableOnFailure) {
       if (nullCheck()) {
          return false;
       }
 
-      if (!this.h()) {
+      if (!this.isValidDimension()) {
          this.sendMessage("[FastMoveatAi] This module only runs in the Overworld, Nether or End.");
          if (disableOnFailure) {
             this.disable();
@@ -646,11 +646,11 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private boolean h() {
+   private boolean isValidDimension() {
       return mc.level.dimension() == Level.OVERWORLD || mc.level.dimension() == Level.NETHER || mc.level.dimension() == Level.END;
    }
 
-   private String i() {
+   private String getDimensionName() {
       if (mc.level == null) {
          return "current dimension";
       } else if (mc.level.dimension() == Level.OVERWORLD) {
@@ -662,7 +662,7 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private boolean f(BlockPos target) {
+   private boolean isArrived(BlockPos target) {
       if (mc.player == null) {
          return false;
       }
@@ -671,11 +671,11 @@ public class FastMoveatAi extends Module {
       return mc.player.position().distanceToSqr(center) <= this.arriveRange.getValue() * this.arriveRange.getValue();
    }
 
-   private BlockPos g(BlockPos finalTarget) {
+   private BlockPos getStageTarget(BlockPos finalTarget) {
       if (mc.player == null) {
          return finalTarget;
       } else {
-         this.h(finalTarget);
+         this.updateAxisStage(finalTarget);
          if (this.aM == FastMoveatAi.AxisStage.Z) {
             return new BlockPos(this.aN, finalTarget.getY(), finalTarget.getZ());
          } else {
@@ -684,7 +684,7 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private void j() {
+   private void initAxisStage() {
       this.aM = this.axisPriority.is(FastMoveatAi.AxisPriority.X) ? FastMoveatAi.AxisStage.X : FastMoveatAi.AxisStage.Z;
       if (mc.player != null) {
          this.aN = mc.player.getBlockX();
@@ -692,57 +692,57 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private void h(BlockPos finalTarget) {
+   private void updateAxisStage(BlockPos finalTarget) {
       if (mc.player != null) {
-         if (this.aM == FastMoveatAi.AxisStage.Z && this.a(mc.player.getZ(), finalTarget.getZ())) {
+         if (this.aM == FastMoveatAi.AxisStage.Z && this.isAxisReached(mc.player.getZ(), finalTarget.getZ())) {
             this.aM = FastMoveatAi.AxisStage.Final;
-            this.I();
-         } else if (this.aM == FastMoveatAi.AxisStage.X && this.a(mc.player.getX(), finalTarget.getX())) {
+            this.resetPath();
+         } else if (this.aM == FastMoveatAi.AxisStage.X && this.isAxisReached(mc.player.getX(), finalTarget.getX())) {
             this.aM = FastMoveatAi.AxisStage.Final;
-            this.I();
+            this.resetPath();
          }
       }
    }
 
-   private void k() {
+   private void forceFinalStage() {
       if (this.aM != FastMoveatAi.AxisStage.Final) {
          this.aM = FastMoveatAi.AxisStage.Final;
       }
    }
 
-   private boolean a(double current, int target) {
+   private boolean isAxisReached(double current, int target) {
       double targetCenter = target + 0.5;
       return Math.abs(current - targetCenter) <= Math.max(4.0, this.arriveRange.getValue());
    }
 
-   private boolean l() {
+   private boolean handleEmergencyHeal() {
       if (mc.player != null && mc.gameMode != null) {
          boolean low = mc.player.getHealth() + mc.player.getAbsorptionAmount() <= this.lowHealth.getValue();
          boolean lava = (mc.player.isInLava() || mc.player.isOnFire()) && !mc.player.hasEffect(MobEffects.FIRE_RESISTANCE);
          boolean shouldEat = low || lava;
          if (shouldEat) {
-            this.ac = true;
-            this.ad = 8;
-            this.f();
-            this.q();
-            if (!this.r()) {
+            this.emergencyHealing = true;
+            this.healCooldownTicks = 8;
+            this.releaseMovementKeys();
+            this.abortMining();
+            if (!this.hasGoldenApple()) {
                return true;
             }
 
-            if (!this.ab) {
-               this.m();
+            if (!this.eating) {
+               this.beginEating();
             }
 
-            this.n();
-            this.o();
+            this.equipGoldenApple();
+            this.continueEating();
             return true;
          } else {
-            if (this.ab || this.ac) {
-               this.b(true);
+            if (this.eating || this.emergencyHealing) {
+               this.stopEating(true);
             }
 
-            if (this.ad > 0) {
-               this.ad--;
+            if (this.healCooldownTicks > 0) {
+               this.healCooldownTicks--;
             }
 
             return false;
@@ -752,14 +752,14 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private void m() {
-      this.ae = mc.options.keyUse.isDown();
-      this.af = mc.player.getInventory().getSelectedSlot();
-      this.ag = 0;
-      this.ab = true;
+   private void beginEating() {
+      this.savedKeyUse = mc.options.keyUse.isDown();
+      this.savedHotbarSlot = mc.player.getInventory().getSelectedSlot();
+      this.eatingTicks = 0;
+      this.eating = true;
    }
 
-   private boolean n() {
+   private boolean equipGoldenApple() {
       if (mc.player.getOffhandItem().is(Items.ENCHANTED_GOLDEN_APPLE)) {
          return true;
       }
@@ -784,10 +784,10 @@ public class FastMoveatAi extends Module {
       return true;
    }
 
-   private void o() {
-      this.ag++;
-      this.q();
-      if (!this.n()) {
+   private void continueEating() {
+      this.eatingTicks++;
+      this.abortMining();
+      if (!this.equipGoldenApple()) {
          mc.options.keyUse.setDown(false);
       } else {
          mc.options.keyUse.setDown(true);
@@ -798,41 +798,41 @@ public class FastMoveatAi extends Module {
 
          boolean fireResReady = mc.player.hasEffect(MobEffects.FIRE_RESISTANCE);
          boolean absorptionReady = mc.player.hasEffect(MobEffects.ABSORPTION);
-         if (this.ag > 80 || this.ag > 24 && (fireResReady || absorptionReady)) {
-            this.b(true);
+         if (this.eatingTicks > 80 || this.eatingTicks > 24 && (fireResReady || absorptionReady)) {
+            this.stopEating(true);
          }
       }
    }
 
-   private void b(boolean restoreSlot) {
-      if (this.ab || this.ac) {
-         if (this.ab && !this.ae) {
+   private void stopEating(boolean restoreSlot) {
+      if (this.eating || this.emergencyHealing) {
+         if (this.eating && !this.savedKeyUse) {
             mc.options.keyUse.setDown(false);
          }
 
-         if (this.ab && restoreSlot && this.af >= 0 && mc.player != null && mc.player.getInventory().getSelectedSlot() != this.af) {
-            InventoryUtil.switchToSlot(this.af);
+         if (this.eating && restoreSlot && this.savedHotbarSlot >= 0 && mc.player != null && mc.player.getInventory().getSelectedSlot() != this.savedHotbarSlot) {
+            InventoryUtil.switchToSlot(this.savedHotbarSlot);
          }
 
-         this.ab = false;
-         this.ac = false;
-         this.ad = 0;
-         this.ae = false;
-         this.af = -1;
-         this.ag = 0;
+         this.eating = false;
+         this.emergencyHealing = false;
+         this.healCooldownTicks = 0;
+         this.savedKeyUse = false;
+         this.savedHotbarSlot = -1;
+         this.eatingTicks = 0;
       }
    }
 
-   private boolean p() {
-      return this.ac || this.ab || this.ad > 0;
+   private boolean isEmergencyHealing() {
+      return this.emergencyHealing || this.eating || this.healCooldownTicks > 0;
    }
 
-   private void q() {
+   private void abortMining() {
       if (mc.player != null) {
          mc.options.keyAttack.setDown(false);
-         this.f();
-         BlockPos abortPos = this.ah;
-         Direction abortSide = this.ai;
+         this.releaseMovementKeys();
+         BlockPos abortPos = this.miningPos;
+         Direction abortSide = this.miningSide;
          if ((abortPos == null || abortSide == null) && mc.hitResult instanceof BlockHitResult hitResult && hitResult.getType() == Type.BLOCK) {
             abortPos = hitResult.getBlockPos();
             abortSide = hitResult.getDirection();
@@ -846,73 +846,73 @@ public class FastMoveatAi extends Module {
             mc.getConnection().send(new ServerboundPlayerActionPacket(Action.ABORT_DESTROY_BLOCK, abortPos, abortSide));
          }
 
-         this.v();
+         this.resetMiningState();
       }
    }
 
-   private boolean r() {
+   private boolean hasGoldenApple() {
       return mc.player.getOffhandItem().is(Items.ENCHANTED_GOLDEN_APPLE)
          || mc.player.getMainHandItem().is(Items.ENCHANTED_GOLDEN_APPLE)
          || InventoryUtil.findItem(Items.ENCHANTED_GOLDEN_APPLE) != -1
          || InventoryUtil.findItemInventorySlot(Items.ENCHANTED_GOLDEN_APPLE) != -1;
    }
 
-   private void s() {
+   private void disableSpeedMine() {
       if (SpeedMine.INSTANCE != null && SpeedMine.INSTANCE.isOn()) {
-         this.ak = true;
+         this.speedMineDisabled = true;
          SpeedMine.INSTANCE.disable();
       }
    }
 
-   private void t() {
-      if (this.ak && SpeedMine.INSTANCE != null && SpeedMine.INSTANCE.isOff()) {
+   private void restoreSpeedMine() {
+      if (this.speedMineDisabled && SpeedMine.INSTANCE != null && SpeedMine.INSTANCE.isOff()) {
          SpeedMine.INSTANCE.enable();
       }
 
-      this.ak = false;
+      this.speedMineDisabled = false;
    }
 
-   private boolean i(BlockPos target) {
-      if (this.an != null) {
+   private boolean updateMining(BlockPos target) {
+      if (this.detourWaypoint != null) {
          return false;
       }
 
-      BlockPos pos = this.k(target);
+      BlockPos pos = this.findBlockToMine(target);
       if (pos == null) {
-         if (this.ah != null) {
-            this.an = this.l(target);
+         if (this.miningPos != null) {
+            this.detourWaypoint = this.computeFallbackWaypoint(target);
          }
 
-         this.u();
-         this.x();
+         this.stopMining();
+         this.reenableElytra();
          return false;
       } else {
-         if (mc.player.isFallFlying() && !this.B()) {
-            this.u();
+         if (mc.player.isFallFlying() && !this.isStuck()) {
+            this.stopMining();
             return false;
          }
 
-         if (this.C()) {
+         if (this.switchToBestPickaxe()) {
             return true;
          }
 
-         this.c(true);
-         this.f();
+         this.updateElytraForMining(true);
+         this.releaseMovementKeys();
          mc.options.keyAttack.setDown(false);
-         Direction side = this.j(pos);
+         Direction side = this.getReachableSide(pos);
          if (side == null) {
-            this.u();
-            this.x();
+            this.stopMining();
+            this.reenableElytra();
             return false;
          }
 
-         if (pos.equals(this.ah) && this.aj) {
-            if (!this.u(pos)) {
-               this.s(pos);
-               this.v();
+         if (pos.equals(this.miningPos) && this.miningActive) {
+            if (!this.isSolidObstacle(pos)) {
+               this.invalidateChunk(pos);
+               this.resetMiningState();
                return true;
-            } else if (this.ai != side) {
-               this.a(pos, side);
+            } else if (this.miningSide != side) {
+               this.restartMiningAt(pos, side);
                return true;
             } else {
                mc.gameMode.continueDestroyBlock(pos, side);
@@ -920,13 +920,13 @@ public class FastMoveatAi extends Module {
                return true;
             }
          } else {
-            if (this.ah != null) {
-               this.w();
+            if (this.miningPos != null) {
+               this.sendAbortDestroy();
             }
 
-            this.ah = pos;
-            this.ai = side;
-            this.aj = true;
+            this.miningPos = pos;
+            this.miningSide = side;
+            this.miningActive = true;
             mc.gameMode.startDestroyBlock(pos, side);
             mc.gameMode.continueDestroyBlock(pos, side);
             mc.player.swing(InteractionHand.MAIN_HAND);
@@ -935,54 +935,54 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private void u() {
+   private void stopMining() {
       mc.options.keyAttack.setDown(false);
-      if (this.ah != null) {
-         this.w();
+      if (this.miningPos != null) {
+         this.sendAbortDestroy();
       }
 
-      this.v();
+      this.resetMiningState();
    }
 
-   private void v() {
+   private void resetMiningState() {
       mc.options.keyAttack.setDown(false);
-      this.ah = null;
-      this.ai = null;
-      this.aj = false;
+      this.miningPos = null;
+      this.miningSide = null;
+      this.miningActive = false;
    }
 
-   private void a(BlockPos pos, Direction side) {
-      this.w();
-      this.ah = pos;
-      this.ai = side;
-      this.aj = true;
+   private void restartMiningAt(BlockPos pos, Direction side) {
+      this.sendAbortDestroy();
+      this.miningPos = pos;
+      this.miningSide = side;
+      this.miningActive = true;
       mc.gameMode.startDestroyBlock(pos, side);
       mc.gameMode.continueDestroyBlock(pos, side);
       mc.player.swing(InteractionHand.MAIN_HAND);
    }
 
-   private void w() {
-      if (this.ah != null && this.ai != null) {
+   private void sendAbortDestroy() {
+      if (this.miningPos != null && this.miningSide != null) {
          if (mc.gameMode != null) {
             mc.gameMode.stopDestroyBlock();
          }
 
          if (mc.getConnection() != null) {
-            mc.getConnection().send(new ServerboundPlayerActionPacket(Action.ABORT_DESTROY_BLOCK, this.ah, this.ai));
+            mc.getConnection().send(new ServerboundPlayerActionPacket(Action.ABORT_DESTROY_BLOCK, this.miningPos, this.miningSide));
          }
       }
    }
 
-   private void c(boolean mining) {
+   private void updateElytraForMining(boolean mining) {
       if (mc.player != null && mc.level != null) {
-         boolean hasFooting = this.y();
+         boolean hasFooting = this.hasSolidFooting();
          if (this.aG) {
             if (!hasFooting) {
-               this.x();
+               this.reenableElytra();
             }
          } else {
             if (mining && hasFooting && ElytraFlight.INSTANCE != null && ElytraFlight.INSTANCE.isOn()) {
-               this.b(this.pos2 != null ? this.pos2 : this.K());
+               this.getCruiseY(this.pos2 != null ? this.pos2 : this.getConfiguredTarget());
                ElytraFlight.INSTANCE.disable();
                this.aG = true;
             }
@@ -990,7 +990,7 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private void x() {
+   private void reenableElytra() {
       if (this.aG) {
          if (ElytraFlight.INSTANCE != null && ElytraFlight.INSTANCE.isOff()) {
             ElytraFlight.INSTANCE.enable();
@@ -1000,36 +1000,36 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private boolean y() {
+   private boolean hasSolidFooting() {
       if (mc.player != null && mc.level != null) {
          double y = mc.player.getBoundingBox().minY - 0.08;
          double minX = mc.player.getBoundingBox().minX + 0.05;
          double maxX = mc.player.getBoundingBox().maxX - 0.05;
          double minZ = mc.player.getBoundingBox().minZ + 0.05;
          double maxZ = mc.player.getBoundingBox().maxZ - 0.05;
-         return this.a(minX, y, minZ)
-            || this.a(minX, y, maxZ)
-            || this.a(maxX, y, minZ)
-            || this.a(maxX, y, maxZ)
-            || this.a(mc.player.getX(), y, mc.player.getZ());
+         return this.isSupportBlockAt(minX, y, minZ)
+            || this.isSupportBlockAt(minX, y, maxZ)
+            || this.isSupportBlockAt(maxX, y, minZ)
+            || this.isSupportBlockAt(maxX, y, maxZ)
+            || this.isSupportBlockAt(mc.player.getX(), y, mc.player.getZ());
       } else {
          return false;
       }
    }
 
-   private boolean a(double x, double y, double z) {
+   private boolean isSupportBlockAt(double x, double y, double z) {
       BlockPos pos = new BlockPos(Mth.floor(x), Mth.floor(y), Mth.floor(z));
       BlockState state = mc.level.getBlockState(pos);
       return !state.isAir() && state.getFluidState().isEmpty() && !state.getCollisionShape(mc.level, pos).isEmpty();
    }
 
-   private void z() {
+   private void decrementCooldown() {
       if (this.aD > 0) {
          this.aD--;
       }
    }
 
-   private void A() {
+   private void updateStuckDetection() {
       if (mc.player != null) {
          Vec3 pos = mc.player.position();
          if (this.aE == null) {
@@ -1046,20 +1046,20 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private boolean B() {
+   private boolean isStuck() {
       return this.aF >= 6;
    }
 
-   private boolean C() {
+   private boolean switchToBestPickaxe() {
       if (mc.player != null && mc.gameMode != null && this.aD <= 0) {
          ItemStack current = mc.player.getMainHandItem();
-         if (current.getItem().builtInRegistryHolder().is(ItemTags.PICKAXES) && !this.b(current)) {
+         if (current.getItem().builtInRegistryHolder().is(ItemTags.PICKAXES) && !this.isLowDurability(current)) {
             return false;
          }
 
-         int bestSlot = this.E();
+         int bestSlot = this.findBestPickaxeSlot();
          if (bestSlot != -1 && bestSlot != mc.player.getInventory().getSelectedSlot()) {
-            this.u();
+            this.stopMining();
             if (bestSlot < 9) {
                InventoryUtil.switchToSlot(bestSlot);
             } else {
@@ -1067,7 +1067,7 @@ public class FastMoveatAi extends Module {
                   return false;
                }
 
-               InventoryUtil.inventorySwap(this.a(bestSlot), mc.player.getInventory().getSelectedSlot());
+               InventoryUtil.inventorySwap(this.toScreenSlot(bestSlot), mc.player.getInventory().getSelectedSlot());
             }
 
             this.aD = 10;
@@ -1080,14 +1080,14 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private boolean D() {
+   private boolean ensureElytraEquipped() {
       if (mc.player != null && mc.gameMode != null && this.aD <= 0 && EntityUtil.inInventory()) {
          ItemStack chestStack = InventoryView.armor(mc.player.getInventory()).get(2);
-         if (this.a(chestStack)) {
+         if (this.isUsableElytra(chestStack)) {
             return false;
          }
 
-         int bestSlot = this.F();
+         int bestSlot = this.findBestElytraSlot();
          if (bestSlot == -1) {
             return false;
          }
@@ -1096,7 +1096,7 @@ public class FastMoveatAi extends Module {
          if (bestSlot < 9) {
             mc.gameMode.handleContainerInput(syncId, 6, bestSlot, ContainerInput.SWAP, mc.player);
          } else {
-            int screenSlot = this.a(bestSlot);
+            int screenSlot = this.toScreenSlot(bestSlot);
             mc.gameMode.handleContainerInput(syncId, screenSlot, 0, ContainerInput.PICKUP, mc.player);
             mc.gameMode.handleContainerInput(syncId, 6, 0, ContainerInput.PICKUP, mc.player);
             if (!chestStack.isEmpty()) {
@@ -1112,14 +1112,14 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private int E() {
+   private int findBestPickaxeSlot() {
       int bestSlot = -1;
       int bestDurability = -1;
 
       for (int slot = 0; slot < 36; slot++) {
          ItemStack stack = mc.player.getInventory().getItem(slot);
-         if (stack.getItem().builtInRegistryHolder().is(ItemTags.PICKAXES) && !this.b(stack)) {
-            int durability = this.d(stack);
+         if (stack.getItem().builtInRegistryHolder().is(ItemTags.PICKAXES) && !this.isLowDurability(stack)) {
+            int durability = this.getRemainingDurability(stack);
             if (durability > bestDurability) {
                bestDurability = durability;
                bestSlot = slot;
@@ -1130,14 +1130,14 @@ public class FastMoveatAi extends Module {
       return bestSlot;
    }
 
-   private int F() {
+   private int findBestElytraSlot() {
       int bestSlot = -1;
       int bestDurability = -1;
 
       for (int slot = 0; slot < 36; slot++) {
          ItemStack stack = mc.player.getInventory().getItem(slot);
-         if (this.a(stack)) {
-            int durability = this.d(stack);
+         if (this.isUsableElytra(stack)) {
+            int durability = this.getRemainingDurability(stack);
             if (durability > bestDurability) {
                bestDurability = durability;
                bestSlot = slot;
@@ -1148,15 +1148,15 @@ public class FastMoveatAi extends Module {
       return bestSlot;
    }
 
-   private boolean a(ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() == Items.ELYTRA && InventoryView.isFlyEnabled(stack) && !this.b(stack);
+   private boolean isUsableElytra(ItemStack stack) {
+      return !stack.isEmpty() && stack.getItem() == Items.ELYTRA && InventoryView.isFlyEnabled(stack) && !this.isLowDurability(stack);
    }
 
-   private boolean b(ItemStack stack) {
-      return stack.isDamageableItem() && this.c(stack) <= this.minDurability.getValueInt();
+   private boolean isLowDurability(ItemStack stack) {
+      return stack.isDamageableItem() && this.getDurabilityPercent(stack) <= this.minDurability.getValueInt();
    }
 
-   private int c(ItemStack stack) {
+   private int getDurabilityPercent(ItemStack stack) {
       if (!stack.isDamageableItem()) {
          return 100;
       }
@@ -1165,24 +1165,24 @@ public class FastMoveatAi extends Module {
       return maxDamage <= 0 ? 100 : Math.max(0, maxDamage - stack.getDamageValue()) * 100 / maxDamage;
    }
 
-   private int d(ItemStack stack) {
+   private int getRemainingDurability(ItemStack stack) {
       return !stack.isDamageableItem() ? Integer.MAX_VALUE : Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
    }
 
-   private int a(int inventorySlot) {
+   private int toScreenSlot(int inventorySlot) {
       return inventorySlot < 9 ? inventorySlot + 36 : inventorySlot;
    }
 
-   private Direction j(BlockPos pos) {
+   private Direction getReachableSide(BlockPos pos) {
       Direction side = BlockUtil.getClickSideStrict(pos);
       if (side == null) {
          return null;
       } else {
-         return this.b(pos, side) ? side : null;
+         return this.isSideInReach(pos, side) ? side : null;
       }
    }
 
-   private boolean b(BlockPos pos, Direction side) {
+   private boolean isSideInReach(BlockPos pos, Direction side) {
       Vec3 hitVec = pos.getCenter()
          .add(
             side.getStepX() * 0.5,
@@ -1193,43 +1193,43 @@ public class FastMoveatAi extends Module {
       return mc.player.getEyePosition().distanceToSqr(hitVec) <= reach * reach;
    }
 
-   private BlockPos k(BlockPos target) {
+   private BlockPos findBlockToMine(BlockPos target) {
       if (mc.player != null && mc.level != null) {
          Vec3 feet = mc.player.position();
          if (!mc.player.isFallFlying()) {
-            BlockPos takeoffObstacle = this.h(feet);
+            BlockPos takeoffObstacle = this.findObstacleAtFeet(feet);
             if (takeoffObstacle != null) {
                return takeoffObstacle;
             }
          }
 
-         Vec3 dir = this.m(target);
+         Vec3 dir = this.getDirectionToTarget(target);
          if (dir.lengthSqr() < 0.0001) {
             return null;
          }
 
          dir = dir.normalize();
          double max = this.mineRange.getValue();
-         BlockPos currentSpaceBlock = this.a(feet, max);
+         BlockPos currentSpaceBlock = this.findBlockInReach(feet, max);
          if (currentSpaceBlock != null) {
             return currentSpaceBlock;
          }
 
-         Vec3 localRoute = this.a(feet, dir);
+         Vec3 localRoute = this.findBestDetourWaypoint(feet, dir);
          if (localRoute != null) {
-            this.an = localRoute;
+            this.detourWaypoint = localRoute;
             return null;
          }
 
-         Vec3 clearAirWaypoint = this.a(feet, dir, max);
+         Vec3 clearAirWaypoint = this.findClearDetour(feet, dir, max);
          if (clearAirWaypoint != null) {
-            this.an = clearAirWaypoint;
+            this.detourWaypoint = clearAirWaypoint;
             return null;
          }
 
          for (double d = 0.5; d <= max; d += 0.5) {
-            if (!mc.player.isFallFlying() || !this.d(feet, dir, d)) {
-               BlockPos pos = this.a(feet.add(dir.scale(d)), max);
+            if (!mc.player.isFallFlying() || !this.isElytraPathClear(feet, dir, d)) {
+               BlockPos pos = this.findBlockInReach(feet.add(dir.scale(d)), max);
                if (pos != null) {
                   return pos;
                }
@@ -1242,24 +1242,24 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private Vec3 a(Vec3 feet, Vec3 dir, double distance) {
+   private Vec3 findClearDetour(Vec3 feet, Vec3 dir, double distance) {
       Vec3 forward = feet.add(dir.scale(distance));
-      if (this.c(feet, dir, distance)) {
-         return this.d(forward);
+      if (this.isRouteClear(feet, dir, distance)) {
+         return this.toAimPoint(forward);
       }
 
       Vec3 side = new Vec3(-dir.z, 0.0, dir.x).normalize();
       Vec3 left = forward.add(side.scale(1.0));
-      if (this.c(feet.add(side.scale(1.0)), dir, distance)) {
-         return this.d(left);
+      if (this.isRouteClear(feet.add(side.scale(1.0)), dir, distance)) {
+         return this.toAimPoint(left);
       }
 
       Vec3 right = forward.add(side.scale(-1.0));
-      return this.c(feet.add(side.scale(-1.0)), dir, distance) ? this.d(right) : null;
+      return this.isRouteClear(feet.add(side.scale(-1.0)), dir, distance) ? this.toAimPoint(right) : null;
    }
 
-   private Vec3 a(Vec3 feet, Vec3 targetDir) {
-      Vec3 forward = this.e(targetDir);
+   private Vec3 findBestDetourWaypoint(Vec3 feet, Vec3 targetDir) {
+      Vec3 forward = this.toHorizontalDirection(targetDir);
       if (forward == null) {
          return null;
       }
@@ -1267,19 +1267,19 @@ public class FastMoveatAi extends Module {
       Vec3 side = new Vec3(-forward.z, 0.0, forward.x).normalize();
       Vec3[] candidates = new Vec3[]{
          forward,
-         this.e(forward.add(side)),
-         this.e(forward.subtract(side)),
+         this.toHorizontalDirection(forward.add(side)),
+         this.toHorizontalDirection(forward.subtract(side)),
          side,
          side.scale(-1.0),
-         this.e(forward.scale(-1.0).add(side)),
-         this.e(forward.scale(-1.0).subtract(side))
+         this.toHorizontalDirection(forward.scale(-1.0).add(side)),
+         this.toHorizontalDirection(forward.scale(-1.0).subtract(side))
       };
       Vec3 best = null;
       double bestScore = Double.NEGATIVE_INFINITY;
 
       for (Vec3 candidate : candidates) {
-         if (candidate != null && this.b(feet, candidate)) {
-            double clearDistance = this.b(feet, candidate, 6.0);
+         if (candidate != null && this.canStepThrough(feet, candidate)) {
+            double clearDistance = this.measureClearDistance(feet, candidate, 6.0);
             if (!(clearDistance < 2.5)) {
                double progress = candidate.dot(forward);
                if (!(progress < -0.25)) {
@@ -1301,35 +1301,35 @@ public class FastMoveatAi extends Module {
          6.0,
          Math.max(
             2.5,
-            this.b(feet, best, 6.0) - 0.5
+            this.measureClearDistance(feet, best, 6.0) - 0.5
          )
       );
       Vec3 routeFeet = feet.add(best.scale(step));
-      return this.d(routeFeet);
+      return this.toAimPoint(routeFeet);
    }
 
-   private Vec3 d(Vec3 feetPos) {
+   private Vec3 toAimPoint(Vec3 feetPos) {
       return mc.player != null && mc.player.isFallFlying()
          ? feetPos.add(0.0, mc.player.getEyeY() - mc.player.getY(), 0.0)
          : new Vec3(feetPos.x, Mth.floor(feetPos.y) + 1.0, feetPos.z);
    }
 
-   private boolean b(Vec3 feet, Vec3 dir) {
-      if (!this.f(feet.add(dir.scale(1.0)))) {
+   private boolean canStepThrough(Vec3 feet, Vec3 dir) {
+      if (!this.isPassable(feet.add(dir.scale(1.0)))) {
          return false;
       }
 
       Vec3 side = new Vec3(-dir.z, 0.0, dir.x).normalize();
       Vec3 leftEntry = feet.add(dir.scale(1.0)).add(side.scale(0.31));
       Vec3 rightEntry = feet.add(dir.scale(1.0)).add(side.scale(-0.31));
-      return this.f(leftEntry) && this.f(rightEntry);
+      return this.isPassable(leftEntry) && this.isPassable(rightEntry);
    }
 
-   private double b(Vec3 feet, Vec3 dir, double maxDistance) {
+   private double measureClearDistance(Vec3 feet, Vec3 dir, double maxDistance) {
       double clear = 0.0;
 
       for (double d = 0.5;
-         d <= maxDistance && this.f(feet.add(dir.scale(d)));
+         d <= maxDistance && this.isPassable(feet.add(dir.scale(d)));
          d += 0.5
       ) {
          clear = d;
@@ -1338,18 +1338,18 @@ public class FastMoveatAi extends Module {
       return clear;
    }
 
-   private Vec3 e(Vec3 vec) {
+   private Vec3 toHorizontalDirection(Vec3 vec) {
       Vec3 horizontal = new Vec3(vec.x, 0.0, vec.z);
       return horizontal.lengthSqr() < 0.0001 ? null : horizontal.normalize();
    }
 
-   private boolean c(Vec3 startFeet, Vec3 dir, double distance) {
+   private boolean isRouteClear(Vec3 startFeet, Vec3 dir, double distance) {
       if (mc.player != null && mc.player.isFallFlying()) {
-         return this.d(startFeet, dir, distance);
+         return this.isElytraPathClear(startFeet, dir, distance);
       }
 
       for (double d = 0.5; d <= distance; d += 0.5) {
-         if (!this.g(startFeet.add(dir.scale(d)))) {
+         if (!this.isWalkPassable(startFeet.add(dir.scale(d)))) {
             return false;
          }
       }
@@ -1357,17 +1357,17 @@ public class FastMoveatAi extends Module {
       return true;
    }
 
-   private boolean f(Vec3 feetPos) {
-      return mc.player != null && mc.player.isFallFlying() ? this.i(feetPos) : this.g(feetPos);
+   private boolean isPassable(Vec3 feetPos) {
+      return mc.player != null && mc.player.isFallFlying() ? this.isBoxFree(feetPos) : this.isWalkPassable(feetPos);
    }
 
-   private boolean g(Vec3 feetPos) {
+   private boolean isWalkPassable(Vec3 feetPos) {
       int x = Mth.floor(feetPos.x);
       int minY = Mth.floor(feetPos.y);
       int z = Mth.floor(feetPos.z);
 
       for (int y = minY; y < minY + 2; y++) {
-         if (this.u(new BlockPos(x, y, z))) {
+         if (this.isSolidObstacle(new BlockPos(x, y, z))) {
             return false;
          }
       }
@@ -1375,8 +1375,8 @@ public class FastMoveatAi extends Module {
       return true;
    }
 
-   private Vec3 l(BlockPos target) {
-      Vec3 dir = this.m(target);
+   private Vec3 computeFallbackWaypoint(BlockPos target) {
+      Vec3 dir = this.getDirectionToTarget(target);
       if (dir.lengthSqr() < 0.0001) {
          dir = mc.player.getViewVector(1.0F);
       }
@@ -1395,7 +1395,7 @@ public class FastMoveatAi extends Module {
       );
    }
 
-   private BlockPos h(Vec3 feetPos) {
+   private BlockPos findObstacleAtFeet(Vec3 feetPos) {
       int x = Mth.floor(feetPos.x);
       int minY = (int)Math.floor(feetPos.y);
       int maxY = minY + 3 - 1;
@@ -1405,7 +1405,7 @@ public class FastMoveatAi extends Module {
 
       for (int y = minY; y <= maxY; y++) {
          BlockPos pos = new BlockPos(x, y, z);
-         if (this.v(pos)) {
+         if (this.isReachableObstacle(pos)) {
             double distanceSq = mc.player.getEyePosition().distanceToSqr(pos.getCenter());
             if (distanceSq < bestDistanceSq) {
                bestPos = pos;
@@ -1417,36 +1417,36 @@ public class FastMoveatAi extends Module {
       return bestPos;
    }
 
-   private Vec3 m(BlockPos target) {
-      Vec3 aim = this.n(target);
+   private Vec3 getDirectionToTarget(BlockPos target) {
+      Vec3 aim = this.getWaypoint(target);
       Vec3 from = mc.player.position().add(0.0, 1.0, 0.0);
       Vec3 dir = aim.subtract(from);
       return dir.lengthSqr() > 0.0001 ? dir : mc.player.getViewVector(1.0F);
    }
 
-   private Vec3 n(BlockPos target) {
-      if (this.an != null) {
-         if (!(mc.player.position().distanceToSqr(this.an) <= 4.0)) {
-            return this.an;
+   private Vec3 getWaypoint(BlockPos target) {
+      if (this.detourWaypoint != null) {
+         if (!(mc.player.position().distanceToSqr(this.detourWaypoint) <= 4.0)) {
+            return this.detourWaypoint;
          }
 
-         this.an = null;
+         this.detourWaypoint = null;
       }
 
       if (this.mode.is(FastMoveatAi.Mode.path)) {
-         Vec3 pathWaypoint = this.p(target);
+         Vec3 pathWaypoint = this.getPathWaypoint(target);
          if (pathWaypoint != null) {
             return pathWaypoint;
          }
       }
 
-      return this.o(target);
+      return this.computeDirectWaypoint(target);
    }
 
-   private Vec3 o(BlockPos target) {
+   private Vec3 computeDirectWaypoint(BlockPos target) {
       Vec3 playerPos = mc.player.position();
-      double cruiseY = this.b(target);
-      double waypointY = this.a(target, playerPos, cruiseY);
+      double cruiseY = this.getCruiseY(target);
+      double waypointY = this.computeWaypointY(target, playerPos, cruiseY);
       Vec3 targetAir = new Vec3(
          target.getX() + 0.5, waypointY, target.getZ() + 0.5
       );
@@ -1462,8 +1462,8 @@ public class FastMoveatAi extends Module {
       return new Vec3(playerPos.x + dx / horizontal * step, waypointY, playerPos.z + dz / horizontal * step);
    }
 
-   private double a(BlockPos target, Vec3 playerPos, double cruiseY) {
-      if (!this.b()) {
+   private double computeWaypointY(BlockPos target, Vec3 playerPos, double cruiseY) {
+      if (!this.needsCruiseAltitude()) {
          return cruiseY;
       }
 
@@ -1483,15 +1483,15 @@ public class FastMoveatAi extends Module {
       return Mth.lerp(t, targetY, cruiseY);
    }
 
-   private Vec3 p(BlockPos target) {
+   private Vec3 getPathWaypoint(BlockPos target) {
       if (mc.player != null && mc.level != null) {
-         if (!this.G()) {
+         if (!this.isPathModeAvailable()) {
             return null;
          }
 
          this.aP--;
          if (this.aL == null || !this.aL.equals(target) || this.aP <= 0 || this.aR.isEmpty()) {
-            this.q(target);
+            this.recomputePath(target);
          }
 
          if (this.aR.isEmpty()) {
@@ -1519,10 +1519,10 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private void q(BlockPos target) {
+   private void recomputePath(BlockPos target) {
    }
 
-   private boolean G() {
+   private boolean isPathModeAvailable() {
       if (!this.aK) {
          this.sendMessage("[FastMoveatAi] Path mode is disabled (nether-pathfinder removed), falling back to Client mode.");
          this.aK = true;
@@ -1531,35 +1531,35 @@ public class FastMoveatAi extends Module {
       return false;
    }
 
-   private int H() {
+   private int getPathVersion() {
       return 1;
    }
 
-   private int b(int dimension) {
+   private int getDimensionHeight(int dimension) {
       return 256;
    }
 
-   private int c(int worldY) {
+   private int clampWorldY(int worldY) {
       return Mth.clamp(worldY, 0, this.aJ - 1);
    }
 
-   private int d(int pathY) {
+   private int toWorldY(int pathY) {
       return pathY;
    }
 
-   private BlockPos a(long packed) {
-      int x = a(packed >> 38, 26);
-      int y = a(packed >> 26, 12);
-      int z = a(packed, 26);
-      return new BlockPos(x, this.d(y), z);
+   private BlockPos unpackBlockPos(long packed) {
+      int x = unpackSigned(packed >> 38, 26);
+      int y = unpackSigned(packed >> 26, 12);
+      int z = unpackSigned(packed, 26);
+      return new BlockPos(x, this.toWorldY(y), z);
    }
 
-   private static int a(long value, int bits) {
+   private static int unpackSigned(long packed, int bits) {
       int shift = 64 - bits;
-      return (int)(value << shift >> shift);
+      return (int)(packed << shift >> shift);
    }
 
-   private Vec3 r(BlockPos pos) {
+   private Vec3 getWaypointVec(BlockPos pos) {
       double y = pos.getY() + 0.5;
       if (mc.player != null && mc.player.isFallFlying()) {
          y = pos.getY() + (mc.player.getEyeY() - mc.player.getY());
@@ -1568,17 +1568,17 @@ public class FastMoveatAi extends Module {
       return new Vec3(pos.getX() + 0.5, y, pos.getZ() + 0.5);
    }
 
-   private void a(BlockPos center, int radius) {
+   private void loadPathRegion(BlockPos center, int radius) {
    }
 
-   private void s(BlockPos pos) {
+   private void invalidateChunk(BlockPos pos) {
       if (this.aH != 0L) {
-         this.aS.remove(a(pos.getX() >> 4, pos.getZ() >> 4));
+         this.aS.remove(packChunkPos(pos.getX() >> 4, pos.getZ() >> 4));
          this.aP = 0;
       }
    }
 
-   private boolean t(BlockPos pos) {
+   private boolean isSolidBlock(BlockPos pos) {
       if (mc.level == null) {
          return true;
       }
@@ -1587,28 +1587,28 @@ public class FastMoveatAi extends Module {
       return !state.isAir() && state.getFluidState().isEmpty() && !state.getCollisionShape(mc.level, pos).isEmpty();
    }
 
-   private static long a(int chunkX, int chunkZ) {
+   private static long packChunkPos(int chunkX, int chunkZ) {
       return (long)chunkX << 32 ^ chunkZ & 4294967295L;
    }
 
-   private void I() {
+   private void resetPath() {
       this.aL = null;
       this.aP = 0;
       this.aQ = 0;
       this.aR.clear();
    }
 
-   private void J() {
+   private void resetPathfinder() {
       this.aH = 0L;
       this.aI = -1;
       this.aJ = 256;
       this.aS.clear();
-      this.I();
+      this.resetPath();
    }
 
-   private BlockPos a(Vec3 feetPos, double maxReach) {
+   private BlockPos findBlockInReach(Vec3 feetPos, double maxReach) {
       if (mc.player != null && mc.player.isFallFlying()) {
-         return this.b(feetPos, maxReach);
+         return this.findElytraBlockInReach(feetPos, maxReach);
       }
 
       int x = Mth.floor(feetPos.x);
@@ -1621,7 +1621,7 @@ public class FastMoveatAi extends Module {
 
       for (int y = minY; y <= maxY; y++) {
          BlockPos pos = new BlockPos(x, y, z);
-         if (this.v(pos)) {
+         if (this.isReachableObstacle(pos)) {
             double distanceSq = mc.player.getEyePosition().distanceToSqr(pos.getCenter());
             if (distanceSq <= maxDistanceSq && distanceSq < bestDistanceSq) {
                bestPos = pos;
@@ -1633,12 +1633,12 @@ public class FastMoveatAi extends Module {
       return bestPos;
    }
 
-   private BlockPos b(Vec3 feetPos, double maxReach) {
-      if (this.i(feetPos)) {
+   private BlockPos findElytraBlockInReach(Vec3 feetPos, double maxReach) {
+      if (this.isBoxFree(feetPos)) {
          return null;
       }
 
-      AABB box = this.j(feetPos);
+      AABB box = this.getPlayerBoxAt(feetPos);
       int minX = Mth.floor(box.minX);
       int maxX = Mth.floor(box.maxX - 1e-07);
       int minY = Mth.floor(box.minY);
@@ -1653,7 +1653,7 @@ public class FastMoveatAi extends Module {
          for (int y = minY; y <= maxY; y++) {
             for (int z = minZ; z <= maxZ; z++) {
                BlockPos pos = new BlockPos(x, y, z);
-               if (this.v(pos) && this.a(pos, box)) {
+               if (this.isReachableObstacle(pos) && this.collidesWithBox(pos, box)) {
                   double distanceSq = mc.player.getEyePosition().distanceToSqr(pos.getCenter());
                   if (distanceSq <= maxDistanceSq && distanceSq < bestDistanceSq) {
                      bestPos = pos;
@@ -1667,42 +1667,42 @@ public class FastMoveatAi extends Module {
       return bestPos;
    }
 
-   private boolean d(Vec3 startFeet, Vec3 dir, double distance) {
-      Vec3 horizontal = this.e(dir);
+   private boolean isElytraPathClear(Vec3 startFeet, Vec3 dir, double distance) {
+      Vec3 horizontal = this.toHorizontalDirection(dir);
       if (horizontal == null) {
-         return this.i(startFeet);
+         return this.isBoxFree(startFeet);
       }
 
       for (double d = 0.25; d <= distance; d += 0.25) {
-         if (!this.i(startFeet.add(horizontal.scale(d)))) {
+         if (!this.isBoxFree(startFeet.add(horizontal.scale(d)))) {
             return false;
          }
       }
 
-      return this.i(startFeet.add(horizontal.scale(distance)));
+      return this.isBoxFree(startFeet.add(horizontal.scale(distance)));
    }
 
-   private boolean i(Vec3 feetPos) {
+   private boolean isBoxFree(Vec3 feetPos) {
       if (mc.player != null && mc.level != null) {
-         AABB box = this.j(feetPos).inflate(-0.02);
+         AABB box = this.getPlayerBoxAt(feetPos).inflate(-0.02);
          return !mc.level.getBlockCollisions(mc.player, box).iterator().hasNext();
       } else {
          return false;
       }
    }
 
-   private AABB j(Vec3 feetPos) {
+   private AABB getPlayerBoxAt(Vec3 feetPos) {
       AABB current = mc.player.getBoundingBox();
       return current.move(feetPos.x - mc.player.getX(), feetPos.y - current.minY, feetPos.z - mc.player.getZ());
    }
 
-   private boolean a(BlockPos pos, AABB box) {
+   private boolean collidesWithBox(BlockPos pos, AABB box) {
       BlockState state = mc.level.getBlockState(pos);
       VoxelShape shape = state.getCollisionShape(mc.level, pos);
       return !shape.isEmpty() && shape.bounds().move(pos).intersects(box);
    }
 
-   private boolean u(BlockPos pos) {
+   private boolean isSolidObstacle(BlockPos pos) {
       BlockState state = mc.level.getBlockState(pos);
       if (!state.isAir() && state.getFluidState().isEmpty()) {
          return state.getDestroySpeed(mc.level, pos) < 0.0F
@@ -1713,31 +1713,31 @@ public class FastMoveatAi extends Module {
       }
    }
 
-   private boolean v(BlockPos pos) {
-      return this.u(pos) && this.j(pos) != null;
+   private boolean isReachableObstacle(BlockPos pos) {
+      return this.isSolidObstacle(pos) && this.getReachableSide(pos) != null;
    }
 
-   private BlockPos K() {
+   private BlockPos getConfiguredTarget() {
       return new BlockPos(this.targetX.getValueInt(), this.sliderSetting.getValueInt(), this.targetZ.getValueInt());
    }
 
-   private void L() {
-      this.X = false;
-      this.Y = 0;
+   private void resetNavigationState() {
+      this.navigating = false;
+      this.stuckTicks = 0;
       this.pos2 = null;
       this.aM = FastMoveatAi.AxisStage.Z;
       this.aN = 0;
       this.aO = 0;
-      this.al = false;
-      this.am = 0.0;
-      this.an = null;
-      this.I();
+      this.cruiseYComputed = false;
+      this.cachedCruiseY = 0.0;
+      this.detourWaypoint = null;
+      this.resetPath();
       this.aD = 0;
       this.aE = null;
       this.aF = 0;
       this.aG = false;
-      this.ac = false;
-      this.ad = 0;
+      this.emergencyHealing = false;
+      this.healCooldownTicks = 0;
    }
 
    private static String format(BlockPos pos) {

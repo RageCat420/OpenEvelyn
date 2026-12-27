@@ -75,27 +75,27 @@ public class ColorSetting extends Setting {
       return this.value;
    }
 
-   public void setValue(Color value) {
-      this.value = value;
+   public void setValue(Color newColor) {
+      this.value = newColor;
    }
 
-   public void setValue(int value) {
-      this.value = new Color(value, true);
+   public void setValue(int argb) {
+      this.value = new Color(argb, true);
    }
 
    public void setSync(boolean sync) {
       this.sync = sync;
    }
 
-   public ColorSetting injectBoolean(boolean value) {
+   public ColorSetting injectBoolean(boolean defaultState) {
       this.injectBoolean = true;
-      this.defaultBooleanValue = value;
-      this.booleanValue = value;
+      this.defaultBooleanValue = defaultState;
+      this.booleanValue = defaultState;
       return this;
    }
 
-   public ColorSetting allowClientColor(boolean value) {
-      this.allowClientColor = value;
+   public ColorSetting allowClientColor(boolean allowed) {
+      this.allowClientColor = allowed;
       return this;
    }
 

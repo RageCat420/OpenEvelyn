@@ -25,37 +25,37 @@ public record InputBind(int keyBind, InputBind.BindAction action, Set<InputBind.
       this.modifiers = modifiers;
    }
 
-   public InputBind(int var1) {
-      this(var1, InputBind.BindAction.TOGGLE, Set.of());
+   public InputBind(int slotId) {
+      this(slotId, InputBind.BindAction.TOGGLE, Set.of());
    }
 
    public boolean isUnbound() {
       return this.keyBind == -1;
    }
 
-   public boolean matchesKey(int var1) {
-      return !KeybindUtils.isMouseButton(this.keyBind) && this.keyBind == var1;
+   public boolean matchesKey(int keyCode) {
+      return !KeybindUtils.isMouseButton(this.keyBind) && this.keyBind == keyCode;
    }
 
-   public boolean matchesMouse(int var1) {
-      return KeybindUtils.isMouseButton(this.keyBind) && KeybindUtils.decodeMouseButton(this.keyBind) == var1;
+   public boolean matchesMouse(int mouseButton) {
+      return KeybindUtils.isMouseButton(this.keyBind) && KeybindUtils.decodeMouseButton(this.keyBind) == mouseButton;
    }
 
-   public boolean matchesModifiers(int var1) {
-      return this.modifiers.stream().allMatch(var1x -> var1x.isActive(var1));
+   public boolean matchesModifiers(int modifierMask) {
+      return this.modifiers.stream().allMatch(requiredModifier -> requiredModifier.isActive(modifierMask));
    }
 
-   public boolean isAffectedByKeyRelease(int var1) {
-      if (this.matchesKey(var1)) {
+   public boolean isAffectedByKeyRelease(int keyCode) {
+      if (this.matchesKey(keyCode)) {
          return true;
       }
 
-      InputBind.Modifier modifier = InputBind.Modifier.fromKeyCode(var1);
+      InputBind.Modifier modifier = InputBind.Modifier.fromKeyCode(keyCode);
       return modifier != null && this.modifiers.contains(modifier) && !modifier.isAnyPressed();
    }
 
-   public InputBind withKey(int var1) {
-      return var1 == -1 ? UNBOUND : new InputBind(var1, this.action, this.modifiers);
+   public InputBind withKey(int keyCode) {
+      return keyCode == -1 ? UNBOUND : new InputBind(keyCode, this.action, this.modifiers);
    }
 
    public JsonObject toJson() {
@@ -64,7 +64,7 @@ public record InputBind(int keyBind, InputBind.BindAction action, Set<InputBind.
       json.addProperty("action", this.action.tag());
       if (!this.modifiers.isEmpty()) {
          JsonArray array = new JsonArray();
-         this.modifiers.forEach(var1x -> array.add(var1x.tag()));
+         this.modifiers.forEach(boundModifier -> array.add(boundModifier.tag()));
          json.add("modifiers", array);
       }
 
@@ -81,7 +81,7 @@ public record InputBind(int keyBind, InputBind.BindAction action, Set<InputBind.
       }
 
       JsonObject json2 = json3.getAsJsonObject();
-      int var2 = json2.has("boundKey") ? json2.get("boundKey").getAsInt() : -1;
+      int keyCode = json2.has("boundKey") ? json2.get("boundKey").getAsInt() : -1;
       InputBind.BindAction bindAction = json2.has("action") ? InputBind.BindAction.fromTag(json2.get("action").getAsString()) : InputBind.BindAction.TOGGLE;
       EnumSet enumSet = EnumSet.noneOf(InputBind.Modifier.class);
       if (json2.has("modifiers") && json2.get("modifiers").isJsonArray()) {
@@ -93,7 +93,7 @@ public record InputBind(int keyBind, InputBind.BindAction action, Set<InputBind.
          }
       }
 
-      return new InputBind(var2, bindAction, enumSet);
+      return new InputBind(keyCode, bindAction, enumSet);
    }
 
    public String renderText() {
@@ -169,13 +169,13 @@ public record InputBind(int keyBind, InputBind.BindAction action, Set<InputBind.
          return this.displayName;
       }
 
-      public boolean isActive(int var1) {
-         return (var1 & this.bitMask) != 0;
+      public boolean isActive(int mask) {
+         return (mask & this.bitMask) != 0;
       }
 
       public boolean isAnyPressed() {
-         for (int var4 : this.keyCodes) {
-            if (KeybindUtils.isPressed(var4)) {
+         for (int keyCode : this.keyCodes) {
+            if (KeybindUtils.isPressed(keyCode)) {
                return true;
             }
          }
@@ -197,10 +197,10 @@ public record InputBind(int keyBind, InputBind.BindAction action, Set<InputBind.
          return null;
       }
 
-      public static InputBind.Modifier fromKeyCode(int var0) {
+      public static InputBind.Modifier fromKeyCode(int keyCode) {
          for (InputBind.Modifier modifier : values()) {
-            for (int var8 : modifier.keyCodes) {
-               if (var8 == var0) {
+            for (int candidateCode : modifier.keyCodes) {
+               if (candidateCode == keyCode) {
                   return modifier;
                }
             }

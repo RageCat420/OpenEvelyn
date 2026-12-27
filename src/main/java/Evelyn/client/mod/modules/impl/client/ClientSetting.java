@@ -19,13 +19,13 @@ public class ClientSetting extends Module {
    public final EnumSetting<ClientSetting.MainMenuBg> mainMenuBg = this.add(
       new EnumSetting<ClientSetting.MainMenuBg>("MainMenuBg", DEFAULT_MAIN_MENU_BG, () -> this.page.is(ClientSetting.Page.Gui)) {
          @Override
-         public void loadSetting(String value) {
-            super.loadSetting("VIDEO".equalsIgnoreCase(value) ? "IMAGE" : value);
+         public void loadSetting(String name) {
+            super.loadSetting("VIDEO".equalsIgnoreCase(name) ? "IMAGE" : name);
          }
 
          @Override
-         public void setEnumValue(String value) {
-            super.setEnumValue("VIDEO".equalsIgnoreCase(value) ? "IMAGE" : value);
+         public void setEnumValue(String name) {
+            super.setEnumValue("VIDEO".equalsIgnoreCase(name) ? "IMAGE" : name);
          }
       }
    );

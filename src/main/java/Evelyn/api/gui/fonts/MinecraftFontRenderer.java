@@ -60,8 +60,8 @@ public final class MinecraftFontRenderer extends FontRenderer {
       }
    }
 
-   private static int channel(float value) {
-      return Math.min(255, Math.max(0, Math.round(value * 255.0F)));
+   private static int channel(float normalized) {
+      return Math.min(255, Math.max(0, Math.round(normalized * 255.0F)));
    }
 
    @Override

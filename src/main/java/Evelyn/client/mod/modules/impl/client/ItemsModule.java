@@ -63,53 +63,53 @@ public class ItemsModule extends Module {
          this.x = this.xOffset.getValueInt() - this.offset.getValueInt();
          this.y = this.yOffset.getValueInt();
          if (this.crystal.getValue()) {
-            this.displayItem.setCount(this.a(Items.END_CRYSTAL));
-            this.a(this.displayItem.get());
+            this.displayItem.setCount(this.getItemCount(Items.END_CRYSTAL));
+            this.drawItem(this.displayItem.get());
          }
 
          if (this.xp.getValue()) {
-            this.displayItem2.setCount(this.a(Items.EXPERIENCE_BOTTLE));
-            this.a(this.displayItem2.get());
+            this.displayItem2.setCount(this.getItemCount(Items.EXPERIENCE_BOTTLE));
+            this.drawItem(this.displayItem2.get());
          }
 
          if (this.pearl.getValue()) {
-            this.displayItem3.setCount(this.a(Items.ENDER_PEARL));
-            this.a(this.displayItem3.get());
+            this.displayItem3.setCount(this.getItemCount(Items.ENDER_PEARL));
+            this.drawItem(this.displayItem3.get());
          }
 
          if (this.obsidian.getValue()) {
-            this.displayItem4.setCount(this.a(Items.OBSIDIAN));
-            this.a(this.displayItem4.get());
+            this.displayItem4.setCount(this.getItemCount(Items.OBSIDIAN));
+            this.drawItem(this.displayItem4.get());
          }
 
          if (this.egApple.getValue()) {
-            this.displayItem5.setCount(this.a(Items.ENCHANTED_GOLDEN_APPLE));
-            this.a(this.displayItem5.get());
+            this.displayItem5.setCount(this.getItemCount(Items.ENCHANTED_GOLDEN_APPLE));
+            this.drawItem(this.displayItem5.get());
          }
 
          if (this.gApple.getValue()) {
-            this.displayItem6.setCount(this.a(Items.GOLDEN_APPLE));
-            this.a(this.displayItem6.get());
+            this.displayItem6.setCount(this.getItemCount(Items.GOLDEN_APPLE));
+            this.drawItem(this.displayItem6.get());
          }
 
          if (this.totem.getValue()) {
-            this.displayItem7.setCount(this.a(Items.TOTEM_OF_UNDYING));
-            this.a(this.displayItem7.get());
+            this.displayItem7.setCount(this.getItemCount(Items.TOTEM_OF_UNDYING));
+            this.drawItem(this.displayItem7.get());
          }
 
          if (this.web.getValue()) {
-            this.displayItem8.setCount(this.a(Items.COBWEB));
-            this.a(this.displayItem8.get());
+            this.displayItem8.setCount(this.getItemCount(Items.COBWEB));
+            this.drawItem(this.displayItem8.get());
          }
 
          if (this.anchor.getValue()) {
-            this.displayItem9.setCount(this.a(Items.RESPAWN_ANCHOR));
-            this.a(this.displayItem9.get());
+            this.displayItem9.setCount(this.getItemCount(Items.RESPAWN_ANCHOR));
+            this.drawItem(this.displayItem9.get());
          }
 
          if (this.glowstone.getValue()) {
-            this.displayItem10.setCount(this.a(Items.GLOWSTONE));
-            this.a(this.displayItem10.get());
+            this.displayItem10.setCount(this.getItemCount(Items.GLOWSTONE));
+            this.drawItem(this.displayItem10.get());
          }
 
          if (this.piston.getValue()) {
@@ -117,28 +117,28 @@ public class ItemsModule extends Module {
             if (pistonCount > 0 || !this.hideEmpty.getValue()) {
                this.x = this.x + this.offset.getValueInt();
                this.displayItem11.setCount(Math.max(1, pistonCount));
-               this.a(this.displayItem11.get());
+               this.drawItem(this.displayItem11.get());
             }
          }
 
          if (this.redstone.getValue()) {
-            this.displayItem12.setCount(this.a(Items.REDSTONE_BLOCK));
-            this.a(this.displayItem12.get());
+            this.displayItem12.setCount(this.getItemCount(Items.REDSTONE_BLOCK));
+            this.drawItem(this.displayItem12.get());
          }
 
          if (this.enderChest.getValue()) {
-            this.displayItem13.setCount(this.a(Items.ENDER_CHEST));
-            this.a(this.displayItem13.get());
+            this.displayItem13.setCount(this.getItemCount(Items.ENDER_CHEST));
+            this.drawItem(this.displayItem13.get());
          }
 
          if (this.firework.getValue()) {
-            this.displayItem14.setCount(this.a(Items.FIREWORK_ROCKET));
-            this.a(this.displayItem14.get());
+            this.displayItem14.setCount(this.getItemCount(Items.FIREWORK_ROCKET));
+            this.drawItem(this.displayItem14.get());
          }
       }
    }
 
-   private int a(Item item) {
+   private int getItemCount(Item item) {
       int i = InventoryUtil.getItemCount(item);
       if (this.hideEmpty.getValue() && i == 0) {
          return 0;
@@ -148,7 +148,7 @@ public class ItemsModule extends Module {
       return Math.max(i, 1);
    }
 
-   private void a(ItemStack itemStack) {
+   private void drawItem(ItemStack itemStack) {
       this.drawContext.item(itemStack, this.x, this.y);
       this.drawContext.itemDecorations(mc.font, itemStack, this.x, this.y);
    }

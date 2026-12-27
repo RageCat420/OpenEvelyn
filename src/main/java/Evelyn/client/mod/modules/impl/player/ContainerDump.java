@@ -81,15 +81,15 @@ public final class ContainerDump extends Module {
    private Object world;
    private BlockPos pending;
    private AbstractContainerMenu abstractContainerMenu2;
-   private long i;
-   private long j;
-   private long k = -1L;
-   private int l = -1;
-   private int m;
-   private int n;
-   private boolean o;
-   private boolean p;
-   private volatile boolean q;
+   private long phaseStartTick;
+   private long nextDumpTick;
+   private long emptyScanStartTick = -1L;
+   private int pendingContainerId = -1;
+   private int dumpedContainerCount;
+   private int skippedContainerCount;
+   private boolean selfOpeningContainer;
+   private boolean selfSendingContainerClick;
+   private volatile boolean externalInteractionDetected;
 
    public ContainerDump() {
       super("ContainerDump", Module.Category.Player);
@@ -103,15 +103,15 @@ public final class ContainerDump extends Module {
       this.abstractContainerMenu2 = null;
       this.world = mc.level;
       this.phase = ContainerDump.Phase.SEARCH;
-      this.l = -1;
-      this.m = this.n = 0;
-      this.k = -1L;
-      this.o = this.p = this.q = false;
+      this.pendingContainerId = -1;
+      this.dumpedContainerCount = this.skippedContainerCount = 0;
+      this.emptyScanStartTick = -1L;
+      this.selfOpeningContainer = this.selfSendingContainerClick = this.externalInteractionDetected = false;
    }
 
    @Override
    public void onDisable() {
-      this.d();
+      this.closeActiveContainer();
       this.set.clear();
       this.abstractContainerMenu2 = null;
       this.pending = null;
@@ -120,7 +120,7 @@ public final class ContainerDump extends Module {
 
    @Override
    public String getInfo() {
-      return Integer.toString(this.m);
+      return Integer.toString(this.dumpedContainerCount);
    }
 
    @EventListener
@@ -128,10 +128,10 @@ public final class ContainerDump extends Module {
       if (!event.isPost()) {
          if (nullCheck() || mc.gameMode == null || this.world != mc.level || !mc.player.isAlive()) {
             this.disable();
-         } else if (this.q) {
+         } else if (this.externalInteractionDetected) {
             this.stop("已停止：检测到其他容器操作。", "Stopped: another container interaction.");
          } else {
-            long var2 = mc.level.getGameTime();
+            long gameTime = mc.level.getGameTime();
             switch (this.phase) {
                case SEARCH:
                   if (mc.screen != null || mc.player.containerMenu != mc.player.inventoryMenu) {
@@ -143,45 +143,45 @@ public final class ContainerDump extends Module {
                      return;
                   }
 
-                  this.pending = this.c();
+                  this.pending = this.findNearestContainer();
                   if (this.pending == null) {
-                     this.stop("一键丢弃完成：" + this.m + " 个容器，跳过 " + this.n + " 个。", "Finished: " + this.m + " containers, " + this.n + " skipped.");
+                     this.stop("一键丢弃完成：" + this.dumpedContainerCount + " 个容器，跳过 " + this.skippedContainerCount + " 个。", "Finished: " + this.dumpedContainerCount + " containers, " + this.skippedContainerCount + " skipped.");
                      return;
                   }
 
                   this.set.add(this.pending);
-                  this.l = -1;
+                  this.pendingContainerId = -1;
                   this.abstractContainerMenu2 = null;
-                  this.k = -1L;
+                  this.emptyScanStartTick = -1L;
                   this.phase = ContainerDump.Phase.OPENING;
-                  this.i = var2;
-                  this.o = true;
+                  this.phaseStartTick = gameTime;
+                  this.selfOpeningContainer = true;
 
                   try {
                      BlockUtil.clickBlock(this.pending, BlockUtil.getClickSide(this.pending), this.rotate.getValue(), false);
                      break;
                   } finally {
-                     this.o = false;
+                     this.selfOpeningContainer = false;
                   }
                case OPENING:
                   AbstractContainerMenu abstractContainerMenu = mc.player.containerMenu;
                   if (abstractContainerMenu != mc.player.inventoryMenu) {
-                     if (!this.a(abstractContainerMenu)) {
+                     if (!this.isSupportedMenu(abstractContainerMenu)) {
                         this.stop("已停止：容器类型不支持。", "Stopped: unsupported container menu.");
                         return;
                      }
 
                      this.abstractContainerMenu2 = abstractContainerMenu;
-                     if (this.l == abstractContainerMenu.containerId) {
+                     if (this.pendingContainerId == abstractContainerMenu.containerId) {
                         this.phase = ContainerDump.Phase.DUMPING;
-                        this.i = var2;
-                        this.j = var2;
+                        this.phaseStartTick = gameTime;
+                        this.nextDumpTick = gameTime;
                      }
                   }
 
-                  if (var2 - this.i
+                  if (gameTime - this.phaseStartTick
                      >= Math.ceil(
-                        this.a(
+                        this.clampSliderValue(
                               this.timeout,
                               8.0,
                               2.0,
@@ -189,7 +189,7 @@ public final class ContainerDump extends Module {
                            )
                            * 20.0
                      )) {
-                     this.a(false, var2);
+                     this.finishCurrentContainer(false, gameTime);
                   }
                   break;
                case DUMPING:
@@ -203,9 +203,9 @@ public final class ContainerDump extends Module {
                      return;
                   }
 
-                  if (var2 - this.i
+                  if (gameTime - this.phaseStartTick
                         >= Math.ceil(
-                           this.a(
+                           this.clampSliderValue(
                                  this.timeout,
                                  8.0,
                                  2.0,
@@ -213,20 +213,20 @@ public final class ContainerDump extends Module {
                               )
                               * 20.0
                         )
-                     || !this.a(this.pending)) {
-                     this.a(false, var2);
+                     || !this.isWithinReach(this.pending)) {
+                     this.finishCurrentContainer(false, gameTime);
                      return;
                   }
 
-                  if (var2 < this.j) {
+                  if (gameTime < this.nextDumpTick) {
                      return;
                   }
 
-                  int var5 = 0;
-                  boolean var6 = false;
+                  int thrownCount = 0;
+                  boolean hasItems = false;
 
                   for (Slot slot : this.abstractContainerMenu2.slots) {
-                     if (!this.a()) {
+                     if (!this.isEnvironmentValid()) {
                         if (this.isOn()) {
                            this.stop("已停止：容器操作环境已改变。", "Stopped: container interaction changed.");
                         }
@@ -234,19 +234,19 @@ public final class ContainerDump extends Module {
                         return;
                      }
 
-                     if (this.a(slot) && slot.hasItem()) {
-                        var6 = true;
+                     if (this.isContainerSlot(slot) && slot.hasItem()) {
+                        hasItems = true;
                         if (slot.mayPickup(mc.player)) {
-                           this.p = true;
+                           this.selfSendingContainerClick = true;
 
                            try {
                               mc.gameMode.handleContainerInput(this.abstractContainerMenu2.containerId, slot.index, 1, ContainerInput.THROW, mc.player);
                            } finally {
-                              this.p = false;
+                              this.selfSendingContainerClick = false;
                            }
 
-                           if (++var5
-                              >= (int)this.a(
+                           if (++thrownCount
+                              >= (int)this.clampSliderValue(
                                  this.stacksPerTick,
                                  4.0,
                                  1.0,
@@ -258,20 +258,20 @@ public final class ContainerDump extends Module {
                      }
                   }
 
-                  if (var6) {
-                     this.k = -1L;
-                  } else if (this.k < 0L) {
-                     this.k = var2;
-                  } else if (var2 - this.k >= 6L) {
-                     this.a(true, var2);
+                  if (hasItems) {
+                     this.emptyScanStartTick = -1L;
+                  } else if (this.emptyScanStartTick < 0L) {
+                     this.emptyScanStartTick = gameTime;
+                  } else if (gameTime - this.emptyScanStartTick >= 6L) {
+                     this.finishCurrentContainer(true, gameTime);
                      return;
                   }
 
-                  this.j = var2
+                  this.nextDumpTick = gameTime
                      + Math.max(
                         1L,
                         (long)Math.ceil(
-                           this.a(
+                           this.clampSliderValue(
                                  this.delay,
                                  50.0,
                                  0.0,
@@ -287,7 +287,7 @@ public final class ContainerDump extends Module {
                      return;
                   }
 
-                  if (var2 - this.i >= 2L) {
+                  if (gameTime - this.phaseStartTick >= 2L) {
                      this.phase = ContainerDump.Phase.SEARCH;
                   }
             }
@@ -298,32 +298,32 @@ public final class ContainerDump extends Module {
    @EventListener
    public void onContents(PacketEvent.MainReceive mainReceive) {
       if (this.phase == ContainerDump.Phase.OPENING && mainReceive.getPacket() instanceof ClientboundContainerSetContentPacket clientboundContainerSetContentPacket) {
-         this.l = clientboundContainerSetContentPacket.containerId();
+         this.pendingContainerId = clientboundContainerSetContentPacket.containerId();
       }
    }
 
    @EventListener
    public void onSend(PacketEvent.Send send) {
-      if (!this.o && this.phase != ContainerDump.Phase.SEARCH && send.getPacket() instanceof ServerboundUseItemOnPacket) {
-         this.q = true;
+      if (!this.selfOpeningContainer && this.phase != ContainerDump.Phase.SEARCH && send.getPacket() instanceof ServerboundUseItemOnPacket) {
+         this.externalInteractionDetected = true;
       }
 
-      if (!this.p
+      if (!this.selfSendingContainerClick
          && (this.phase == ContainerDump.Phase.OPENING || this.phase == ContainerDump.Phase.DUMPING)
          && send.getPacket() instanceof ServerboundContainerClickPacket) {
-         this.q = true;
+         this.externalInteractionDetected = true;
       }
    }
 
-   private boolean a(Slot slot) {
+   private boolean isContainerSlot(Slot slot) {
       return slot.container != mc.player.getInventory()
          && !(slot.container instanceof Inventory)
          && (!(this.abstractContainerMenu2 instanceof CrafterMenu) || !(slot.container instanceof ResultContainer));
    }
 
-   private boolean a() {
+   private boolean isEnvironmentValid() {
       return this.isOn()
-         && !this.q
+         && !this.externalInteractionDetected
          && !nullCheck()
          && mc.gameMode != null
          && this.world == mc.level
@@ -331,30 +331,30 @@ public final class ContainerDump extends Module {
          && this.abstractContainerMenu2 != null
          && mc.player.containerMenu == this.abstractContainerMenu2
          && this.abstractContainerMenu2.getCarried().isEmpty()
-         && this.a(this.pending);
+         && this.isWithinReach(this.pending);
    }
 
-   private double a(SliderSetting sliderSetting, double var2, double var4, double var6) {
-      double var8 = sliderSetting.getValue();
-      return Double.isFinite(var8) ? Math.max(var4, Math.min(var6, var8)) : var2;
+   private double clampSliderValue(SliderSetting sliderSetting, double y, double z, double alpha) {
+      double sliderSetting2 = sliderSetting.getValue();
+      return Double.isFinite(sliderSetting2) ? Math.max(z, Math.min(alpha, sliderSetting2)) : y;
    }
 
-   private double b() {
-      double var1 = mc.player.blockInteractionRange();
-      return Double.isFinite(var1)
+   private double getEffectiveRange() {
+      double blockInteractionRange2 = mc.player.blockInteractionRange();
+      return Double.isFinite(blockInteractionRange2)
          ? Math.min(
-            this.a(
+            this.clampSliderValue(
                this.range,
                4.5,
                1.0,
                6.0
             ),
-            Math.max(0.0, Math.min(6.0, var1))
+            Math.max(0.0, Math.min(6.0, blockInteractionRange2))
          )
          : 0.0;
    }
 
-   private boolean a(AbstractContainerMenu abstractContainerMenu) {
+   private boolean isSupportedMenu(AbstractContainerMenu abstractContainerMenu) {
       return abstractContainerMenu instanceof ChestMenu
          || abstractContainerMenu instanceof ShulkerBoxMenu
          || abstractContainerMenu instanceof HopperMenu
@@ -364,29 +364,29 @@ public final class ContainerDump extends Module {
          || abstractContainerMenu instanceof CrafterMenu;
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean isWithinReach(BlockPos pos) {
       if (pos == null) {
          return false;
       }
 
-      double var2 = this.b();
-      return mc.player.getEyePosition().distanceToSqr(pos.getCenter()) <= var2 * var2;
+      double reachRange = this.getEffectiveRange();
+      return mc.player.getEyePosition().distanceToSqr(pos.getCenter()) <= reachRange * reachRange;
    }
 
-   private BlockPos c() {
+   private BlockPos findNearestContainer() {
       BlockPos pos = null;
-      double var2 = 1.7976931348623157e+308;
+      double bestDistanceSqr = 1.7976931348623157e+308;
       Vec3 vec = mc.player.getEyePosition();
       BlockPos pos2 = BlockPos.containing(vec);
-      int var6 = (int)Math.ceil(this.b());
+      int searchRange = (int)Math.ceil(this.getEffectiveRange());
 
-      for (BlockPos pos3 : BlockPos.betweenClosed(pos2.offset(-var6, -var6, -var6), pos2.offset(var6, var6, var6))) {
-         if (!this.set.contains(pos3) && this.a(pos3) && mc.level.hasChunkAt(pos3)) {
+      for (BlockPos pos3 : BlockPos.betweenClosed(pos2.offset(-searchRange, -searchRange, -searchRange), pos2.offset(searchRange, searchRange, searchRange))) {
+         if (!this.set.contains(pos3) && this.isWithinReach(pos3) && mc.level.hasChunkAt(pos3)) {
             BlockEntity blockEntity = mc.level.getBlockEntity(pos3);
             if (blockEntity instanceof BaseContainerBlockEntity || this.enderChest.getValue() && blockEntity instanceof EnderChestBlockEntity) {
-               double var10 = vec.distanceToSqr(pos3.getCenter());
-               if (var10 < var2) {
-                  var2 = var10;
+               double distanceSqr = vec.distanceToSqr(pos3.getCenter());
+               if (distanceSqr < bestDistanceSqr) {
+                  bestDistanceSqr = distanceSqr;
                   pos = pos3.immutable();
                }
             }
@@ -396,24 +396,24 @@ public final class ContainerDump extends Module {
       return pos;
    }
 
-   private void a(boolean var1, long var2) {
-      if (var1) {
-         this.m++;
+   private void finishCurrentContainer(boolean positive, long gameTime) {
+      if (positive) {
+         this.dumpedContainerCount++;
          BlockState state2 = mc.level.getBlockState(this.pending);
          if (state2.getBlock() instanceof ChestBlock && state2.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
             this.set.add(this.pending.relative(ChestBlock.getConnectedDirection(state2)));
          }
       } else {
-         this.n++;
+         this.skippedContainerCount++;
       }
 
-      this.d();
+      this.closeActiveContainer();
       this.abstractContainerMenu2 = null;
       this.phase = ContainerDump.Phase.CLOSING;
-      this.i = var2;
+      this.phaseStartTick = gameTime;
    }
 
-   private void d() {
+   private void closeActiveContainer() {
       if (mc.player != null && this.world == mc.level && this.abstractContainerMenu2 != null && mc.player.containerMenu == this.abstractContainerMenu2) {
          mc.player.closeContainer();
       }

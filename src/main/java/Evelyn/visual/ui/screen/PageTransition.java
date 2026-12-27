@@ -6,11 +6,11 @@ final class PageTransition {
    private PageTransition() {
    }
 
-   static int overlayAlpha(long var0) {
-      float var2 = Math.max(
-         0.0F, Math.min(1.0F, (float)(System.nanoTime() - var0) / 2.2e+08F)
+   static int overlayAlpha(long startNanos) {
+      float now = Math.max(
+         0.0F, Math.min(1.0F, (float)(System.nanoTime() - startNanos) / 2.2e+08F)
       );
-      float var3 = 1.0F - var2;
-      return Math.round(255.0F * var3 * var3 * var3);
+      float remaining = 1.0F - now;
+      return Math.round(255.0F * remaining * remaining * remaining);
    }
 }

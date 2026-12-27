@@ -34,10 +34,10 @@ public final class EnemyLabels {
 
    private static void bind() {
       if (!bound && FlowerClient.MODULE != null) {
-         long var0 = System.currentTimeMillis();
-         if (var0 - lastTry >= 1000L) {
-            lastTry = var0;
-            boolean var2 = false;
+         long now = System.currentTimeMillis();
+         if (now - lastTry >= 1000L) {
+            lastTry = now;
+            boolean hasDog = false;
 
             for (Module module : FlowerClient.MODULE.getModules()) {
                if ("ExtraTab".equals(module.getName())) {
@@ -49,7 +49,7 @@ public final class EnemyLabels {
                      }
                   }
                } else if ("Dog".equals(module.getName())) {
-                  var2 = true;
+                  hasDog = true;
 
                   for (Setting setting2 : module.getSettings()) {
                      String text = setting2.getName();
@@ -68,7 +68,7 @@ public final class EnemyLabels {
                }
             }
 
-            bound = var2;
+            bound = hasDog;
          }
       }
    }
@@ -118,7 +118,7 @@ public final class EnemyLabels {
       if (callbackInfoReturnable != null && comparator2 != null && tabTopOn()) {
          Minecraft client = Minecraft.getInstance();
          if (client.player != null && client.player.connection != null) {
-            long var3 = extraTab != null && extraTab.isOn() && extraSize != null ? Math.max(1, extraSize.getValueInt()) : 80L;
+            long extraSize2 = extraTab != null && extraTab.isOn() && extraSize != null ? Math.max(1, extraSize.getValueInt()) : 80L;
             IdentityHashMap<PlayerInfo, Integer> map = new IdentityHashMap<>();
 
             for (PlayerInfo info : client.player.connection.getListedOnlinePlayers()) {
@@ -126,7 +126,7 @@ public final class EnemyLabels {
             }
 
             Comparator<PlayerInfo> comparator = Comparator.<PlayerInfo>comparingInt(map::get).thenComparing(comparator2);
-            callbackInfoReturnable.setReturnValue(map.keySet().stream().sorted(comparator).limit(var3).toList());
+            callbackInfoReturnable.setReturnValue(map.keySet().stream().sorted(comparator).limit(extraSize2).toList());
             return true;
          } else {
             return false;

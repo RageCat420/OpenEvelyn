@@ -16,8 +16,8 @@ import net.minecraft.world.level.Level;
 
 public class CoordsHud extends Module implements HudElement {
    public static CoordsHud INSTANCE;
-   private int a = 2;
-   private int b = -1;
+   private int elementX = 2;
+   private int elementY = -1;
    private final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    private final ColorSetting color = this.add(new ColorSetting("Color", new Color(208, 0, 0)));
    private final BooleanSetting fakeCoords = this.add(new BooleanSetting("FakeCoords", false));
@@ -59,47 +59,47 @@ public class CoordsHud extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private String a() {
+   private String buildCoordsText() {
       if (mc.player != null && mc.level != null) {
-         boolean var1 = mc.level.dimension().equals(Level.NETHER);
-         double var2 = mc.player.getX();
-         double var4 = mc.player.getZ();
-         if (this.b() && this.privacyMode.is(CoordsHud.PrivacyMode.Fake)) {
-            var2 += this.offsetX.getValue();
-            var4 += this.offsetZ.getValue();
+         boolean matches = mc.level.dimension().equals(Level.NETHER);
+         double x = mc.player.getX();
+         double z = mc.player.getZ();
+         if (this.isFakeCoordsActive() && this.privacyMode.is(CoordsHud.PrivacyMode.Fake)) {
+            x += this.offsetX.getValue();
+            z += this.offsetZ.getValue();
          }
 
-         int var6 = Mth.floor(var2);
-         int var7 = mc.player.getBlockY();
-         int var8 = Mth.floor(var4);
-         float var9 = !var1 ? 0.125F : 8.0F;
-         int var10 = (int)(var2 * var9);
-         int var11 = (int)(var4 * var9);
-         return "XYZ §f" + var6 + ", " + var7 + ", " + var8 + " §7[§f" + var10 + ", " + var11 + "§7]";
+         int blockX = Mth.floor(x);
+         int blockY = mc.player.getBlockY();
+         int blockZ = Mth.floor(z);
+         float coordScale = !matches ? 0.125F : 8.0F;
+         int scaledX = (int)(x * coordScale);
+         int scaledZ = (int)(z * coordScale);
+         return "XYZ §f" + blockX + ", " + blockY + ", " + blockZ + " §7[§f" + scaledX + ", " + scaledZ + "§7]";
       } else {
          return "XYZ §f0, 0, 0";
       }
    }
 
-   private boolean b() {
+   private boolean isFakeCoordsActive() {
       if (this.fakeCoords.getValue() && mc.player != null && mc.level != null) {
-         double var1 = Math.abs(mc.player.getX());
-         double var3 = Math.abs(mc.player.getZ());
+         double x = Math.abs(mc.player.getX());
+         double z = Math.abs(mc.player.getZ());
          double safeRadiusValue = this.safeRadius.getValue();
-         return !(var1 < safeRadiusValue) && !(var3 < safeRadiusValue);
+         return !(x < safeRadiusValue) && !(z < safeRadiusValue);
       } else {
          return false;
       }
    }
 
-   private boolean c() {
-      return this.b() && this.privacyMode.is(CoordsHud.PrivacyMode.Hidden);
+   private boolean shouldHideCoords() {
+      return this.isFakeCoordsActive() && this.privacyMode.is(CoordsHud.PrivacyMode.Hidden);
    }
 
    @Override
-   public void onRender2D(GuiGraphicsExtractor graphics, float var2) {
-      if (!Evelyn.client.mod.modules.impl.client.StreamerMode.isActive() && !this.c()) {
-         this.renderElement(graphics, var2);
+   public void onRender2D(GuiGraphicsExtractor graphics, float tickDelta) {
+      if (!Evelyn.client.mod.modules.impl.client.StreamerMode.isActive() && !this.shouldHideCoords()) {
+         this.renderElement(graphics, tickDelta);
       }
    }
 
@@ -110,30 +110,30 @@ public class CoordsHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      int var1 = Math.max(0, mc.getWindow().getGuiScaledWidth() - this.getElementWidth());
-      return Mth.clamp(this.a, 0, var1);
+      int maxX = Math.max(0, mc.getWindow().getGuiScaledWidth() - this.getElementWidth());
+      return Mth.clamp(this.elementX, 0, maxX);
    }
 
    @Override
-   public void setElementX(int var1) {
-      this.a = var1;
+   public void setElementX(int x) {
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      int var1 = Math.max(0, mc.getWindow().getGuiScaledHeight() - this.getElementHeight());
-      int var2 = this.b < 0 ? var1 : this.b;
-      return Mth.clamp(var2, 0, var1);
+      int maxY = Math.max(0, mc.getWindow().getGuiScaledHeight() - this.getElementHeight());
+      int currentY = this.elementY < 0 ? maxY : this.elementY;
+      return Mth.clamp(currentY, 0, maxY);
    }
 
    @Override
-   public void setElementY(int var1) {
-      this.b = var1;
+   public void setElementY(int y) {
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      return (int)FontManager.getWidth(this.a()) + 4;
+      return (int)FontManager.getWidth(this.buildCoordsText()) + 4;
    }
 
    @Override
@@ -143,13 +143,13 @@ public class CoordsHud extends Module implements HudElement {
 
    @Override
    public boolean isElementVisible() {
-      return this.isOn() && !Evelyn.client.mod.modules.impl.client.StreamerMode.isActive() && !this.c();
+      return this.isOn() && !Evelyn.client.mod.modules.impl.client.StreamerMode.isActive() && !this.shouldHideCoords();
    }
 
    @Override
-   public void renderElement(GuiGraphicsExtractor graphics, float var2) {
-      if (!Evelyn.client.mod.modules.impl.client.StreamerMode.isActive() && !this.c()) {
-         TextUtil.drawString(graphics, this.a(), this.getElementX(), this.getElementY(), this.color.getValue().getRGB(), this.shadow.getValue());
+   public void renderElement(GuiGraphicsExtractor graphics, float tickDelta) {
+      if (!Evelyn.client.mod.modules.impl.client.StreamerMode.isActive() && !this.shouldHideCoords()) {
+         TextUtil.drawString(graphics, this.buildCoordsText(), this.getElementX(), this.getElementY(), this.color.getValue().getRGB(), this.shadow.getValue());
       }
    }
 

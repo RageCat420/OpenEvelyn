@@ -63,12 +63,12 @@ public class NoSlow extends Module {
    boolean using = false;
    int delay = 0;
    private NoSlow.GrimStep grimStep = NoSlow.GrimStep.NONE;
-   private int l = 0;
+   private int grimEatEndTicks = 0;
    private final Queue<Packet<?>> queue = new ConcurrentLinkedQueue<>();
-   private boolean n = false;
-   private boolean o = false;
-   private int p = 0;
-   private static final int q = 0;
+   private boolean grimTickActive = false;
+   private boolean grimTickWaiting = false;
+   private int grimTickCountdown = 0;
+   private static final int NO_DELAY = 0;
 
    public NoSlow() {
       super("NoSlow", Module.Category.Movement);
@@ -76,7 +76,7 @@ public class NoSlow extends Module {
       INSTANCE = this;
    }
 
-   private static float a(boolean positive, boolean negative) {
+   private static float computeAxis(boolean positive, boolean negative) {
       if (positive == negative) {
          return 0.0F;
       } else {
@@ -89,11 +89,11 @@ public class NoSlow extends Module {
       return this.mode.is(NoSlow.Mode.GrimTick) ? "GrimTick-" + this.grimTickSpeed.getValue().name() : this.mode.getValue().name();
    }
 
-   private boolean a(ItemUseAnimation useAction) {
+   private boolean isConsumableAnimation(ItemUseAnimation useAction) {
       return useAction == ItemUseAnimation.EAT || useAction == ItemUseAnimation.DRINK;
    }
 
-   private boolean a() {
+   private boolean isHoldingFastConsumable() {
       if (mc.player == null) {
          return false;
       }
@@ -108,7 +108,7 @@ public class NoSlow extends Module {
          || offhandItem.is(Items.POTION);
    }
 
-   private void b() {
+   private void flushGrimQueue() {
       this.grimStep = NoSlow.GrimStep.NONE;
 
       while (!this.queue.isEmpty()) {
@@ -130,9 +130,9 @@ public class NoSlow extends Module {
    public boolean handleGrimSlowdown() {
       if (mc.player != null && mc.player.getUseItem() != null) {
          ItemUseAnimation activeUseAction = mc.player.getUseItem().getUseAnimation();
-         if (this.a(activeUseAction) && mc.player.getUseItemRemainingTicks() > 0) {
+         if (this.isConsumableAnimation(activeUseAction) && mc.player.getUseItemRemainingTicks() > 0) {
             InteractionHand oppositeHand = mc.player.getUsedItemHand() == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-            if (this.a(mc.player.getItemInHand(oppositeHand).getUseAnimation())) {
+            if (this.isConsumableAnimation(mc.player.getItemInHand(oppositeHand).getUseAnimation())) {
                return false;
             }
 
@@ -162,7 +162,7 @@ public class NoSlow extends Module {
       }
    }
 
-   private boolean c() {
+   private boolean isHoldingConsumable() {
       if (mc.player == null) {
          return false;
       }
@@ -177,7 +177,7 @@ public class NoSlow extends Module {
          || offhandItem.is(Items.POTION);
    }
 
-   private boolean a(Item item) {
+   private boolean isHoldingItem(Item item) {
       if (mc.player == null) {
          return false;
       }
@@ -187,10 +187,10 @@ public class NoSlow extends Module {
       return mainHandItem.is(item) || offhandItem.is(item);
    }
 
-   private void d() {
-      this.n = false;
-      this.o = false;
-      this.p = 0;
+   private void resetGrimTickState() {
+      this.grimTickActive = false;
+      this.grimTickWaiting = false;
+      this.grimTickCountdown = 0;
    }
 
    public boolean handleGrimTickSlowdown() {
@@ -202,36 +202,36 @@ public class NoSlow extends Module {
          return false;
       }
 
-      if (!this.grimTickFood.getValue() && this.c()) {
+      if (!this.grimTickFood.getValue() && this.isHoldingConsumable()) {
          return false;
       }
 
-      if (!this.grimTickBow.getValue() && this.a(Items.BOW)) {
+      if (!this.grimTickBow.getValue() && this.isHoldingItem(Items.BOW)) {
          return false;
       }
 
-      if (!this.grimTickCrossbow.getValue() && this.a(Items.CROSSBOW)) {
+      if (!this.grimTickCrossbow.getValue() && this.isHoldingItem(Items.CROSSBOW)) {
          return false;
       }
 
-      if (this.c() && mc.player.getUseItemRemainingTicks() > 30) {
+      if (this.isHoldingConsumable() && mc.player.getUseItemRemainingTicks() > 30) {
          return false;
       }
 
       int remainingTicks = mc.player.getUseItemRemainingTicks();
       boolean shouldCancelSlow = this.grimTickSpeed.getValue().shouldCancelSlowdown(remainingTicks);
       if (shouldCancelSlow) {
-         if (!this.n) {
-            this.o = true;
-            this.p = 0;
-            this.n = true;
+         if (!this.grimTickActive) {
+            this.grimTickWaiting = true;
+            this.grimTickCountdown = 0;
+            this.grimTickActive = true;
             return false;
          }
 
-         if (this.o) {
-            this.p--;
-            if (this.p <= 0) {
-               this.o = false;
+         if (this.grimTickWaiting) {
+            this.grimTickCountdown--;
+            if (this.grimTickCountdown <= 0) {
+               this.grimTickWaiting = false;
                mc.player.setSprinting(true);
                return true;
             } else {
@@ -242,9 +242,9 @@ public class NoSlow extends Module {
             return true;
          }
       } else {
-         this.n = false;
-         this.o = false;
-         this.p = 0;
+         this.grimTickActive = false;
+         this.grimTickWaiting = false;
+         this.grimTickCountdown = 0;
          return false;
       }
    }
@@ -253,12 +253,12 @@ public class NoSlow extends Module {
    public void onDisable() {
       super.onDisable();
       this.grimStep = NoSlow.GrimStep.NONE;
-      this.l = 0;
-      this.b();
-      this.d();
+      this.grimEatEndTicks = 0;
+      this.flushGrimQueue();
+      this.resetGrimTickState();
    }
 
-   private boolean a(KeyMapping keyBinding) {
+   private boolean isKeyDown(KeyMapping keyBinding) {
       if (mc.getWindow() == null) {
          return false;
       }
@@ -290,31 +290,31 @@ public class NoSlow extends Module {
 
       if (this.mode.is(NoSlow.Mode.Grim)) {
          if (this.grimStep != NoSlow.GrimStep.EATING) {
-            this.l = 0;
+            this.grimEatEndTicks = 0;
          } else if (mc.player.isUsingItem()) {
-            this.l = 0;
+            this.grimEatEndTicks = 0;
          } else {
-            this.l++;
-            if (this.l >= 5) {
-               this.b();
+            this.grimEatEndTicks++;
+            if (this.grimEatEndTicks >= 5) {
+               this.flushGrimQueue();
             }
          }
       }
 
       if (this.mode.is(NoSlow.Mode.GrimTick) && !mc.player.isUsingItem()) {
-         this.d();
+         this.resetGrimTickState();
       }
 
       if (this.gui.getValue() && !(mc.screen instanceof ChatScreen)) {
          for (KeyMapping k : new KeyMapping[]{mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight}) {
-            k.setDown(this.a(k));
+            k.setDown(this.isKeyDown(k));
          }
 
-         mc.options.keyJump.setDown(this.a(mc.options.keyJump));
-         mc.options.keyUp.setDown(AutoWalk.INSTANCE.forward() || this.a(mc.options.keyUp));
-         mc.options.keySprint.setDown(Sprint.INSTANCE.isOn() && !Sprint.INSTANCE.inWater() || this.a(mc.options.keySprint));
+         mc.options.keyJump.setDown(this.isKeyDown(mc.options.keyJump));
+         mc.options.keyUp.setDown(AutoWalk.INSTANCE.forward() || this.isKeyDown(mc.options.keyUp));
+         mc.options.keySprint.setDown(Sprint.INSTANCE.isOn() && !Sprint.INSTANCE.inWater() || this.isKeyDown(mc.options.keySprint));
          if (this.allowSneak.getValue()) {
-            mc.options.keyShift.setDown(this.a(mc.options.keyShift));
+            mc.options.keyShift.setDown(this.isKeyDown(mc.options.keyShift));
          }
       }
    }
@@ -327,22 +327,22 @@ public class NoSlow extends Module {
 
       if (this.gui.getValue() && !(mc.screen instanceof ChatScreen)) {
          for (KeyMapping k : new KeyMapping[]{mc.options.keyDown, mc.options.keyLeft, mc.options.keyRight}) {
-            k.setDown(this.a(k));
+            k.setDown(this.isKeyDown(k));
          }
 
-         mc.options.keyJump.setDown(this.a(mc.options.keyJump));
-         mc.options.keyUp.setDown(AutoWalk.INSTANCE.forward() || this.a(mc.options.keyUp));
-         mc.options.keySprint.setDown(Sprint.INSTANCE.isOn() && !Sprint.INSTANCE.inWater() || this.a(mc.options.keySprint));
+         mc.options.keyJump.setDown(this.isKeyDown(mc.options.keyJump));
+         mc.options.keyUp.setDown(AutoWalk.INSTANCE.forward() || this.isKeyDown(mc.options.keyUp));
+         mc.options.keySprint.setDown(Sprint.INSTANCE.isOn() && !Sprint.INSTANCE.inWater() || this.isKeyDown(mc.options.keySprint));
          if (this.allowSneak.getValue()) {
-            mc.options.keyShift.setDown(this.a(mc.options.keyShift));
+            mc.options.keyShift.setDown(this.isKeyDown(mc.options.keyShift));
          }
 
          InputCompatibility.setForwardKey(mc.player.input, mc.options.keyUp.isDown());
          InputCompatibility.setBackwardKey(mc.player.input, mc.options.keyDown.isDown());
          InputCompatibility.setLeftKey(mc.player.input, mc.options.keyLeft.isDown());
          InputCompatibility.setRightKey(mc.player.input, mc.options.keyRight.isDown());
-         InputCompatibility.setForward(mc.player.input, a(InputCompatibility.forwardKey(mc.player.input), InputCompatibility.backwardKey(mc.player.input)));
-         InputCompatibility.setStrafe(mc.player.input, a(InputCompatibility.leftKey(mc.player.input), InputCompatibility.rightKey(mc.player.input)));
+         InputCompatibility.setForward(mc.player.input, computeAxis(InputCompatibility.forwardKey(mc.player.input), InputCompatibility.backwardKey(mc.player.input)));
+         InputCompatibility.setStrafe(mc.player.input, computeAxis(InputCompatibility.leftKey(mc.player.input), InputCompatibility.rightKey(mc.player.input)));
          InputCompatibility.setJumping(mc.player.input, mc.options.keyJump.isDown());
          InputCompatibility.setSneaking(mc.player.input, mc.options.keyShift.isDown());
       }
@@ -379,7 +379,7 @@ public class NoSlow extends Module {
             if (packet instanceof ServerboundPlayerActionPacket actionPacket
                && actionPacket.getAction() == Action.RELEASE_USE_ITEM
                && this.grimStep == NoSlow.GrimStep.EATING) {
-               this.b();
+               this.flushGrimQueue();
             }
          }
 
@@ -611,7 +611,7 @@ public class NoSlow extends Module {
          }
       };
 
-      public abstract boolean shouldCancelSlowdown(int var1);
+      public abstract boolean shouldCancelSlowdown(int remainingTicks);
    }
 
    public enum Mode {

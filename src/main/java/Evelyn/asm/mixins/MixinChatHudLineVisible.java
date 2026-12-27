@@ -22,8 +22,8 @@ public abstract class MixinChatHudLineVisible implements IChatHudLineHook {
    }
 
    @Override
-   public void alienClient$setMessageId(int value) {
-      this.flower$parent().alienClient$setMessageId(value);
+   public void alienClient$setMessageId(int messageId) {
+      this.flower$parent().alienClient$setMessageId(messageId);
    }
 
    @Override
@@ -32,8 +32,8 @@ public abstract class MixinChatHudLineVisible implements IChatHudLineHook {
    }
 
    @Override
-   public void alienClient$setSync(boolean value) {
-      this.flower$parent().alienClient$setSync(value);
+   public void alienClient$setSync(boolean sync) {
+      this.flower$parent().alienClient$setSync(sync);
    }
 
    @Override
@@ -42,7 +42,7 @@ public abstract class MixinChatHudLineVisible implements IChatHudLineHook {
    }
 
    @Override
-   public void alienClient$setFade(FadeUtils value) {
-      this.flower$parent().alienClient$setFade(value);
+   public void alienClient$setFade(FadeUtils fade) {
+      this.flower$parent().alienClient$setFade(fade);
    }
 }

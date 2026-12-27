@@ -18,34 +18,34 @@ public abstract class EpsilonHudModule extends Module {
    private float renderedWidth;
    private float renderedHeight;
 
-   protected EpsilonHudModule(String text, int var2, int var3, float var4, float var5) {
-      this(text, Category.RENDER, var2, var3, var4, var5);
+   protected EpsilonHudModule(String text, int defaultX, int x, float yaw, float defaultHeight) {
+      this(text, Category.RENDER, defaultX, x, yaw, defaultHeight);
    }
 
-   protected EpsilonHudModule(String text, Category category2, int var3, int var4, float var5, float var6) {
+   protected EpsilonHudModule(String text, Category category2, int defaultX, int defaultY, float initialWidth, float initialHeight) {
       super(text, category2);
-      this.defaultWidth = var5;
-      this.defaultHeight = var6;
-      this.renderedWidth = var5;
-      this.renderedHeight = var6;
-      this.xPosition = this.add(new IntSetting("X Position", var3, 0, 1000, 1));
-      this.yPosition = this.add(new IntSetting("Y Position", var4, 0, 1000, 1));
+      this.defaultWidth = initialWidth;
+      this.defaultHeight = initialHeight;
+      this.renderedWidth = initialWidth;
+      this.renderedHeight = initialHeight;
+      this.xPosition = this.add(new IntSetting("X Position", defaultX, 0, 1000, 1));
+      this.yPosition = this.add(new IntSetting("Y Position", defaultY, 0, 1000, 1));
    }
 
    @Listen
    private void renderOpacityLayer(Render2DEvent event) {
       if (this.usesSharedOpacityLayer()) {
-         int var2 = this.opacityAlpha();
-         if (var2 >= 255) {
+         int opacityAlpha2 = this.opacityAlpha();
+         if (opacityAlpha2 >= 255) {
             this.renderHud(event);
          } else {
             Canvas canvas2 = event.canvas();
-            int var4 = canvas2.saveLayerAlpha(null, Math.max(0, var2));
+            int saveCount = canvas2.saveLayerAlpha(null, Math.max(0, opacityAlpha2));
 
             try {
                this.renderHud(event);
             } finally {
-               canvas2.restoreToCount(var4);
+               canvas2.restoreToCount(saveCount);
             }
          }
       }
@@ -66,55 +66,55 @@ public abstract class EpsilonHudModule extends Module {
       return Math.round(this.opacityFactor() * 255.0F);
    }
 
-   public int applyOpacity(int var1) {
-      int var2 = Math.round((var1 >>> 24 & 0xFF) * this.opacityFactor());
-      return Math.max(0, Math.min(255, var2)) << 24 | var1 & 16777215;
+   public int applyOpacity(int color) {
+      int alpha = Math.round((color >>> 24 & 0xFF) * this.opacityFactor());
+      return Math.max(0, Math.min(255, alpha)) << 24 | color & 16777215;
    }
 
-   protected final float renderX(Render2DEvent event, float var2) {
-      return HudRenderUtil.normalizedPosition(this.xPosition, event.width(), var2);
+   protected final float renderX(Render2DEvent event, float elementWidth) {
+      return HudRenderUtil.normalizedPosition(this.xPosition, event.width(), elementWidth);
    }
 
-   protected final float renderY(Render2DEvent event, float var2) {
-      return HudRenderUtil.normalizedPosition(this.yPosition, event.height(), var2);
+   protected final float renderY(Render2DEvent event, float elementHeight) {
+      return HudRenderUtil.normalizedPosition(this.yPosition, event.height(), elementHeight);
    }
 
-   protected final float renderX(float var1, float var2) {
-      return HudRenderUtil.normalizedPosition(this.xPosition, var1, var2);
+   protected final float renderX(float screenWidth, float elementWidth) {
+      return HudRenderUtil.normalizedPosition(this.xPosition, screenWidth, elementWidth);
    }
 
-   protected final float renderY(float var1, float var2) {
-      return HudRenderUtil.normalizedPosition(this.yPosition, var1, var2);
+   protected final float renderY(float screenHeight, float elementHeight) {
+      return HudRenderUtil.normalizedPosition(this.yPosition, screenHeight, elementHeight);
    }
 
-   protected final void updateBounds(float var1, float var2) {
-      this.renderedWidth = Math.max(4.0F, var1);
-      this.renderedHeight = Math.max(4.0F, var2);
+   protected final void updateBounds(float width, float height) {
+      this.renderedWidth = Math.max(4.0F, width);
+      this.renderedHeight = Math.max(4.0F, height);
    }
 
-   public float hudX(float var1) {
-      return HudRenderUtil.normalizedPosition(this.xPosition, var1, this.hudWidth(var1));
+   public float hudX(float screenWidth) {
+      return HudRenderUtil.normalizedPosition(this.xPosition, screenWidth, this.hudWidth(screenWidth));
    }
 
-   public float hudY(float var1) {
-      return HudRenderUtil.normalizedPosition(this.yPosition, var1, this.hudHeight(var1));
+   public float hudY(float screenHeight) {
+      return HudRenderUtil.normalizedPosition(this.yPosition, screenHeight, this.hudHeight(screenHeight));
    }
 
-   public float hudWidth(float var1) {
+   public float hudWidth(float screenWidth) {
       return Math.min(
-         Math.max(4.0F, this.renderedWidth), Math.max(4.0F, var1 - 12.0F)
+         Math.max(4.0F, this.renderedWidth), Math.max(4.0F, screenWidth - 12.0F)
       );
    }
 
-   public float hudHeight(float var1) {
+   public float hudHeight(float screenHeight) {
       return Math.min(
-         Math.max(4.0F, this.renderedHeight), Math.max(4.0F, var1 - 12.0F)
+         Math.max(4.0F, this.renderedHeight), Math.max(4.0F, screenHeight - 12.0F)
       );
    }
 
-   public void moveTo(float var1, float var2, float var3, float var4) {
-      HudRenderUtil.setNormalizedPosition(this.xPosition, var1, var3, this.hudWidth(var3));
-      HudRenderUtil.setNormalizedPosition(this.yPosition, var2, var4, this.hudHeight(var4));
+   public void moveTo(float pixelX, float pixelY, float screenWidth, float screenHeight) {
+      HudRenderUtil.setNormalizedPosition(this.xPosition, pixelX, screenWidth, this.hudWidth(screenWidth));
+      HudRenderUtil.setNormalizedPosition(this.yPosition, pixelY, screenHeight, this.hudHeight(screenHeight));
    }
 
    public void resetPosition() {
@@ -145,8 +145,8 @@ public abstract class EpsilonHudModule extends Module {
    }
 
    @Override
-   protected void beforeEnabledStateChange(boolean var1, boolean var2) {
-      if (var1 && !(this instanceof LegacyHudModule) && HUD.INSTANCE != null && !HUD.INSTANCE.isEnabled() && ModuleManager.INSTANCE.isInitialized()) {
+   protected void beforeEnabledStateChange(boolean newState, boolean previousState) {
+      if (newState && !(this instanceof LegacyHudModule) && HUD.INSTANCE != null && !HUD.INSTANCE.isEnabled() && ModuleManager.INSTANCE.isInitialized()) {
          HUD.INSTANCE.setEnabled(true);
       }
    }
@@ -175,12 +175,12 @@ public abstract class EpsilonHudModule extends Module {
       return null;
    }
 
-   public float hudFusionContentWidth(float var1) {
-      return this.hudWidth(var1);
+   public float hudFusionContentWidth(float screenWidth) {
+      return this.hudWidth(screenWidth);
    }
 
-   public float hudFusionContentHeight(float var1) {
-      return this.hudHeight(var1);
+   public float hudFusionContentHeight(float screenHeight) {
+      return this.hudHeight(screenHeight);
    }
 
    protected final float defaultWidth() {

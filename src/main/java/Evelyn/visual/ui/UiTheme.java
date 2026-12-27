@@ -42,19 +42,19 @@ public final class UiTheme {
       return argb(255, color.getRed(), color.getGreen(), color.getBlue());
    }
 
-   public static int withAlpha(int var0, int var1) {
-      return clamp(var1) << 24 | var0 & 16777215;
+   public static int withAlpha(int color, int alpha) {
+      return clamp(alpha) << 24 | color & 16777215;
    }
 
-   public static int rgb(int var0, int var1, int var2) {
-      return argb(255, var0, var1, var2);
+   public static int rgb(int red, int green, int blue) {
+      return argb(255, red, green, blue);
    }
 
-   public static int argb(int var0, int var1, int var2, int var3) {
-      return clamp(var0) << 24 | clamp(var1) << 16 | clamp(var2) << 8 | clamp(var3);
+   public static int argb(int alpha, int red, int green, int blue) {
+      return clamp(alpha) << 24 | clamp(red) << 16 | clamp(green) << 8 | clamp(blue);
    }
 
-   private static int clamp(int var0) {
-      return Math.max(0, Math.min(255, var0));
+   private static int clamp(int channel) {
+      return Math.max(0, Math.min(255, channel));
    }
 }

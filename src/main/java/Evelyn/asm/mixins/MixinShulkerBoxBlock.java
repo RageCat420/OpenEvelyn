@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinShulkerBoxBlock {
    @Inject(method = "addToTooltip", at = @At("HEAD"), cancellable = true)
    private void flower$replaceShulkerContents(
-      TooltipContext context, Consumer<Component> consumer, TooltipFlag flag, DataComponentGetter components, CallbackInfo info
+      TooltipContext context, Consumer<Component> consumer, TooltipFlag tooltipFlag, DataComponentGetter components, CallbackInfo info
    ) {
       ShulkerViewer module = ShulkerViewer.INSTANCE;
       if (module != null

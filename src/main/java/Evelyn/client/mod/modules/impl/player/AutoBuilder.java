@@ -45,16 +45,16 @@ public final class AutoBuilder extends ConstructionModule {
 
          for (BlockPos pos : buildArea.positions()) {
             BlockPos pos2 = pos.immutable();
-            boolean var8 = pos2.getY() == buildArea.min().getY();
-            boolean var9 = pos2.getX() == buildArea.min().getX()
+            boolean isFloor = pos2.getY() == buildArea.min().getY();
+            boolean isEdge = pos2.getX() == buildArea.min().getX()
                || pos2.getX() == buildArea.max().getX()
                || pos2.getZ() == buildArea.min().getZ()
                || pos2.getZ() == buildArea.max().getZ();
-            boolean var10 = pos2.getZ() == buildArea.min().getZ()
+            boolean isDoorway = pos2.getZ() == buildArea.min().getZ()
                && pos2.getX() == (buildArea.min().getX() + buildArea.max().getX()) / 2
                && pos2.getY() > buildArea.min().getY()
                && pos2.getY() <= buildArea.min().getY() + 2;
-            if (var8 || this.source.getValue() == AutoBuilder.Source.Shell && (pos2.getY() == buildArea.max().getY() || var9) && !var10) {
+            if (isFloor || this.source.getValue() == AutoBuilder.Source.Shell && (pos2.getY() == buildArea.max().getY() || isEdge) && !isDoorway) {
                map.put(pos2, state2);
             }
          }

@@ -130,8 +130,8 @@ public final class Mp3OpenALPlayer {
    private void applyGain(float multiplier) {
       if (this.source != null) {
          float m = Math.max(0.0F, Math.min(1.0F, multiplier));
-         float value = (float)((Math.exp(m * this.gain) - 1.0) / 1.718281828459045);
-         AL10.alSourcef(this.source.get(0), 4106, value);
+         float gainValue = (float)((Math.exp(m * this.gain) - 1.0) / 1.718281828459045);
+         AL10.alSourcef(this.source.get(0), 4106, gainValue);
       }
    }
 

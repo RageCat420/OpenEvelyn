@@ -59,25 +59,25 @@ public abstract class ConstructionModule extends Module {
       this.setChinese(text3);
    }
 
-   protected final <T extends Setting> T setting(T var1, String text) {
-      this.identities.put(var1, text);
-      if (var1 instanceof StringSetting stringSetting) {
+   protected final <T extends Setting> T setting(T newSetting, String text) {
+      this.identities.put(newSetting, text);
+      if (newSetting instanceof StringSetting stringSetting) {
          this.add(stringSetting);
-      } else if (var1 instanceof BooleanSetting booleanSetting) {
+      } else if (newSetting instanceof BooleanSetting booleanSetting) {
          this.add(booleanSetting);
-      } else if (var1 instanceof SliderSetting sliderSetting) {
+      } else if (newSetting instanceof SliderSetting sliderSetting) {
          this.add(sliderSetting);
-      } else if (var1 instanceof BindSetting bindSetting2) {
+      } else if (newSetting instanceof BindSetting bindSetting2) {
          this.add(bindSetting2);
       } else {
-         if (!(var1 instanceof EnumSetting enumSetting)) {
+         if (!(newSetting instanceof EnumSetting enumSetting)) {
             throw new IllegalArgumentException("Unsupported construction setting");
          }
 
          this.add(enumSetting);
       }
 
-      return (T)var1;
+      return (T)newSetting;
    }
 
    public final BuildArea area() {

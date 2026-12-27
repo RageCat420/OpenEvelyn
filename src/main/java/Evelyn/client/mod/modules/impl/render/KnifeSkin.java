@@ -129,7 +129,7 @@ public class KnifeSkin extends Module implements KnifeHooks.Source {
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!event.isPost() && !Module.nullCheck()) {
-         double var2 = now();
+         double now2 = now();
          if (this.level != mc.level) {
             this.level = mc.level;
             this.view.duel.clear();
@@ -140,20 +140,20 @@ public class KnifeSkin extends Module implements KnifeHooks.Source {
          if (this.pickaxe == 0) {
             this.view.duel.stopDigging();
          } else if (mc.gameMode.isDestroying()) {
-            this.dig(var2);
+            this.dig(now2);
          }
 
          if (this.eatInspect.getValue()
             && mc.player.isUsingItem()
             && (mc.player.getUseItem().is(Items.GOLDEN_APPLE) || mc.player.getUseItem().is(Items.ENCHANTED_GOLDEN_APPLE))) {
-            this.view.duel.ate(var2);
+            this.view.duel.ate(now2);
          }
 
          if (mc.player.hurtTime > 0 && mc.player.hurtTime >= mc.player.hurtDuration - 1) {
-            this.view.interrupt(var2);
+            this.view.interrupt(now2);
          }
 
-         if (var2 < this.celebrate && this.view.resting(var2) && this.alone()) {
+         if (now2 < this.celebrate && this.view.resting(now2) && this.alone()) {
             this.celebrate = Double.NEGATIVE_INFINITY;
             this.view.inspect();
          }
@@ -172,12 +172,12 @@ public class KnifeSkin extends Module implements KnifeHooks.Source {
       }
    }
 
-   private void dig(double var1) {
+   private void dig(double now) {
       if (this.mineInspect.getValue() && this.always.getValue()) {
          if (this.pickaxe >= 2) {
-            this.view.duel.dug(var1);
+            this.view.duel.dug(now);
          } else if (mc.options.keyAttack.isDown() && mc.player.getMainHandItem().is(ItemTags.PICKAXES)) {
-            this.view.duel.digs(var1);
+            this.view.duel.digs(now);
          }
       }
    }
@@ -230,18 +230,18 @@ public class KnifeSkin extends Module implements KnifeHooks.Source {
    @EventListener
    public void onPacket(PacketEvent.MainReceive mainReceive) {
       if (mainReceive.getPacket() instanceof ClientboundDamageEventPacket clientboundDamageEventPacket && !Module.nullCheck() && clientboundDamageEventPacket.entityId() != mc.player.getId()) {
-         int var8 = clientboundDamageEventPacket.sourceCauseId();
-         if (var8 == mc.player.getId()) {
+         int sourceCauseId2 = clientboundDamageEventPacket.sourceCauseId();
+         if (sourceCauseId2 == mc.player.getId()) {
             this.view.duel.damaged(clientboundDamageEventPacket.entityId(), true, now());
-         } else if (var8 != clientboundDamageEventPacket.entityId() && mc.level.getEntity(var8) instanceof Player) {
+         } else if (sourceCauseId2 != clientboundDamageEventPacket.entityId() && mc.level.getEntity(sourceCauseId2) instanceof Player) {
             this.view.duel.damaged(clientboundDamageEventPacket.entityId(), false, now());
          }
       } else if (mainReceive.getPacket() instanceof ClientboundRemoveEntitiesPacket clientboundRemoveEntitiesPacket) {
          IntListIterator intListIterator = clientboundRemoveEntitiesPacket.getEntityIds().iterator();
 
          while (intListIterator.hasNext()) {
-            int var5 = (Integer)intListIterator.next();
-            this.view.duel.gone(var5, now());
+            int removedEntityId = (Integer)intListIterator.next();
+            this.view.duel.gone(removedEntityId, now());
          }
       }
    }
@@ -323,12 +323,12 @@ public class KnifeSkin extends Module implements KnifeHooks.Source {
    }
 
    public static boolean draw(
-      AbstractClientPlayer player, float var1, InteractionHand interactionHand, float var3, ItemStack stack, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int var7
+      AbstractClientPlayer player, float partialTick, InteractionHand interactionHand, float swing, ItemStack stack, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light
    ) {
       KnifeSkin knifeSkin = INSTANCE;
       if (knifeSkin != null && knifeSkin.isOn() && !knifeSkin.broken && (interactionHand != InteractionHand.MAIN_HAND || knifeSkin.replaces(stack))) {
          try {
-            return knifeSkin.view.draw(knifeSkin.options(), player, var1, interactionHand, var3, interactionHand == InteractionHand.MAIN_HAND && knifeSkin.foil(stack), poseStack, submitNodeCollector, var7, now());
+            return knifeSkin.view.draw(knifeSkin.options(), player, partialTick, interactionHand, swing, interactionHand == InteractionHand.MAIN_HAND && knifeSkin.foil(stack), poseStack, submitNodeCollector, light, now());
          } catch (RuntimeException error) {
             knifeSkin.fail(error);
             return false;
@@ -348,18 +348,18 @@ public class KnifeSkin extends Module implements KnifeHooks.Source {
    }
 
    @Override
-   public KnifeStance stance(AbstractClientPlayer player2, AvatarRenderState avatarRenderState, float var3) {
+   public KnifeStance stance(AbstractClientPlayer player2, AvatarRenderState avatarRenderState, float partialTick) {
       if (this.isOn() && !this.broken) {
          try {
-            boolean var4 = player2 == mc.player;
+            boolean isLocalPlayer = player2 == mc.player;
             return this.view
                .stance(
                   this.options(),
                   player2,
                   avatarRenderState,
-                  var4,
-                  var4 && this.replaces(player2.getMainHandItem()),
-                  mc.options.getCameraType().isFirstPerson() ? -1.0F : player2.getAttackAnim(var3),
+                  isLocalPlayer,
+                  isLocalPlayer && this.replaces(player2.getMainHandItem()),
+                  mc.options.getCameraType().isFirstPerson() ? -1.0F : player2.getAttackAnim(partialTick),
                   now()
                );
          } catch (RuntimeException error) {
@@ -372,9 +372,9 @@ public class KnifeSkin extends Module implements KnifeHooks.Source {
    }
 
    @Override
-   public void knife(KnifeStance knifeStance, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int var4) {
+   public void knife(KnifeStance knifeStance, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, int light) {
       try {
-         this.view.drawWorld(this.options(), knifeStance, mc.player != null && this.foil(mc.player.getMainHandItem()), poseStack, submitNodeCollector, var4, now());
+         this.view.drawWorld(this.options(), knifeStance, mc.player != null && this.foil(mc.player.getMainHandItem()), poseStack, submitNodeCollector, light, now());
       } catch (RuntimeException error) {
          this.fail(error);
       }

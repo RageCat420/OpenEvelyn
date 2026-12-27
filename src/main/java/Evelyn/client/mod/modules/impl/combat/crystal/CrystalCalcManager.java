@@ -46,12 +46,12 @@ public class CrystalCalcManager {
                      for (Entity entity : client.level
                         .getEntitiesOfClass(EndCrystal.class, client.player.getBoundingBox().inflate(this.module.breakRange.getValue()), Entity::isAlive)) {
                         if (!this.module.optimizer.isDead(entity.getId())) {
-                           float var6 = AutoCrystalDamage.calculate(client.level, client.player, client.player.getBoundingBox(), entity.position(), null, false);
-                           if (!(var6 > this.module.maxSelfDamage.getValue())) {
+                           float selfDamage = AutoCrystalDamage.calculate(client.level, client.player, client.player.getBoundingBox(), entity.position(), null, false);
+                           if (!(selfDamage > this.module.maxSelfDamage.getValue())) {
                               for (Player targetPlayer2 : list) {
-                                 float var9 = AutoCrystalDamage.calculate(client.level, targetPlayer2, targetPlayer2.getBoundingBox(), entity.position(), null, false);
-                                 if (var9 >= this.module.minDamage.getValue()) {
-                                    list2.add(new CrystalData<>(entity, entity.position(), targetPlayer2, var9, var6));
+                                 float targetDamage = AutoCrystalDamage.calculate(client.level, targetPlayer2, targetPlayer2.getBoundingBox(), entity.position(), null, false);
+                                 if (targetDamage >= this.module.minDamage.getValue()) {
+                                    list2.add(new CrystalData<>(entity, entity.position(), targetPlayer2, targetDamage, selfDamage));
                                  }
                               }
                            }
@@ -59,11 +59,11 @@ public class CrystalCalcManager {
                      }
 
                      BlockPos pos2 = client.player.blockPosition();
-                     int var16 = (int)Math.ceil(this.module.placeRange.getValue());
+                     int placeRange2 = (int)Math.ceil(this.module.placeRange.getValue());
 
-                     for (int index2 = -var16; index2 <= var16; index2++) {
-                        for (int index = -var16; index <= var16; index++) {
-                           for (int index3 = -var16; index3 <= var16; index3++) {
+                     for (int index2 = -placeRange2; index2 <= placeRange2; index2++) {
+                        for (int index = -placeRange2; index <= placeRange2; index++) {
+                           for (int index3 = -placeRange2; index3 <= placeRange2; index3++) {
                               BlockPos pos = pos2.offset(index2, index, index3);
                               if (!(
                                     client.player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos))
@@ -75,12 +75,12 @@ public class CrystalCalcManager {
                                     pos.getY() + 1.0,
                                     pos.getZ() + 0.5
                                  );
-                                 float var11 = AutoCrystalDamage.calculate(client.level, client.player, client.player.getBoundingBox(), vec, null, false);
-                                 if (!(var11 > this.module.maxSelfDamage.getValue())) {
+                                 float placeSelfDamage = AutoCrystalDamage.calculate(client.level, client.player, client.player.getBoundingBox(), vec, null, false);
+                                 if (!(placeSelfDamage > this.module.maxSelfDamage.getValue())) {
                                     for (Player targetPlayer3 : list) {
-                                       float var14 = AutoCrystalDamage.calculate(client.level, targetPlayer3, targetPlayer3.getBoundingBox(), vec, null, false);
-                                       if (var14 >= this.module.minDamage.getValue()) {
-                                          list2.add(new CrystalData<>(pos, vec, targetPlayer3, var14, var11));
+                                       float placeTargetDamage = AutoCrystalDamage.calculate(client.level, targetPlayer3, targetPlayer3.getBoundingBox(), vec, null, false);
+                                       if (placeTargetDamage >= this.module.minDamage.getValue()) {
+                                          list2.add(new CrystalData<>(pos, vec, targetPlayer3, placeTargetDamage, placeSelfDamage));
                                        }
                                     }
                                  }

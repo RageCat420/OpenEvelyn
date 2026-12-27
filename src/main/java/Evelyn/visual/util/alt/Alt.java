@@ -28,16 +28,16 @@ public final class Alt {
       this(text, "", "", "", 0L, "");
    }
 
-   public Alt(String text3, String text2, String text, String text4, long var5) {
-      this(text3, text2, text, text4, var5, "");
+   public Alt(String text3, String text2, String text, String text4, long refreshedAt) {
+      this(text3, text2, text, text4, refreshedAt, "");
    }
 
-   public Alt(String text5, String text3, String text2, String text, long var5, String text4) {
+   public Alt(String text5, String text3, String text2, String text, long refreshedAt, String text4) {
       this.username = text5 == null ? "" : text5;
       this.refreshToken = text3 == null ? "" : text3;
       this.accessToken = text2 == null ? "" : text2;
       this.userUUID = text == null ? "" : text;
-      this.lastRefreshedTime = var5;
+      this.lastRefreshedTime = refreshedAt;
       this.xuid = text4 == null ? "" : text4;
    }
 

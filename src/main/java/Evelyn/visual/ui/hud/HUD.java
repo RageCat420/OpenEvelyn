@@ -61,10 +61,10 @@ public final class HUD extends Module {
       this.setEnabled(true);
    }
 
-   private BooleanSetting control(String text, boolean var2, EpsilonHudModule epsilonHudModule) {
-      return this.add(new BooleanSetting(text, var2).onChange(var2x -> {
+   private BooleanSetting control(String text, boolean defaultEnabled, EpsilonHudModule epsilonHudModule) {
+      return this.add(new BooleanSetting(text, defaultEnabled).onChange(newEnabled -> {
          if (!this.synchronizing && this.isEnabled()) {
-            epsilonHudModule.setEnabled(var2x);
+            epsilonHudModule.setEnabled(newEnabled);
          }
       }));
    }
@@ -79,8 +79,8 @@ public final class HUD extends Module {
       disableHudModules();
    }
 
-   public void reconcileAfterConfigLoad(boolean var1) {
-      if (var1) {
+   public void reconcileAfterConfigLoad(boolean hasConfig) {
+      if (hasConfig) {
          if (this.isEnabled()) {
             this.applyControls();
          } else {
@@ -170,11 +170,11 @@ public final class HUD extends Module {
       );
    }
 
-   public void setComponentEnabled(EpsilonHudModule epsilonHudModule, boolean var2) {
+   public void setComponentEnabled(EpsilonHudModule epsilonHudModule, boolean enabled) {
       BooleanSetting booleanSetting = this.componentSetting(epsilonHudModule);
       if (booleanSetting != null) {
-         booleanSetting.set(var2);
-         if (var2 && !this.isEnabled()) {
+         booleanSetting.set(enabled);
+         if (enabled && !this.isEnabled()) {
             this.setEnabled(true);
          }
       }
@@ -218,54 +218,54 @@ public final class HUD extends Module {
       return this.getColor(0);
    }
 
-   public int getColor(int var1) {
-      return this.getColor(var1, 255);
+   public int getColor(int colorOffset) {
+      return this.getColor(colorOffset, 255);
    }
 
-   public int getColor(int var1, int var2) {
+   public int getColor(int colorOffset, int alpha) {
       return switch ((HUD.ColorMode)this.colorMode.get()) {
-         case RAINBOW -> this.rainbow(var1, var2);
-         case FADE -> this.fade(var1, var2);
-         case CUSTOM -> this.custom(var2);
+         case RAINBOW -> this.rainbow(colorOffset, alpha);
+         case FADE -> this.fade(colorOffset, alpha);
+         case CUSTOM -> this.custom(alpha);
       };
    }
 
-   private int custom(int var1) {
-      return clampAlpha(var1) << 24 | this.mainColor.argb() & 16777215;
+   private int custom(int alpha) {
+      return clampAlpha(alpha) << 24 | this.mainColor.argb() & 16777215;
    }
 
-   private int rainbow(int var1, int var2) {
+   private int rainbow(int colorOffset, int alpha) {
       float[] array = Color.RGBtoHSB(this.mainColor.get().getRed(), this.mainColor.get().getGreen(), this.mainColor.get().getBlue(), null);
-      double var4 = Math.ceil(System.currentTimeMillis() - var1 * 110L)
+      double now = Math.ceil(System.currentTimeMillis() - colorOffset * 110L)
          / 11.0
          % 360.0;
-      int var6 = Color.HSBtoRGB((float)(var4 / 360.0), array[1], array[2]);
-      return clampAlpha(var2) << 24 | var6 & 16777215;
+      int rgbColor = Color.HSBtoRGB((float)(now / 360.0), array[1], array[2]);
+      return clampAlpha(alpha) << 24 | rgbColor & 16777215;
    }
 
-   private int fade(int var1, int var2) {
-      int var3 = this.mainColor.argb();
-      int var4 = this.secondColor.argb();
-      long var5 = 2000L;
-      long var7 = System.currentTimeMillis() - var1 * 110L;
-      boolean var9 = Math.floorMod(var7, var5 * 2L) < var5;
-      int var10 = var9 ? var3 : var4;
-      int var11 = var9 ? var4 : var3;
-      float var12 = (float)Math.floorMod(var7, var5) / (float)var5;
-      int var13 = interpolate(var10, var11, var12);
-      return clampAlpha(var2) << 24 | var13 & 16777215;
+   private int fade(int colorOffset, int alpha) {
+      int argb2 = this.mainColor.argb();
+      int argb3 = this.secondColor.argb();
+      long cycleDuration = 2000L;
+      long now = System.currentTimeMillis() - colorOffset * 110L;
+      boolean mainFirst = Math.floorMod(now, cycleDuration * 2L) < cycleDuration;
+      int startColor = mainFirst ? argb2 : argb3;
+      int endColor = mainFirst ? argb3 : argb2;
+      float progress = (float)Math.floorMod(now, cycleDuration) / (float)cycleDuration;
+      int interpolate2 = interpolate(startColor, endColor, progress);
+      return clampAlpha(alpha) << 24 | interpolate2 & 16777215;
    }
 
-   private static int interpolate(int var0, int var1, float var2) {
-      float var3 = 1.0F - var2;
-      int var4 = (int)((var0 >> 16 & 0xFF) * var3 + (var1 >> 16 & 0xFF) * var2);
-      int var5 = (int)((var0 >> 8 & 0xFF) * var3 + (var1 >> 8 & 0xFF) * var2);
-      int var6 = (int)((var0 & 0xFF) * var3 + (var1 & 0xFF) * var2);
-      return var4 << 16 | var5 << 8 | var6;
+   private static int interpolate(int colorFrom, int colorTo, float delta) {
+      float inverseDelta = 1.0F - delta;
+      int red = (int)((colorFrom >> 16 & 0xFF) * inverseDelta + (colorTo >> 16 & 0xFF) * delta);
+      int green = (int)((colorFrom >> 8 & 0xFF) * inverseDelta + (colorTo >> 8 & 0xFF) * delta);
+      int blue = (int)((colorFrom & 0xFF) * inverseDelta + (colorTo & 0xFF) * delta);
+      return red << 16 | green << 8 | blue;
    }
 
-   private static int clampAlpha(int var0) {
-      return Math.max(0, Math.min(255, var0));
+   private static int clampAlpha(int alpha) {
+      return Math.max(0, Math.min(255, alpha));
    }
 
    public enum ColorMode {

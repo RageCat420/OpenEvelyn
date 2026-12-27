@@ -10,9 +10,9 @@ public final class PistonSites {
    private static final Direction[] SIDES = new Direction[]{Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST};
    private static final Direction[] NEIGHBORS = Direction.values();
    private static final int[] HEIGHTS = new int[]{1, 2, 0};
-   private static final int P = 1;
-   private static final int C = 2;
-   private static final int R = 4;
+   private static final int PISTON_BIT = 1;
+   private static final int CRYSTAL_BIT = 2;
+   private static final int POWER_BIT = 4;
    private static final int[] ORDER = new int[]{1, 2, 4};
    private static final PistonSites.Plan NO = new PistonSites.Plan(PistonSites.Step.INVALID, 0);
    private static final PistonSites.Plan WAIT = new PistonSites.Plan(PistonSites.Step.WAIT, 0);
@@ -62,77 +62,77 @@ public final class PistonSites {
          return DONE;
       }
 
-      boolean var4 = view.pistonHere(layout.piston, layout.push());
+      boolean hasPiston = view.pistonHere(layout.piston, layout.push());
       BlockPos pos2 = layout.piston.relative(layout.push());
-      if (view.clearHead(pos2) || var4 && view.ownHead(pos2, layout.push())) {
-         boolean var6 = view.powerHere(layout.power, layout.piston);
-         if (var4 && view.extended(layout.piston)) {
-            return var6 ? WAIT : NO;
+      if (view.clearHead(pos2) || hasPiston && view.ownHead(pos2, layout.push())) {
+         boolean hasPower = view.powerHere(layout.power, layout.piston);
+         if (hasPiston && view.extended(layout.piston)) {
+            return hasPower ? WAIT : NO;
          } else {
-            return actions(layout, view, stock, var4, var6, view.crystalHere(layout.crystal));
+            return actions(layout, view, stock, hasPiston, hasPower, view.crystalHere(layout.crystal));
          }
       } else {
          return NO;
       }
    }
 
-   private static PistonSites.Plan actions(PistonSites.Layout layout, PistonSites.View view, PistonSites.Stock stock, boolean var3, boolean var4, boolean var5) {
-      int var6 = (var3 ? 1 : 0) | (var5 ? 2 : 0) | (var4 ? 4 : 0);
-      if (var6 == 7) {
+   private static PistonSites.Plan actions(PistonSites.Layout layout, PistonSites.View view, PistonSites.Stock stock, boolean hasPiston, boolean hasPower, boolean hasCrystal) {
+      int mask = (hasPiston ? 1 : 0) | (hasCrystal ? 2 : 0) | (hasPower ? 4 : 0);
+      if (mask == 7) {
          return WAIT;
       }
 
-      if ((var3 || stock.piston) && (var5 || stock.crystal && view.canCrystal(layout.crystal)) && (var4 || stock.power)) {
-         if (var3 && var4 && !var5) {
+      if ((hasPiston || stock.piston) && (hasCrystal || stock.crystal && view.canCrystal(layout.crystal)) && (hasPower || stock.power)) {
+         if (hasPiston && hasPower && !hasCrystal) {
             return NO;
          }
 
-         int var7 = search(layout, view, var6, 0);
-         return var7 == 0
+         int search2 = search(layout, view, mask, 0);
+         return search2 == 0
             ? NO
             : new PistonSites.Plan(
-               var7 == 1 ? PistonSites.Step.PISTON : (var7 == 2 ? PistonSites.Step.CRYSTAL : PistonSites.Step.POWER), 3 - Integer.bitCount(var6)
+               search2 == 1 ? PistonSites.Step.PISTON : (search2 == 2 ? PistonSites.Step.CRYSTAL : PistonSites.Step.POWER), 3 - Integer.bitCount(mask)
             );
       } else {
          return NO;
       }
    }
 
-   private static boolean allowed(PistonSites.Layout layout, PistonSites.View view, int var2, int var3, int var4) {
-      boolean var5 = (var2 & 1) != 0;
-      boolean var6 = (var2 & 2) != 0;
-      boolean var7 = (var2 & 4) != 0;
-      if (var3 == 1) {
-         if (var6 && intersectsCrystal(layout.piston, layout.crystal)) {
+   private static boolean allowed(PistonSites.Layout layout, PistonSites.View view, int mask, int step, int firstStep) {
+      boolean hasPiston = (mask & 1) != 0;
+      boolean hasCrystal = (mask & 2) != 0;
+      boolean hasPower = (mask & 4) != 0;
+      if (step == 1) {
+         if (hasCrystal && intersectsCrystal(layout.piston, layout.crystal)) {
             return false;
          }
 
-         if (!view.canBlock(layout.piston) && (var4 == 0 || !var7 || !view.futurePistonSupport(layout.piston, layout.power))) {
+         if (!view.canBlock(layout.piston) && (firstStep == 0 || !hasPower || !view.futurePistonSupport(layout.piston, layout.power))) {
             return false;
          }
 
-         if (!var6 && (var7 || view.otherSignal(layout.piston))) {
+         if (!hasCrystal && (hasPower || view.otherSignal(layout.piston))) {
             return false;
          }
-      } else if (var3 == 2) {
-         if (var7 && (layout.power.equals(layout.crystal) || layout.power.equals(layout.crystal.above()))
-            || var5 && (layout.piston.equals(layout.crystal) || layout.piston.equals(layout.crystal.above()))) {
+      } else if (step == 2) {
+         if (hasPower && (layout.power.equals(layout.crystal) || layout.power.equals(layout.crystal.above()))
+            || hasPiston && (layout.piston.equals(layout.crystal) || layout.piston.equals(layout.crystal.above()))) {
             return false;
          }
 
-         if (var5 && (var7 || view.otherSignal(layout.piston))) {
+         if (hasPiston && (hasPower || view.otherSignal(layout.piston))) {
             return false;
          }
       } else {
-         if (var6 && intersectsCrystal(layout.power, layout.crystal)) {
+         if (hasCrystal && intersectsCrystal(layout.power, layout.crystal)) {
             return false;
          }
 
-         if (var5 ? !view.canPower(layout.power, layout.piston) : !view.canPowerBefore(layout.power, layout.piston)) {
+         if (hasPiston ? !view.canPower(layout.power, layout.piston) : !view.canPowerBefore(layout.power, layout.piston)) {
             return false;
          }
 
-         if (var5 && !var6) {
+         if (hasPiston && !hasCrystal) {
             return false;
          }
       }
@@ -140,16 +140,16 @@ public final class PistonSites {
       return true;
    }
 
-   private static int search(PistonSites.Layout layout, PistonSites.View view, int var2, int var3) {
-      if (var2 == 7) {
-         return var3;
+   private static int search(PistonSites.Layout layout, PistonSites.View view, int mask, int firstStep) {
+      if (mask == 7) {
+         return firstStep;
       }
 
-      for (int var7 : ORDER) {
-         if ((var2 & var7) == 0 && allowed(layout, view, var2, var7, var3)) {
-            int var8 = search(layout, view, var2 | var7, var3 == 0 ? var7 : var3);
-            if (var8 != 0) {
-               return var8;
+      for (int bit : ORDER) {
+         if ((mask & bit) == 0 && allowed(layout, view, mask, bit, firstStep)) {
+            int search2 = search(layout, view, mask | bit, firstStep == 0 ? bit : firstStep);
+            if (search2 != 0) {
+               return search2;
             }
          }
       }
@@ -158,13 +158,13 @@ public final class PistonSites {
    }
 
    public static boolean canStart(PistonSites.Layout layout, PistonSites.View view, PistonSites.Stock stock, PistonSites.Step step) {
-      int var4 = step == PistonSites.Step.PISTON ? 1 : (step == PistonSites.Step.CRYSTAL ? 2 : (step == PistonSites.Step.POWER ? 4 : 0));
+      int stepBit = step == PistonSites.Step.PISTON ? 1 : (step == PistonSites.Step.CRYSTAL ? 2 : (step == PistonSites.Step.POWER ? 4 : 0));
       PistonSites.Plan plan = actions(layout, view, stock);
-      if (var4 != 0 && plan != NO && plan != WAIT && plan != DONE) {
-         int var6 = (view.pistonHere(layout.piston, layout.push()) ? 1 : 0)
+      if (stepBit != 0 && plan != NO && plan != WAIT && plan != DONE) {
+         int mask = (view.pistonHere(layout.piston, layout.push()) ? 1 : 0)
             | (view.crystalHere(layout.crystal) ? 2 : 0)
             | (view.powerHere(layout.power, layout.piston) ? 4 : 0);
-         return (var6 & var4) == 0 && allowed(layout, view, var6, var4, 0) && search(layout, view, var6 | var4, var4) != 0 ? view.predict(layout).usable() : false;
+         return (mask & stepBit) == 0 && allowed(layout, view, mask, stepBit, 0) && search(layout, view, mask | stepBit, stepBit) != 0 ? view.predict(layout).usable() : false;
       } else {
          return false;
       }
@@ -183,7 +183,7 @@ public final class PistonSites {
       }
    }
 
-   private static boolean better(PistonSites.Landing landing, int var1, PistonSites.Landing landing2, int var3) {
+   private static boolean better(PistonSites.Landing landing, int actions, PistonSites.Landing landing2, int bestActions) {
       if (landing2 == null) {
          return true;
       }
@@ -200,9 +200,9 @@ public final class PistonSites {
          return (int)landing.self < (int)landing2.self;
       }
 
-      double var4 = Math.min(landing.depth, 1.0 - landing.depth);
-      double var6 = Math.min(landing2.depth, 1.0 - landing2.depth);
-      return Math.abs(var4 - var6) > 2.4414062E-4F ? var4 > var6 : var1 < var3;
+      double margin = Math.min(landing.depth, 1.0 - landing.depth);
+      double bestMargin = Math.min(landing2.depth, 1.0 - landing2.depth);
+      return Math.abs(margin - bestMargin) > 2.4414062E-4F ? margin > bestMargin : actions < bestActions;
    }
 
    private static void note(PistonSites.Diagnosis diagnosis, PistonSites.Reason reason) {
@@ -220,11 +220,11 @@ public final class PistonSites {
    ) {
       PistonSites.Layout layout2 = null;
       PistonSites.Landing landing2 = null;
-      int var7 = Integer.MAX_VALUE;
+      int bestActions = Integer.MAX_VALUE;
 
       for (BlockPos pos3 : list) {
-         for (int var13 : HEIGHTS) {
-            BlockPos pos6 = pos3.above(var13);
+         for (int height : HEIGHTS) {
+            BlockPos pos6 = pos3.above(height);
             if (view.inRange(pos6) && !view.crystalHere(pos6)) {
                for (Direction direction2 : SIDES) {
                   if (!view.allowedDirection(direction2)) {
@@ -235,53 +235,53 @@ public final class PistonSites {
                      if (!view.inRange(pos2)) {
                         note(diagnosis, PistonSites.Reason.REACH);
                      } else {
-                        boolean var21 = view.crystalHere(pos2);
-                        if (!var21 && !stock.crystal) {
+                        boolean hasCrystal = view.crystalHere(pos2);
+                        if (!hasCrystal && !stock.crystal) {
                            note(diagnosis, PistonSites.Reason.NO_CRYSTAL);
-                        } else if (!var21 && !view.canCrystal(pos2)) {
+                        } else if (!hasCrystal && !view.canCrystal(pos2)) {
                            note(diagnosis, PistonSites.Reason.CRYSTAL_BASE);
                         } else {
                            for (BlockPos pos : pistonSpots(pos2.relative(direction2), direction2)) {
                               if (!view.inRange(pos)) {
                                  note(diagnosis, PistonSites.Reason.REACH);
                               } else {
-                                 boolean var26 = view.pistonHere(pos, direction3);
-                                 if (!var26 && !stock.piston) {
+                                 boolean hasPiston = view.pistonHere(pos, direction3);
+                                 if (!hasPiston && !stock.piston) {
                                     note(diagnosis, PistonSites.Reason.NO_PISTON);
-                                 } else if (var26 && view.extended(pos)) {
+                                 } else if (hasPiston && view.extended(pos)) {
                                     note(diagnosis, PistonSites.Reason.PISTON_SPOT);
                                  } else {
                                     BlockPos pos5 = pos.relative(direction3);
-                                    if (view.clearHead(pos5) || var26 && view.ownHead(pos5, direction3)) {
+                                    if (view.clearHead(pos5) || hasPiston && view.ownHead(pos5, direction3)) {
                                        for (Direction direction : NEIGHBORS) {
                                           if (direction != direction3) {
                                              BlockPos pos4 = pos.relative(direction);
                                              if (!view.inRange(pos4)) {
                                                 note(diagnosis, PistonSites.Reason.REACH);
                                              } else {
-                                                PistonSites.Layout layout = new PistonSites.Layout(pos3, var13, direction2, pos2, pos, pos4);
+                                                PistonSites.Layout layout = new PistonSites.Layout(pos3, height, direction2, pos2, pos, pos4);
                                                 if (set.contains(layout)) {
                                                    note(diagnosis, PistonSites.Reason.COOLDOWN);
                                                 } else {
-                                                   boolean var34 = view.powerHere(pos4, pos);
-                                                   if (!var34 && !stock.power) {
+                                                   boolean hasPower = view.powerHere(pos4, pos);
+                                                   if (!hasPower && !stock.power) {
                                                       note(diagnosis, PistonSites.Reason.NO_POWER);
                                                    } else {
                                                       if (diagnosis != null) {
                                                          diagnosis.candidates++;
                                                       }
 
-                                                      PistonSites.Plan plan = actions(layout, view, stock, var26, var34, var21);
+                                                      PistonSites.Plan plan = actions(layout, view, stock, hasPiston, hasPower, hasCrystal);
                                                       if (plan.actions == 0) {
                                                          note(diagnosis, PistonSites.Reason.ORDER);
                                                       } else {
                                                          PistonSites.Landing landing = view.predict(layout);
                                                          if (!landing.usable()) {
                                                             note(diagnosis, view.rejection(landing));
-                                                         } else if (better(landing, plan.actions, landing2, var7)) {
+                                                         } else if (better(landing, plan.actions, landing2, bestActions)) {
                                                             layout2 = layout;
                                                             landing2 = landing;
-                                                            var7 = plan.actions;
+                                                            bestActions = plan.actions;
                                                          }
                                                       }
                                                    }
@@ -450,16 +450,16 @@ public final class PistonSites {
       public String report() {
          StringBuilder builder = new StringBuilder("活塞水晶+ 没有可用方案，最接近的卡在：");
          builder.append(this.furthest == null ? "无候选" : this.furthest.label).append("（");
-         boolean var2 = true;
+         boolean isFirst = true;
 
          for (PistonSites.Reason reason : PistonSites.Reason.values()) {
             if (this.counts[reason.ordinal()] > 0) {
-               if (!var2) {
+               if (!isFirst) {
                   builder.append("，");
                }
 
                builder.append(reason.label).append(' ').append(this.counts[reason.ordinal()]);
-               var2 = false;
+               isFirst = false;
             }
          }
 
@@ -473,8 +473,8 @@ public final class PistonSites {
    }
 
    public record Landing(double depth, float damage, float self, boolean safe, boolean blocked) {
-      public Landing(double var1, float var3, float var4, boolean var5) {
-         this(var1, var3, var4, var5, false);
+      public Landing(double x, float y, float width, boolean flag) {
+         this(x, y, width, flag, false);
       }
 
       public boolean usable() {

@@ -49,8 +49,8 @@ public final class PistonSiteView implements PistonSites.View {
       this.player = targetPlayer;
       this.origin = targetPlayer.blockPosition();
       this.eye = this.mc.player.getEyePosition();
-      double var3 = pistonCrystalPlus.range.getValueFloat();
-      this.rangeSquared = var3 * var3;
+      double range2 = pistonCrystalPlus.range.getValueFloat();
+      this.rangeSquared = range2 * range2;
       this.torch = pistonCrystalPlus.redStoneMode.getValue() == PistonCrystalPlus.RedstoneMode.Torch;
    }
 
@@ -62,17 +62,17 @@ public final class PistonSiteView implements PistonSites.View {
       return this.damageCache
          .computeIfAbsent(
             vec,
-            var1x -> {
-               float var2 = DamageUtils.calculateDamage(var1x, this.player);
-               float var3 = DamageUtils.calculateDamage(var1x, this.mc.player);
+            explosionPos -> {
+               float targetDamage = DamageUtils.calculateDamage(explosionPos, this.player);
+               float selfDamage = DamageUtils.calculateDamage(explosionPos, this.mc.player);
                return new PistonSiteView.Effects(
-                  var2,
-                  var3,
-                  Float.isFinite(var2)
-                     && Float.isFinite(var3)
-                     && var2 > this.module.minDamage.getValueFloat()
-                     && var3 <= this.module.maxSelfDmg.getValueFloat()
-                     && (!this.module.noSuicide.getValue() || var3 < EntityUtil.getHealth(this.mc.player))
+                  targetDamage,
+                  selfDamage,
+                  Float.isFinite(targetDamage)
+                     && Float.isFinite(selfDamage)
+                     && targetDamage > this.module.minDamage.getValueFloat()
+                     && selfDamage <= this.module.maxSelfDmg.getValueFloat()
+                     && (!this.module.noSuicide.getValue() || selfDamage < EntityUtil.getHealth(this.mc.player))
                );
             }
          );
@@ -88,22 +88,22 @@ public final class PistonSiteView implements PistonSites.View {
       return this.forecasts
          .computeIfAbsent(
             forecastKey,
-            var2x -> {
+            cacheKey -> {
                EndCrystal crystal2 = this.crystalHere(layout.crystal()) ? this.centerCrystal(layout.crystal()) : null;
                Vec3 vec = crystal2 == null ? Vec3.atBottomCenterOf(layout.crystal()) : crystal2.position();
                AABB box = crystal2 == null ? EntityType.END_CRYSTAL.getDimensions().makeBoundingBox(vec) : crystal2.getBoundingBox();
                Vec3 vec3 = new Vec3(layout.push().getStepX(), 0.0, layout.push().getStepZ()).scale(PistonMotion.stroke(layout, vec));
                Vec3 vec4 = Entity.collideBoundingBox(crystal2, vec3, box, this.mc.level, List.of());
                Vec3 vec2 = vec.add(vec4);
-               this.points.put(var2x, vec2);
-               double var9 = PistonMotion.depth(layout, vec2);
+               this.points.put(cacheKey, vec2);
+               double landingDepth = PistonMotion.depth(layout, vec2);
                if (PistonMotion.inCorridor(layout, vec2)
                   && !(PistonMotion.project(vec, vec2, layout.push()) <= 0.05)
                   && !(this.eye.distanceToSqr(vec2) > this.rangeSquared)) {
                   PistonSiteView.Effects effects2 = this.effects(vec2);
-                  return new PistonSites.Landing(var9, effects2.target, effects2.self, effects2.safe);
+                  return new PistonSites.Landing(landingDepth, effects2.target, effects2.self, effects2.safe);
                } else {
-                  return new PistonSites.Landing(var9, 0.0F, 0.0F, false, true);
+                  return new PistonSites.Landing(landingDepth, 0.0F, 0.0F, false, true);
                }
             }
          );
@@ -148,13 +148,13 @@ public final class PistonSiteView implements PistonSites.View {
       ArrayList list = new ArrayList(4);
       list.add(this.origin);
       AABB box = this.player.getBoundingBox();
-      int var3 = Mth.floor(box.minX + 0.001);
-      int var4 = Mth.floor(box.maxX - 0.001);
-      int var5 = Mth.floor(box.minZ + 0.001);
-      int var6 = Mth.floor(box.maxZ - 0.001);
+      int minX2 = Mth.floor(box.minX + 0.001);
+      int maxX2 = Mth.floor(box.maxX - 0.001);
+      int minZ2 = Mth.floor(box.minZ + 0.001);
+      int maxZ2 = Mth.floor(box.maxZ - 0.001);
 
-      for (int index2 = var3; index2 <= var4; index2++) {
-         for (int index = var5; index <= var6; index++) {
+      for (int index2 = minX2; index2 <= maxX2; index2++) {
+         for (int index = minZ2; index <= maxZ2; index++) {
             BlockPos pos = new BlockPos(index2, this.origin.getY(), index);
             if (!list.contains(pos)) {
                list.add(pos);
@@ -191,7 +191,7 @@ public final class PistonSiteView implements PistonSites.View {
 
    @Override
    public boolean crystalHere(BlockPos pos) {
-      return this.crystals.computeIfAbsent(pos, var1x -> this.centerCrystal(var1x) != null);
+      return this.crystals.computeIfAbsent(pos, blockPos -> this.centerCrystal(blockPos) != null);
    }
 
    public EndCrystal centerCrystal(BlockPos pos) {
@@ -256,13 +256,13 @@ public final class PistonSiteView implements PistonSites.View {
       return this.torchSupport(pos, pos2, !(this.state(pos2).getBlock() instanceof PistonBaseBlock));
    }
 
-   private Direction torchSupport(BlockPos pos2, BlockPos pos, boolean var3) {
+   private Direction torchSupport(BlockPos pos2, BlockPos pos, boolean noPiston) {
       for (Direction direction : Direction.values()) {
-         if (direction != Direction.UP && this.possibleClick(pos2, direction, var3 ? null : pos)) {
+         if (direction != Direction.UP && this.possibleClick(pos2, direction, noPiston ? null : pos)) {
             BlockState state2 = direction == Direction.DOWN
                ? Blocks.REDSTONE_TORCH.defaultBlockState()
                : (BlockState)Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.FACING, direction.getOpposite());
-            if ((state2.canSurvive(this.mc.level, pos2) || !var3 && pos2.relative(direction).equals(pos))
+            if ((state2.canSurvive(this.mc.level, pos2) || !noPiston && pos2.relative(direction).equals(pos))
                && state2.getSignal(this.mc.level, pos2, Direction.getNearest(pos2.subtract(pos), Direction.UP)) > 0) {
                return direction;
             }

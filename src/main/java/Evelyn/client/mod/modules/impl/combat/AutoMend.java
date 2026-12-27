@@ -36,7 +36,7 @@ public class AutoMend extends Module {
    private final Timer timer = new Timer();
    boolean lookDown = false;
    int exp = 0;
-   private boolean f = false;
+   private boolean throwReady = false;
 
    public AutoMend() {
       super("AutoMend", Module.Category.Combat);
@@ -46,12 +46,12 @@ public class AutoMend extends Module {
 
    @Override
    public void onDisable() {
-      this.f = false;
+      this.throwReady = false;
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
-      this.f = this.checkThrow();
+      this.throwReady = this.checkThrow();
       if (!this.inventory.getValue() || EntityUtil.inInventory()) {
          if (this.lookDown && this.isThrow() && this.timer.passed(this.delay.getValueInt() * 20L) && (!this.onlyGround.getValue() || mc.player.onGround())) {
             this.exp = InventoryUtil.getItemCount(Items.EXPERIENCE_BOTTLE) - 1;
@@ -118,7 +118,7 @@ public class AutoMend extends Module {
    }
 
    public boolean isThrow() {
-      return this.f;
+      return this.throwReady;
    }
 
    public boolean checkThrow() {

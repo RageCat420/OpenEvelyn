@@ -13,8 +13,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class ServerInfoHud extends Module implements HudElement {
    public static ServerInfoHud INSTANCE;
-   private int a = 2;
-   private int b = 110;
+   private int elementX = 2;
+   private int elementY = 110;
    private final EnumSetting<ServerInfoHud.Mode> mode = this.add(new EnumSetting<>("Mode", ServerInfoHud.Mode.IP));
    private final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    private final ColorSetting color = this.add(new ColorSetting("Color", new Color(208, 0, 0)));
@@ -25,7 +25,7 @@ public class ServerInfoHud extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private String a() {
+   private String buildServerInfoText() {
       var connection = mc.getConnection();
       String brand = connection != null ? connection.serverBrand() : null;
       return this.mode.getValue() == ServerInfoHud.Mode.IP
@@ -46,27 +46,27 @@ public class ServerInfoHud extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      return this.a;
+      return this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
-      this.a = x;
+      this.elementX = x;
    }
 
    @Override
    public int getElementY() {
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
    public int getElementWidth() {
-      return (int)FontManager.getWidth(this.a()) + 4;
+      return (int)FontManager.getWidth(this.buildServerInfoText()) + 4;
    }
 
    @Override
@@ -81,7 +81,7 @@ public class ServerInfoHud extends Module implements HudElement {
 
    @Override
    public void renderElement(GuiGraphicsExtractor context, float tickDelta) {
-      TextUtil.drawString(context, this.a(), this.a, this.b, this.color.getValue().getRGB(), this.shadow.getValue());
+      TextUtil.drawString(context, this.buildServerInfoText(), this.elementX, this.elementY, this.color.getValue().getRGB(), this.shadow.getValue());
    }
 
    @Override

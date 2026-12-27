@@ -154,7 +154,7 @@ public final class RiftEffect extends Module {
    @EventListener
    public void onPacket(PacketEvent.MainReceive mainReceive) {
       if (!nullCheck()) {
-         long var2 = System.nanoTime();
+         long now = System.nanoTime();
          if (mainReceive.getPacket() instanceof ClientboundRespawnPacket clientboundRespawnPacket) {
             if (!clientboundRespawnPacket.commonPlayerSpawnInfo().dimension().equals(mc.level.dimension())) {
                this.timeline.clear();
@@ -164,12 +164,12 @@ public final class RiftEffect extends Module {
          } else if (mainReceive.getPacket() instanceof ClientboundPlayerPositionPacket clientboundPlayerPositionPacket
             && !this.waitingDimension
             && this.world == mc.level
-            && var2 >= this.readyAt
+            && now >= this.readyAt
             && mc.player.tickCount >= 20) {
             Vec3 vec = PacketMotion.correctionOffset(mc.player.position(), clientboundPlayerPositionPacket);
             RiftTimeline.Trigger trigger = RiftTimeline.correction(vec, this.minCorrection.getValue(), this.teleportDistance.getValue());
             if (trigger == RiftTimeline.Trigger.Teleport && this.teleport.getValue() || trigger == RiftTimeline.Trigger.Lagback && this.lagback.getValue()) {
-               this.spawn(mc.player.position().add(vec), var2);
+               this.spawn(mc.player.position().add(vec), now);
             }
          }
       }
@@ -182,44 +182,44 @@ public final class RiftEffect extends Module {
             this.timeline.clear();
             this.previewDown = false;
          } else {
-            long var2 = System.nanoTime();
+            long now = System.nanoTime();
             if (this.world != mc.level) {
-               boolean var4 = this.dimension != null && !this.dimension.equals(mc.level.dimension());
+               boolean matches = this.dimension != null && !this.dimension.equals(mc.level.dimension());
                this.timeline.clear();
                this.world = mc.level;
                this.dimension = mc.level.dimension();
-               this.waitingDimension = var4;
+               this.waitingDimension = matches;
                this.settleTicks = 2;
-               this.readyAt = var2 + 1000000000L;
+               this.readyAt = now + 1000000000L;
             }
 
             if (this.waitingDimension && mc.screen == null && mc.level.hasChunkAt(mc.player.blockPosition()) && --this.settleTicks <= 0) {
                if (this.dimensionChange.getValue() && mc.player.isAlive()) {
-                  this.spawn(mc.player.position(), var2);
+                  this.spawn(mc.player.position(), now);
                }
 
                this.waitingDimension = false;
-               this.readyAt = var2 + 500000000L;
+               this.readyAt = now + 500000000L;
             }
 
-            boolean var5 = this.preview.isPressed();
-            if (var5 && !this.previewDown && mc.screen == null) {
-               this.spawn(mc.player.position(), var2);
+            boolean previewPressed = this.preview.isPressed();
+            if (previewPressed && !this.previewDown && mc.screen == null) {
+               this.spawn(mc.player.position(), now);
             }
 
-            this.previewDown = var5;
-            this.timeline.expire(var2);
+            this.previewDown = previewPressed;
+            this.timeline.expire(now);
          }
       }
    }
 
-   private void spawn(Vec3 vec2, long var2) {
+   private void spawn(Vec3 vec2, long now) {
       Vec3 vec = Vec3.directionFromRotation(0.0F, mc.player.getYRot());
       this.timeline
          .spawn(
             vec2.add(vec.scale(this.distance.getValue()))
                .add(0.0, 1.2, 0.0),
-            var2,
+            now,
             this.duration.getValue(),
             this.cooldown.getValue(),
             mc.player.getYRot(),
@@ -230,8 +230,8 @@ public final class RiftEffect extends Module {
    @Override
    public void onRender3D(PoseStack poseStack) {
       if (!nullCheck() && !this.waitingDimension && this.world == mc.level) {
-         long var2 = System.nanoTime();
-         this.timeline.expire(var2);
+         long now = System.nanoTime();
+         this.timeline.expire(now);
          if (!this.timeline.active().isEmpty()) {
             Color color = this.tint.getValue();
             if (color.getAlpha() != 0) {
@@ -240,51 +240,51 @@ public final class RiftEffect extends Module {
                float sizeValue = this.size.getValueFloat() * 0.5F;
                if (this.stars.getValue()) {
                   for (RiftTimeline.Rift rift : this.timeline.active()) {
-                     double var10 = rift.progress(var2);
-                     if (this.visible(rift, camera.position(), var10)) {
+                     double starProgress = rift.progress(now);
+                     if (this.visible(rift, camera.position(), starProgress)) {
                         if (bufferBuilder == null) {
                            bufferBuilder = begin();
                         }
 
                         Matrix4f matrix4f2 = this.matrix(rift);
-                        float var13 = sizeValue * RiftShape.width(var10);
-                        float aspectRatioValue = sizeValue / this.aspectRatio.getValueFloat() * RiftShape.height(var10);
-                        float var15 = this.halfDepth(var10);
-                        float var16 = RiftShape.opacity(var10);
+                        float starWidth = sizeValue * RiftShape.width(starProgress);
+                        float aspectRatioValue = sizeValue / this.aspectRatio.getValueFloat() * RiftShape.height(starProgress);
+                        float starHalfDepth = this.halfDepth(starProgress);
+                        float starOpacity = RiftShape.opacity(starProgress);
 
                         for (int index3 = 0; index3 < 96; index3++) {
                            RiftDrawing.cap(
                               bufferBuilder,
                               matrix4f2,
                               index3,
-                              var13 * 0.82F,
+                              starWidth * 0.82F,
                               aspectRatioValue * 0.82F,
                               0.0F,
-                              colored(color, var16, 16777215)
+                              colored(color, starOpacity, 16777215)
                            );
                            RiftDrawing.wall(
                               bufferBuilder,
                               matrix4f2,
                               index3,
-                              var13,
+                              starWidth,
                               aspectRatioValue,
-                              var15,
+                              starHalfDepth,
                               1.0F,
                               0.0F,
                               0.82F,
-                              colored(color, var16, 10926847)
+                              colored(color, starOpacity, 10926847)
                            );
                            RiftDrawing.wall(
                               bufferBuilder,
                               matrix4f2,
                               index3,
-                              var13,
+                              starWidth,
                               aspectRatioValue,
                               0.0F,
                               0.82F,
-                              -var15,
+                              -starHalfDepth,
                               1.0F,
-                              colored(color, var16, 10926847)
+                              colored(color, starOpacity, 10926847)
                            );
                         }
                      }
@@ -294,7 +294,7 @@ public final class RiftEffect extends Module {
                      RiftDrawing.background(
                         bufferBuilder.build(),
                         !this.throughWalls.getValue(),
-                        (float)(var2 - CLOCK_START) / 1e+09F,
+                        (float)(now - CLOCK_START) / 1e+09F,
                         this.starBrightness.getValueFloat()
                      );
                   }
@@ -303,79 +303,79 @@ public final class RiftEffect extends Module {
                bufferBuilder = null;
 
                for (RiftTimeline.Rift rift2 : this.timeline.active()) {
-                  double var34 = rift2.progress(var2);
-                  if (this.visible(rift2, camera.position(), var34)) {
+                  double riftProgress = rift2.progress(now);
+                  if (this.visible(rift2, camera.position(), riftProgress)) {
                      if (bufferBuilder == null) {
                         bufferBuilder = begin();
                      }
 
                      Matrix4f matrix4f = this.matrix(rift2);
-                     float var36 = sizeValue * RiftShape.width(var34);
-                     float aspectRatioValue2 = sizeValue / this.aspectRatio.getValueFloat() * RiftShape.height(var34);
-                     float var38 = this.halfDepth(var34);
-                     float var39 = RiftShape.opacity(var34);
-                     float var40 = (float)(var2 - rift2.start()) / 1e+09F;
+                     float riftWidth = sizeValue * RiftShape.width(riftProgress);
+                     float aspectRatioValue2 = sizeValue / this.aspectRatio.getValueFloat() * RiftShape.height(riftProgress);
+                     float riftHalfDepth = this.halfDepth(riftProgress);
+                     float riftOpacity = RiftShape.opacity(riftProgress);
+                     float age = (float)(now - rift2.start()) / 1e+09F;
 
-                     for (byte var18 = -1; var18 <= 1; var18 += 2) {
-                        float var19 = var18 * var38;
+                     for (byte index4 = -1; index4 <= 1; index4 += 2) {
+                        float sideOffset = index4 * riftHalfDepth;
 
                         for (int index2 = 0; index2 < 96; index2++) {
-                           float var21 = RiftShape.x(index2) * var36;
-                           float var22 = RiftShape.y(index2) * aspectRatioValue2;
-                           float var23 = RiftShape.x(index2 + 1) * var36;
-                           float var24 = RiftShape.y(index2 + 1) * aspectRatioValue2;
+                           float pointX = RiftShape.getX(index2) * riftWidth;
+                           float pointY = RiftShape.getY(index2) * aspectRatioValue2;
+                           float nextX = RiftShape.getX(index2 + 1) * riftWidth;
+                           float nextY = RiftShape.getY(index2 + 1) * aspectRatioValue2;
                            RiftDrawing.tube(
-                              bufferBuilder, matrix4f, var21, var22, var19, var23, var24, var19, sizeValue * 0.0025F, colored(color, var39, 12701951)
+                              bufferBuilder, matrix4f, pointX, pointY, sideOffset, nextX, nextY, sideOffset, sizeValue * 0.0025F, colored(color, riftOpacity, 12701951)
                            );
-                           float var25 = ripple(index2, var40);
-                           float var26 = ripple(index2 + 1, var40);
+                           float ripple2 = ripple(index2, age);
+                           float ripple3 = ripple(index2 + 1, age);
                            RiftDrawing.ribbon(
                               bufferBuilder,
                               matrix4f,
-                              var21 * var25,
-                              var22 * var25,
-                              var23 * var26,
-                              var24 * var26,
-                              var19,
+                              pointX * ripple2,
+                              pointY * ripple2,
+                              nextX * ripple3,
+                              nextY * ripple3,
+                              sideOffset,
                               sizeValue * 0.026F,
-                              colored(color, var39 * 0.8F, 7831039)
+                              colored(color, riftOpacity * 0.8F, 7831039)
                            );
                         }
                      }
 
-                     for (byte var41 = 0; var41 < 96; var41 += 24) {
-                        float var43 = RiftShape.x(var41) * var36;
-                        float var45 = RiftShape.y(var41) * aspectRatioValue2;
+                     for (byte index5 = 0; index5 < 96; index5 += 24) {
+                        float spineX = RiftShape.getX(index5) * riftWidth;
+                        float spineY = RiftShape.getY(index5) * aspectRatioValue2;
                         RiftDrawing.tube(
                            bufferBuilder,
                            matrix4f,
-                           var43,
-                           var45,
-                           -var38,
-                           var43,
-                           var45,
-                           var38,
+                           spineX,
+                           spineY,
+                           -riftHalfDepth,
+                           spineX,
+                           spineY,
+                           riftHalfDepth,
                            sizeValue * 0.0018F,
-                           colored(color, var39 * 0.45F, 7441151)
+                           colored(color, riftOpacity * 0.45F, 7441151)
                         );
                      }
 
                      int particlesValue = this.particles.getValueInt();
 
                      for (int index = 0; index < particlesValue; index++) {
-                        long var46 = rift2.start();
-                        int var47 = Math.min(95, (int)(RiftShape.random(var46, index, 0) * 96.0F));
-                        float var48 = 0.45F + RiftShape.random(var46, index, 1) * 0.9F;
-                        float var49 = (var40 / var48 + RiftShape.random(var46, index, 2)) % 1.0F;
-                        float var50 = var49 * (0.15F + RiftShape.random(var46, index, 3) * 0.75F);
-                        float var51 = RiftShape.x(var47) * (var36 + sizeValue * var50);
-                        float aspectRatioValue3 = RiftShape.y(var47) * (aspectRatioValue2 + sizeValue / this.aspectRatio.getValueFloat() * var50)
-                           - sizeValue * 0.09F * var49 * var49;
-                        float var28 = (RiftShape.random(var46, index, 4) - 0.5F)
-                           * (var38 * 2.0F + sizeValue * var49 * 1.3F);
-                        float var29 = var39 * (float)Math.sin(var49 * 3.141592653589793);
-                        float var30 = sizeValue * (0.006F + RiftShape.random(var46, index, 5) * 0.014F);
-                        RiftDrawing.shard(bufferBuilder, matrix4f, var51, aspectRatioValue3, var28, var30, colored(color, var29, index % 4 == 0 ? 11698687 : 5602815));
+                        long start2 = rift2.start();
+                        int outlineIndex = Math.min(95, (int)(RiftShape.random(start2, index, 0) * 96.0F));
+                        float lifetime = 0.45F + RiftShape.random(start2, index, 1) * 0.9F;
+                        float phase = (age / lifetime + RiftShape.random(start2, index, 2)) % 1.0F;
+                        float radialOffset = phase * (0.15F + RiftShape.random(start2, index, 3) * 0.75F);
+                        float shardX = RiftShape.getX(outlineIndex) * (riftWidth + sizeValue * radialOffset);
+                        float aspectRatioValue3 = RiftShape.getY(outlineIndex) * (aspectRatioValue2 + sizeValue / this.aspectRatio.getValueFloat() * radialOffset)
+                           - sizeValue * 0.09F * phase * phase;
+                        float shardZ = (RiftShape.random(start2, index, 4) - 0.5F)
+                           * (riftHalfDepth * 2.0F + sizeValue * phase * 1.3F);
+                        float shardAlpha = riftOpacity * (float)Math.sin(phase * 3.141592653589793);
+                        float shardSize = sizeValue * (0.006F + RiftShape.random(start2, index, 5) * 0.014F);
+                        RiftDrawing.shard(bufferBuilder, matrix4f, shardX, aspectRatioValue3, shardZ, shardSize, colored(color, shardAlpha, index % 4 == 0 ? 11698687 : 5602815));
                      }
                   }
                }
@@ -392,9 +392,9 @@ public final class RiftEffect extends Module {
       return Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
    }
 
-   private boolean visible(RiftTimeline.Rift rift, Vec3 vec, double var3) {
-      return var3 > 0.0
-         && var3 < 1.0
+   private boolean visible(RiftTimeline.Rift rift, Vec3 vec, double progress) {
+      return progress > 0.0
+         && progress < 1.0
          && rift.center().distanceToSqr(vec) <= 16384.0;
    }
 
@@ -404,28 +404,28 @@ public final class RiftEffect extends Module {
       return poseStack.last().pose();
    }
 
-   private float halfDepth(double var1) {
-      return this.thickness.getValueFloat() * 0.5F * Math.min(RiftShape.width(var1), RiftShape.height(var1));
+   private float halfDepth(double progress) {
+      return this.thickness.getValueFloat() * 0.5F * Math.min(RiftShape.width(progress), RiftShape.height(progress));
    }
 
-   private static float ripple(int var0, float var1) {
-      double var2 = var0 % 96
+   private static float ripple(int index, float time) {
+      double angle = index % 96
          * 3.141592653589793
          * 2.0
          / 96.0;
       return 1.0F
          + 0.007F
             * (float)(
-               Math.sin(var2 * 11.0 + var1 * 17.0F)
-                  + Math.sin(var2 * 19.0 - var1 * 23.0F)
+               Math.sin(angle * 11.0 + time * 17.0F)
+                  + Math.sin(angle * 19.0 - time * 23.0F)
             );
    }
 
-   private static int colored(Color color, float var1, int var2) {
-      int var3 = (var2 >> 16 & 0xFF) * color.getRed() / 255;
-      int var4 = (var2 >> 8 & 0xFF) * color.getGreen() / 255;
-      int var5 = (var2 & 0xFF) * color.getBlue() / 255;
-      return Math.round(color.getAlpha() * var1) << 24 | var3 << 16 | var4 << 8 | var5;
+   private static int colored(Color color, float alphaScale, int rgb) {
+      int red = (rgb >> 16 & 0xFF) * color.getRed() / 255;
+      int green = (rgb >> 8 & 0xFF) * color.getGreen() / 255;
+      int blue = (rgb & 0xFF) * color.getBlue() / 255;
+      return Math.round(color.getAlpha() * alphaScale) << 24 | red << 16 | green << 8 | blue;
    }
 
    private void reset() {

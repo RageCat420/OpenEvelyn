@@ -8,13 +8,13 @@ final class KnifeImage {
    final int height;
    final int[] pixels;
 
-   KnifeImage(int var1, int var2, int[] array) {
-      this.width = var1;
-      this.height = var2;
+   KnifeImage(int x, int imageHeight, int[] array) {
+      this.width = x;
+      this.height = imageHeight;
       this.pixels = array;
    }
 
-   static KnifeImage read(byte[] array, int var1) throws IOException {
+   static KnifeImage read(byte[] array, int maxSize) throws IOException {
       NativeImage nativeImage = NativeImage.read(array);
 
       KnifeImage knifeImage;
@@ -36,121 +36,121 @@ final class KnifeImage {
          nativeImage.close();
       }
 
-      while (Math.max(knifeImage.width, knifeImage.height) > var1 && knifeImage.width % 2 == 0 && knifeImage.height % 2 == 0) {
+      while (Math.max(knifeImage.width, knifeImage.height) > maxSize && knifeImage.width % 2 == 0 && knifeImage.height % 2 == 0) {
          knifeImage = knifeImage.half();
       }
 
       return knifeImage;
    }
 
-   static KnifeImage plain(int var0) {
-      return new KnifeImage(1, 1, new int[]{var0});
+   static KnifeImage plain(int color) {
+      return new KnifeImage(1, 1, new int[]{color});
    }
 
    KnifeImage half() {
-      int var1 = Math.max(1, this.width / 2);
-      int var2 = Math.max(1, this.height / 2);
-      int var3 = this.width > 1 ? 1 : 0;
-      int var4 = this.height > 1 ? this.width : 0;
-      int[] array = new int[var1 * var2];
+      int halfWidth = Math.max(1, this.width / 2);
+      int halfHeight = Math.max(1, this.height / 2);
+      int width2 = this.width > 1 ? 1 : 0;
+      int height2 = this.height > 1 ? this.width : 0;
+      int[] array = new int[halfWidth * halfHeight];
 
-      for (int index2 = 0; index2 < var2; index2++) {
-         for (int index = 0; index < var1; index++) {
-            int var8 = index2 * 2 * this.width + index * 2;
-            int var9 = this.pixels[var8];
-            int var10 = this.pixels[var8 + var3];
-            int var11 = this.pixels[var8 + var4];
-            int var12 = this.pixels[var8 + var4 + var3];
-            int var13 = (var9 & 16711935) + (var10 & 16711935) + (var11 & 16711935) + (var12 & 16711935) + 131074;
-            int var14 = (var9 >>> 8 & 16711935) + (var10 >>> 8 & 16711935) + (var11 >>> 8 & 16711935) + (var12 >>> 8 & 16711935) + 131074;
-            array[index2 * var1 + index] = var13 >>> 2 & 16711935 | (var14 >>> 2 & 16711935) << 8;
+      for (int index2 = 0; index2 < halfHeight; index2++) {
+         for (int index = 0; index < halfWidth; index++) {
+            int sourceIndex = index2 * 2 * this.width + index * 2;
+            int pixels2 = this.pixels[sourceIndex];
+            int pixels3 = this.pixels[sourceIndex + width2];
+            int pixels4 = this.pixels[sourceIndex + height2];
+            int pixels5 = this.pixels[sourceIndex + height2 + width2];
+            int redBlueSum = (pixels2 & 16711935) + (pixels3 & 16711935) + (pixels4 & 16711935) + (pixels5 & 16711935) + 131074;
+            int greenAlphaSum = (pixels2 >>> 8 & 16711935) + (pixels3 >>> 8 & 16711935) + (pixels4 >>> 8 & 16711935) + (pixels5 >>> 8 & 16711935) + 131074;
+            array[index2 * halfWidth + index] = redBlueSum >>> 2 & 16711935 | (greenAlphaSum >>> 2 & 16711935) << 8;
          }
       }
 
-      return new KnifeImage(var1, var2, array);
+      return new KnifeImage(halfWidth, halfHeight, array);
    }
 
-   KnifeImage resized(int var1, int var2) {
-      int[] array = new int[var1 * var2];
+   KnifeImage resized(int newWidth, int newHeight) {
+      int[] array = new int[newWidth * newHeight];
 
-      for (int index = 0; index < var2; index++) {
-         for (int index2 = 0; index2 < var1; index2++) {
-            array[index * var1 + index2] = this.pixels[index * this.height / var2 * this.width + index2 * this.width / var1];
+      for (int index = 0; index < newHeight; index++) {
+         for (int index2 = 0; index2 < newWidth; index2++) {
+            array[index * newWidth + index2] = this.pixels[index * this.height / newHeight * this.width + index2 * this.width / newWidth];
          }
       }
 
-      return new KnifeImage(var1, var2, array);
+      return new KnifeImage(newWidth, newHeight, array);
    }
 
    static KnifeImage shine(KnifeImage knifeImage2, KnifeImage knifeImage) {
       int[] array = new int[knifeImage2.pixels.length];
 
       for (int index = 0; index < array.length; index++) {
-         int var4 = knifeImage.pixels[index];
-         int var5 = knifeImage2.pixels[index];
-         float var6 = (var4 & 0xFF) / 255.0F;
-         float var7 = 1.0F - (var4 >>> 8 & 0xFF) / 255.0F;
-         float var8 = (var4 >>> 16 & 0xFF) / 255.0F;
-         int var9 = 0;
+         int mraPixel = knifeImage.pixels[index];
+         int basePixel = knifeImage2.pixels[index];
+         float mraRed = (mraPixel & 0xFF) / 255.0F;
+         float inverseGreen = 1.0F - (mraPixel >>> 8 & 0xFF) / 255.0F;
+         float mraBlue = (mraPixel >>> 16 & 0xFF) / 255.0F;
+         int rgbResult = 0;
 
-         for (byte var10 = 0; var10 < 24; var10 += 8) {
-            float var11 = Math.min(1.0F, 0.2F + 1.5F * (var5 >>> var10 & 0xFF) / 255.0F);
-            var9 |= byteOf(1.0F + (var11 - 1.0F) * var6) << var10;
+         for (byte index2 = 0; index2 < 24; index2 += 8) {
+            float channelFactor = Math.min(1.0F, 0.2F + 1.5F * (basePixel >>> index2 & 0xFF) / 255.0F);
+            rgbResult |= byteOf(1.0F + (channelFactor - 1.0F) * mraRed) << index2;
          }
 
-         array[index] = byteOf(var8 * var7 * (0.25F + 0.75F * var6)) << 24 | var9;
+         array[index] = byteOf(mraBlue * inverseGreen * (0.25F + 0.75F * mraRed)) << 24 | rgbResult;
       }
 
       return new KnifeImage(knifeImage2.width, knifeImage2.height, array);
    }
 
-   void finish(KnifeImage knifeImage, boolean var2, boolean var3, boolean var4, float var5, boolean var6) {
+   void finish(KnifeImage knifeImage, boolean applyShading, boolean useOwnAlpha, boolean useMraAlpha, float alphaCutoff, boolean cutout) {
       for (int index = 0; index < this.pixels.length; index++) {
-         int var8 = this.pixels[index];
-         int var9 = var4 ? knifeImage.pixels[index] >>> 24 : (var3 ? var8 >>> 24 : 255);
-         if (var6) {
-            var9 = var9 >= var5 * 255.0F ? 255 : 0;
+         int pixels2 = this.pixels[index];
+         int outputAlpha = useMraAlpha ? knifeImage.pixels[index] >>> 24 : (useOwnAlpha ? pixels2 >>> 24 : 255);
+         if (cutout) {
+            outputAlpha = outputAlpha >= alphaCutoff * 255.0F ? 255 : 0;
          }
 
-         if (var2 && knifeImage != null) {
-            float var10 = 0.45F + 0.55F * (knifeImage.pixels[index] >>> 16 & 0xFF) / 255.0F;
-            var8 = byteOf((var8 & 0xFF) / 255.0F * var10)
-               | byteOf((var8 >>> 8 & 0xFF) / 255.0F * var10) << 8
-               | byteOf((var8 >>> 16 & 0xFF) / 255.0F * var10) << 16;
+         if (applyShading && knifeImage != null) {
+            float shadeFactor = 0.45F + 0.55F * (knifeImage.pixels[index] >>> 16 & 0xFF) / 255.0F;
+            pixels2 = byteOf((pixels2 & 0xFF) / 255.0F * shadeFactor)
+               | byteOf((pixels2 >>> 8 & 0xFF) / 255.0F * shadeFactor) << 8
+               | byteOf((pixels2 >>> 16 & 0xFF) / 255.0F * shadeFactor) << 16;
          }
 
-         this.pixels[index] = var9 << 24 | var8 & 16777215;
+         this.pixels[index] = outputAlpha << 24 | pixels2 & 16777215;
       }
    }
 
-   private static int byteOf(float var0) {
-      return var0 <= 0.0F ? 0 : (var0 >= 1.0F ? 255 : (int)(var0 * 255.0F + 0.5F));
+   private static int byteOf(float normalized) {
+      return normalized <= 0.0F ? 0 : (normalized >= 1.0F ? 255 : (int)(normalized * 255.0F + 0.5F));
    }
 
    NativeImage[] levels() {
-      int var1 = 1;
+      int levelCount = 1;
 
-      while (var1 < 6 && Math.min(this.width, this.height) >> var1 >= 8) {
-         var1++;
+      while (levelCount < 6 && Math.min(this.width, this.height) >> levelCount >= 8) {
+         levelCount++;
       }
 
-      NativeImage[] array = new NativeImage[var1];
+      NativeImage[] array = new NativeImage[levelCount];
       KnifeImage knifeImage = this;
 
-      for (int index = 0; index < var1; index++) {
+      for (int index = 0; index < levelCount; index++) {
          array[index] = new NativeImage(knifeImage.width, knifeImage.height, false);
-         int var5 = 0;
-         int var6 = 0;
+         int y = 0;
+         int pixelIndex = 0;
 
-         while (var5 < knifeImage.height) {
+         while (y < knifeImage.height) {
             for (int index2 = 0; index2 < knifeImage.width; index2++) {
-               array[index].setPixelABGR(index2, var5, knifeImage.pixels[var6++]);
+               array[index].setPixelABGR(index2, y, knifeImage.pixels[pixelIndex++]);
             }
 
-            var5++;
+            y++;
          }
 
-         knifeImage = index + 1 < var1 ? knifeImage.half() : knifeImage;
+         knifeImage = index + 1 < levelCount ? knifeImage.half() : knifeImage;
       }
 
       return array;

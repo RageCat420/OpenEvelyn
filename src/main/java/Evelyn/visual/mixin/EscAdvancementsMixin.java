@@ -20,7 +20,7 @@ abstract class EscAdvancementsMixin {
       require = 1
    )
    private boolean evelyn$surface(
-      GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, float var6, float var7, int var8, int var9, int var10, int var11
+      GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight
    ) {
       return !EscPages.active();
    }
@@ -30,7 +30,7 @@ abstract class EscAdvancementsMixin {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;fill(IIIII)V"),
       require = 1
    )
-   private boolean evelyn$shade(GuiGraphicsExtractor graphics, int var2, int var3, int var4, int var5, int var6) {
+   private boolean evelyn$shade(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, int color) {
       return !EscPages.active();
    }
 }

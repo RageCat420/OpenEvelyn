@@ -46,13 +46,13 @@ public final class VanillaScreenTheme {
       }
    }
 
-   public static void drawSkijaBackdrop(Canvas canvas, float var1, float var2, float var3, float var4) {
+   public static void drawSkijaBackdrop(Canvas canvas, float width, float height, float pointerX, float pointerY) {
       lastRenderedScreen = Minecraft.getInstance().screen;
       lastRenderedAt = System.nanoTime();
       if (MenuThemes.prismForScreen()) {
-         PrismStyle.backdrop(canvas, var1, var2, var3, var4, false, false);
+         PrismStyle.backdrop(canvas, width, height, pointerX, pointerY, false, false);
       } else {
-         ScreenBackdrop.drawMainMenu(canvas, var1, var2, (float)(System.nanoTime() & 9007199254740991L) / 1.0E9F, var3, var4, 48);
+         ScreenBackdrop.drawMainMenu(canvas, width, height, (float)(System.nanoTime() & 9007199254740991L) / 1.0E9F, pointerX, pointerY, 48);
       }
 
       VanillaButtonOverlay.INSTANCE.renderSkija(canvas);
@@ -76,9 +76,9 @@ public final class VanillaScreenTheme {
 
    public static void drawTransition(GuiGraphicsExtractor graphics) {
       if (!transparentPause(Minecraft.getInstance().screen)) {
-         int var1 = PageTransition.overlayAlpha(transitionStartedAt);
-         if (var1 > 0) {
-            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), var1 << 24);
+         int alpha = PageTransition.overlayAlpha(transitionStartedAt);
+         if (alpha > 0) {
+            graphics.fill(0, 0, graphics.guiWidth(), graphics.guiHeight(), alpha << 24);
          }
       }
    }

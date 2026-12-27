@@ -13,14 +13,14 @@ public interface ILivingEntity {
    int getLastJumpCooldown();
 
    @Accessor("noJumpDelay")
-   void setLastJumpCooldown(int var1);
+   void setLastJumpCooldown(int jumpCooldown);
 
    @Accessor("swimAmount")
    float getLeaningPitch();
 
    @Accessor("swimAmount")
-   void setLeaningPitch(float var1);
+   void setLeaningPitch(float leaningPitch);
 
    @Accessor("swimAmountO")
-   void setLastLeaningPitch(float var1);
+   void setLastLeaningPitch(float lastLeaningPitch);
 }

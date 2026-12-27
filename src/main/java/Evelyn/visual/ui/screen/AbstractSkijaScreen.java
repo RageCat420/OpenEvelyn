@@ -18,12 +18,12 @@ abstract class AbstractSkijaScreen extends Screen implements SkijaScreen {
       super(component);
    }
 
-   public final void extractBackground(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
+   public final void extractBackground(GuiGraphicsExtractor graphics, int mouseX2, int mouseY2, float delta) {
    }
 
-   public void extractRenderState(GuiGraphicsExtractor graphics, int var2, int var3, float var4) {
-      this.mouseX = var2;
-      this.mouseY = var3;
+   public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX2, int mouseY2, float delta) {
+      this.mouseX = mouseX2;
+      this.mouseY = mouseY2;
       if (SkijaRenderer.hasFailed()) {
          graphics.fill(0, 0, this.width, this.height, -16250357);
          graphics.text(this.font, "Skija renderer failed - check latest.log", 8, 8, -985870, false);
@@ -34,9 +34,9 @@ abstract class AbstractSkijaScreen extends Screen implements SkijaScreen {
    public final void renderSkija(Canvas canvas) {
       SkijaUi.fill(canvas, 0.0F, 0.0F, this.width, this.height, this.backdropColor());
       this.drawScreen(canvas);
-      int var2 = PageTransition.overlayAlpha(this.transitionStartedAt);
-      if (var2 > 0) {
-         SkijaUi.fill(canvas, 0.0F, 0.0F, this.width, this.height, var2 << 24);
+      int fadeAlpha = PageTransition.overlayAlpha(this.transitionStartedAt);
+      if (fadeAlpha > 0) {
+         SkijaUi.fill(canvas, 0.0F, 0.0F, this.width, this.height, fadeAlpha << 24);
       }
    }
 

@@ -37,8 +37,8 @@ public class AntiCobweb extends Module {
       if (!nullCheck() && !event.isPost() && mc.player != null) {
          BlockPos pos2 = mc.player.blockPosition();
          BlockPos pos = pos2.above();
-         boolean mineFeet2 = this.mineFeet.getValue() && this.a(pos2);
-         boolean mineHead2 = this.mineHead.getValue() && this.a(pos);
+         boolean mineFeet2 = this.mineFeet.getValue() && this.isCobweb(pos2);
+         boolean mineHead2 = this.mineHead.getValue() && this.isCobweb(pos);
          if ((mineFeet2 || mineHead2) && this.timer.passedMs((long)this.delay.getValue())) {
             if (mineFeet2) {
                SpeedMine.INSTANCE.mine(pos2);
@@ -51,7 +51,7 @@ public class AntiCobweb extends Module {
       }
    }
 
-   private boolean a(BlockPos pos) {
+   private boolean isCobweb(BlockPos pos) {
       return mc.level.getBlockState(pos).getBlock() == Blocks.COBWEB;
    }
 

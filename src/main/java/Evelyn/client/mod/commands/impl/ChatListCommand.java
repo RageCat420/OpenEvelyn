@@ -5,10 +5,10 @@ import Evelyn.client.mod.commands.Command;
 import java.util.List;
 
 public class ChatListCommand extends Command {
-   private static final String a;
+   private static final String COMMAND_NAME;
 
    public ChatListCommand() {
-      super(a, "");
+      super(COMMAND_NAME, "");
    }
 
    @Override
@@ -17,7 +17,7 @@ public class ChatListCommand extends Command {
    }
 
    @Override
-   public String[] getAutocorrect(int var1, List<String> list) {
+   public String[] getAutocorrect(int count, List<String> list) {
       return new String[0];
    }
 
@@ -26,6 +26,6 @@ public class ChatListCommand extends Command {
    
    
    static {
-      a = "chatlist";
+      COMMAND_NAME = "chatlist";
    }
 }

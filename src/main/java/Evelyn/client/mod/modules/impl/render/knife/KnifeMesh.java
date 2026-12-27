@@ -41,24 +41,24 @@ final class KnifeMesh {
          }
       }
 
-      int var4 = count(dataInputStream, 64);
+      int count2 = count(dataInputStream, 64);
 
-      for (int index2 = 0; index2 < var4; index2++) {
+      for (int index2 = 0; index2 < count2; index2++) {
          this.parts.add(this.part(dataInputStream));
       }
    }
 
    private KnifeMesh.Part part(DataInputStream dataInputStream) throws IOException {
       String text = dataInputStream.readUTF();
-      int var3 = count(dataInputStream, 350000);
-      int var4 = count(dataInputStream, 1500000);
-      float[] array = new float[var3 * 3];
-      float[] array5 = new float[var3 * 3];
-      float[] array3 = new float[var3 * 2];
-      int[] array2 = new int[var3 * 4];
-      float[] array6 = new float[var3 * 4];
+      int count2 = count(dataInputStream, 350000);
+      int count3 = count(dataInputStream, 1500000);
+      float[] array = new float[count2 * 3];
+      float[] array5 = new float[count2 * 3];
+      float[] array3 = new float[count2 * 2];
+      int[] array2 = new int[count2 * 4];
+      float[] array6 = new float[count2 * 4];
 
-      for (int index6 = 0; index6 < var3; index6++) {
+      for (int index6 = 0; index6 < count2; index6++) {
          for (int index3 = 0; index3 < 3; index3++) {
             array[index6 * 3 + index3] = dataInputStream.readFloat();
          }
@@ -74,32 +74,32 @@ final class KnifeMesh {
             array2[index6 * 4 + index4] = dataInputStream.readUnsignedShort();
          }
 
-         float var17 = 0.0F;
+         float weightSum = 0.0F;
 
          for (int index2 = 0; index2 < 4; index2++) {
-            float var13 = dataInputStream.readFloat();
-            array6[index6 * 4 + index2] = array2[index6 * 4 + index2] < this.bones && var13 > 1.0E-5F ? var13 : 0.0F;
-            var17 += array6[index6 * 4 + index2];
+            float readFloat2 = dataInputStream.readFloat();
+            array6[index6 * 4 + index2] = array2[index6 * 4 + index2] < this.bones && readFloat2 > 1.0E-5F ? readFloat2 : 0.0F;
+            weightSum += array6[index6 * 4 + index2];
          }
 
          for (int index5 = 0; index5 < 4; index5++) {
-            array6[index6 * 4 + index5] = var17 > 0.0F ? array6[index6 * 4 + index5] / var17 : 0.0F;
+            array6[index6 * 4 + index5] = weightSum > 0.0F ? array6[index6 * 4 + index5] / weightSum : 0.0F;
             if (array6[index6 * 4 + index5] == 0.0F) {
                array2[index6 * 4 + index5] = 0;
             }
          }
       }
 
-      int[] array4 = new int[var4 - var4 % 3];
+      int[] array4 = new int[count3 - count3 % 3];
 
-      for (int index7 = 0; index7 < var4; index7++) {
-         int var20 = dataInputStream.readInt();
-         if (var20 < 0 || var20 >= var3) {
+      for (int index7 = 0; index7 < count3; index7++) {
+         int readInt2 = dataInputStream.readInt();
+         if (readInt2 < 0 || readInt2 >= count2) {
             throw new IOException("vertex index");
          }
 
          if (index7 < array4.length) {
-            array4[index7] = var20;
+            array4[index7] = readInt2;
          }
       }
 
@@ -129,122 +129,122 @@ final class KnifeMesh {
 
       Matrix4f matrix4f = new Matrix4f();
       Quaternionf quaternionf = new Quaternionf();
-      int var4 = 0;
+      int boneIndex = 0;
 
-      for (byte var5 = 0; var4 < this.bones; var5 += 10) {
-         quaternionf.set(array[var5 + 3], array[var5 + 4], array[var5 + 5], array[var5 + 6]).normalize();
-         matrix4f.translationRotateScale(array[var5], array[var5 + 1], array[var5 + 2], quaternionf.x, quaternionf.y, quaternionf.z, quaternionf.w, array[var5 + 7], array[var5 + 8], array[var5 + 9]);
-         if (this.parent[var4] >= 0) {
-            this.world[this.parent[var4]].mul(matrix4f, this.world[var4]);
+      for (byte index = 0; boneIndex < this.bones; index += 10) {
+         quaternionf.set(array[index + 3], array[index + 4], array[index + 5], array[index + 6]).normalize();
+         matrix4f.translationRotateScale(array[index], array[index + 1], array[index + 2], quaternionf.x, quaternionf.y, quaternionf.z, quaternionf.w, array[index + 7], array[index + 8], array[index + 9]);
+         if (this.parent[boneIndex] >= 0) {
+            this.world[this.parent[boneIndex]].mul(matrix4f, this.world[boneIndex]);
          } else {
-            this.world[var4].set(matrix4f);
+            this.world[boneIndex].set(matrix4f);
          }
 
-         this.world[var4].mul(this.inverseBind[var4], matrix4f);
-         int var6 = var4 * 12;
-         this.skin[var6] = matrix4f.m00();
-         this.skin[var6 + 1] = matrix4f.m10();
-         this.skin[var6 + 2] = matrix4f.m20();
-         this.skin[var6 + 3] = matrix4f.m30();
-         this.skin[var6 + 4] = matrix4f.m01();
-         this.skin[var6 + 5] = matrix4f.m11();
-         this.skin[var6 + 6] = matrix4f.m21();
-         this.skin[var6 + 7] = matrix4f.m31();
-         this.skin[var6 + 8] = matrix4f.m02();
-         this.skin[var6 + 9] = matrix4f.m12();
-         this.skin[var6 + 10] = matrix4f.m22();
-         this.skin[var6 + 11] = matrix4f.m32();
-         var4++;
+         this.world[boneIndex].mul(this.inverseBind[boneIndex], matrix4f);
+         int skinOffset = boneIndex * 12;
+         this.skin[skinOffset] = matrix4f.m00();
+         this.skin[skinOffset + 1] = matrix4f.m10();
+         this.skin[skinOffset + 2] = matrix4f.m20();
+         this.skin[skinOffset + 3] = matrix4f.m30();
+         this.skin[skinOffset + 4] = matrix4f.m01();
+         this.skin[skinOffset + 5] = matrix4f.m11();
+         this.skin[skinOffset + 6] = matrix4f.m21();
+         this.skin[skinOffset + 7] = matrix4f.m31();
+         this.skin[skinOffset + 8] = matrix4f.m02();
+         this.skin[skinOffset + 9] = matrix4f.m12();
+         this.skin[skinOffset + 10] = matrix4f.m22();
+         this.skin[skinOffset + 11] = matrix4f.m32();
+         boneIndex++;
       }
 
       return true;
    }
 
-   Vector3f point(KnifeMesh.Part part2, int var2, Vector3f vector3f) {
-      float var4 = part2.restPosition[var2 * 3];
-      float var5 = part2.restPosition[var2 * 3 + 1];
-      float var6 = part2.restPosition[var2 * 3 + 2];
-      vector3f.set(var4, var5, var6);
+   Vector3f point(KnifeMesh.Part part2, int vertexIndex, Vector3f vector3f) {
+      float restX = part2.restPosition[vertexIndex * 3];
+      float restY = part2.restPosition[vertexIndex * 3 + 1];
+      float restZ = part2.restPosition[vertexIndex * 3 + 2];
+      vector3f.set(restX, restY, restZ);
       if (!this.posed) {
          return vector3f;
       }
 
-      float var7 = 0.0F;
-      float var8 = 0.0F;
-      float var9 = 0.0F;
-      float var10 = 0.0F;
+      float blendedX = 0.0F;
+      float blendedY = 0.0F;
+      float blendedZ = 0.0F;
+      float totalWeight = 0.0F;
 
-      for (int index = var2 * 4; index < var2 * 4 + 4; index++) {
-         float var12 = part2.weight[index];
-         if (var12 > 0.0F) {
-            int var13 = part2.joint[index] * 12;
-            var7 += var12 * (this.skin[var13] * var4 + this.skin[var13 + 1] * var5 + this.skin[var13 + 2] * var6 + this.skin[var13 + 3]);
-            var8 += var12 * (this.skin[var13 + 4] * var4 + this.skin[var13 + 5] * var5 + this.skin[var13 + 6] * var6 + this.skin[var13 + 7]);
-            var9 += var12 * (this.skin[var13 + 8] * var4 + this.skin[var13 + 9] * var5 + this.skin[var13 + 10] * var6 + this.skin[var13 + 11]);
-            var10 += var12;
+      for (int index = vertexIndex * 4; index < vertexIndex * 4 + 4; index++) {
+         float vertexWeight = part2.weight[index];
+         if (vertexWeight > 0.0F) {
+            int jointOffset = part2.joint[index] * 12;
+            blendedX += vertexWeight * (this.skin[jointOffset] * restX + this.skin[jointOffset + 1] * restY + this.skin[jointOffset + 2] * restZ + this.skin[jointOffset + 3]);
+            blendedY += vertexWeight * (this.skin[jointOffset + 4] * restX + this.skin[jointOffset + 5] * restY + this.skin[jointOffset + 6] * restZ + this.skin[jointOffset + 7]);
+            blendedZ += vertexWeight * (this.skin[jointOffset + 8] * restX + this.skin[jointOffset + 9] * restY + this.skin[jointOffset + 10] * restZ + this.skin[jointOffset + 11]);
+            totalWeight += vertexWeight;
          }
       }
 
-      return var10 > 0.0F ? vector3f.set(var7, var8, var9) : vector3f;
+      return totalWeight > 0.0F ? vector3f.set(blendedX, blendedY, blendedZ) : vector3f;
    }
 
    private void pose(KnifeMesh.Part part2, float[] array3) {
       float[] array = part2.restPosition;
       float[] array2 = part2.restNormal;
-      int var5 = -1;
+      int currentJoint = -1;
 
       for (int index3 = 0; index3 < part2.vertices; index3++) {
-         int var7 = index3 * 4;
-         if (part2.weight[var7] > 0.9999F) {
-            if (var5 != part2.joint[var7]) {
-               var5 = part2.joint[var7];
-               System.arraycopy(this.skin, var5 * 12, array3, 0, 12);
+         int vertexOffset = index3 * 4;
+         if (part2.weight[vertexOffset] > 0.9999F) {
+            if (currentJoint != part2.joint[vertexOffset]) {
+               currentJoint = part2.joint[vertexOffset];
+               System.arraycopy(this.skin, currentJoint * 12, array3, 0, 12);
             }
          } else {
-            var5 = -1;
+            currentJoint = -1;
             Arrays.fill(array3, 0.0F);
 
             for (int index2 = 0; index2 < 4; index2++) {
-               float var9 = part2.weight[var7 + index2];
-               if (var9 > 0.0F) {
-                  int var10 = part2.joint[var7 + index2] * 12;
+               float vertexWeight = part2.weight[vertexOffset + index2];
+               if (vertexWeight > 0.0F) {
+                  int jointOffset = part2.joint[vertexOffset + index2] * 12;
 
                   for (int index = 0; index < 12; index++) {
-                     array3[index] += var9 * this.skin[var10 + index];
+                     array3[index] += vertexWeight * this.skin[jointOffset + index];
                   }
                }
             }
          }
 
-         int var12 = index3 * 3;
-         float var13 = array[var12];
-         float var15 = array[var12 + 1];
-         float var17 = array[var12 + 2];
-         part2.position[var12] = array3[0] * var13 + array3[1] * var15 + array3[2] * var17 + array3[3];
-         part2.position[var12 + 1] = array3[4] * var13 + array3[5] * var15 + array3[6] * var17 + array3[7];
-         part2.position[var12 + 2] = array3[8] * var13 + array3[9] * var15 + array3[10] * var17 + array3[11];
-         var13 = array2[var12];
-         var15 = array2[var12 + 1];
-         var17 = array2[var12 + 2];
-         part2.normal[var12] = array3[0] * var13 + array3[1] * var15 + array3[2] * var17;
-         part2.normal[var12 + 1] = array3[4] * var13 + array3[5] * var15 + array3[6] * var17;
-         part2.normal[var12 + 2] = array3[8] * var13 + array3[9] * var15 + array3[10] * var17;
+         int vecOffset = index3 * 3;
+         float componentX = array[vecOffset];
+         float componentY = array[vecOffset + 1];
+         float componentZ = array[vecOffset + 2];
+         part2.position[vecOffset] = array3[0] * componentX + array3[1] * componentY + array3[2] * componentZ + array3[3];
+         part2.position[vecOffset + 1] = array3[4] * componentX + array3[5] * componentY + array3[6] * componentZ + array3[7];
+         part2.position[vecOffset + 2] = array3[8] * componentX + array3[9] * componentY + array3[10] * componentZ + array3[11];
+         componentX = array2[vecOffset];
+         componentY = array2[vecOffset + 1];
+         componentZ = array2[vecOffset + 2];
+         part2.normal[vecOffset] = array3[0] * componentX + array3[1] * componentY + array3[2] * componentZ;
+         part2.normal[vecOffset + 1] = array3[4] * componentX + array3[5] * componentY + array3[6] * componentZ;
+         part2.normal[vecOffset + 2] = array3[8] * componentX + array3[9] * componentY + array3[10] * componentZ;
       }
    }
 
-   static int count(DataInputStream dataInputStream, int var1) throws IOException {
-      int var2 = dataInputStream.readInt();
-      if (var2 >= 0 && var2 <= var1) {
-         return var2;
+   static int count(DataInputStream dataInputStream, int maxCount) throws IOException {
+      int readInt2 = dataInputStream.readInt();
+      if (readInt2 >= 0 && readInt2 <= maxCount) {
+         return readInt2;
       } else {
-         throw new IOException("count " + var2);
+         throw new IOException("count " + readInt2);
       }
    }
 
-   static float[] floats(DataInputStream dataInputStream, int var1) throws IOException {
-      float[] array = new float[var1];
+   static float[] floats(DataInputStream dataInputStream, int floatCount) throws IOException {
+      float[] array = new float[floatCount];
 
-      for (int index = 0; index < var1; index++) {
+      for (int index = 0; index < floatCount; index++) {
          array[index] = dataInputStream.readFloat();
       }
 
@@ -279,25 +279,25 @@ final class KnifeMesh {
       }
 
       private static float vote(float[] array, float[] array3, int[] array2) {
-         byte var3 = 0;
+         byte windingSum = 0;
 
-         for (byte var4 = 0; var4 + 2 < array2.length; var4 += 3) {
-            int var5 = array2[var4] * 3;
-            int var6 = array2[var4 + 1] * 3;
-            int var7 = array2[var4 + 2] * 3;
-            float var8 = array[var6] - array[var5];
-            float var9 = array[var6 + 1] - array[var5 + 1];
-            float var10 = array[var6 + 2] - array[var5 + 2];
-            float var11 = array[var7] - array[var5];
-            float var12 = array[var7 + 1] - array[var5 + 1];
-            float var13 = array[var7 + 2] - array[var5 + 2];
-            float var14 = (var9 * var13 - var10 * var12) * array3[var5]
-               + (var10 * var11 - var8 * var13) * array3[var5 + 1]
-               + (var8 * var12 - var9 * var11) * array3[var5 + 2];
-            var3 += var14 > 0.0F ? 1 : (var14 < 0.0F ? -1 : 0);
+         for (byte index = 0; index + 2 < array2.length; index += 3) {
+            int v0Offset = array2[index] * 3;
+            int v1Offset = array2[index + 1] * 3;
+            int v2Offset = array2[index + 2] * 3;
+            float edge1X = array[v1Offset] - array[v0Offset];
+            float edge1Y = array[v1Offset + 1] - array[v0Offset + 1];
+            float edge1Z = array[v1Offset + 2] - array[v0Offset + 2];
+            float edge2X = array[v2Offset] - array[v0Offset];
+            float edge2Y = array[v2Offset + 1] - array[v0Offset + 1];
+            float edge2Z = array[v2Offset + 2] - array[v0Offset + 2];
+            float windingDot = (edge1Y * edge2Z - edge1Z * edge2Y) * array3[v0Offset]
+               + (edge1Z * edge2X - edge1X * edge2Z) * array3[v0Offset + 1]
+               + (edge1X * edge2Y - edge1Y * edge2X) * array3[v0Offset + 2];
+            windingSum += windingDot > 0.0F ? 1 : (windingDot < 0.0F ? -1 : 0);
          }
 
-         return var3 >= 0 ? 1.0F : -1.0F;
+         return windingSum >= 0 ? 1.0F : -1.0F;
       }
    }
 }

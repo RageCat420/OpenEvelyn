@@ -20,7 +20,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 public class AutoEZ extends Module {
-   private static final String a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+   private static final String RANDOM_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
    public final List<String> sex = List.of(
       "呐呐杂鱼哥哥不会这样就被捉弄的不会说话了吧♡",
       "嘻嘻杂鱼哥哥不会以为竖个大拇哥就能欺负我了吧不会吧♡不会吧♡",
@@ -518,7 +518,7 @@ public class AutoEZ extends Module {
       "你爸妈死后还在操逼才有了你这珍珠怂逼，滚吧。"
    );
    private Long long2 = null;
-   private int c = 0;
+   private int killStreak = 0;
    private final Map<String, Integer> map = new ConcurrentHashMap<>();
    private final Map<String, Long> map2 = new ConcurrentHashMap<>();
    private final Map<String, Boolean> map3 = new ConcurrentHashMap<>();
@@ -635,14 +635,14 @@ public class AutoEZ extends Module {
             && !FlowerClient.FRIEND.isFriend(targetPlayer)
             && mc.getConnection() != null) {
             String text = targetPlayer.getName().getString();
-            int var5 = this.map.getOrDefault(text, 0);
-            boolean var3 = mc.getConnection().getPlayerInfo(targetPlayer.getUUID()) != null;
-            if (!var3) {
+            int map4 = this.map.getOrDefault(text, 0);
+            boolean present = mc.getConnection().getPlayerInfo(targetPlayer.getUUID()) != null;
+            if (!present) {
                if (this.ezLogAnnounce.getValue()) {
-                  this.a(text, var5);
+                  this.sendEzLogMessage(text, map4);
                }
             } else if (this.ezPearlAnnounce.getValue()) {
-               this.b(text, var5);
+               this.sendEzPearlMessage(text, map4);
             }
 
             this.map.remove(text);
@@ -652,51 +652,51 @@ public class AutoEZ extends Module {
       }
    }
 
-   private void a(String text, int var2) {
+   private void sendEzLogMessage(String text, int totemCount) {
       String text2 = "";
 
-      this.a(switch ((AutoEZ.LogMode)this.ezLogMode.getValue()) {
+      this.sendFormattedMessage(switch ((AutoEZ.LogMode)this.ezLogMode.getValue()) {
          case SaoBiHo -> (String)this.ezlogMessagesSaoBiHo.get(this.random.nextInt(this.ezlogMessagesSaoBiHo.size()));
          case Eus -> (String)this.ezlogMessagesEus.get(this.random.nextInt(this.ezlogMessagesEus.size()));
          case Custom -> this.customEzLogMessage.getValue();
          default -> (String)this.ezlogMessagesDefault.get(this.random.nextInt(this.ezlogMessagesDefault.size()));
-      }, text, var2);
+      }, text, totemCount);
    }
 
-   private void b(String text2, int var2) {
+   private void sendEzPearlMessage(String text2, int totemCount) {
       String text = "";
 
-      this.a(switch ((AutoEZ.PearlMode)this.ezPearlMode.getValue()) {
+      this.sendFormattedMessage(switch ((AutoEZ.PearlMode)this.ezPearlMode.getValue()) {
          case SaoBiHo -> (String)this.ezpearlMessagesSaoBiHo.get(this.random.nextInt(this.ezpearlMessagesSaoBiHo.size()));
          case Eus -> (String)this.ezpearlMessagesEus.get(this.random.nextInt(this.ezpearlMessagesEus.size()));
          case Custom -> this.customEzPearlMessage.getValue();
          default -> (String)this.ezpearlMessagesDefault.get(this.random.nextInt(this.ezpearlMessagesDefault.size()));
-      }, text2, var2);
+      }, text2, totemCount);
    }
 
-   private void c(String text, int var2) {
+   private void sendTotemMessage(String text, int totemCount) {
       String text2 = "";
 
-      this.a(switch ((AutoEZ.TotemMode)this.totemMode.getValue()) {
+      this.sendFormattedMessage(switch ((AutoEZ.TotemMode)this.totemMode.getValue()) {
          case SaoBiHo -> (String)this.totemMessagesSaoBiHo.get(this.random.nextInt(this.totemMessagesSaoBiHo.size()));
          case Eus -> (String)this.totemMessagesEus.get(this.random.nextInt(this.totemMessagesEus.size()));
          case Custom -> this.customTotemMessage.getValue();
          default -> (String)this.totemMessagesDefault.get(this.random.nextInt(this.totemMessagesDefault.size()));
-      }, text, var2);
+      }, text, totemCount);
    }
 
-   private void a(String text4, String text3, int var3) {
+   private void sendFormattedMessage(String text4, String text3, int amount) {
       String text = text4.replace("%player%", text3)
          .replace("%s", text3)
-         .replace("%totems%", String.valueOf(var3))
-         .replace("%totem%", String.valueOf(var3))
-         .replace("%t", String.valueOf(var3));
-      String text2 = this.a(this.randoms.getValueInt());
+         .replace("%totems%", String.valueOf(amount))
+         .replace("%totem%", String.valueOf(amount))
+         .replace("%t", String.valueOf(amount));
+      String text2 = this.generateRandomLetters(this.randoms.getValueInt());
       if (!text2.isEmpty()) {
          text = text + " " + text2;
       }
 
-      this.a(text, text3);
+      this.sendChatMessage(text, text3);
    }
 
    @EventListener
@@ -706,23 +706,23 @@ public class AutoEZ extends Module {
          && !FlowerClient.FRIEND.isFriend(targetPlayer)
          && (!(this.range.getValue() > 0.0) || !(mc.player.distanceTo(targetPlayer) > this.range.getValue()))) {
          String text = targetPlayer.getName().getString();
-         int var4 = this.map.getOrDefault(text, 0) + 1;
-         this.map.put(text, var4);
+         int map4 = this.map.getOrDefault(text, 0) + 1;
+         this.map.put(text, map4);
          this.map2.put(text, System.currentTimeMillis());
          if (this.totemAnnounce.getValue() && !this.map3.getOrDefault(text, false)) {
             this.map3.put(text, true);
             new Thread(() -> {
                try {
-                  long var4x = (long)this.totemDelay.getValue();
+                  long delayMs = (long)this.totemDelay.getValue();
 
-                  long var2x;
-                  while ((var2x = System.currentTimeMillis() - this.map2.getOrDefault(text, 0L)) < var4x) {
-                     Thread.sleep(var4x - var2x);
+                  long elapsedMs;
+                  while ((elapsedMs = System.currentTimeMillis() - this.map2.getOrDefault(text, 0L)) < delayMs) {
+                     Thread.sleep(delayMs - elapsedMs);
                   }
 
                   if (this.map.containsKey(text) && this.map3.getOrDefault(text, false)) {
-                     int var6 = this.map.get(text);
-                     this.c(text, var6);
+                     int map5 = this.map.get(text);
+                     this.sendTotemMessage(text, map5);
                   }
 
                   this.map3.put(text, false);
@@ -738,49 +738,49 @@ public class AutoEZ extends Module {
    public void onDeath(DeathEvent event) {
       Player targetPlayer = event.getPlayer();
       String text = targetPlayer.getName().getString();
-      int var4 = this.map.getOrDefault(text, 0);
+      int map4 = this.map.getOrDefault(text, 0);
       this.map.remove(text);
       this.map2.remove(text);
       this.map3.remove(text);
       if (targetPlayer == mc.player) {
-         this.c = 0;
+         this.killStreak = 0;
          this.long2 = null;
       } else if (!FlowerClient.FRIEND.isFriend(targetPlayer)) {
          if (this.range.getValue() > 0.0 && mc.player.distanceTo(targetPlayer) > this.range.getValue()) {
             return;
          }
 
-         Object value = "";
+         Object deathMessage = "";
          AutoEZ.DeathTauntMode deathTauntMode2 = this.deathTauntMode.getValue();
-         if (this.page.getValue() == AutoEZ.Page.Totem && this.armorOnly.getValue() && !this.b(targetPlayer)) {
+         if (this.page.getValue() == AutoEZ.Page.Totem && this.armorOnly.getValue() && !this.hasArmor(targetPlayer)) {
             return;
          }
 
-         if (this.page.getValue() == AutoEZ.Page.Totem && deathTauntMode2 != AutoEZ.DeathTauntMode.Off && var4 > 0) {
+         if (this.page.getValue() == AutoEZ.Page.Totem && deathTauntMode2 != AutoEZ.DeathTauntMode.Off && map4 > 0) {
             switch (deathTauntMode2) {
                case Default:
-                  value = this.deathTauntDefault.get(this.random.nextInt(this.deathTauntDefault.size()));
+                  deathMessage = this.deathTauntDefault.get(this.random.nextInt(this.deathTauntDefault.size()));
                   break;
                case SaoBiHo:
-                  value = this.deathTauntSaoBiHo.get(this.random.nextInt(this.deathTauntSaoBiHo.size()));
+                  deathMessage = this.deathTauntSaoBiHo.get(this.random.nextInt(this.deathTauntSaoBiHo.size()));
                   break;
                case Eus:
-                  value = this.deathTauntEus.get(this.random.nextInt(this.deathTauntEus.size()));
+                  deathMessage = this.deathTauntEus.get(this.random.nextInt(this.deathTauntEus.size()));
                   break;
                case Custom:
-                  value = this.customDeathTaunt.getValue();
+                  deathMessage = this.customDeathTaunt.getValue();
                   break;
                case Catgirl:
-                  value = String.format(this.catgirl.get(this.random.nextInt(this.catgirl.size())), text);
+                  deathMessage = String.format(this.catgirl.get(this.random.nextInt(this.catgirl.size())), text);
                   break;
                case Nsfw:
-                  value = this.nsfw.get(this.random.nextInt(this.nsfw.size())) + " " + text;
+                  deathMessage = this.nsfw.get(this.random.nextInt(this.nsfw.size())) + " " + text;
                   break;
                case MTF:
-                  value = String.format(this.mtf.get(this.random.nextInt(this.mtf.size())), text);
+                  deathMessage = String.format(this.mtf.get(this.random.nextInt(this.mtf.size())), text);
             }
 
-            value = (String)value + " pop【" + var4 + "】";
+            deathMessage = (String)deathMessage + " pop【" + map4 + "】";
          } else {
             if (this.page.getValue() == AutoEZ.Page.Totem) {
                return;
@@ -788,33 +788,33 @@ public class AutoEZ extends Module {
 
             switch ((AutoEZ.Type)this.type.getValue()) {
                case Bot:
-                  value = this.bot.get(this.random.nextInt(this.bot.size())) + " " + text;
+                  deathMessage = this.bot.get(this.random.nextInt(this.bot.size())) + " " + text;
                   break;
                case Custom:
-                  value = this.message.getValue();
+                  deathMessage = this.message.getValue();
                   break;
                case AutoSex:
-                  value = this.sex.get(this.random.nextInt(this.sex.size())) + " " + text;
+                  deathMessage = this.sex.get(this.random.nextInt(this.sex.size())) + " " + text;
                   break;
                case HoPRC:
-                  value = this.a(targetPlayer);
+                  deathMessage = this.buildHoprcMessage(targetPlayer);
                   break;
                case NSFW:
-                  value = String.format(this.nsfw.get(this.random.nextInt(this.nsfw.size())), text);
+                  deathMessage = String.format(this.nsfw.get(this.random.nextInt(this.nsfw.size())), text);
                   break;
                case CatGirl:
-                  value = String.format(this.catgirl.get(this.random.nextInt(this.catgirl.size())), text);
+                  deathMessage = String.format(this.catgirl.get(this.random.nextInt(this.catgirl.size())), text);
                   break;
                case MTF:
-                  value = String.format(this.mtf.get(this.random.nextInt(this.mtf.size())), text);
+                  deathMessage = String.format(this.mtf.get(this.random.nextInt(this.mtf.size())), text);
             }
          }
 
-         this.a((String)value, text, var4);
+         this.sendFormattedMessage((String)deathMessage, text, map4);
       }
    }
 
-   private void a(String text, String text2) {
+   private void sendChatMessage(String text, String text2) {
       if (mc.getConnection() != null) {
          switch ((AutoEZ.SendMode)this.sendMode.getValue()) {
             case Public:
@@ -830,30 +830,30 @@ public class AutoEZ extends Module {
       }
    }
 
-   private String a(Player targetPlayer) {
+   private String buildHoprcMessage(Player targetPlayer) {
       String text = targetPlayer.getName().getString();
-      long var4 = System.currentTimeMillis();
+      long now = System.currentTimeMillis();
       long streakTimeoutValue = (long)(this.streakTimeout.getValue() * 1000.0);
-      int var8 = this.c;
-      if (this.long2 != null && var4 - this.long2 > streakTimeoutValue) {
-         var8 = 0;
-         this.c = 0;
+      int currentStreak = this.killStreak;
+      if (this.long2 != null && now - this.long2 > streakTimeoutValue) {
+         currentStreak = 0;
+         this.killStreak = 0;
       }
 
-      int var2;
-      this.c = var2 = var8 + 1;
-      this.long2 = var4;
-      return var2 <= 6 ? String.format("@%s，%s。你已被HoPRC客户端击毙！", text, this.hoprcKills.get(var2 - 1)) : String.format("@%s，%d连杀！HoPRC客户端正在主宰战场！", text, var2);
+      int newStreak;
+      this.killStreak = newStreak = currentStreak + 1;
+      this.long2 = now;
+      return newStreak <= 6 ? String.format("@%s，%s。你已被HoPRC客户端击毙！", text, this.hoprcKills.get(newStreak - 1)) : String.format("@%s，%d连杀！HoPRC客户端正在主宰战场！", text, newStreak);
    }
 
-   private String a(int var1) {
-      if (var1 <= 0) {
+   private String generateRandomLetters(int slot) {
+      if (slot <= 0) {
          return "";
       }
 
-      StringBuilder builder = new StringBuilder(var1);
+      StringBuilder builder = new StringBuilder(slot);
 
-      for (int index = 0; index < var1; index++) {
+      for (int index = 0; index < slot; index++) {
          int count = this.random.nextInt("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".length());
          builder.append("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz".charAt(count));
       }
@@ -862,7 +862,7 @@ public class AutoEZ extends Module {
    }
 
    public void resetKillStreaks() {
-      this.c = 0;
+      this.killStreak = 0;
       this.long2 = null;
       this.map.clear();
       this.map2.clear();
@@ -870,10 +870,10 @@ public class AutoEZ extends Module {
    }
 
    public int getTotalKills() {
-      return this.c;
+      return this.killStreak;
    }
 
-   private boolean b(Player targetPlayer) {
+   private boolean hasArmor(Player targetPlayer) {
       for (ItemStack stack : InventoryView.armor(targetPlayer)) {
          if (stack != null && !stack.isEmpty()) {
             return true;

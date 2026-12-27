@@ -123,8 +123,8 @@ public final class OfflineModuleServices {
          }
          tickSamples.addLast(lastTps);
          float sum = 0.0F;
-         for (float value : tickSamples) {
-            sum += value;
+         for (float sample : tickSamples) {
+            sum += sample;
          }
          averageTps = sum / tickSamples.size();
       }

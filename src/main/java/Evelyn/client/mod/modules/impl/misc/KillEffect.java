@@ -67,18 +67,18 @@ import org.joml.Matrix4f;
 
 public class KillEffect extends Module {
    public static KillEffect INSTANCE;
-   private static final SoundEvent[] a = new SoundEvent[]{
+   private static final SoundEvent[] MACE_MOAN_SOUNDS = new SoundEvent[]{
       SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "mace.moan1")),
       SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "mace.moan2")),
       SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "mace.moan3")),
       SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "mace.moan4"))
    };
-   private static final SoundEvent b = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.totem_slash"));
-   private static final SoundEvent c = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.hexagram_strike"));
-   private static final SoundEvent d = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.execute_charge"));
-   private static final SoundEvent e = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.execute_final_strike"));
-   private static final SoundEvent f = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.kill"));
-   private static final Identifier g = Identifier.fromNamespaceAndPath("flower", "textures/killeffect/dimensional_rift.png");
+   private static final SoundEvent TOTEM_SLASH_SOUND = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.totem_slash"));
+   private static final SoundEvent HEXAGRAM_STRIKE_SOUND = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.hexagram_strike"));
+   private static final SoundEvent EXECUTE_CHARGE_SOUND = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.execute_charge"));
+   private static final SoundEvent EXECUTE_FINAL_STRIKE_SOUND = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.execute_final_strike"));
+   private static final SoundEvent KILL_EFFECT_SOUND = SoundEvent.createVariableRangeEvent(Identifier.fromNamespaceAndPath("flower", "effect.kill"));
+   private static final Identifier DIMENSIONAL_RIFT_TEXTURE = Identifier.fromNamespaceAndPath("flower", "textures/killeffect/dimensional_rift.png");
    private final BooleanSetting removeCorpse = this.add(new BooleanSetting("RemoveCorpse", false));
    private final BooleanSetting deathMarker = this.add(new BooleanSetting("DeathMarker", false).setParent());
    private final EnumSetting<DeathMarkerRenderer.Style> markerStyle = this.add(new EnumSetting<>("MarkerStyle", DeathMarkerRenderer.Style.Circle, this.deathMarker::isOpen));
@@ -192,7 +192,7 @@ public class KillEffect extends Module {
    private final BooleanSetting killSound = this.add(new BooleanSetting("KillSound", true));
    private final BooleanSetting crystalExecute = this.add(new BooleanSetting("CrystalExecute", true).setParent());
    private final EnumSetting<KillEffect.ExecutionStyle> executeStyle = this.add(new EnumSetting<>("ExecuteStyle", KillEffect.ExecutionStyle.SkyBeam, this.crystalExecute::isOpen));
-   private final EnumSetting<KillEffect.MagicStyle> magicStyle = this.add(new EnumSetting<>("MagicStyle", KillEffect.MagicStyle.Arcane, this::a));
+   private final EnumSetting<KillEffect.MagicStyle> magicStyle = this.add(new EnumSetting<>("MagicStyle", KillEffect.MagicStyle.Arcane, this::isSkyBeamStyle));
    private final BooleanSetting executeAnyKill = this.add(new BooleanSetting("AnyKill", true, this.crystalExecute::isOpen));
    private final SliderSetting executeDetectWindow = this.add(
       new SliderSetting(
@@ -315,7 +315,7 @@ public class KillEffect extends Module {
             1.5,
             20.0,
             0.1,
-            this::a
+            this::isSkyBeamStyle
          )
          .setSuffix("m")
    );
@@ -326,7 +326,7 @@ public class KillEffect extends Module {
             1.0,
             16.0,
             0.1,
-            this::a
+            this::isSkyBeamStyle
          )
          .setSuffix("m")
    );
@@ -337,7 +337,7 @@ public class KillEffect extends Module {
             0.02,
             0.6,
             0.01,
-            this::a
+            this::isSkyBeamStyle
          )
          .setSuffix("m")
    );
@@ -348,7 +348,7 @@ public class KillEffect extends Module {
             0.0,
             2.0,
             0.01,
-            this::a
+            this::isSkyBeamStyle
          )
          .setSuffix("m")
    );
@@ -359,7 +359,7 @@ public class KillEffect extends Module {
             250.0,
             3000.0,
             50.0,
-            this::a
+            this::isSkyBeamStyle
          )
          .setSuffix("ms")
    );
@@ -370,7 +370,7 @@ public class KillEffect extends Module {
             200.0,
             2000.0,
             20.0,
-            this::a
+            this::isSkyBeamStyle
          )
          .setSuffix("ms")
    );
@@ -381,7 +381,7 @@ public class KillEffect extends Module {
             0.08,
             1.5,
             0.02,
-            this::a
+            this::isSkyBeamStyle
          )
          .setSuffix("m")
    );
@@ -392,14 +392,14 @@ public class KillEffect extends Module {
          24.0,
          240.0,
          2.0,
-         this::a
+         this::isSkyBeamStyle
       )
    );
-   private final ColorSetting skyBeamColor = this.add(new ColorSetting("BeamColor", new Color(168, 104, 255, 235), this::a));
-   private final ColorSetting magicOuterColor = this.add(new ColorSetting("MagicOuterColor", new Color(156, 92, 255, 235), this::a));
-   private final ColorSetting magicMiddleColor = this.add(new ColorSetting("MagicMiddleColor", new Color(72, 218, 255, 235), this::a));
-   private final ColorSetting magicInnerColor = this.add(new ColorSetting("MagicInnerColor", new Color(255, 86, 188, 235), this::a));
-   private final ColorSetting magicRuneColor = this.add(new ColorSetting("MagicRuneColor", new Color(255, 220, 112, 240), this::a));
+   private final ColorSetting skyBeamColor = this.add(new ColorSetting("BeamColor", new Color(168, 104, 255, 235), this::isSkyBeamStyle));
+   private final ColorSetting magicOuterColor = this.add(new ColorSetting("MagicOuterColor", new Color(156, 92, 255, 235), this::isSkyBeamStyle));
+   private final ColorSetting magicMiddleColor = this.add(new ColorSetting("MagicMiddleColor", new Color(72, 218, 255, 235), this::isSkyBeamStyle));
+   private final ColorSetting magicInnerColor = this.add(new ColorSetting("MagicInnerColor", new Color(255, 86, 188, 235), this::isSkyBeamStyle));
+   private final ColorSetting magicRuneColor = this.add(new ColorSetting("MagicRuneColor", new Color(255, 220, 112, 240), this::isSkyBeamStyle));
    private final BooleanSetting executeSakura = this.add(new BooleanSetting("RiftParticles", true, this.crystalExecute::isOpen).setParent());
    private final SliderSetting executeSakuraCount = this.add(
       new SliderSetting(
@@ -577,15 +577,15 @@ public class KillEffect extends Module {
       this.clientLevel = null;
    }
 
-   private boolean a() {
+   private boolean isSkyBeamStyle() {
       return this.crystalExecute.isOpen() && this.executeStyle.is(KillEffect.ExecutionStyle.SkyBeam);
    }
 
-   private long b() {
+   private long getDeathMarkerDurationMs() {
       return (long)(this.markerDuration.getValue() * 1000.0);
    }
 
-   private void c() {
+   private void syncDeathMarkerStore() {
       if (this.clientLevel != mc.level) {
          this.deathMarkerStore.clear();
          this.clientLevel = mc.level;
@@ -601,38 +601,38 @@ public class KillEffect extends Module {
       if (!nullCheck()) {
          Player player = event.getPlayer();
          if (player != null) {
-            if (!this.b(player.position())) {
+            if (!this.isWithinEffectRange(player.position())) {
                return;
             }
 
-            if (this.armorOnly.getValue() && !this.d(player)) {
+            if (this.armorOnly.getValue() && !this.hasArmor(player)) {
                return;
             }
 
             if (this.killSound.getValue() && player != mc.player) {
-               mc.getSoundManager().play(SimpleSoundInstance.forUI(f, 1.0F, 1.0F));
+               mc.getSoundManager().play(SimpleSoundInstance.forUI(KILL_EFFECT_SOUND, 1.0F, 1.0F));
             }
 
-            this.c();
+            this.syncDeathMarkerStore();
             if (this.deathMarker.getValue() && player != mc.player) {
-               this.deathMarkerStore.add(player.getX(), player.getY() + 1.0, player.getZ(), this.markerMergeRadius.getValue(), this.b());
+               this.deathMarkerStore.add(player.getX(), player.getY() + 1.0, player.getZ(), this.markerMergeRadius.getValue(), this.getDeathMarkerDurationMs());
             }
 
-            KillEffect.PopMarker popTransition = this.a(player.getUUID());
-            if (!this.crystalExecute.getValue() || !this.executeAnyKill.getValue() && !this.a(player)) {
-               this.a(player.getX(), player.getY(), player.getZ());
+            KillEffect.PopMarker popTransition = this.takePopMarker(player.getUUID());
+            if (!this.crystalExecute.getValue() || !this.executeAnyKill.getValue() && !this.wasKilledByCrystal(player)) {
+               this.queueFirework(player.getX(), player.getY(), player.getZ());
 
                for (int i = 0; i < this.factor.getValue(); i++) {
-                  this.c(player);
+                  this.playKillEffects(player);
                }
 
                return;
             }
 
             if (this.executeStyle.is(KillEffect.ExecutionStyle.SkyBeam)) {
-               this.a(player, popTransition);
+               this.startSkyExecution(player, popTransition);
             } else {
-               this.b(player);
+               this.startCrystalExecution(player);
             }
 
             return;
@@ -645,17 +645,17 @@ public class KillEffect extends Module {
          && entity instanceof Player
          && entity != mc.player
          && entity.isDeadOrDying()
-         && (this.removeCorpse.getValue() || this.b(entity.getUUID()) || this.c(entity.getUUID()));
+         && (this.removeCorpse.getValue() || this.hasCrystalExecution(entity.getUUID()) || this.hasSkyExecution(entity.getUUID()));
    }
 
    @EventListener
    public void onTick(ClientTickEvent event) {
-      this.c();
-      this.deathMarkerStore.prune(this.b());
+      this.syncDeathMarkerStore();
+      this.deathMarkerStore.prune(this.getDeathMarkerDurationMs());
       if (event.isPost() && !nullCheck()) {
          KillEffect.PendingFirework pending;
          while ((pending = this.aP.poll()) != null) {
-            this.a(pending);
+            this.spawnFirework(pending);
          }
 
          long cutoff = System.currentTimeMillis() - Math.max(3000L, this.executeDetectWindow.getValueInt());
@@ -668,11 +668,11 @@ public class KillEffect extends Module {
       if (!event.isCancelled() && !nullCheck()) {
          if (event.getPacket() instanceof ServerboundAttackPacket packet) {
             if (Criticals.getEntity(packet) instanceof EndCrystal crystal) {
-               this.a(crystal.position());
+               this.recordCrystalAttack(crystal.position());
             }
 
             if (this.maceSound.getValue() && mc.player.getMainHandItem().getItem() == Items.MACE) {
-               this.f();
+               this.playMaceSound();
             }
          }
       }
@@ -682,7 +682,7 @@ public class KillEffect extends Module {
    public void onTotem(TotemEvent event) {
       if (!nullCheck() && event.getPlayer() != null && event.getPlayer() != mc.player) {
          Player player = event.getPlayer();
-         if (this.b(player.position())) {
+         if (this.isWithinEffectRange(player.position())) {
             if (this.popMarker.getValue()) {
                int totalPops = Math.max(1, FlowerClient.POP.getPop(player));
                KillEffect.PopMarker existing = null;
@@ -706,11 +706,11 @@ public class KillEffect extends Module {
                   .add(0.0, player.getBbHeight() * 0.5, 0.0);
                double angle = mc.level.getRandom().nextDouble() * 360.0;
                this.aO.add(new KillEffect.TotemSlash(center, angle));
-               this.a(center, angle);
+               this.spawnTotemSlashParticles(center, angle);
                if (this.totemSlashSound.getValue()) {
                   mc.level
                      .playSound(
-                        mc.player, center.x, center.y, center.z, b, SoundSource.PLAYERS, 1.8F, 1.0F
+                        mc.player, center.x, center.y, center.z, TOTEM_SLASH_SOUND, SoundSource.PLAYERS, 1.8F, 1.0F
                      );
                }
             }
@@ -728,9 +728,9 @@ public class KillEffect extends Module {
    @Override
    public void onRender3D(PoseStack matrixStack) {
       if (!nullCheck()) {
-         this.c();
+         this.syncDeathMarkerStore();
          if (this.deathMarker.getValue()) {
-            DeathMarkerRenderer.render(matrixStack, this.deathMarkerStore.snapshot(this.b()), this.markerStyle.getValue(), this.markerScale.getValue(), this.markerFlash.getValue(), this.markerArrow.getValue());
+            DeathMarkerRenderer.render(matrixStack, this.deathMarkerStore.snapshot(this.getDeathMarkerDurationMs()), this.markerStyle.getValue(), this.markerScale.getValue(), this.markerFlash.getValue(), this.markerArrow.getValue());
          }
 
          this.aO.removeIf(slash -> slash.render(matrixStack));
@@ -749,7 +749,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(Vec3 crystalPos) {
+   private void recordCrystalAttack(Vec3 crystalPos) {
       long now = System.currentTimeMillis();
       this.aL.add(new KillEffect.RecentCrystalAttack(crystalPos, now));
       long cutoff = now - Math.max(3000L, this.executeDetectWindow.getValueInt());
@@ -760,7 +760,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private boolean b(Vec3 position) {
+   private boolean isWithinEffectRange(Vec3 position) {
       if (nullCheck()) {
          return false;
       }
@@ -769,7 +769,7 @@ public class KillEffect extends Module {
       return mc.player.position().distanceToSqr(position) <= range * range;
    }
 
-   private void a(PoseStack matrices, Identifier texture, Vec3 position, double height, float alpha) {
+   private void drawBillboardTexture(PoseStack matrices, Identifier texture, Vec3 position, double height, float alpha) {
       int[] textureSize = SkijaGlowRenderer.getTextureSize(texture);
       if (textureSize != null && textureSize[0] > 0 && textureSize[1] > 0) {
          Camera camera = mc.gameRenderer.getMainCamera();
@@ -798,7 +798,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(PoseStack matrices, Vec3 center, double reveal, double alpha, double progress) {
+   private void renderDimensionalRift(PoseStack matrices, Vec3 center, double reveal, double alpha, double progress) {
       reveal = Mth.clamp(reveal, 0.0, 1.0);
       alpha = Mth.clamp(alpha, 0.0, 1.0);
       if (!(reveal <= 0.002) && !(alpha <= 0.002)) {
@@ -825,7 +825,7 @@ public class KillEffect extends Module {
          double localCenterX = -fullWidth * 0.5 + width * 0.5;
          double uMin = 0.0;
          double uMax = reveal;
-         this.a(
+         this.drawRiftQuad(
             matrices,
             center.add(0.0, 0.012, 0.0),
             localCenterX,
@@ -835,11 +835,11 @@ public class KillEffect extends Module {
             uMax,
             alpha * 0.26
          );
-         this.a(matrices, center, localCenterX, width * flicker, height, uMin, uMax, alpha);
+         this.drawRiftQuad(matrices, center, localCenterX, width * flicker, height, uMin, uMax, alpha);
       }
    }
 
-   private void a(PoseStack matrices, Vec3 center, double localCenterX, double width, double height, double uMin, double uMax, double alpha) {
+   private void drawRiftQuad(PoseStack matrices, Vec3 center, double localCenterX, double width, double height, double uMin, double uMax, double alpha) {
       Camera camera = mc.gameRenderer.getMainCamera();
       matrices.pushPose();
       matrices.translate(center.x - camera.position().x, center.y - camera.position().y, center.z - camera.position().z);
@@ -861,11 +861,11 @@ public class KillEffect extends Module {
       buffer.addVertex(matrix, centerX - halfWidth, -halfHeight, 0.0F)
          .setUv((float)uMin, 1.0F)
          .setColor(1.0F, 1.0F, 1.0F, (float)alpha);
-      WorldDrawing.drawTexture(buffer.build(), g, false);
+      WorldDrawing.drawTexture(buffer.build(), DIMENSIONAL_RIFT_TEXTURE, false);
       matrices.popPose();
    }
 
-   private boolean a(Player player) {
+   private boolean wasKilledByCrystal(Player player) {
       long cutoff = System.currentTimeMillis() - this.executeDetectWindow.getValueInt();
       Vec3 deathPos = player.position();
 
@@ -878,7 +878,7 @@ public class KillEffect extends Module {
       return false;
    }
 
-   private void b(Player player) {
+   private void startCrystalExecution(Player player) {
       this.aM.removeIf(execution -> execution.playerId.equals(player.getUUID()));
       CopyPlayerEntity snapshot = new CopyPlayerEntity(player);
       snapshot.setPose(Pose.STANDING);
@@ -891,7 +891,7 @@ public class KillEffect extends Module {
       this.aM.add(new KillEffect.CrystalExecution(player.getUUID(), snapshot));
    }
 
-   private void a(Player player, KillEffect.PopMarker popTransition) {
+   private void startSkyExecution(Player player, KillEffect.PopMarker popTransition) {
       this.aN.removeIf(execution -> execution.playerId.equals(player.getUUID()));
       CopyPlayerEntity snapshot = new CopyPlayerEntity(player);
       snapshot.setPose(Pose.STANDING);
@@ -904,7 +904,7 @@ public class KillEffect extends Module {
       this.aN.add(new KillEffect.SkyExecution(player.getUUID(), snapshot, popTransition));
    }
 
-   private KillEffect.PopMarker a(UUID playerId) {
+   private KillEffect.PopMarker takePopMarker(UUID playerId) {
       for (KillEffect.PopMarker marker : this.aK) {
          if (marker.playerId.equals(playerId)) {
             this.aK.remove(marker);
@@ -915,7 +915,7 @@ public class KillEffect extends Module {
       return null;
    }
 
-   private boolean b(UUID playerId) {
+   private boolean hasCrystalExecution(UUID playerId) {
       for (KillEffect.CrystalExecution execution : this.aM) {
          if (execution.playerId.equals(playerId)) {
             return true;
@@ -925,7 +925,7 @@ public class KillEffect extends Module {
       return false;
    }
 
-   private boolean c(UUID playerId) {
+   private boolean hasSkyExecution(UUID playerId) {
       for (KillEffect.SkyExecution execution : this.aN) {
          if (execution.playerId.equals(playerId)) {
             return true;
@@ -935,7 +935,7 @@ public class KillEffect extends Module {
       return false;
    }
 
-   private double c(Vec3 position) {
+   private double computeGroundDrop(Vec3 position) {
       BlockPos start = BlockPos.containing(position);
 
       for (int i = 0; i <= 256; i++) {
@@ -957,7 +957,7 @@ public class KillEffect extends Module {
       return 0.0;
    }
 
-   private void a(PoseStack matrixStack, Vec3 center, double radius, float rotation, double alpha, double strokeProgress, double[][] strokeOffsets) {
+   private void renderHexagramStroke(PoseStack matrixStack, Vec3 center, double radius, float rotation, double alpha, double strokeProgress, double[][] strokeOffsets) {
       if (!(strokeProgress <= 0.0)) {
          Camera camera = mc.gameRenderer.getMainCamera();
          Vec3 cameraPos = camera.position();
@@ -968,7 +968,7 @@ public class KillEffect extends Module {
          matrixStack.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(rotation));
          Color color = this.executeColor.getValue();
          double width = this.executeLineWidth.getValue();
-         this.a(
+         this.drawHexagramLines(
             matrixStack,
             radius,
             width * 4.0,
@@ -977,13 +977,13 @@ public class KillEffect extends Module {
             strokeProgress,
             strokeOffsets
          );
-         this.a(matrixStack, radius, width, new Color(255, 255, 255, color.getAlpha()), alpha, strokeProgress, strokeOffsets);
-         this.a(matrixStack, radius, width, alpha, strokeProgress, strokeOffsets);
+         this.drawHexagramLines(matrixStack, radius, width, new Color(255, 255, 255, color.getAlpha()), alpha, strokeProgress, strokeOffsets);
+         this.renderHexagramFlash(matrixStack, radius, width, alpha, strokeProgress, strokeOffsets);
          matrixStack.popPose();
       }
    }
 
-   private void a(PoseStack matrixStack, double radius, double width, Color color, double alphaScale, double strokeProgress, double[][] strokeOffsets) {
+   private void drawHexagramLines(PoseStack matrixStack, double radius, double width, Color color, double alphaScale, double strokeProgress, double[][] strokeOffsets) {
       double[][] points = new double[6][2];
 
       for (int i = 0; i < 6; i++) {
@@ -1012,12 +1012,12 @@ public class KillEffect extends Module {
             double widthScale = Mth.clamp(
                reveal * 3.0, 0.0, 1.0
             );
-            this.a(matrixStack, fromX, fromY, toX, toY, width * widthScale, color, alphaScale);
+            this.drawTaperedBlade(matrixStack, fromX, fromY, toX, toY, width * widthScale, color, alphaScale);
          }
       }
    }
 
-   private void a(PoseStack matrixStack, double radius, double width, double alphaScale, double strokeProgress, double[][] strokeOffsets) {
+   private void renderHexagramFlash(PoseStack matrixStack, double radius, double width, double alphaScale, double strokeProgress, double[][] strokeOffsets) {
       if (!(strokeProgress <= 0.0) && !(strokeProgress >= 6.0)) {
          int[][] strokes = new int[][]{{0, 2}, {2, 4}, {4, 0}, {1, 3}, {3, 5}, {5, 1}};
          int index = Math.min(5, (int)Math.floor(strokeProgress));
@@ -1047,7 +1047,7 @@ public class KillEffect extends Module {
             double targetY = points[strokes[index][1]][1] + strokeOffsets[index][3];
             double toX = fromX + (targetX - fromX) * reveal;
             double toY = fromY + (targetY - fromY) * reveal;
-            this.a(
+            this.drawTaperedBlade(
                matrixStack,
                fromX,
                fromY,
@@ -1065,13 +1065,13 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(SoundEvent sound, Vec3 center, float volume) {
+   private void playExecuteSound(SoundEvent sound, Vec3 center, float volume) {
       if (this.executeSound.getValue() && !nullCheck()) {
          mc.level.playSound(mc.player, center.x, center.y, center.z, sound, SoundSource.PLAYERS, volume, 1.0F);
       }
    }
 
-   private void b(PoseStack matrixStack, Vec3 center, double reveal, double alpha, double progress) {
+   private void renderExecuteSlash(PoseStack matrixStack, Vec3 center, double reveal, double alpha, double progress) {
       if (!(reveal <= 0.0) && !(alpha <= 0.001)) {
          Camera camera = mc.gameRenderer.getMainCamera();
          Vec3 cameraPos = camera.position();
@@ -1084,7 +1084,7 @@ public class KillEffect extends Module {
          double halfLength = fullLength * reveal * 0.5;
          double lineWidth = this.executeLineWidth.getValue();
          double impactFlash = Math.exp(-progress * 10.5);
-         this.a(
+         this.drawTaperedBlade(
             matrixStack,
             -halfLength * 1.13,
             0.0,
@@ -1094,7 +1094,7 @@ public class KillEffect extends Module {
             new Color(255, 255, 255, 210),
             alpha * impactFlash * 0.92
          );
-         this.a(
+         this.drawTaperedBlade(
             matrixStack,
             -halfLength * 1.08,
             0.0,
@@ -1104,7 +1104,7 @@ public class KillEffect extends Module {
             new Color(purple.getRed(), purple.getGreen(), purple.getBlue(), 150),
             alpha * 0.58
          );
-         this.a(
+         this.drawTaperedBlade(
             matrixStack,
             -halfLength,
             0.0,
@@ -1142,8 +1142,8 @@ public class KillEffect extends Module {
             double top2 = lineWidth * (2.05 + noise[i + 1]) * envelope2;
             double bottom1 = -lineWidth * (1.8 - noise[(i + 3) % noise.length]) * envelope1;
             double bottom2 = -lineWidth * (1.8 - noise[(i + 4) % noise.length]) * envelope2;
-            this.a(lightning, matrix, x1, top1, x2, top2, lineWidth * 0.32, new Color(235, 205, 255, 245), alpha);
-            this.a(
+            this.addPlaneLine(lightning, matrix, x1, top1, x2, top2, lineWidth * 0.32, new Color(235, 205, 255, 245), alpha);
+            this.addPlaneLine(
                lightning,
                matrix,
                x1,
@@ -1157,7 +1157,7 @@ public class KillEffect extends Module {
          }
 
          WorldDrawing.draw(lightning.build(), false);
-         this.a(
+         this.drawTaperedBlade(
             matrixStack,
             -halfLength * 1.08,
             0.0,
@@ -1169,7 +1169,7 @@ public class KillEffect extends Module {
          );
          double rayAlpha = alpha
             * Math.max(0.0, 1.0 - progress * 1.7);
-         this.a(
+         this.drawTaperedBlade(
             matrixStack,
             0.0,
             -1.65,
@@ -1179,7 +1179,7 @@ public class KillEffect extends Module {
             new Color(255, 255, 255, 230),
             rayAlpha
          );
-         this.a(
+         this.drawTaperedBlade(
             matrixStack,
             -1.15,
             -0.72,
@@ -1199,7 +1199,7 @@ public class KillEffect extends Module {
             double shardY = side * (0.34 + i % 3 * 0.24)
                + Math.sin(i * 2.17) * 0.12;
             double shardSize = lineWidth * (1.05 + i % 3 * 0.28);
-            this.a(
+            this.drawTaperedBlade(
                matrixStack,
                shardX - shardSize,
                shardY - shardSize * 0.45,
@@ -1215,7 +1215,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(PoseStack matrixStack, Vec3 center, double progress, double alpha) {
+   private void renderChargeOrb(PoseStack matrixStack, Vec3 center, double progress, double alpha) {
       if (!(progress <= 0.0) && !(alpha <= 0.001)) {
          Camera camera = mc.gameRenderer.getMainCamera();
          Vec3 cameraPos = camera.position();
@@ -1247,7 +1247,7 @@ public class KillEffect extends Module {
                + (1.0 - eased) * 0.18;
             double trailX = Math.cos(trailAngle) * trailRadius;
             double trailY = Math.sin(trailAngle) * trailRadius * 0.58;
-            this.a(
+            this.drawTaperedBlade(
                matrixStack,
                trailX,
                trailY,
@@ -1257,7 +1257,7 @@ public class KillEffect extends Module {
                color,
                alpha * 0.24
             );
-            this.a(
+            this.drawTaperedBlade(
                matrixStack,
                x - size * 1.8,
                y,
@@ -1267,7 +1267,7 @@ public class KillEffect extends Module {
                color,
                alpha * 0.72
             );
-            this.a(
+            this.drawTaperedBlade(
                matrixStack,
                x,
                y - size * 1.8,
@@ -1283,7 +1283,7 @@ public class KillEffect extends Module {
                double ringRadius = radius + ring * 0.18;
                double ringX = Math.cos(ringAngle) * ringRadius;
                double ringY = Math.sin(ringAngle) * ringRadius * 0.58;
-               this.a(
+               this.addRingOutline(
                   rings,
                   matrix,
                   ringX,
@@ -1301,10 +1301,10 @@ public class KillEffect extends Module {
       }
    }
 
-   private void b(PoseStack matrixStack, Vec3 center, double progress, double alpha) {
+   private void renderGoldenSlashArc(PoseStack matrixStack, Vec3 center, double progress, double alpha) {
       double fade = Math.max(0.0, 1.0 - progress);
       if (!(fade <= 0.001)) {
-         this.a(
+         this.drawSlashBlade(
             matrixStack,
             center.add(0.0, 0.85, 0.0),
             Mth.clamp(progress * 3.2, 0.0, 1.0),
@@ -1317,7 +1317,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(PoseStack matrixStack, Vec3 center, double reveal, double alpha, double slashLength, double angleDegrees, double lineWidth, Color color) {
+   private void drawSlashBlade(PoseStack matrixStack, Vec3 center, double reveal, double alpha, double slashLength, double angleDegrees, double lineWidth, Color color) {
       Camera camera = mc.gameRenderer.getMainCamera();
       Vec3 cameraPos = camera.position();
       matrixStack.pushPose();
@@ -1333,7 +1333,7 @@ public class KillEffect extends Module {
       double endY = startY - slashY * reveal;
       double width = lineWidth
          * Mth.clamp(reveal * 3.0, 0.0, 1.0);
-      this.a(
+      this.drawTaperedBlade(
          matrixStack,
          startX,
          startY,
@@ -1343,11 +1343,11 @@ public class KillEffect extends Module {
          color,
          alpha * 0.22
       );
-      this.a(matrixStack, startX, startY, endX, endY, width, new Color(255, 255, 255, color.getAlpha()), alpha);
+      this.drawTaperedBlade(matrixStack, startX, startY, endX, endY, width, new Color(255, 255, 255, color.getAlpha()), alpha);
       matrixStack.popPose();
    }
 
-   private void a(Vec3 center, double angleDegrees) {
+   private void spawnTotemSlashParticles(Vec3 center, double angleDegrees) {
       if (!nullCheck()) {
          int count = this.totemSlashParticleCount.getValueInt();
          double angle = Math.toRadians(angleDegrees);
@@ -1391,7 +1391,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void d(Vec3 center) {
+   private void spawnRiftParticles(Vec3 center) {
       if (this.executeSakura.getValue() && !nullCheck()) {
          int count = Math.min(48, this.executeSakuraCount.getValueInt());
          double radius = Math.max(0.7, this.executeSlashLength.getValue() * 0.34);
@@ -1414,7 +1414,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void e(Vec3 center) {
+   private void spawnRiftBurstParticles(Vec3 center) {
       if (!nullCheck()) {
          mc.level
             .addAlwaysVisibleParticle(
@@ -1450,7 +1450,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(Vec3 center, double rotation, double formation, double alpha) {
+   private void spawnMagicArrayParticles(Vec3 center, double rotation, double formation, double alpha) {
       if (!nullCheck() && !(alpha <= 0.01)) {
          formation = Mth.clamp(formation, 0.0, 1.0);
          formation = 1.0
@@ -1465,9 +1465,9 @@ public class KillEffect extends Module {
             double middleRotation = -rotation * 0.76;
             double lowerRotation = rotation * 1.24;
             double layerSpacing = this.executeLayerSpacing.getValue();
-            int[] points = this.d();
-            int[] steps = this.e();
-            this.a(
+            int[] points = this.getMagicLayerPointCounts();
+            int[] steps = this.getMagicLayerSteps();
+            this.spawnMagicPolygonParticles(
                center,
                points[0],
                steps[0],
@@ -1477,7 +1477,7 @@ public class KillEffect extends Module {
                layerSpacing,
                61
             );
-            this.a(
+            this.spawnMagicPolygonParticles(
                center,
                points[1],
                steps[1],
@@ -1487,7 +1487,7 @@ public class KillEffect extends Module {
                0.0,
                127
             );
-            this.a(
+            this.spawnMagicPolygonParticles(
                center,
                points[2],
                steps[2],
@@ -1501,7 +1501,7 @@ public class KillEffect extends Module {
             for (int i = 0; i < 8; i++) {
                double angle = rotation * 2.1
                   + 6.283185307179586 * i / 8.0;
-               this.a(
+               this.spawnMagicPointParticle(
                   center,
                   Math.cos(angle) * radius * 0.17,
                   Math.sin(angle) * radius * 0.17,
@@ -1512,7 +1512,7 @@ public class KillEffect extends Module {
 
             for (int i = 0; i < 4; i++) {
                double angle = -rotation + 1.5707963267948966 * i;
-               this.a(
+               this.spawnMagicPointParticle(
                   center,
                   Math.cos(angle) * radius * 0.92,
                   Math.sin(angle) * radius * 0.92,
@@ -1524,14 +1524,14 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(Vec3 center, double radius, int count, double rotation, double yOffset, int indexOffset) {
+   private void spawnMagicRingParticles(Vec3 center, double radius, int count, double rotation, double yOffset, int indexOffset) {
       for (int i = 0; i < count; i++) {
          double angle = rotation + 6.283185307179586 * i / count;
-         this.a(center, Math.cos(angle) * radius, Math.sin(angle) * radius, yOffset, i + indexOffset);
+         this.spawnMagicPointParticle(center, Math.cos(angle) * radius, Math.sin(angle) * radius, yOffset, i + indexOffset);
       }
    }
 
-   private int[] d() {
+   private int[] getMagicLayerPointCounts() {
       return switch ((KillEffect.MagicStyle)this.magicStyle.getValue()) {
          case HexSeal -> new int[]{6, 6, 6};
          case Astral -> new int[]{8, 7, 6};
@@ -1540,7 +1540,7 @@ public class KillEffect extends Module {
       };
    }
 
-   private int[] e() {
+   private int[] getMagicLayerSteps() {
       return switch ((KillEffect.MagicStyle)this.magicStyle.getValue()) {
          case HexSeal -> new int[]{2, 2, 2};
          case Astral -> new int[]{3, 3, 2};
@@ -1549,7 +1549,7 @@ public class KillEffect extends Module {
       };
    }
 
-   private void a(Vec3 center, int pointCount, int step, double radius, int samplesPerEdge, double rotation, double yOffset, int indexOffset) {
+   private void spawnMagicPolygonParticles(Vec3 center, int pointCount, int step, double radius, int samplesPerEdge, double rotation, double yOffset, int indexOffset) {
       double[][] points = new double[pointCount][2];
 
       for (int i = 0; i < pointCount; i++) {
@@ -1567,12 +1567,12 @@ public class KillEffect extends Module {
             double t = samplesPerEdge <= 1 ? 0.5 : (double)sample / (samplesPerEdge - 1);
             double x = Mth.lerp(t, points[from][0], points[to][0]);
             double z = Mth.lerp(t, points[from][1], points[to][1]);
-            this.a(center, x, z, yOffset, index++);
+            this.spawnMagicPointParticle(center, x, z, yOffset, index++);
          }
       }
    }
 
-   private void a(Vec3 center, double x, double z, double yOffset, int index) {
+   private void spawnMagicPointParticle(Vec3 center, double x, double z, double yOffset, int index) {
       mc.level
          .addParticle(
             index % 6 == 0 ? ParticleTypes.END_ROD : ParticleTypes.ELECTRIC_SPARK,
@@ -1585,7 +1585,7 @@ public class KillEffect extends Module {
          );
    }
 
-   private void c(PoseStack matrixStack, Vec3 center, double rotation, double formation, double alpha) {
+   private void renderMagicArray(PoseStack matrixStack, Vec3 center, double rotation, double formation, double alpha) {
       formation = Mth.clamp(formation, 0.0, 1.0);
       alpha = Mth.clamp(alpha, 0.0, 1.0);
       if (!(formation <= 0.001) && !(alpha <= 0.001)) {
@@ -1609,19 +1609,19 @@ public class KillEffect extends Module {
          matrixStack.translate(center.x - camera.position().x, center.y - camera.position().y, center.z - camera.position().z);
          Matrix4f matrix = matrixStack.last().pose();
          BufferBuilder body = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-         this.a(body, matrix, radius, rotation, lineWidth, outer, middle, inner, rune, alpha * 0.78);
+         this.buildMagicArrayGeometry(body, matrix, radius, rotation, lineWidth, outer, middle, inner, rune, alpha * 0.78);
          WorldDrawing.draw(body.build(), false);
          BufferBuilder razor = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-         this.a(
+         this.buildMagicArrayGeometry(
             razor,
             matrix,
             radius,
             rotation,
             lineWidth * 0.52,
-            this.a(outer),
-            this.a(middle),
-            this.a(inner),
-            this.a(rune),
+            this.brightenColor(outer),
+            this.brightenColor(middle),
+            this.brightenColor(inner),
+            this.brightenColor(rune),
             alpha * 0.96
          );
          WorldDrawing.draw(razor.build(), false);
@@ -1629,7 +1629,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(
+   private void buildMagicArrayGeometry(
       BufferBuilder buffer,
       Matrix4f matrix,
       double radius,
@@ -1645,10 +1645,10 @@ public class KillEffect extends Module {
       double middleRotation = -rotation * 0.76;
       double lowerRotation = rotation * 1.24;
       double layerSpacing = this.executeLayerSpacing.getValue();
-      int[] points = this.d();
-      int[] steps = this.e();
-      this.a(buffer, matrix, radius, width * 0.82, layerSpacing, outerColor, alpha, 160);
-      this.a(
+      int[] points = this.getMagicLayerPointCounts();
+      int[] steps = this.getMagicLayerSteps();
+      this.addFlatRing(buffer, matrix, radius, width * 0.82, layerSpacing, outerColor, alpha, 160);
+      this.addPolygonEdges(
          buffer,
          matrix,
          points[0],
@@ -1660,7 +1660,7 @@ public class KillEffect extends Module {
          outerColor,
          alpha
       );
-      this.a(
+      this.addFlatRing(
          buffer,
          matrix,
          radius * 0.7,
@@ -1670,7 +1670,7 @@ public class KillEffect extends Module {
          alpha,
          128
       );
-      this.a(
+      this.addPolygonEdges(
          buffer,
          matrix,
          points[1],
@@ -1682,7 +1682,7 @@ public class KillEffect extends Module {
          middleColor,
          alpha
       );
-      this.a(
+      this.addFlatRing(
          buffer,
          matrix,
          radius * 0.43,
@@ -1692,7 +1692,7 @@ public class KillEffect extends Module {
          alpha,
          96
       );
-      this.a(
+      this.addPolygonEdges(
          buffer,
          matrix,
          points[2],
@@ -1709,7 +1709,7 @@ public class KillEffect extends Module {
          double angle = -rotation + 1.5707963267948966 * i;
          double cos = Math.cos(angle);
          double sin = Math.sin(angle);
-         this.a(
+         this.addFlatLine(
             buffer,
             matrix,
             cos * radius * 0.73,
@@ -1724,11 +1724,11 @@ public class KillEffect extends Module {
       }
    }
 
-   private Color a(Color color) {
+   private Color brightenColor(Color color) {
       return new Color(Math.min(255, 178 + color.getRed() / 3), Math.min(255, 178 + color.getGreen() / 3), Math.min(255, 178 + color.getBlue() / 3), 250);
    }
 
-   private void a(BufferBuilder buffer, Matrix4f matrix, double radius, double width, double y, Color color, double alpha, int segments) {
+   private void addFlatRing(BufferBuilder buffer, Matrix4f matrix, double radius, double width, double y, Color color, double alpha, int segments) {
       if (!(radius <= 1e-06) && !(width <= 1e-06) && segments >= 3) {
          double outerRadius = radius + width * 0.5;
          double innerRadius = Math.max(0.0, radius - width * 0.5);
@@ -1753,20 +1753,20 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(
+   private void addPolygonEdges(
       BufferBuilder buffer, Matrix4f matrix, int pointCount, int step, double radius, double rotation, double width, double y, Color color, double alpha
    ) {
       for (int from = 0; from < pointCount; from++) {
          int to = (from + step) % pointCount;
          double angle1 = rotation + 6.283185307179586 * from / pointCount;
          double angle2 = rotation + 6.283185307179586 * to / pointCount;
-         this.a(
+         this.addFlatLine(
             buffer, matrix, Math.cos(angle1) * radius, Math.sin(angle1) * radius, Math.cos(angle2) * radius, Math.sin(angle2) * radius, width, y, color, alpha
          );
       }
    }
 
-   private void a(BufferBuilder buffer, Matrix4f matrix, double x1, double z1, double x2, double z2, double width, double y, Color color, double alphaScale) {
+   private void addFlatLine(BufferBuilder buffer, Matrix4f matrix, double x1, double z1, double x2, double z2, double width, double y, Color color, double alphaScale) {
       double dx = x2 - x1;
       double dz = z2 - z1;
       double length = Math.sqrt(dx * dx + dz * dz);
@@ -1781,7 +1781,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void b(PoseStack matrixStack, Vec3 center, double rotation, double remaining, double appear, double alpha, double scale, Color color) {
+   private void renderPopMarkerRune(PoseStack matrixStack, Vec3 center, double rotation, double remaining, double appear, double alpha, double scale, Color color) {
       remaining = Mth.clamp(remaining, 0.0, 1.0);
       appear = Mth.clamp(appear, 0.0, 1.0);
       alpha = Mth.clamp(alpha, 0.0, 1.0);
@@ -1798,15 +1798,15 @@ public class KillEffect extends Module {
          Color middle = this.magicMiddleColor.getValue();
          Color inner = this.magicInnerColor.getValue();
          Color rune = this.magicRuneColor.getValue();
-         Color core = this.a(color);
+         Color core = this.brightenColor(color);
          double layerSpacing = this.popLayerSpacing.getValue();
          Camera camera = mc.gameRenderer.getMainCamera();
          matrixStack.pushPose();
          matrixStack.translate(center.x - camera.position().x, center.y - camera.position().y, center.z - camera.position().z);
          Matrix4f matrix = matrixStack.last().pose();
          BufferBuilder body = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-         this.b(body, matrix, radius, rotation, width, outer, middle, inner, rune, alpha * 0.78);
-         this.a(
+         this.buildPopMarkerGeometry(body, matrix, radius, rotation, width, outer, middle, inner, rune, alpha * 0.78);
+         this.addArcStrip(
             body,
             matrix,
             radius * 1.08,
@@ -1820,19 +1820,19 @@ public class KillEffect extends Module {
          );
          WorldDrawing.draw(body.build(), false);
          BufferBuilder razor = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-         this.b(
+         this.buildPopMarkerGeometry(
             razor,
             matrix,
             radius,
             rotation,
             width * 0.48,
-            this.a(outer),
-            this.a(middle),
-            this.a(inner),
-            this.a(rune),
+            this.brightenColor(outer),
+            this.brightenColor(middle),
+            this.brightenColor(inner),
+            this.brightenColor(rune),
             alpha * 0.96
          );
-         this.a(
+         this.addArcStrip(
             razor,
             matrix,
             radius * 1.08,
@@ -1847,7 +1847,7 @@ public class KillEffect extends Module {
          double headAngle = rotation + 6.283185307179586 * remaining;
          double headX = Math.cos(headAngle) * radius * 1.08;
          double headZ = Math.sin(headAngle) * radius * 1.08;
-         this.a(
+         this.addFlatLine(
             razor,
             matrix,
             headX - width * 2.4,
@@ -1859,7 +1859,7 @@ public class KillEffect extends Module {
             core,
             alpha
          );
-         this.a(
+         this.addFlatLine(
             razor,
             matrix,
             headX,
@@ -1876,7 +1876,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void b(
+   private void buildPopMarkerGeometry(
       BufferBuilder buffer,
       Matrix4f matrix,
       double radius,
@@ -1888,11 +1888,11 @@ public class KillEffect extends Module {
       Color runeColor,
       double alpha
    ) {
-      int[] points = this.d();
-      int[] steps = this.e();
+      int[] points = this.getMagicLayerPointCounts();
+      int[] steps = this.getMagicLayerSteps();
       double layerSpacing = this.popLayerSpacing.getValue();
-      this.a(buffer, matrix, radius, width * 0.82, layerSpacing, outerColor, alpha, 128);
-      this.a(
+      this.addFlatRing(buffer, matrix, radius, width * 0.82, layerSpacing, outerColor, alpha, 128);
+      this.addFlatRing(
          buffer,
          matrix,
          radius * 0.72,
@@ -1902,7 +1902,7 @@ public class KillEffect extends Module {
          alpha,
          112
       );
-      this.a(
+      this.addPolygonEdges(
          buffer,
          matrix,
          points[0],
@@ -1914,7 +1914,7 @@ public class KillEffect extends Module {
          outerColor,
          alpha
       );
-      this.a(
+      this.addPolygonEdges(
          buffer,
          matrix,
          points[1],
@@ -1926,7 +1926,7 @@ public class KillEffect extends Module {
          middleColor,
          alpha
       );
-      this.a(
+      this.addPolygonEdges(
          buffer,
          matrix,
          points[2],
@@ -1943,7 +1943,7 @@ public class KillEffect extends Module {
          double angle = rotation + 6.283185307179586 * i / 8.0;
          double cos = Math.cos(angle);
          double sin = Math.sin(angle);
-         this.a(
+         this.addFlatLine(
             buffer,
             matrix,
             cos * radius * 0.78,
@@ -1958,7 +1958,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(
+   private void addArcStrip(
       BufferBuilder buffer, Matrix4f matrix, double radius, double startAngle, double fraction, double width, double y, Color color, double alpha, int segments
    ) {
       if (!(radius <= 1e-06) && !(width <= 1e-06) && segments >= 1) {
@@ -1988,7 +1988,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(Vec3 center, Vec3 arrayCenter) {
+   private void spawnBeamImpactParticles(Vec3 center, Vec3 arrayCenter) {
       if (!nullCheck()) {
          mc.level
             .addAlwaysVisibleParticle(
@@ -2044,7 +2044,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void d(PoseStack matrixStack, Vec3 center, double topY, double progress, double alpha) {
+   private void renderSkyBeam(PoseStack matrixStack, Vec3 center, double topY, double progress, double alpha) {
       progress = Mth.clamp(progress, 0.0, 1.0);
       alpha = Mth.clamp(alpha, 0.0, 1.0);
       if (!(progress <= 0.001) && !(alpha <= 0.001)) {
@@ -2063,7 +2063,7 @@ public class KillEffect extends Module {
          Camera camera = mc.gameRenderer.getMainCamera();
          matrixStack.pushPose();
          matrixStack.translate(center.x - camera.position().x, center.y - camera.position().y, center.z - camera.position().z);
-         this.a(
+         this.drawBeamCylinder(
             matrixStack,
             width * 2.25,
             bottomLocal,
@@ -2071,8 +2071,8 @@ public class KillEffect extends Module {
             color,
             alpha * 0.14
          );
-         this.a(matrixStack, width, bottomLocal, topLocal, color, alpha * 0.52);
-         this.a(
+         this.drawBeamCylinder(matrixStack, width, bottomLocal, topLocal, color, alpha * 0.52);
+         this.drawBeamCylinder(
             matrixStack,
             width * 0.34,
             bottomLocal,
@@ -2084,7 +2084,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(PoseStack matrixStack, double radius, double bottomY, double topY, Color color, double alphaScale) {
+   private void drawBeamCylinder(PoseStack matrixStack, double radius, double bottomY, double topY, Color color, double alphaScale) {
       int alpha = Mth.clamp((int)(color.getAlpha() * alphaScale), 0, 255);
       if (alpha > 0 && !(topY <= bottomY)) {
          Matrix4f matrix = matrixStack.last().pose();
@@ -2108,7 +2108,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(PoseStack matrixStack, double x1, double y1, double x2, double y2, double width, Color color, double alphaScale) {
+   private void drawTaperedBlade(PoseStack matrixStack, double x1, double y1, double x2, double y2, double width, Color color, double alphaScale) {
       double dx = x2 - x1;
       double dy = y2 - y1;
       double length = Math.sqrt(dx * dx + dy * dy);
@@ -2152,7 +2152,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(BufferBuilder buffer, Matrix4f matrix, double x1, double y1, double x2, double y2, double width, Color color, double alphaScale) {
+   private void addPlaneLine(BufferBuilder buffer, Matrix4f matrix, double x1, double y1, double x2, double y2, double width, Color color, double alphaScale) {
       double dx = x2 - x1;
       double dy = y2 - y1;
       double length = Math.sqrt(dx * dx + dy * dy);
@@ -2171,13 +2171,13 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(BufferBuilder buffer, Matrix4f matrix, double centerX, double centerY, double radius, double width, Color color, double alphaScale) {
+   private void addRingOutline(BufferBuilder buffer, Matrix4f matrix, double centerX, double centerY, double radius, double width, Color color, double alphaScale) {
       int segments = 18;
 
       for (int i = 0; i < segments; i++) {
          double angle1 = 6.283185307179586 * i / segments;
          double angle2 = 6.283185307179586 * (i + 1) / segments;
-         this.a(
+         this.addPlaneLine(
             buffer,
             matrix,
             centerX + Math.cos(angle1) * radius,
@@ -2191,15 +2191,15 @@ public class KillEffect extends Module {
       }
    }
 
-   private void f() {
+   private void playMaceSound() {
       try {
-         SoundEvent sound = a[mc.level.getRandom().nextInt(a.length)];
+         SoundEvent sound = MACE_MOAN_SOUNDS[mc.level.getRandom().nextInt(MACE_MOAN_SOUNDS.length)];
          mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, 1.0F, 1.0F));
       } catch (Exception error) {
       }
    }
 
-   private void c(Player player) {
+   private void playKillEffects(Player player) {
       double x = player.getX();
       double y = player.getY();
       double z = player.getZ();
@@ -2244,7 +2244,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private boolean d(Player player) {
+   private boolean hasArmor(Player player) {
       for (ItemStack stack : InventoryView.armor(player.getInventory())) {
          if (!stack.isEmpty() && InventoryView.isArmor(stack)) {
             return true;
@@ -2254,7 +2254,7 @@ public class KillEffect extends Module {
       return false;
    }
 
-   private void a(double x, double y, double z) {
+   private void queueFirework(double x, double y, double z) {
       if (this.firework.getValue()) {
          for (int i = 0; i < this.factor.getValueInt(); i++) {
             int primary = this.fireworkColor.getValue().getRGB() & 16777215;
@@ -2267,7 +2267,7 @@ public class KillEffect extends Module {
       }
    }
 
-   private void a(KillEffect.PendingFirework pending) {
+   private void spawnFirework(KillEffect.PendingFirework pending) {
       double x = pending.x;
       double y = pending.y;
       double z = pending.z;
@@ -2485,7 +2485,7 @@ public class KillEffect extends Module {
          this.modelPlayer = new ModelPlayer(snapshot);
          this.center = snapshot.position()
             .add(0.0, snapshot.getBbHeight() * 0.5, 0.0);
-         this.groundDrop = KillEffect.this.c(snapshot.position());
+         this.groundDrop = KillEffect.this.computeGroundDrop(snapshot.position());
       }
 
       private boolean render(PoseStack matrixStack) {
@@ -2502,7 +2502,7 @@ public class KillEffect extends Module {
          double totalDuration = preludeDuration + Math.max(riftDuration, scatterDuration);
          if (!this.chargeStarted) {
             this.chargeStarted = true;
-            KillEffect.this.a(KillEffect.d, this.center, 1.0F);
+            KillEffect.this.playExecuteSound(KillEffect.EXECUTE_CHARGE_SOUND, this.center, 1.0F);
          }
 
          if (elapsed < preludeDuration) {
@@ -2510,7 +2510,7 @@ public class KillEffect extends Module {
             double chargeAlpha = Mth.clamp(
                chargeProgress / 0.12, 0.0, 1.0
             );
-            KillEffect.this.a(matrixStack, this.center, chargeProgress, chargeAlpha);
+            KillEffect.this.renderChargeOrb(matrixStack, this.center, chargeProgress, chargeAlpha);
             this.modelPlayer
                .render(
                   matrixStack,
@@ -2528,12 +2528,12 @@ public class KillEffect extends Module {
          double riftElapsed = elapsed - preludeDuration;
          if (riftElapsed >= 0.0 && !this.slashStarted) {
             this.slashStarted = true;
-            KillEffect.this.a(KillEffect.e, this.center, 1.2F);
-            KillEffect.this.d(this.center);
-            KillEffect.this.e(this.center);
+            KillEffect.this.playExecuteSound(KillEffect.EXECUTE_FINAL_STRIKE_SOUND, this.center, 1.2F);
+            KillEffect.this.spawnRiftParticles(this.center);
+            KillEffect.this.spawnRiftBurstParticles(this.center);
 
             for (int i = 0; i < KillEffect.this.factor.getValueInt(); i++) {
-               KillEffect.this.c(this.snapshot);
+               KillEffect.this.playKillEffects(this.snapshot);
             }
          }
 
@@ -2551,7 +2551,7 @@ public class KillEffect extends Module {
             double fade = fadeT * fadeT * (3.0 - 2.0 * fadeT);
             double reveal = open;
             double alpha = 1.0 - fade;
-            KillEffect.this.a(matrixStack, this.center, reveal, alpha, progress);
+            KillEffect.this.renderDimensionalRift(matrixStack, this.center, reveal, alpha, progress);
          }
 
          if (riftElapsed >= 0.0 && riftElapsed < scatterDuration) {
@@ -2620,7 +2620,7 @@ public class KillEffect extends Module {
       private void finishFirework() {
          if (!this.fireworkCompleted && !KillEffect.nullCheck()) {
             this.fireworkCompleted = true;
-            KillEffect.this.a(this.snapshot.getX(), this.snapshot.getY(), this.snapshot.getZ());
+            KillEffect.this.queueFirework(this.snapshot.getX(), this.snapshot.getY(), this.snapshot.getZ());
          }
       }
    }
@@ -2777,7 +2777,7 @@ public class KillEffect extends Module {
             Vec3 renderPos = this.lastPosition.add(0.0, bob, 0.0);
             double rotation = this.rotationAt(now);
             double remaining = 1.0 - idleProgress;
-            KillEffect.this.b(matrixStack, renderPos, rotation, remaining, appear, fade, scale, glow);
+            KillEffect.this.renderPopMarkerRune(matrixStack, renderPos, rotation, remaining, appear, fade, scale, glow);
             if (now - this.lastParticleAt >= 80L) {
                this.lastParticleAt = now;
                double radius = 0.65 * scale;
@@ -2814,7 +2814,7 @@ public class KillEffect extends Module {
             if (SkijaGlowRenderer.isAvailable()) {
                Identifier texture = SkijaGlowRenderer.createCriticalDamageTexture(label, glow);
                if (SkijaGlowRenderer.isTextureReady(texture)) {
-                  KillEffect.this.a(
+                  KillEffect.this.drawBillboardTexture(
                      matrixStack,
                      texture,
                      renderPos.add(0.0, 0.22 * scale, 0.0),
@@ -2887,7 +2887,7 @@ public class KillEffect extends Module {
                0.06,
                0.38
             );
-         this.groundDrop = KillEffect.this.c(snapshot.position());
+         this.groundDrop = KillEffect.this.computeGroundDrop(snapshot.position());
       }
 
       private boolean render(PoseStack matrixStack) {
@@ -2906,7 +2906,7 @@ public class KillEffect extends Module {
          double totalDuration = chargeDuration + Math.max(beamDuration, fallDuration + scatterDuration);
          if (!this.chargeStarted) {
             this.chargeStarted = true;
-            KillEffect.this.a(KillEffect.d, this.transitionStart == null ? this.arrayCenter : this.transitionStart, 0.85F);
+            KillEffect.this.playExecuteSound(KillEffect.EXECUTE_CHARGE_SOUND, this.transitionStart == null ? this.arrayCenter : this.transitionStart, 0.85F);
          }
 
          double arrayFade = beamElapsed <= 0.0
@@ -2927,12 +2927,12 @@ public class KillEffect extends Module {
          Vec3 currentArrayCenter = this.transitionStart == null ? this.arrayCenter : this.transitionStart.lerp(this.arrayCenter, lift);
          double arrayRotation = this.rotationOffset + elapsed * 0.0018;
          if (elapsed < chargeDuration + beamDuration) {
-            KillEffect.this.c(matrixStack, currentArrayCenter, arrayRotation, formation, arrayFade);
+            KillEffect.this.renderMagicArray(matrixStack, currentArrayCenter, arrayRotation, formation, arrayFade);
          }
 
          if (elapsed < chargeDuration + beamDuration && now - this.lastParticleAt >= 80L) {
             this.lastParticleAt = now;
-            KillEffect.this.a(currentArrayCenter, arrayRotation, formation, arrayFade);
+            KillEffect.this.spawnMagicArrayParticles(currentArrayCenter, arrayRotation, formation, arrayFade);
          }
 
          if (beamElapsed < fallDuration) {
@@ -2977,16 +2977,16 @@ public class KillEffect extends Module {
             );
             double beamAlpha = 1.0
                - fadeT * fadeT * (3.0 - 2.0 * fadeT);
-            KillEffect.this.d(matrixStack, this.center, this.arrayCenter.y, beamProgress, beamAlpha);
+            KillEffect.this.renderSkyBeam(matrixStack, this.center, this.arrayCenter.y, beamProgress, beamAlpha);
          }
 
          if (scatterElapsed >= 0.0 && !this.impactStarted) {
             this.impactStarted = true;
-            KillEffect.this.a(KillEffect.e, this.center, 1.15F);
-            KillEffect.this.a(this.center, this.arrayCenter);
+            KillEffect.this.playExecuteSound(KillEffect.EXECUTE_FINAL_STRIKE_SOUND, this.center, 1.15F);
+            KillEffect.this.spawnBeamImpactParticles(this.center, this.arrayCenter);
 
             for (int i = 0; i < KillEffect.this.factor.getValueInt(); i++) {
-               KillEffect.this.c(this.snapshot);
+               KillEffect.this.playKillEffects(this.snapshot);
             }
          }
 
@@ -3052,7 +3052,7 @@ public class KillEffect extends Module {
       private void finishFirework() {
          if (!this.fireworkCompleted && !KillEffect.nullCheck()) {
             this.fireworkCompleted = true;
-            KillEffect.this.a(this.snapshot.getX(), this.snapshot.getY(), this.snapshot.getZ());
+            KillEffect.this.queueFirework(this.snapshot.getX(), this.snapshot.getY(), this.snapshot.getZ());
          }
       }
    }
@@ -3088,7 +3088,7 @@ public class KillEffect extends Module {
          double alpha = progress <= 0.58
             ? 1.0
             : Math.max(0.0, (1.0 - progress) / 0.42);
-         KillEffect.this.a(
+         KillEffect.this.drawSlashBlade(
             matrixStack,
             this.center,
             reveal,

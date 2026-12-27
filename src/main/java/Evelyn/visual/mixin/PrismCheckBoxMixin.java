@@ -20,23 +20,23 @@ abstract class PrismCheckBoxMixin {
       require = 1,
       allow = 1
    )
-   private void prism$skin(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7, int var8) {
+   private void prism$skin(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height, int color) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7, var8);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height, color);
       } else {
          Checkbox checkbox = (Checkbox)(Object)this;
-         PrismNative.panel(graphics, var4, var5, var6, var7, var8 >>> 24, checkbox.isHoveredOrFocused());
+         PrismNative.panel(graphics, x, y, width, height, color >>> 24, checkbox.isHoveredOrFocused());
          if (checkbox.selected()) {
-            int var10 = var8 & 0xFF000000 | 10350820;
-            int var11 = var4 + var6 / 2;
-            int var12 = var5 + var7 * 2 / 3;
+            int checkColor = color & 0xFF000000 | 10350820;
+            int centerX = x + width / 2;
+            int centerY = y + height * 2 / 3;
 
-            for (int index2 = 0; index2 < Math.max(2, var6 / 4); index2++) {
-               graphics.fill(var11 - index2 - 1, var12 - index2, var11 - index2 + 1, var12 - index2 + 2, var10);
+            for (int index2 = 0; index2 < Math.max(2, width / 4); index2++) {
+               graphics.fill(centerX - index2 - 1, centerY - index2, centerX - index2 + 1, centerY - index2 + 2, checkColor);
             }
 
-            for (int index = 0; index < Math.max(3, var6 / 3); index++) {
-               graphics.fill(var11 + index - 1, var12 - index, var11 + index + 1, var12 - index + 2, var10);
+            for (int index = 0; index < Math.max(3, width / 3); index++) {
+               graphics.fill(centerX + index - 1, centerY - index, centerX + index + 1, centerY - index + 2, checkColor);
             }
          }
       }

@@ -52,41 +52,41 @@ public final class PotionHUD extends EpsilonHudModule {
             float scaleValue2 = this.scale.get().floatValue();
             this.updateBounds(118.0F * scaleValue2, 22.0F * scaleValue2);
          } else {
-            int var3 = 0;
+            int maxTextWidth = 0;
 
             for (PotionHUD.EffectRow effectRow : list) {
-               var3 = Math.max(var3, this.mc.font.width(effectRow.name()));
-               var3 = Math.max(var3, this.mc.font.width(effectRow.duration()));
+               maxTextWidth = Math.max(maxTextWidth, this.mc.font.width(effectRow.name()));
+               maxTextWidth = Math.max(maxTextWidth, this.mc.font.width(effectRow.duration()));
             }
 
-            int var19 = Math.max(118, 25 + Math.min(108, var3) + 6);
+            int panelWidth = Math.max(118, 25 + Math.min(108, maxTextWidth) + 6);
             int count = list.size() * 22 + (list.size() - 1) * 2;
             float scaleValue = this.scale.get().floatValue();
-            float var7 = var19 * scaleValue;
-            float var8 = count * scaleValue;
-            float var9 = Math.round(this.renderX(vanillaHudRenderEvent.width(), var7));
-            float var10 = Math.round(this.renderY(vanillaHudRenderEvent.height(), var8));
-            this.updateBounds(var7, var8);
+            float scaledWidth = panelWidth * scaleValue;
+            float scaledHeight = count * scaleValue;
+            float panelX = Math.round(this.renderX(vanillaHudRenderEvent.width(), scaledWidth));
+            float panelY = Math.round(this.renderY(vanillaHudRenderEvent.height(), scaledHeight));
+            this.updateBounds(scaledWidth, scaledHeight);
             GuiGraphicsExtractor graphics2 = vanillaHudRenderEvent.graphics();
             graphics2.pose().pushMatrix();
-            graphics2.pose().translate(var9, var10);
+            graphics2.pose().translate(panelX, panelY);
             graphics2.pose().scale(scaleValue, scaleValue);
 
             for (int index = 0; index < list.size(); index++) {
                PotionHUD.EffectRow effectRow2 = (PotionHUD.EffectRow)list.get(index);
-               int var14 = index * 24;
+               int rowY = index * 24;
                if (MenuThemes.isPrism()) {
-                  PrismNative.panel(graphics2, 0, var14, var19, 22, this.applyOpacity(-771093747) >>> 24, false);
+                  PrismNative.panel(graphics2, 0, rowY, panelWidth, 22, this.applyOpacity(-771093747) >>> 24, false);
                } else {
-                  graphics2.fill(0, var14, var19, var14 + 22, this.applyOpacity(-771093747));
+                  graphics2.fill(0, rowY, panelWidth, rowY + 22, this.applyOpacity(-771093747));
                }
 
-               graphics2.fill(0, var14, 2, var14 + 22, this.applyOpacity(effectRow2.color()));
-               graphics2.blitSprite(RenderPipelines.GUI_TEXTURED, effectRow2.icon(), 5, var14 + 3, 16, 16);
+               graphics2.fill(0, rowY, 2, rowY + 22, this.applyOpacity(effectRow2.color()));
+               graphics2.blitSprite(RenderPipelines.GUI_TEXTURED, effectRow2.icon(), 5, rowY + 3, 16, 16);
                String text3 = this.fit(effectRow2.name(), 108);
                String text2 = this.fit(effectRow2.duration(), 108);
-               graphics2.text(this.mc.font, text3, 25, var14 + 2, this.applyOpacity(-986637), false);
-               graphics2.text(this.mc.font, text2, 25, var14 + 11, this.applyOpacity(-6446166), false);
+               graphics2.text(this.mc.font, text3, 25, rowY + 2, this.applyOpacity(-986637), false);
+               graphics2.text(this.mc.font, text2, 25, rowY + 11, this.applyOpacity(-6446166), false);
             }
 
             graphics2.pose().popMatrix();
@@ -102,8 +102,8 @@ public final class PotionHUD extends EpsilonHudModule {
             Holder holder = effect.getEffect();
             String text2 = ((MobEffect)holder.value()).getDisplayName().getString() + roman(effect.getAmplifier() + 1);
             String text = effect.isInfiniteDuration() ? "Infinite" : formatDuration(effect.getDuration());
-            int var7 = 0xFF000000 | ((MobEffect)holder.value()).getColor() & 16777215;
-            list.add(new PotionHUD.EffectRow(text2, text, var7, icon(holder)));
+            int color = 0xFF000000 | ((MobEffect)holder.value()).getColor() & 16777215;
+            list.add(new PotionHUD.EffectRow(text2, text, color, icon(holder)));
          }
       }
 
@@ -115,27 +115,27 @@ public final class PotionHUD extends EpsilonHudModule {
       return Gui.getMobEffectSprite(holder);
    }
 
-   private String fit(String text, int var2) {
-      if (this.mc.font.width(text) <= var2) {
+   private String fit(String text, int maxWidth) {
+      if (this.mc.font.width(text) <= maxWidth) {
          return text;
       }
 
       String text2 = "...";
-      int var4 = Math.max(0, var2 - this.mc.font.width(text2));
-      return this.mc.font.plainSubstrByWidth(text, var4) + text2;
+      int availableWidth = Math.max(0, maxWidth - this.mc.font.width(text2));
+      return this.mc.font.plainSubstrByWidth(text, availableWidth) + text2;
    }
 
-   private static String formatDuration(int var0) {
-      int var1 = Math.max(0, var0 / 20);
-      return String.format(Locale.ROOT, "%d:%02d", var1 / 60, var1 % 60);
+   private static String formatDuration(int ticks) {
+      int totalSeconds = Math.max(0, ticks / 20);
+      return String.format(Locale.ROOT, "%d:%02d", totalSeconds / 60, totalSeconds % 60);
    }
 
-   private static String roman(int var0) {
-      if (var0 <= 1) {
+   private static String roman(int level) {
+      if (level <= 1) {
          return "";
       }
 
-      return " " + switch (var0) {
+      return " " + switch (level) {
          case 2 -> "II";
          case 3 -> "III";
          case 4 -> "IV";
@@ -145,7 +145,7 @@ public final class PotionHUD extends EpsilonHudModule {
          case 8 -> "VIII";
          case 9 -> "IX";
          case 10 -> "X";
-         default -> Integer.toString(var0);
+         default -> Integer.toString(level);
       };
    }
 

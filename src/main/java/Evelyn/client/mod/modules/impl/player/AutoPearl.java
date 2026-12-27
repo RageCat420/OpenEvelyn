@@ -73,7 +73,7 @@ public class AutoPearl extends Module {
             return;
          }
 
-         if (!this.a() && (!this.inventory.getValue() || EntityUtil.inInventory()) && (!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue())) {
+         if (!this.shouldRotate() && (!this.inventory.getValue() || EntityUtil.inInventory()) && (!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue())) {
             this.throwPearl(mc.player.getYRot(), mc.player.getXRot());
             this.disable();
          }
@@ -86,7 +86,7 @@ public class AutoPearl extends Module {
          && (!this.timing.is(Timing.Pre) || !event.isPost())
          && (!this.timing.is(Timing.Post) || !event.isPre())
          && (!Blink.INSTANCE.isOn() || !Blink.INSTANCE.pauseModule.getValue())) {
-         if (!this.a()) {
+         if (!this.shouldRotate()) {
             this.throwPearl(mc.player.getYRot(), mc.player.getXRot());
             this.disable();
          } else if (FlowerClient.ROTATION.inFov(mc.player.getYRot(), mc.player.getXRot(), this.fov.getValueFloat())) {
@@ -134,12 +134,12 @@ public class AutoPearl extends Module {
 
    @EventListener
    public void onRotate(RotationEvent event) {
-      if (this.a()) {
+      if (this.shouldRotate()) {
          event.setRotation(mc.player.getYRot(), mc.player.getXRot(), this.steps.getValueFloat(), this.priority.getValueFloat());
       }
    }
 
-   private boolean a() {
+   private boolean shouldRotate() {
       return this.whenElytra.getValue() || !mc.player.isFallFlying() && (!ElytraFlight.INSTANCE.isOn() || !ElytraFlight.INSTANCE.isFallFlying())
          ? this.yawStep.getValue() && !Velocity.INSTANCE.noRotation()
          : false;

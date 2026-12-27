@@ -101,33 +101,33 @@ public final class BPSHUD extends EpsilonHudModule {
          this.updateDisplayed();
          float scaleValue = this.scale.get().floatValue();
          String text2 = String.format(Locale.ROOT, "%.1f", this.displayed);
-         float var4 = 6.8F * scaleValue;
-         float var5 = 8.2F * scaleValue;
-         float var6 = 20.0F * scaleValue;
+         float labelFontSize = 6.8F * scaleValue;
+         float speedFontSize = 8.2F * scaleValue;
+         float boxHeight = 20.0F * scaleValue;
          this.fusionContentWidth = 12.0F * scaleValue
-            + SkijaUi.textWidth("BPS", var4)
-            + SkijaUi.boldTextWidth(HudRenderUtil.stableDigits(text2), var5);
-         float var7 = Math.max(64.0F * scaleValue, this.fusionContentWidth);
-         float var8 = this.renderX(event, var7);
-         float var9 = this.renderY(event, var6);
-         this.updateBounds(var7, var6);
-         float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, var6 * 0.5F);
+            + SkijaUi.textWidth("BPS", labelFontSize)
+            + SkijaUi.boldTextWidth(HudRenderUtil.stableDigits(text2), speedFontSize);
+         float boxWidth = Math.max(64.0F * scaleValue, this.fusionContentWidth);
+         float boxX = this.renderX(event, boxWidth);
+         float boxY = this.renderY(event, boxHeight);
+         this.updateBounds(boxWidth, boxHeight);
+         float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, boxHeight * 0.5F);
          if (!HudFusionManager.isFused(this, event)) {
             if (this.blur.get()) {
-               HudRenderUtil.blur(event.canvas(), var8, var9, var7, var6, borderRadiusValue, this.blurStrength.get().intValue() * 0.55F);
+               HudRenderUtil.blur(event.canvas(), boxX, boxY, boxWidth, boxHeight, borderRadiusValue, this.blurStrength.get().intValue() * 0.55F);
             }
 
             if (this.background.get()) {
-               HudRenderUtil.coloredSurface(event.canvas(), var8, var9, var7, var6, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
+               HudRenderUtil.coloredSurface(event.canvas(), boxX, boxY, boxWidth, boxHeight, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
             }
 
             if (this.border.get()) {
                HudRenderUtil.border(
                   event.canvas(),
-                  var8,
-                  var9,
-                  var7,
-                  var6,
+                  boxX,
+                  boxY,
+                  boxWidth,
+                  boxHeight,
                   borderRadiusValue,
                   this.borderWidth.get().floatValue() * scaleValue,
                   1.0F,
@@ -141,11 +141,11 @@ public final class BPSHUD extends EpsilonHudModule {
          }
 
          Rect rect = HudFusionManager.contentBounds(this, event);
-         float var12 = rect.getLeft() + 5.0F * scaleValue;
-         float var13 = var12 + SkijaUi.textWidth("BPS", var4) + 3.0F * scaleValue;
+         float labelX = rect.getLeft() + 5.0F * scaleValue;
+         float valueX = labelX + SkijaUi.textWidth("BPS", labelFontSize) + 3.0F * scaleValue;
          Runnable action = () -> {
-            SkijaUi.text(event.canvas(), "BPS", var12, rect.getTop(), rect.getHeight(), UiTheme.TEXT_FAINT, var4);
-            SkijaUi.boldText(event.canvas(), text2, var13, rect.getTop(), rect.getHeight(), UiTheme.TEXT, var5);
+            SkijaUi.text(event.canvas(), "BPS", labelX, rect.getTop(), rect.getHeight(), UiTheme.TEXT_FAINT, labelFontSize);
+            SkijaUi.boldText(event.canvas(), text2, valueX, rect.getTop(), rect.getHeight(), UiTheme.TEXT, speedFontSize);
          };
          if (this.glow.get()) {
             SkijaUi.glowLayer(
@@ -165,48 +165,48 @@ public final class BPSHUD extends EpsilonHudModule {
    }
 
    private void sampleSpeed() {
-      int var1 = this.mc.player.tickCount;
-      if (!this.initialized || var1 != this.lastTick) {
-         double var2 = this.mc.player.getX();
-         double var4 = this.mc.player.getZ();
+      int currentTick = this.mc.player.tickCount;
+      if (!this.initialized || currentTick != this.lastTick) {
+         double x = this.mc.player.getX();
+         double z = this.mc.player.getZ();
          if (!this.initialized) {
             this.initialized = true;
-            this.lastX = var2;
-            this.lastZ = var4;
-            this.lastTick = var1;
-         } else if (var1 < this.lastTick) {
-            this.lastX = var2;
-            this.lastZ = var4;
-            this.lastTick = var1;
+            this.lastX = x;
+            this.lastZ = z;
+            this.lastTick = currentTick;
+         } else if (currentTick < this.lastTick) {
+            this.lastX = x;
+            this.lastZ = z;
+            this.lastTick = currentTick;
             this.targetSpeed = 0.0F;
          } else {
-            int var6 = Math.max(1, var1 - this.lastTick);
+            int elapsedTicks = Math.max(1, currentTick - this.lastTick);
             this.targetSpeed = HudRenderUtil.clamp(
-               (float)(Math.hypot(var2 - this.lastX, var4 - this.lastZ) * 20.0 / var6),
+               (float)(Math.hypot(x - this.lastX, z - this.lastZ) * 20.0 / elapsedTicks),
                0.0F,
                60.0F
             );
-            this.lastX = var2;
-            this.lastZ = var4;
-            this.lastTick = var1;
+            this.lastX = x;
+            this.lastZ = z;
+            this.lastTick = currentTick;
          }
       }
    }
 
    private void updateDisplayed() {
-      long var1 = System.nanoTime();
+      long now = System.nanoTime();
       if (this.lastFrameNanos == 0L) {
-         this.lastFrameNanos = var1;
+         this.lastFrameNanos = now;
          this.displayed = this.targetSpeed;
       } else {
-         float var3 = Math.min(
-            0.1F, Math.max(0.0F, (float)(var1 - this.lastFrameNanos) / 1e+09F)
+         float deltaSeconds = Math.min(
+            0.1F, Math.max(0.0F, (float)(now - this.lastFrameNanos) / 1e+09F)
          );
-         this.lastFrameNanos = var1;
-         float var4 = this.smooth.get()
-            ? 1.0F - (float)Math.exp(-11.0F * var3)
+         this.lastFrameNanos = now;
+         float smooth2 = this.smooth.get()
+            ? 1.0F - (float)Math.exp(-11.0F * deltaSeconds)
             : 1.0F;
-         this.displayed = this.displayed + (this.targetSpeed - this.displayed) * var4;
+         this.displayed = this.displayed + (this.targetSpeed - this.displayed) * smooth2;
          if (Math.abs(this.targetSpeed - this.displayed) < 0.001F) {
             this.displayed = this.targetSpeed;
          }
@@ -262,7 +262,7 @@ public final class BPSHUD extends EpsilonHudModule {
    }
 
    @Override
-   public float hudFusionContentWidth(float var1) {
-      return Math.min(this.hudWidth(var1), Math.max(4.0F, this.fusionContentWidth));
+   public float hudFusionContentWidth(float screenWidth) {
+      return Math.min(this.hudWidth(screenWidth), Math.max(4.0F, this.fusionContentWidth));
    }
 }

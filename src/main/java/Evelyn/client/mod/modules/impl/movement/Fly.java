@@ -40,12 +40,12 @@ public class Fly extends Module {
          1.0,
          0.1,
          5.0,
-         this::a
+         this::isHorizontalFlightMode
       )
    );
-   private final BooleanSetting antiKickConfig = this.add(new BooleanSetting("AntiKick", true, this::a).setParent());
-   private final BooleanSetting up = this.add(new BooleanSetting("Up", true, () -> this.a() && this.antiKickConfig.isOpen()));
-   private final BooleanSetting allowSneak = this.add(new BooleanSetting("AllowSneak", false, this::a));
+   private final BooleanSetting antiKickConfig = this.add(new BooleanSetting("AntiKick", true, this::isHorizontalFlightMode).setParent());
+   private final BooleanSetting up = this.add(new BooleanSetting("Up", true, () -> this.isHorizontalFlightMode() && this.antiKickConfig.isOpen()));
+   private final BooleanSetting allowSneak = this.add(new BooleanSetting("AllowSneak", false, this::isHorizontalFlightMode));
    private final SliderSetting thrustInterval = this.add(
       new SliderSetting(
             "ThrustInterval",
@@ -146,14 +146,14 @@ public class Fly extends Module {
    private Fly.Mode mode2;
    private LocalPlayer player2;
    private ClientLevel clientLevel;
-   private int t = -1;
-   private int u = -1;
-   private long v;
-   private long w;
-   private boolean x;
-   private long y = 0L;
-   private boolean z = false;
-   private boolean A = false;
+   private int spearSlot = -1;
+   private int originalSlot = -1;
+   private long lastThrustTime;
+   private long rampStartTime;
+   private boolean rampStarted;
+   private long windJumpStartTime = 0L;
+   private boolean windJumpActive = false;
+   private boolean jumpBoostApplied = false;
 
    public Fly() {
       super("Fly", Module.Category.Movement);
@@ -168,97 +168,97 @@ public class Fly extends Module {
 
    @Override
    public void onLogin() {
-      this.b();
+      this.resetState();
    }
 
    @Override
    public void onLogout() {
-      this.b();
+      this.resetState();
    }
 
-   private boolean a() {
+   private boolean isHorizontalFlightMode() {
       return this.mode.is(Fly.Mode.Normal) || this.mode.is(Fly.Mode.SpearFly);
    }
 
-   private void b() {
+   private void resetState() {
       this.timer.reset();
       this.timer2.reset();
       this.mode2 = null;
       this.player2 = null;
       this.clientLevel = null;
-      this.t = -1;
-      this.u = -1;
-      this.v = 0L;
-      this.w = 0L;
-      this.x = false;
-      this.z = false;
-      this.A = false;
-      this.y = 0L;
+      this.spearSlot = -1;
+      this.originalSlot = -1;
+      this.lastThrustTime = 0L;
+      this.rampStartTime = 0L;
+      this.rampStarted = false;
+      this.windJumpActive = false;
+      this.jumpBoostApplied = false;
+      this.windJumpStartTime = 0L;
    }
 
    @Override
    public void onEnable() {
-      this.b();
+      this.resetState();
       if (!nullCheck() && mc.getConnection() != null && mc.gameMode != null) {
-         this.c();
+         this.startFlightSession();
       }
    }
 
-   private void c() {
-      this.b();
+   private void startFlightSession() {
+      this.resetState();
       this.mode2 = this.mode.getValue();
       this.player2 = mc.player;
       this.clientLevel = mc.level;
       if (this.mode.is(Fly.Mode.SpearFly)) {
-         this.u = mc.player.getInventory().getSelectedSlot();
-         this.v = System.nanoTime();
-         this.d();
+         this.originalSlot = mc.player.getInventory().getSelectedSlot();
+         this.lastThrustTime = System.nanoTime();
+         this.ensureSpearSelected();
       } else if (this.mode.is(Fly.Mode.WindJump)) {
-         if (!this.h()) {
+         if (!this.useWindCharge()) {
             this.disable();
             return;
          }
 
-         this.z = true;
-         this.y = System.currentTimeMillis();
+         this.windJumpActive = true;
+         this.windJumpStartTime = System.currentTimeMillis();
       }
    }
 
    @Override
    public void onDisable() {
-      this.e();
+      this.restoreOriginalSlot();
       if (this.mode2 == Fly.Mode.WindJump && mc.player != null) {
          MovementUtil.setMotionX(0.0);
          MovementUtil.setMotionZ(0.0);
       }
 
-      this.b();
+      this.resetState();
    }
 
    @EventListener
    public void onUpdate(UpdateEvent event) {
       if (!nullCheck() && mc.getConnection() != null && mc.gameMode != null) {
          if (this.mode2 != this.mode.getValue() || this.player2 != mc.player || this.clientLevel != mc.level) {
-            this.e();
-            this.c();
+            this.restoreOriginalSlot();
+            this.startFlightSession();
             if (!this.isOn()) {
                return;
             }
          }
 
          if (this.mode.is(Fly.Mode.Normal)) {
-            this.a(this.speedConfig.getValue());
+            this.applyHorizontalFlight(this.speedConfig.getValue());
          } else if (this.mode.is(Fly.Mode.SpearFly)) {
-            this.f();
+            this.tickSpearFly();
          } else if (this.mode.is(Fly.Mode.WindJump)) {
-            this.g();
+            this.tickWindJump();
          }
       } else {
-         this.b();
+         this.resetState();
       }
    }
 
-   private void a(double horizontalSpeed) {
+   private void applyHorizontalFlight(double horizontalSpeed) {
       if (this.timer.passed(3900L) && this.antiKickConfig.getValue() && !mc.player.onGround()) {
          MovementUtil.setMotionY(-0.04);
          this.timer.reset();
@@ -279,55 +279,55 @@ public class Fly extends Module {
       MovementUtil.setMotionZ(move[1]);
    }
 
-   private boolean d() {
-      if (this.t < 0 || !mc.player.getInventory().getItem(this.t).has(DataComponents.PIERCING_WEAPON)) {
-         this.t = -1;
+   private boolean ensureSpearSelected() {
+      if (this.spearSlot < 0 || !mc.player.getInventory().getItem(this.spearSlot).has(DataComponents.PIERCING_WEAPON)) {
+         this.spearSlot = -1;
          if (mc.player.getMainHandItem().has(DataComponents.PIERCING_WEAPON)) {
-            this.t = mc.player.getInventory().getSelectedSlot();
+            this.spearSlot = mc.player.getInventory().getSelectedSlot();
          } else {
             for (int slot = 0; slot < 9; slot++) {
                if (mc.player.getInventory().getItem(slot).has(DataComponents.PIERCING_WEAPON)) {
-                  this.t = slot;
+                  this.spearSlot = slot;
                   break;
                }
             }
          }
       }
 
-      if (this.t == -1) {
+      if (this.spearSlot == -1) {
          this.sendMessage("快捷栏中没有可突刺的长矛，长矛Fly已关闭。");
          this.disable();
          return false;
       }
 
-      if (mc.player.getInventory().getSelectedSlot() != this.t) {
-         InventoryUtil.switchToSlot(this.t);
+      if (mc.player.getInventory().getSelectedSlot() != this.spearSlot) {
+         InventoryUtil.switchToSlot(this.spearSlot);
       }
 
       return true;
    }
 
-   private void e() {
+   private void restoreOriginalSlot() {
       if (this.mode2 == Fly.Mode.SpearFly
          && this.player2 == mc.player
          && this.clientLevel == mc.level
          && mc.player != null
          && mc.getConnection() != null
-         && this.u >= 0
-         && mc.player.getInventory().getSelectedSlot() == this.t
-         && this.t != this.u) {
-         InventoryUtil.switchToSlot(this.u);
+         && this.originalSlot >= 0
+         && mc.player.getInventory().getSelectedSlot() == this.spearSlot
+         && this.spearSlot != this.originalSlot) {
+         InventoryUtil.switchToSlot(this.originalSlot);
       }
    }
 
-   private void f() {
+   private void tickSpearFly() {
       long now = System.nanoTime();
       if (mc.screen == null && !mc.player.isUsingItem()) {
-         if (!this.d()) {
+         if (!this.ensureSpearSelected()) {
             return;
          }
 
-         if (now - this.v >= Math.max(0.1, this.thrustInterval.getValue()) * 1e+09) {
+         if (now - this.lastThrustTime >= Math.max(0.1, this.thrustInterval.getValue()) * 1e+09) {
             PiercingWeapon weapon = (PiercingWeapon)mc.player.getMainHandItem().get(DataComponents.PIERCING_WEAPON);
             if (weapon != null) {
                int packets = Math.clamp(this.thrustCount.getValueInt(), 1, 20);
@@ -336,40 +336,40 @@ public class Fly extends Module {
                   mc.gameMode.piercingAttack(weapon);
                }
 
-               this.v = now;
-               if (!this.x) {
-                  this.w = now;
-                  this.x = true;
+               this.lastThrustTime = now;
+               if (!this.rampStarted) {
+                  this.rampStartTime = now;
+                  this.rampStarted = true;
                }
             }
          }
       }
 
-      double progress = this.x
+      double progress = this.rampStarted
          ? Math.clamp(
-            (now - this.w) / (Math.max(0.1, this.rampTime.getValue()) * 1e+09),
+            (now - this.rampStartTime) / (Math.max(0.1, this.rampTime.getValue()) * 1e+09),
             0.0,
             1.0
          )
          : 0.0;
       double horizontalSpeed = this.startSpeed.getValue() + (this.endSpeed.getValue() - this.startSpeed.getValue()) * progress;
-      this.a(horizontalSpeed);
+      this.applyHorizontalFlight(horizontalSpeed);
    }
 
-   private void g() {
-      if (mc.player != null && this.z && this.y != 0L) {
+   private void tickWindJump() {
+      if (mc.player != null && this.windJumpActive && this.windJumpStartTime != 0L) {
          long now = System.currentTimeMillis();
-         long elapsed = now - this.y;
+         long elapsed = now - this.windJumpStartTime;
          long waitTime = (long)this.throwDelay.getValue();
          long totalTime = waitTime + (long)this.maintainTime.getValue();
          if (elapsed >= waitTime && elapsed < totalTime) {
-            if (!this.A) {
+            if (!this.jumpBoostApplied) {
                if (mc.player.onGround()) {
                   mc.player.jumpFromGround();
                }
 
                MovementUtil.setMotionY(this.upJumpSpeed.getValue());
-               this.A = true;
+               this.jumpBoostApplied = true;
             }
 
             double yaw = Math.toRadians(mc.player.getYRot());
@@ -385,13 +385,13 @@ public class Fly extends Module {
    @EventListener(priority = -100)
    public void keyboard(KeyboardInputEvent event) {
       if (!nullCheck()) {
-         if (this.a() && !this.allowSneak.getValue()) {
+         if (this.isHorizontalFlightMode() && !this.allowSneak.getValue()) {
             InputCompatibility.setSneaking(mc.player.input, false);
          }
       }
    }
 
-   private boolean h() {
+   private boolean useWindCharge() {
       int windChargeSlot = -1;
       boolean fromInventory = false;
       if (mc.player.getMainHandItem().getItem() == Items.WIND_CHARGE) {

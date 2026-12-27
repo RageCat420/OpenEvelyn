@@ -41,8 +41,8 @@ import org.joml.Matrix4f;
 
 public final class MapDrawerModule extends Module {
    public static MapDrawerModule INSTANCE;
-   private static final int a = 4194304;
-   private static final int b = 72;
+   private static final int MAX_PIXELS = 4194304;
+   private static final int PREVIEW_ALPHA = 72;
    public final StringSetting mapName = this.add(new StringSetting("MapName", ""));
    public final EnumSetting<MapDrawerModule.BuildMode> buildMode = this.add(new EnumSetting<>("BuildMode", MapDrawerModule.BuildMode.Wool));
    public final BooleanSetting colorPump = this.add(new BooleanSetting("ColorPump", true));
@@ -81,17 +81,17 @@ public final class MapDrawerModule extends Module {
    public final BooleanSetting crosshairScanner = this.add(new BooleanSetting("CrosshairScanner", true));
    private MapDrawerModule.MapPattern pattern;
    private String text = "";
-   private boolean d = true;
+   private boolean cachedColorPump = true;
    private BlockPos pos2;
    private Direction direction;
-   private boolean g;
-   private long h;
-   private boolean i;
+   private boolean building;
+   private long nextPlaceTime;
+   private boolean missingFileReported;
    private String text2 = "";
-   private long k;
-   private int l;
-   private int m;
-   private int n;
+   private long lastDistanceNoticeTime;
+   private int totalBlocks;
+   private int builtBlocks;
+   private int refreshTicker;
 
    public MapDrawerModule() {
       super("MapDrawer", "Preview and automatically build MAPDRAWER map art.", Module.Category.Render);
@@ -101,30 +101,30 @@ public final class MapDrawerModule extends Module {
 
    @Override
    public void onEnable() {
-      this.g = false;
-      this.h = 0L;
+      this.building = false;
+      this.nextPlaceTime = 0L;
       this.pattern = null;
       this.text = "";
-      this.d = this.colorPump.getValue();
+      this.cachedColorPump = this.colorPump.getValue();
       this.pos2 = null;
       this.direction = null;
-      this.i = false;
+      this.missingFileReported = false;
       this.text2 = "";
-      this.k = 0L;
-      this.l = 0;
-      this.m = 0;
-      this.n = 0;
+      this.lastDistanceNoticeTime = 0L;
+      this.totalBlocks = 0;
+      this.builtBlocks = 0;
+      this.refreshTicker = 0;
 
       try {
-         Files.createDirectories(this.a());
+         Files.createDirectories(this.getPrimaryMapDirectory());
       } catch (IOException exception) {
-         this.b("无法创建地图目录: " + exception.getMessage());
+         this.chatError("无法创建地图目录: " + exception.getMessage());
       }
    }
 
    @Override
    public void onDisable() {
-      this.g = false;
+      this.building = false;
       this.pattern = null;
       this.text = "";
       this.pos2 = null;
@@ -134,8 +134,8 @@ public final class MapDrawerModule extends Module {
 
    @Override
    public String getInfo() {
-      if (this.g) {
-         return this.m + "/" + this.l;
+      if (this.building) {
+         return this.builtBlocks + "/" + this.totalBlocks;
       } else if (this.pattern == null) {
          return null;
       } else {
@@ -146,45 +146,45 @@ public final class MapDrawerModule extends Module {
    @EventListener
    public void onTick(ClientTickEvent event) {
       if (!event.isPost() && !nullCheck()) {
-         this.c();
-         if (this.g && this.pattern != null && this.pos2 != null && this.direction != null) {
-            if (++this.n >= 20) {
-               this.n = 0;
-               this.f();
+         this.refreshPattern();
+         if (this.building && this.pattern != null && this.pos2 != null && this.direction != null) {
+            if (++this.refreshTicker >= 20) {
+               this.refreshTicker = 0;
+               this.updateProgress();
             }
 
-            if (System.currentTimeMillis() >= this.h) {
+            if (System.currentTimeMillis() >= this.nextPlaceTime) {
                int limit = this.rotateMode.is(MapDrawerModule.RotateMode.None) ? this.blocksPerTick.getValueInt() : 1;
                int placed = 0;
                List<BlockPos> attempted = new ArrayList<>();
 
                for (int i = 0; i < limit; i++) {
-                  BlockPos target = this.a(attempted);
+                  BlockPos target = this.findNextPlacementTarget(attempted);
                   if (target == null) {
                      break;
                   }
 
                   attempted.add(target);
-                  Block targetBlock = this.a(target);
+                  Block targetBlock = this.getRequiredBlockAt(target);
                   if (targetBlock != null) {
-                     if (!this.a(targetBlock)) {
+                     if (!this.hasBlockInInventory(targetBlock)) {
                         String name = targetBlock.getName().getString();
                         if (!name.equals(this.text2)) {
                            this.text2 = name;
-                           this.b("背包缺少方块: §e" + name + "§c，已暂停等待补货");
+                           this.chatError("背包缺少方块: §e" + name + "§c，已暂停等待补货");
                         }
                         break;
                      }
 
                      this.text2 = "";
-                     if (this.a(target, targetBlock)) {
+                     if (this.placeBlockAt(target, targetBlock)) {
                         placed++;
                      }
                   }
                }
 
                if (placed > 0) {
-                  this.h = System.currentTimeMillis() + this.placeDelay.getValueInt();
+                  this.nextPlaceTime = System.currentTimeMillis() + this.placeDelay.getValueInt();
                }
             }
          }
@@ -194,16 +194,16 @@ public final class MapDrawerModule extends Module {
    @EventListener
    public void onRender3D(Render3DEvent event) {
       if (!nullCheck()) {
-         this.c();
+         this.refreshPattern();
          if (this.pattern != null) {
-            BlockPos anchor = this.pos2 != null ? this.pos2 : this.d();
-            Direction facing = this.direction != null ? this.direction : this.e();
+            BlockPos anchor = this.pos2 != null ? this.pos2 : this.getDefaultAnchor();
+            Direction facing = this.direction != null ? this.direction : this.getPlayerFacing();
             if (anchor != null && facing != null) {
-               this.a(event, anchor, facing);
+               this.renderPreview(event, anchor, facing);
                if (this.crosshairScanner.getValue() && this.pos2 != null) {
-                  BlockPos target = this.g();
+                  BlockPos target = this.findCrosshairTarget();
                   if (target != null) {
-                     Block block = this.a(target);
+                     Block block = this.getRequiredBlockAt(target);
                      if (block != null) {
                         ClientMessage.display(Component.literal("§b[地图画] §f需要放置: §e" + block.getName().getString()), true);
                         event.drawFill(new AABB(target).inflate(0.003), new Color(90, 255, 110, 90));
@@ -216,14 +216,14 @@ public final class MapDrawerModule extends Module {
    }
 
    public boolean lockPosition() {
-      this.c();
+      this.refreshPattern();
       if (this.pattern != null && !nullCheck()) {
-         BlockPos anchor = this.d();
-         Direction facing = this.e();
+         BlockPos anchor = this.getDefaultAnchor();
+         Direction facing = this.getPlayerFacing();
          if (anchor != null && facing != null) {
             this.pos2 = anchor;
             this.direction = facing;
-            this.f();
+            this.updateProgress();
             this.chat("§7已锁定建造原点: §f" + anchor.toShortString() + " §7朝向: §f" + facing);
             return true;
          } else {
@@ -237,15 +237,15 @@ public final class MapDrawerModule extends Module {
    public void unlockPosition() {
       this.pos2 = null;
       this.direction = null;
-      this.g = false;
+      this.building = false;
       FlowerClient.ROTATION.snapBack();
       this.chat("§7已解锁原点，预览跟随视角");
    }
 
    public boolean startBuilding() {
-      this.c();
+      this.refreshPattern();
       if (this.pattern == null || nullCheck()) {
-         this.b("未加载地图文件，请检查 MapName 设置");
+         this.chatError("未加载地图文件，请检查 MapName 设置");
          return false;
       }
 
@@ -253,110 +253,110 @@ public final class MapDrawerModule extends Module {
          return false;
       }
 
-      this.g = true;
-      this.h = 0L;
+      this.building = true;
+      this.nextPlaceTime = 0L;
       this.text2 = "";
-      this.f();
-      this.chat("§a开始建造，模式: §e" + this.buildMode.getValue() + "§a，进度: §e" + this.m + "/" + this.l);
+      this.updateProgress();
+      this.chat("§a开始建造，模式: §e" + this.buildMode.getValue() + "§a，进度: §e" + this.builtBlocks + "/" + this.totalBlocks);
       return true;
    }
 
    public void stopBuilding() {
-      this.g = false;
+      this.building = false;
       FlowerClient.ROTATION.snapBack();
       this.chat("§c建造已停止");
    }
 
    public boolean isBuilding() {
-      return this.g;
+      return this.building;
    }
 
    public Path getMapDirectory() {
-      return this.a();
+      return this.getPrimaryMapDirectory();
    }
 
-   private Path a() {
+   private Path getPrimaryMapDirectory() {
       return mc.gameDirectory.toPath().resolve("lyrae").resolve("maps");
    }
 
-   private Path b() {
+   private Path getLegacyMapDirectory() {
       return mc.gameDirectory.toPath().resolve("lalahack").resolve("maps");
    }
 
-   private void c() {
+   private void refreshPattern() {
       String requested = this.mapName.getValue() == null ? "" : this.mapName.getValue().trim();
       boolean pump = this.colorPump.getValue();
-      if (!requested.equals(this.text) || pump != this.d) {
+      if (!requested.equals(this.text) || pump != this.cachedColorPump) {
          this.pattern = null;
          this.text = requested;
-         this.d = pump;
+         this.cachedColorPump = pump;
          this.pos2 = null;
          this.direction = null;
-         this.g = false;
-         this.i = false;
+         this.building = false;
+         this.missingFileReported = false;
          if (!requested.isEmpty()) {
             String fileName = requested.toLowerCase().endsWith(".map") ? requested : requested + ".map";
-            Path primary = this.a().resolve(fileName).normalize();
-            Path legacy = this.b().resolve(fileName).normalize();
-            Path path = this.a(primary, this.a()) ? primary : (this.a(legacy, this.b()) ? legacy : null);
+            Path primary = this.getPrimaryMapDirectory().resolve(fileName).normalize();
+            Path legacy = this.getLegacyMapDirectory().resolve(fileName).normalize();
+            Path path = this.isFileInDirectory(primary, this.getPrimaryMapDirectory()) ? primary : (this.isFileInDirectory(legacy, this.getLegacyMapDirectory()) ? legacy : null);
             if (path == null) {
-               this.a(requested);
+               this.reportMissingMap(requested);
             } else {
                try {
                   this.pattern = MapDrawerModule.MapPattern.read(path, pump);
-                  this.l = this.pattern.blocks().size();
-                  this.chat("§a已载入地图: §f" + requested + " §7(" + this.pattern.width() + "x" + this.pattern.height() + "，有效方块 " + this.l + ")");
+                  this.totalBlocks = this.pattern.blocks().size();
+                  this.chat("§a已载入地图: §f" + requested + " §7(" + this.pattern.width() + "x" + this.pattern.height() + "，有效方块 " + this.totalBlocks + ")");
                } catch (Exception exception) {
                   this.pattern = null;
-                  this.a(requested + "（格式错误: " + exception.getMessage() + "）");
+                  this.reportMissingMap(requested + "（格式错误: " + exception.getMessage() + "）");
                }
             }
          }
       }
    }
 
-   private boolean a(Path path, Path directory) {
+   private boolean isFileInDirectory(Path path, Path directory) {
       return path.startsWith(directory.normalize()) && Files.isRegularFile(path);
    }
 
-   private void a(String name) {
-      if (!this.i) {
-         this.i = true;
-         this.b("找不到地图文件: " + name + ".map，目录: .minecraft/lyrae/maps/");
+   private void reportMissingMap(String name) {
+      if (!this.missingFileReported) {
+         this.missingFileReported = true;
+         this.chatError("找不到地图文件: " + name + ".map，目录: .minecraft/lyrae/maps/");
       }
    }
 
-   private BlockPos d() {
-      return mc.player == null ? null : mc.player.blockPosition().relative(this.e(), 3);
+   private BlockPos getDefaultAnchor() {
+      return mc.player == null ? null : mc.player.blockPosition().relative(this.getPlayerFacing(), 3);
    }
 
-   private Direction e() {
+   private Direction getPlayerFacing() {
       return mc.player == null ? Direction.NORTH : mc.player.getDirection();
    }
 
-   private BlockPos a(BlockPos anchor, Direction facing, int x, int y) {
+   private BlockPos pixelToWorldPos(BlockPos anchor, Direction facing, int x, int y) {
       Direction right = facing.getClockWise();
       int centeredX = x - this.pattern.width() / 2;
       return anchor.relative(right, centeredX).relative(facing, y);
    }
 
-   private void f() {
+   private void updateProgress() {
       if (this.pattern != null && this.pos2 != null && this.direction != null && mc.level != null) {
          int built = 0;
 
          for (MapDrawerModule.MapPixel pixel : this.pattern.blocks()) {
-            BlockPos target = this.a(this.pos2, this.direction, pixel.x(), pixel.y());
-            if (mc.level.getBlockState(target).getBlock() == this.a(pixel)) {
+            BlockPos target = this.pixelToWorldPos(this.pos2, this.direction, pixel.x(), pixel.y());
+            if (mc.level.getBlockState(target).getBlock() == this.getBlockForPixel(pixel)) {
                built++;
             }
          }
 
-         this.m = built;
-         this.l = this.pattern.blocks().size();
+         this.builtBlocks = built;
+         this.totalBlocks = this.pattern.blocks().size();
       }
    }
 
-   private BlockPos a(List<BlockPos> attempted) {
+   private BlockPos findNextPlacementTarget(List<BlockPos> attempted) {
       Vec3 eye = mc.player.getEyePosition();
       BlockPos reachable = null;
       double reachableDistance = 1.7976931348623157e+308;
@@ -364,9 +364,9 @@ public final class MapDrawerModule extends Module {
       double nearestMissingDistance = 1.7976931348623157e+308;
 
       for (MapDrawerModule.MapPixel pixel : this.pattern.blocks()) {
-         BlockPos target = this.a(this.pos2, this.direction, pixel.x(), pixel.y());
+         BlockPos target = this.pixelToWorldPos(this.pos2, this.direction, pixel.x(), pixel.y());
          if (!attempted.contains(target)) {
-            Block wanted = this.a(pixel);
+            Block wanted = this.getBlockForPixel(pixel);
             if (mc.level.getBlockState(target).getBlock() != wanted && mc.level.getBlockState(target).canBeReplaced()) {
                double distance = eye.distanceToSqr(target.getCenter());
                if (distance < nearestMissingDistance) {
@@ -390,21 +390,21 @@ public final class MapDrawerModule extends Module {
 
       if (nearestMissing != null) {
          long now = System.currentTimeMillis();
-         if (now - this.k >= 3000L) {
-            this.k = now;
+         if (now - this.lastDistanceNoticeTime >= 3000L) {
+            this.lastDistanceNoticeTime = now;
             this.chat("§e距离下一个未建方块约 " + String.format("%.1f", Math.sqrt(nearestMissingDistance)) + " 格，请靠近");
          }
 
          return null;
       } else {
-         this.g = false;
-         this.m = this.l;
-         this.chat("§a地图画建造完成，共放置 §e" + this.l + "§a 个方块");
+         this.building = false;
+         this.builtBlocks = this.totalBlocks;
+         this.chat("§a地图画建造完成，共放置 §e" + this.totalBlocks + "§a 个方块");
          return null;
       }
    }
 
-   private boolean a(Block block) {
+   private boolean hasBlockInInventory(Block block) {
       for (int i = 0; i < 36; i++) {
          ItemStack stack = mc.player.getInventory().getItem(i);
          if (stack.getItem() instanceof BlockItem item && item.getBlock() == block) {
@@ -415,8 +415,8 @@ public final class MapDrawerModule extends Module {
       return false;
    }
 
-   private boolean a(BlockPos target, Block block) {
-      if (this.g && mc.level.getBlockState(target).canBeReplaced()) {
+   private boolean placeBlockAt(BlockPos target, Block block) {
+      if (this.building && mc.level.getBlockState(target).canBeReplaced()) {
          int oldSlot = mc.player.getInventory().getSelectedSlot();
          MapDrawerModule.SwitchMode mode = this.switchMode.getValue();
          boolean rotate = !this.rotateMode.is(MapDrawerModule.RotateMode.None);
@@ -457,11 +457,11 @@ public final class MapDrawerModule extends Module {
       }
    }
 
-   private Block a(MapDrawerModule.MapPixel pixel) {
+   private Block getBlockForPixel(MapDrawerModule.MapPixel pixel) {
       return this.buildMode.is(MapDrawerModule.BuildMode.Wool) ? pixel.woolBlock() : pixel.terracottaBlock();
    }
 
-   private Block a(BlockPos target) {
+   private Block getRequiredBlockAt(BlockPos target) {
       if (this.pattern != null && this.pos2 != null && this.direction != null) {
          Direction right = this.direction.getClockWise();
          int dx = target.getX() - this.pos2.getX();
@@ -471,7 +471,7 @@ public final class MapDrawerModule extends Module {
          int x = relX + this.pattern.width() / 2;
          if (x >= 0 && x < this.pattern.width() && relY >= 0 && relY < this.pattern.height()) {
             MapDrawerModule.MapPixel pixel = this.pattern.pixels().get(relY * this.pattern.width() + x);
-            return pixel.occupied() ? this.a(pixel) : null;
+            return pixel.occupied() ? this.getBlockForPixel(pixel) : null;
          } else {
             return null;
          }
@@ -480,7 +480,7 @@ public final class MapDrawerModule extends Module {
       }
    }
 
-   private BlockPos g() {
+   private BlockPos findCrosshairTarget() {
       if (this.pattern != null && this.pos2 != null && this.direction != null) {
          Vec3 eye = mc.player.getEyePosition();
          Vec3 look = mc.player.getViewVector(1.0F).normalize();
@@ -491,7 +491,7 @@ public final class MapDrawerModule extends Module {
             if (!(t < 0.0) && !(t > 10.0)) {
                Vec3 hit = eye.add(look.scale(t));
                BlockPos pos = BlockPos.containing(hit.x, this.pos2.getY(), hit.z);
-               Block wanted = this.a(pos);
+               Block wanted = this.getRequiredBlockAt(pos);
                return wanted != null && mc.level.getBlockState(pos).getBlock() != wanted ? pos : null;
             } else {
                return null;
@@ -502,7 +502,7 @@ public final class MapDrawerModule extends Module {
       }
    }
 
-   private void a(Render3DEvent event, BlockPos anchor, Direction facing) {
+   private void renderPreview(Render3DEvent event, BlockPos anchor, Direction facing) {
       Vec3 camera = mc.gameRenderer.getMainCamera().position();
       Direction right = facing.getClockWise();
       int range = this.previewRange.getValueInt();
@@ -559,30 +559,30 @@ public final class MapDrawerModule extends Module {
       }
    }
 
-   private void b(String message) {
+   private void chatError(String message) {
       if (this.chatNotice.getValue()) {
          CommandManager.sendMessage("§8[§bMapDrawer§8] §c" + message);
       }
    }
 
-   private static Block[][] a(double[][] sourceR, double[][] sourceG, double[][] sourceB, boolean[][] occupied, boolean pump) {
+   private static Block[][] buildWoolBlocks(double[][] sourceR, double[][] sourceG, double[][] sourceB, boolean[][] occupied, boolean pump) {
       int height = sourceR.length;
       int width = sourceR[0].length;
-      double[][] r = a(sourceR);
-      double[][] g = a(sourceG);
-      double[][] b = a(sourceB);
+      double[][] r = cloneGrid(sourceR);
+      double[][] g = cloneGrid(sourceG);
+      double[][] b = cloneGrid(sourceB);
       Block[][] result = new Block[height][width];
 
       for (int y = 0; y < height; y++) {
          for (int x = 0; x < width; x++) {
             if (occupied[y][x]) {
-               double rr = a(r[y][x]);
-               double gg = a(g[y][x]);
-               double bb = a(b[y][x]);
-               int[] adjusted = pump ? c((int)rr, (int)gg, (int)bb) : new int[]{(int)rr, (int)gg, (int)bb};
-               MapDrawerModule.WoolColor match = a(adjusted[0], adjusted[1], adjusted[2]);
+               double rr = clampChannel(r[y][x]);
+               double gg = clampChannel(g[y][x]);
+               double bb = clampChannel(b[y][x]);
+               int[] adjusted = pump ? applyColorPump((int)rr, (int)gg, (int)bb) : new int[]{(int)rr, (int)gg, (int)bb};
+               MapDrawerModule.WoolColor match = findNearestWoolColor(adjusted[0], adjusted[1], adjusted[2]);
                result[y][x] = match.block;
-               a(r, g, b, x, y, width, height, rr - match.r, gg - match.g, bb - match.b);
+               distributeError(r, g, b, x, y, width, height, rr - match.r, gg - match.g, bb - match.b);
             }
          }
       }
@@ -590,24 +590,24 @@ public final class MapDrawerModule extends Module {
       return result;
    }
 
-   private static Block[][] b(double[][] sourceR, double[][] sourceG, double[][] sourceB, boolean[][] occupied, boolean pump) {
+   private static Block[][] buildTerracottaBlocks(double[][] sourceR, double[][] sourceG, double[][] sourceB, boolean[][] occupied, boolean pump) {
       int height = sourceR.length;
       int width = sourceR[0].length;
-      double[][] r = a(sourceR);
-      double[][] g = a(sourceG);
-      double[][] b = a(sourceB);
+      double[][] r = cloneGrid(sourceR);
+      double[][] g = cloneGrid(sourceG);
+      double[][] b = cloneGrid(sourceB);
       Block[][] result = new Block[height][width];
 
       for (int y = 0; y < height; y++) {
          for (int x = 0; x < width; x++) {
             if (occupied[y][x]) {
-               double rr = a(r[y][x]);
-               double gg = a(g[y][x]);
-               double bb = a(b[y][x]);
-               int[] adjusted = pump ? c((int)rr, (int)gg, (int)bb) : new int[]{(int)rr, (int)gg, (int)bb};
-               MapDrawerModule.TerracottaColor match = b(adjusted[0], adjusted[1], adjusted[2]);
+               double rr = clampChannel(r[y][x]);
+               double gg = clampChannel(g[y][x]);
+               double bb = clampChannel(b[y][x]);
+               int[] adjusted = pump ? applyColorPump((int)rr, (int)gg, (int)bb) : new int[]{(int)rr, (int)gg, (int)bb};
+               MapDrawerModule.TerracottaColor match = findNearestTerracottaColor(adjusted[0], adjusted[1], adjusted[2]);
                result[y][x] = match.block;
-               a(r, g, b, x, y, width, height, rr - match.r, gg - match.g, bb - match.b);
+               distributeError(r, g, b, x, y, width, height, rr - match.r, gg - match.g, bb - match.b);
             }
          }
       }
@@ -615,13 +615,13 @@ public final class MapDrawerModule extends Module {
       return result;
    }
 
-   private static MapDrawerModule.WoolColor a(int r, int g, int b) {
-      double[] lab = d(r, g, b);
+   private static MapDrawerModule.WoolColor findNearestWoolColor(int r, int g, int b) {
+      double[] lab = rgbToLab(r, g, b);
       MapDrawerModule.WoolColor best = MapDrawerModule.WoolColor.WHITE;
       double distance = 1.7976931348623157e+308;
 
       for (MapDrawerModule.WoolColor color : MapDrawerModule.WoolColor.values()) {
-         double current = a(lab[0], lab[1], lab[2], color.l, color.a, color.labB);
+         double current = ciede2000Distance(lab[0], lab[1], lab[2], color.labL, color.labA, color.labB);
          if (current < distance) {
             distance = current;
             best = color;
@@ -631,13 +631,13 @@ public final class MapDrawerModule extends Module {
       return best;
    }
 
-   private static MapDrawerModule.TerracottaColor b(int r, int g, int b) {
-      double[] lab = d(r, g, b);
+   private static MapDrawerModule.TerracottaColor findNearestTerracottaColor(int r, int g, int b) {
+      double[] lab = rgbToLab(r, g, b);
       MapDrawerModule.TerracottaColor best = MapDrawerModule.TerracottaColor.WHITE;
       double distance = 1.7976931348623157e+308;
 
       for (MapDrawerModule.TerracottaColor color : MapDrawerModule.TerracottaColor.values()) {
-         double current = a(lab[0], lab[1], lab[2], color.l, color.a, color.labB);
+         double current = ciede2000Distance(lab[0], lab[1], lab[2], color.labL, color.labA, color.labB);
          if (current < distance) {
             distance = current;
             best = color;
@@ -647,11 +647,11 @@ public final class MapDrawerModule extends Module {
       return best;
    }
 
-   private static double a(double value) {
-      return Math.max(0.0, Math.min(255.0, value));
+   private static double clampChannel(double channel) {
+      return Math.max(0.0, Math.min(255.0, channel));
    }
 
-   private static double[][] a(double[][] source) {
+   private static double[][] cloneGrid(double[][] source) {
       double[][] result = new double[source.length][];
 
       for (int i = 0; i < source.length; i++) {
@@ -661,7 +661,7 @@ public final class MapDrawerModule extends Module {
       return result;
    }
 
-   private static int[] c(int r, int g, int b) {
+   private static int[] applyColorPump(int r, int g, int b) {
       int max = Math.max(r, Math.max(g, b));
       int min = Math.min(r, Math.min(g, b));
       int delta = max - min;
@@ -670,7 +670,7 @@ public final class MapDrawerModule extends Module {
          double brightness = max / 255.0;
          if (brightness > 0.6 && saturation < 0.35) {
             double factor = 1.8;
-            return new int[]{(int)a(max - (max - r) * factor), (int)a(max - (max - g) * factor), (int)a(max - (max - b) * factor)};
+            return new int[]{(int)clampChannel(max - (max - r) * factor), (int)clampChannel(max - (max - g) * factor), (int)clampChannel(max - (max - b) * factor)};
          } else {
             return new int[]{r, g, b};
          }
@@ -679,8 +679,8 @@ public final class MapDrawerModule extends Module {
       }
    }
 
-   private static void a(double[][] r, double[][] g, double[][] b, int x, int y, int width, int height, double errorR, double errorG, double errorB) {
-      b(
+   private static void distributeError(double[][] r, double[][] g, double[][] b, int x, int y, int width, int height, double errorR, double errorG, double errorB) {
+      addErrorToPixel(
          r,
          g,
          b,
@@ -692,7 +692,7 @@ public final class MapDrawerModule extends Module {
          errorG * 7.0 / 16.0,
          errorB * 7.0 / 16.0
       );
-      b(
+      addErrorToPixel(
          r,
          g,
          b,
@@ -704,7 +704,7 @@ public final class MapDrawerModule extends Module {
          errorG * 3.0 / 16.0,
          errorB * 3.0 / 16.0
       );
-      b(
+      addErrorToPixel(
          r,
          g,
          b,
@@ -716,7 +716,7 @@ public final class MapDrawerModule extends Module {
          errorG * 5.0 / 16.0,
          errorB * 5.0 / 16.0
       );
-      b(
+      addErrorToPixel(
          r,
          g,
          b,
@@ -730,7 +730,7 @@ public final class MapDrawerModule extends Module {
       );
    }
 
-   private static void b(double[][] r, double[][] g, double[][] b, int x, int y, int width, int height, double errorR, double errorG, double errorB) {
+   private static void addErrorToPixel(double[][] r, double[][] g, double[][] b, int x, int y, int width, int height, double errorR, double errorG, double errorB) {
       if (x >= 0 && x < width && y >= 0 && y < height) {
          r[y][x] = r[y][x] + errorR;
          g[y][x] = g[y][x] + errorG;
@@ -738,10 +738,10 @@ public final class MapDrawerModule extends Module {
       }
    }
 
-   private static double[] d(int red, int green, int blue) {
-      double r = b(red / 255.0) * 100.0;
-      double g = b(green / 255.0) * 100.0;
-      double b = b(blue / 255.0) * 100.0;
+   private static double[] rgbToLab(int red, int green, int blue) {
+      double r = srgbToLinear(red / 255.0) * 100.0;
+      double g = srgbToLinear(green / 255.0) * 100.0;
+      double b = srgbToLinear(blue / 255.0) * 100.0;
       double x = (
             r * 0.4124
                + g * 0.3576
@@ -760,9 +760,9 @@ public final class MapDrawerModule extends Module {
                + b * 0.9505
          )
          / 108.883;
-      x = c(x);
-      y = c(y);
-      z = c(z);
+      x = labPivotTransform(x);
+      y = labPivotTransform(y);
+      z = labPivotTransform(z);
       return new double[]{
          116.0 * y - 16.0,
          500.0 * (x - y),
@@ -770,22 +770,22 @@ public final class MapDrawerModule extends Module {
       };
    }
 
-   private static double b(double value) {
-      return value > 0.04045
+   private static double srgbToLinear(double channel) {
+      return channel > 0.04045
          ? Math.pow(
-            (value + 0.055) / 1.055,
+            (channel + 0.055) / 1.055,
             2.4
          )
-         : value / 12.92;
+         : channel / 12.92;
    }
 
-   private static double c(double value) {
-      return value > 0.008856
-         ? Math.cbrt(value)
-         : 7.787 * value + 0.13793103448275862;
+   private static double labPivotTransform(double component) {
+      return component > 0.008856
+         ? Math.cbrt(component)
+         : 7.787 * component + 0.13793103448275862;
    }
 
-   private static double a(double l1, double a1, double b1, double l2, double a2, double b2) {
+   private static double ciede2000Distance(double l1, double a1, double b1, double l2, double a2, double b2) {
       double avgL = (l1 + l2) / 2.0;
       double c1 = Math.hypot(a1, b1);
       double c2 = Math.hypot(a2, b2);
@@ -806,8 +806,8 @@ public final class MapDrawerModule extends Module {
       double cp1 = Math.hypot(ap1, b1);
       double cp2 = Math.hypot(ap2, b2);
       double avgCp = (cp1 + cp2) / 2.0;
-      double hp1 = a(ap1, b1);
-      double hp2 = a(ap2, b2);
+      double hp1 = hueAngleDegrees(ap1, b1);
+      double hp2 = hueAngleDegrees(ap2, b2);
       double deltaHp = hp2 - hp1;
       if (Math.abs(deltaHp) > 180.0) {
          deltaHp += hp2 <= hp1 ? 360.0 : -360.0;
@@ -859,7 +859,7 @@ public final class MapDrawerModule extends Module {
       return Math.sqrt(dl * dl + dc * dc + dh * dh + rt * dc * dh);
    }
 
-   private static double a(double a, double b) {
+   private static double hueAngleDegrees(double a, double b) {
       double result = Math.toDegrees(Math.atan2(b, a));
       return result < 0.0 ? result + 360.0 : result;
    }
@@ -946,8 +946,8 @@ public final class MapDrawerModule extends Module {
                   }
                }
 
-               Block[][] wool = MapDrawerModule.a(red, green, blue, occupied, useColorPump);
-               Block[][] terracotta = MapDrawerModule.b(red, green, blue, occupied, useColorPump);
+               Block[][] wool = MapDrawerModule.buildWoolBlocks(red, green, blue, occupied, useColorPump);
+               Block[][] terracotta = MapDrawerModule.buildTerracottaBlocks(red, green, blue, occupied, useColorPump);
                List<MapDrawerModule.MapPixel> pixels = new ArrayList<>(width * height);
 
                for (int y = 0; y < height; y++) {
@@ -1009,8 +1009,8 @@ public final class MapDrawerModule extends Module {
       final int r;
       final int g;
       final int b;
-      final double l;
-      final double a;
+      final double labL;
+      final double labA;
       final double labB;
 
       TerracottaColor(Block block, int r, int g, int b) {
@@ -1018,9 +1018,9 @@ public final class MapDrawerModule extends Module {
          this.r = r;
          this.g = g;
          this.b = b;
-         double[] lab = MapDrawerModule.d(r, g, b);
-         this.l = lab[0];
-         this.a = lab[1];
+         double[] lab = MapDrawerModule.rgbToLab(r, g, b);
+         this.labL = lab[0];
+         this.labA = lab[1];
          this.labB = lab[2];
       }
    }
@@ -1047,8 +1047,8 @@ public final class MapDrawerModule extends Module {
       final int r;
       final int g;
       final int b;
-      final double l;
-      final double a;
+      final double labL;
+      final double labA;
       final double labB;
 
       WoolColor(Block block, int r, int g, int b) {
@@ -1056,9 +1056,9 @@ public final class MapDrawerModule extends Module {
          this.r = r;
          this.g = g;
          this.b = b;
-         double[] lab = MapDrawerModule.d(r, g, b);
-         this.l = lab[0];
-         this.a = lab[1];
+         double[] lab = MapDrawerModule.rgbToLab(r, g, b);
+         this.labL = lab[0];
+         this.labA = lab[1];
          this.labB = lab[2];
       }
    }

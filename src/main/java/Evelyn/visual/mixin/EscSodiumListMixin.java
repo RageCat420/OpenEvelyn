@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(targets = "net.caffeinemc.mods.sodium.client.gui.widgets.PageListWidget", remap = false)
 abstract class EscSodiumListMixin {
    @Inject(method = "renderBackgroundGradient", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
-   private static void evelyn$table(GuiGraphicsExtractor graphics, int var1, int var2, int var3, int var4, CallbackInfo callbackInfo) {
+   private static void evelyn$table(GuiGraphicsExtractor graphics, int x1, int y1, int x2, int y2, CallbackInfo callbackInfo) {
       if (EscPages.active()) {
          callbackInfo.cancel();
       }

@@ -7,13 +7,13 @@ public interface IPlayerPositionLookS2CPacketCompatibility {
 
    void flower$setChange(PositionMoveRotation positionMoveRotation);
 
-   default void setYaw(float value) {
+   default void setYaw(float yaw) {
       PositionMoveRotation change = this.flower$getChange();
-      this.flower$setChange(change.withRotation(value, change.xRot()));
+      this.flower$setChange(change.withRotation(yaw, change.xRot()));
    }
 
-   default void setPitch(float value) {
+   default void setPitch(float pitch) {
       PositionMoveRotation change = this.flower$getChange();
-      this.flower$setChange(change.withRotation(change.yRot(), value));
+      this.flower$setChange(change.withRotation(change.yRot(), pitch));
    }
 }

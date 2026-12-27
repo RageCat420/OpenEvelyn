@@ -23,12 +23,12 @@ public class LevelRendererMixin {
    private void setsuna$onPostRenderLevel(
       GraphicsResourceAllocator graphicsResourceAllocator,
       DeltaTracker deltaTracker,
-      boolean var3,
+      boolean renderBlockOutline,
       CameraRenderState cameraRenderState,
       Matrix4fc matrix4fc,
       GpuBufferSlice gpuBufferSlice,
       Vector4f vector4f,
-      boolean var8,
+      boolean renderSky,
       ChunkSectionsToRender chunkSectionsToRender,
       CallbackInfo callbackInfo
    ) {

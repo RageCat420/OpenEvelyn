@@ -131,21 +131,21 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
             float widthSettingValue = Math.min(
                this.widthSetting.get().floatValue() * scaleValue, Math.max(4.0F, event.width() - 12.0F)
             );
-            float var6 = 34.0F * scaleValue;
-            float var7 = this.renderX(event, widthSettingValue);
-            float var8 = this.renderY(event, var6);
-            this.updateBounds(widthSettingValue, var6);
+            float panelHeight = 34.0F * scaleValue;
+            float panelX = this.renderX(event, widthSettingValue);
+            float panelY = this.renderY(event, panelHeight);
+            this.updateBounds(widthSettingValue, panelHeight);
 
-            int var9;
+            int lineIndex;
             try {
-               var9 = NcmLyrics.currentIndex(CloudMusic.player.getCurrentTimeMillis());
+               lineIndex = NcmLyrics.currentIndex(CloudMusic.player.getCurrentTimeMillis());
             } catch (Throwable error) {
                return;
             }
 
-            var9 = Math.max(0, Math.min(list.size() - 1, var9));
-            String text3 = ((Line)list.get(var9)).text();
-            String text2 = var9 + 1 < list.size() ? ((Line)list.get(var9 + 1)).text() : "";
+            lineIndex = Math.max(0, Math.min(list.size() - 1, lineIndex));
+            String text3 = ((Line)list.get(lineIndex)).text();
+            String text2 = lineIndex + 1 < list.size() ? ((Line)list.get(lineIndex + 1)).text() : "";
             if (!text3.equals(this.lastLine)) {
                this.lastLine = text3;
                this.changeAnimation = 1.0F;
@@ -153,53 +153,53 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
 
             this.changeAnimation = this.changeAnimation + (0.0F - this.changeAnimation) * 0.18F;
             Canvas canvas2 = event.canvas();
-            float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, var6 * 0.5F);
+            float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, panelHeight * 0.5F);
             if (this.background.get()) {
-               HudRenderUtil.coloredSurface(canvas2, var7, var8, widthSettingValue, var6, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
+               HudRenderUtil.coloredSurface(canvas2, panelX, panelY, widthSettingValue, panelHeight, borderRadiusValue, this.backgroundColor.argb(), HudFusionManager.Edges.NONE);
             }
 
             if (this.border.get()) {
-               int var14 = this.borderColor.argb();
+               int argb2 = this.borderColor.argb();
                HudRenderUtil.border(
                   canvas2,
-                  var7,
-                  var8,
+                  panelX,
+                  panelY,
                   widthSettingValue,
-                  var6,
+                  panelHeight,
                   borderRadiusValue,
                   this.borderWidth.get().floatValue() * scaleValue,
                   1.0F,
                   HudRenderUtil.BorderMode.Single,
-                  var14,
-                  var14,
-                  var14,
-                  var14 >>> 24 & 0xFF
+                  argb2,
+                  argb2,
+                  argb2,
+                  argb2 >>> 24 & 0xFF
                );
             }
 
-            float var20 = this.background.get() ? 12.0F * scaleValue : 4.0F * scaleValue;
-            float var15 = widthSettingValue - var20 * 2.0F;
-            float var16 = (8.4F + this.changeAnimation * 0.45F) * scaleValue;
-            float var17 = 6.8F * scaleValue;
+            float background2 = this.background.get() ? 12.0F * scaleValue : 4.0F * scaleValue;
+            float contentWidth = widthSettingValue - background2 * 2.0F;
+            float activeFontSize = (8.4F + this.changeAnimation * 0.45F) * scaleValue;
+            float inactiveFontSize = 6.8F * scaleValue;
             this.drawAligned(
                canvas2,
                text3,
-               var7 + var20,
-               var8 + 3.0F * scaleValue - this.changeAnimation * scaleValue,
-               var15,
+               panelX + background2,
+               panelY + 3.0F * scaleValue - this.changeAnimation * scaleValue,
+               contentWidth,
                15.0F * scaleValue,
-               var16,
+               activeFontSize,
                this.activeColor.argb()
             );
             if (!text2.isBlank()) {
                this.drawAligned(
                   canvas2,
                   text2,
-                  var7 + var20,
-                  var8 + 18.0F * scaleValue,
-                  var15,
+                  panelX + background2,
+                  panelY + 18.0F * scaleValue,
+                  contentWidth,
                   11.0F * scaleValue,
-                  var17,
+                  inactiveFontSize,
                   this.inactiveColor.argb()
                );
             }
@@ -215,32 +215,32 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
          Math.max(this.widthSetting.get().floatValue() * scaleValue, 240.0F * scaleValue),
          Math.max(4.0F, event.width() - 12.0F)
       );
-      float var4 = 74.0F * scaleValue;
-      float var5 = this.renderX(event, widthSettingValue);
-      float var6 = this.renderY(event, var4);
-      this.updateBounds(widthSettingValue, var4);
+      float panelHeight = 74.0F * scaleValue;
+      float panelX = this.renderX(event, widthSettingValue);
+      float panelY = this.renderY(event, panelHeight);
+      this.updateBounds(widthSettingValue, panelHeight);
       Music music2 = CloudMusic.currentlyPlaying;
       AudioPlayer audioPlayer = CloudMusic.player;
       NetEaseMusicModule.ColorPreset colorPreset2 = NetEaseMusicModule.INSTANCE.colorPreset.get();
-      float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, var4 * 0.5F);
-      int var11 = UiTheme.withAlpha(colorPreset2.accent(), 215);
-      int var12 = UiTheme.withAlpha(colorPreset2.secondary(), 200);
+      float borderRadiusValue = Math.min(this.borderRadius.get().floatValue() * scaleValue, panelHeight * 0.5F);
+      int accentColor = UiTheme.withAlpha(colorPreset2.accent(), 215);
+      int secondaryColor = UiTheme.withAlpha(colorPreset2.secondary(), 200);
       Canvas canvas2 = event.canvas();
       SkijaUi.dropShadowRounded(
-         canvas2, var5, var6, widthSettingValue, var4, borderRadiusValue, 4.0F * scaleValue, 16.0F * scaleValue, -1744830464
+         canvas2, panelX, panelY, widthSettingValue, panelHeight, borderRadiusValue, 4.0F * scaleValue, 16.0F * scaleValue, -1744830464
       );
-      SkijaUi.gradientDiagonal(canvas2, var5, var6, widthSettingValue, var4, var11, var12, borderRadiusValue);
+      SkijaUi.gradientDiagonal(canvas2, panelX, panelY, widthSettingValue, panelHeight, accentColor, secondaryColor, borderRadiusValue);
       if (this.background.get()) {
-         SkijaUi.rounded(canvas2, var5, var6, widthSettingValue, var4, borderRadiusValue, UiTheme.withAlpha(colorPreset2.background(), 124));
+         SkijaUi.rounded(canvas2, panelX, panelY, widthSettingValue, panelHeight, borderRadiusValue, UiTheme.withAlpha(colorPreset2.background(), 124));
       }
 
       if (this.border.get()) {
          HudRenderUtil.border(
             canvas2,
-            var5,
-            var6,
+            panelX,
+            panelY,
             widthSettingValue,
-            var4,
+            panelHeight,
             borderRadiusValue,
             Math.max(0.6F, this.borderWidth.get().floatValue() * scaleValue),
             1.0F,
@@ -252,18 +252,18 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
          );
       }
 
-      float var14 = 10.0F * scaleValue;
-      float var15 = Math.max(
-         32.0F * scaleValue, Math.min(44.0F * scaleValue, var4 - 16.0F * scaleValue)
+      float padding = 10.0F * scaleValue;
+      float coverSize = Math.max(
+         32.0F * scaleValue, Math.min(44.0F * scaleValue, panelHeight - 16.0F * scaleValue)
       );
-      float var16 = var5 + var14;
-      float var17 = var6 + (var4 - var15) * 0.5F;
-      float var18 = Math.min(6.0F * scaleValue, var15 * 0.25F);
-      MusicLyricsHUD.Box box = new MusicLyricsHUD.Box(var16, var17, var15, var15);
+      float coverX = panelX + padding;
+      float coverY = panelY + (panelHeight - coverSize) * 0.5F;
+      float coverRadius = Math.min(6.0F * scaleValue, coverSize * 0.25F);
+      MusicLyricsHUD.Box box = new MusicLyricsHUD.Box(coverX, coverY, coverSize, coverSize);
       if (music2 != null) {
-         this.drawCover(canvas2, "music-player:" + music2.cacheKey(), music2.getCoverUrl(96), box, var18);
+         this.drawCover(canvas2, "music-player:" + music2.cacheKey(), music2.getCoverUrl(96), box, coverRadius);
       } else {
-         SkijaUi.rounded(canvas2, box.x(), box.y(), box.width(), box.height(), var18, UiTheme.withAlpha(colorPreset2.card(), 192));
+         SkijaUi.rounded(canvas2, box.x(), box.y(), box.width(), box.height(), coverRadius, UiTheme.withAlpha(colorPreset2.card(), 192));
          SkijaUi.boldText(
             canvas2,
             "NCM",
@@ -275,109 +275,109 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
          );
       }
 
-      float var20 = var16 + var15 + 10.0F * scaleValue;
-      float var21 = 10.0F * scaleValue;
-      float var22 = 4.0F * scaleValue;
-      float var23 = var21 * 3.0F + var22 * 2.0F;
-      float var24 = var5 + widthSettingValue - var14 - var23;
-      float var25 = Math.max(0.0F, var24 - var20 - 8.0F * scaleValue);
+      float infoX = coverX + coverSize + 10.0F * scaleValue;
+      float controlSize = 10.0F * scaleValue;
+      float controlGap = 4.0F * scaleValue;
+      float controlsWidth = controlSize * 3.0F + controlGap * 2.0F;
+      float controlsX = panelX + widthSettingValue - padding - controlsWidth;
+      float titleMaxWidth = Math.max(0.0F, controlsX - infoX - 8.0F * scaleValue);
       String text4 = music2 == null ? "Not Playing" : music2.getName();
       String text3 = music2 == null ? "NetEase / QQ Music" : music2.getArtistsName();
       SkijaUi.boldText(
          canvas2,
-         HudRenderUtil.fit(text4, var25, 8.8F * scaleValue, true),
-         var20,
-         var6 + 11.0F * scaleValue,
+         HudRenderUtil.fit(text4, titleMaxWidth, 8.8F * scaleValue, true),
+         infoX,
+         panelY + 11.0F * scaleValue,
          14.0F * scaleValue,
          UiTheme.TEXT,
          8.8F * scaleValue
       );
       SkijaUi.text(
          canvas2,
-         HudRenderUtil.fit(text3, var25, 6.8F * scaleValue, false),
-         var20,
-         var6 + 26.0F * scaleValue,
+         HudRenderUtil.fit(text3, titleMaxWidth, 6.8F * scaleValue, false),
+         infoX,
+         panelY + 26.0F * scaleValue,
          11.0F * scaleValue,
          -637534209,
          6.8F * scaleValue
       );
       String text5 = this.currentLyric(music2, audioPlayer);
       if (!text5.isBlank()) {
-         float var29 = Math.max(0.0F, var5 + widthSettingValue - var14 - var20);
+         float lyricMaxWidth = Math.max(0.0F, panelX + widthSettingValue - padding - infoX);
          SkijaUi.text(
             canvas2,
-            HudRenderUtil.fit(text5, var29, 6.7F * scaleValue, false),
-            var20,
-            var6 + 39.0F * scaleValue,
+            HudRenderUtil.fit(text5, lyricMaxWidth, 6.7F * scaleValue, false),
+            infoX,
+            panelY + 39.0F * scaleValue,
             10.0F * scaleValue,
             -922746881,
             6.7F * scaleValue
          );
       }
 
-      boolean var37 = music2 != null && audioPlayer != null && !audioPlayer.isPausing();
-      int var30 = UiTheme.withAlpha(colorPreset2.card(), 160);
-      this.drawControl(canvas2, "H", var24, var6 + 8.0F * scaleValue, var21, var30, -251658241, 6.2F * scaleValue);
+      boolean isPlaying = music2 != null && audioPlayer != null && !audioPlayer.isPausing();
+      int controlCardColor = UiTheme.withAlpha(colorPreset2.card(), 160);
+      this.drawControl(canvas2, "H", controlsX, panelY + 8.0F * scaleValue, controlSize, controlCardColor, -251658241, 6.2F * scaleValue);
       this.drawControl(
          canvas2,
-         var37 ? "A" : "B",
-         var24 + var21 + var22,
-         var6 + 8.0F * scaleValue,
-         var21,
-         var30,
+         isPlaying ? "A" : "B",
+         controlsX + controlSize + controlGap,
+         panelY + 8.0F * scaleValue,
+         controlSize,
+         controlCardColor,
          -251658241,
          6.2F * scaleValue
       );
       this.drawControl(
          canvas2,
          "E",
-         var24 + (var21 + var22) * 2.0F,
-         var6 + 8.0F * scaleValue,
-         var21,
-         var30,
+         controlsX + (controlSize + controlGap) * 2.0F,
+         panelY + 8.0F * scaleValue,
+         controlSize,
+         controlCardColor,
          -251658241,
          6.2F * scaleValue
       );
       String text2 = formatDuration(this.currentTime(audioPlayer)) + " / " + formatDuration(this.totalTime(music2, audioPlayer));
-      float var32 = SkijaUi.textWidth(text2, 6.2F * scaleValue);
+      float timeWidth = SkijaUi.textWidth(text2, 6.2F * scaleValue);
       SkijaUi.text(
          canvas2,
          text2,
-         var5 + widthSettingValue - var14 - var32,
-         var6 + var4 - 23.0F * scaleValue,
+         panelX + widthSettingValue - padding - timeWidth,
+         panelY + panelHeight - 23.0F * scaleValue,
          10.0F * scaleValue,
          -788529153,
          6.2F * scaleValue
       );
-      float var33 = var20;
-      float var34 = var6 + var4 - 11.0F * scaleValue;
-      float var35 = Math.max(0.0F, var5 + widthSettingValue - var14 - var33);
+      float progressX = infoX;
+      float progressY = panelY + panelHeight - 11.0F * scaleValue;
+      float progressWidth = Math.max(0.0F, panelX + widthSettingValue - padding - progressX);
       SkijaUi.rounded(
-         canvas2, var33, var34, var35, 3.0F * scaleValue, 1.5F * scaleValue, UiTheme.withAlpha(colorPreset2.card(), 78)
+         canvas2, progressX, progressY, progressWidth, 3.0F * scaleValue, 1.5F * scaleValue, UiTheme.withAlpha(colorPreset2.card(), 78)
       );
-      float var36 = this.playbackProgress(audioPlayer);
-      if (var35 > 0.0F) {
-         SkijaUi.rounded(canvas2, var33, var34, var35 * var36, 3.0F * scaleValue, 1.5F * scaleValue, colorPreset2.accent());
+      float progress = this.playbackProgress(audioPlayer);
+      if (progressWidth > 0.0F) {
+         SkijaUi.rounded(canvas2, progressX, progressY, progressWidth * progress, 3.0F * scaleValue, 1.5F * scaleValue, colorPreset2.accent());
       }
    }
 
-   private void drawAligned(Canvas canvas, String text3, float var3, float var4, float var5, float var6, float var7, int var8) {
-      String text2 = HudRenderUtil.fit(text3, var5, var7, false);
-      float var10 = SkijaUi.textWidth(text2, var7);
+   private void drawAligned(Canvas canvas, String text3, float x, float y, float maxWidth, float height, float fontSize, int color) {
+      String text2 = HudRenderUtil.fit(text3, maxWidth, fontSize, false);
+      float measuredWidth = SkijaUi.textWidth(text2, fontSize);
 
-      float var11 = switch ((MusicLyricsHUD.AlignMode)this.align.get()) {
-         case Left -> var3;
-         case Center -> var3 + (var5 - var10) * 0.5F;
-         case Right -> var3 + var5 - var10;
+      float switch2 = switch ((MusicLyricsHUD.AlignMode)this.align.get()) {
+         case Left -> x;
+         case Center -> x + (maxWidth - measuredWidth) * 0.5F;
+         case Right -> x + maxWidth - measuredWidth;
       };
-      SkijaUi.text(canvas, text2, var11, var4, var6, var8, var7);
+      SkijaUi.text(canvas, text2, switch2, y, height, color, fontSize);
    }
 
-   private void drawControl(Canvas canvas, String text, float var3, float var4, float var5, int var6, int var7, float var8) {
-      float var9 = Math.max(2.0F, var5 * 0.28F);
-      SkijaUi.rounded(canvas, var3, var4, var5, var5, var9, var6);
-      float var10 = SkijaUi.iconWidth(text, var8, SkijaUi.IconSet.TRITIUM_MUSIC);
-      SkijaUi.icon(canvas, text, var3 + (var5 - var10) * 0.5F, var4, var5, var7, var8, SkijaUi.IconSet.TRITIUM_MUSIC);
+   private void drawControl(Canvas canvas, String text, float x, float y, float size, int backgroundColor, int iconColor, float fontSize) {
+      float cornerRadius = Math.max(2.0F, size * 0.28F);
+      SkijaUi.rounded(canvas, x, y, size, size, cornerRadius, backgroundColor);
+      float glyphWidth = SkijaUi.iconWidth(text, fontSize, SkijaUi.IconSet.TRITIUM_MUSIC);
+      SkijaUi.icon(canvas, text, x + (size - glyphWidth) * 0.5F, y, size, iconColor, fontSize, SkijaUi.IconSet.TRITIUM_MUSIC);
    }
 
    @Override
@@ -390,16 +390,16 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
       return this.musicPlayer.get() ? "PLAYER" : this.align.get().name();
    }
 
-   private void drawCover(Canvas canvas, String text, String text2, MusicLyricsHUD.Box box, float var5) {
+   private void drawCover(Canvas canvas, String text, String text2, MusicLyricsHUD.Box box, float radius) {
       Image image = this.coverImages.get(text);
       if (image == null) {
-         SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), var5, this.cardColor());
+         SkijaUi.rounded(canvas, box.x(), box.y(), box.width(), box.height(), radius, this.cardColor());
          this.requestCover(text, text2);
       } else {
-         int var7 = canvas.save();
+         int save2 = canvas.save();
 
          try {
-            canvas.clipRRect(RRect.makeXYWH(box.x(), box.y(), box.width(), box.height(), var5));
+            canvas.clipRRect(RRect.makeXYWH(box.x(), box.y(), box.width(), box.height(), radius));
             canvas.drawImageRect(
                image,
                Rect.makeXYWH(0.0F, 0.0F, image.getWidth(), image.getHeight()),
@@ -409,7 +409,7 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
                true
             );
          } finally {
-            canvas.restoreToCount(var7);
+            canvas.restoreToCount(save2);
          }
       }
    }
@@ -417,11 +417,11 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
    private void requestCover(String text, String text2) {
       if (text2 != null && !text2.isBlank() && !this.loadingCovers.contains(text) && this.coverRetryAt.getOrDefault(text, 0L) <= System.currentTimeMillis()) {
          this.loadingCovers.add(text);
-         CompletableFuture.<byte[]>supplyAsync(() -> downloadCover(text2)).whenComplete((var2x, error) -> this.mc.execute(() -> {
+         CompletableFuture.<byte[]>supplyAsync(() -> downloadCover(text2)).whenComplete((coverBytes, error) -> this.mc.execute(() -> {
             this.loadingCovers.remove(text);
-            if (error == null && var2x != null && var2x.length != 0) {
+            if (error == null && coverBytes != null && coverBytes.length != 0) {
                try {
-                  Image image = Image.makeFromEncoded(var2x);
+                  Image image = Image.makeFromEncoded(coverBytes);
                   if (image == null) {
                      this.coverRetryAt.put(text, System.currentTimeMillis() + 30000L);
                      return;
@@ -492,8 +492,8 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
                return "";
             }
 
-            int var4 = NcmLyrics.currentIndex(audioPlayer.getCurrentTimeMillis());
-            return var4 >= 0 && var4 < list.size() ? ((Line)list.get(var4)).text() : "";
+            int lineIndex = NcmLyrics.currentIndex(audioPlayer.getCurrentTimeMillis());
+            return lineIndex >= 0 && lineIndex < list.size() ? ((Line)list.get(lineIndex)).text() : "";
          } catch (Throwable error) {
             return "";
          }
@@ -502,9 +502,9 @@ public final class MusicLyricsHUD extends EpsilonHudModule {
       }
    }
 
-   private static String formatDuration(float var0) {
-      long var1 = Math.max(0L, Math.round(var0 / 1000.0));
-      return "%d:%02d".formatted(var1 / 60L, var1 % 60L);
+   private static String formatDuration(float millis) {
+      long totalSeconds = Math.max(0L, Math.round(millis / 1000.0));
+      return "%d:%02d".formatted(totalSeconds / 60L, totalSeconds % 60L);
    }
 
    public enum AlignMode {

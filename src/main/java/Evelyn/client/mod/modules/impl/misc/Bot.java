@@ -111,7 +111,7 @@ public class Bot extends Module {
    private final SliderSetting delay = this.add(new SliderSetting("Delay", 5, 0, 100, () -> this.mode.is(Bot.Mode.TridentDupe)));
    private final BooleanSetting dropTridents = this.add(new BooleanSetting("DropTridents", true, () -> this.mode.is(Bot.Mode.TridentDupe)));
    private final BooleanSetting durabilityManagement = this.add(new BooleanSetting("DurabilityManagement", true, () -> this.mode.is(Bot.Mode.TridentDupe)));
-   public final BooleanSetting edit = this.add(new BooleanSetting("Edit", false, () -> this.mode.is(Bot.Mode.AutoTrade)).injectTask(this::a));
+   public final BooleanSetting edit = this.add(new BooleanSetting("Edit", false, () -> this.mode.is(Bot.Mode.AutoTrade)).injectTask(this::openItemSelect));
    public final SliderSetting repeatSetting = this.add(
       new SliderSetting(
          "Repeat",
@@ -146,7 +146,7 @@ public class Bot extends Module {
       )
    );
    private final BooleanSetting inventory = this.add(new BooleanSetting("Inventory", true, () -> this.mode.is(Bot.Mode.NPlusOneDupe)));
-   private final BooleanSetting ai = this.add(new BooleanSetting("AI", true, () -> this.mode.is(Bot.Mode.SandMiner)));
+   private final BooleanSetting aiMine = this.add(new BooleanSetting("AI", true, () -> this.mode.is(Bot.Mode.SandMiner)));
    private final BooleanSetting nuker = this.add(new BooleanSetting("Nuker", true, () -> this.mode.is(Bot.Mode.SandMiner)));
    private final BooleanSetting redSand = this.add(new BooleanSetting("RedSand", false, () -> this.mode.is(Bot.Mode.SandMiner)));
    private final SliderSetting breaks = this.add(new SliderSetting("Breaks", 10, 0, 20, () -> this.mode.is(Bot.Mode.SandMiner)));
@@ -180,7 +180,7 @@ public class Bot extends Module {
    private final Timer timer3 = new Timer();
    int placeProgress = 0;
    private final Timer timer4 = new Timer();
-   private boolean v = true;
+   private boolean cancelPackets = true;
    private final List<Tuple<Long, Runnable>> list3 = new ArrayList<>();
    private final List<Tuple<Long, Runnable>> list4 = new ArrayList<>();
 
@@ -190,16 +190,16 @@ public class Bot extends Module {
       INSTANCE = this;
    }
 
-   private void a() {
+   private void openItemSelect() {
       this.edit.setValueWithoutTask(false);
       if (!nullCheck()) {
          mc.setScreen(new WindowsScreen(new ItemSelectWindow(FlowerClient.TRADE)));
       }
    }
 
-   private void a(BlockPos pos) {
+   private void placeShulkerBox(BlockPos pos) {
       int block;
-      if ((block = this.b()) != -1) {
+      if ((block = this.findShulkerSlot()) != -1) {
          int oldSlot = mc.player.getInventory().getSelectedSlot();
          if (BlockUtil.canPlace(pos)) {
             Direction side = BlockUtil.getPlaceSide(pos);
@@ -207,20 +207,20 @@ public class Bot extends Module {
                return;
             }
 
-            this.a(block);
+            this.switchToSlot(block);
             BlockUtil.placedPos.add(pos);
             BlockUtil.clickBlock(pos.relative(side), side.getOpposite(), this.rotate.getValue());
             if (this.inventory.getValue()) {
-               this.a(block);
+               this.switchToSlot(block);
                EntityUtil.syncInventory();
             } else {
-               this.a(oldSlot);
+               this.switchToSlot(oldSlot);
             }
          }
       }
    }
 
-   private void b(BlockPos pos) {
+   private void placeSlab(BlockPos pos) {
       if (pos != null && this.placeProgress < this.blocksPer.getValue()) {
          int block;
          if (this.inventory.getValue()) {
@@ -244,14 +244,14 @@ public class Bot extends Module {
 
                   if (!BlockUtil.hasEntity(pos, false)) {
                      int old = mc.player.getInventory().getSelectedSlot();
-                     this.a(block);
+                     this.switchToSlot(block);
                      BlockUtil.placedPos.add(pos);
                      BlockUtil.clickBlock(pos.relative(side), side.getOpposite(), false, InteractionHand.MAIN_HAND);
                      if (this.inventory.getValue()) {
-                        this.a(block);
+                        this.switchToSlot(block);
                         EntityUtil.syncInventory();
                      } else {
-                        this.a(old);
+                        this.switchToSlot(old);
                      }
 
                      if (this.rotate.getValue()) {
@@ -267,7 +267,7 @@ public class Bot extends Module {
       }
    }
 
-   private void a(int slot) {
+   private void switchToSlot(int slot) {
       if (this.inventory.getValue()) {
          InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
       } else {
@@ -275,7 +275,7 @@ public class Bot extends Module {
       }
    }
 
-   private int b() {
+   private int findShulkerSlot() {
       return this.inventory.getValue() ? InventoryUtil.findClassInventorySlot(ShulkerBoxBlock.class) : InventoryUtil.findClass(ShulkerBoxBlock.class);
    }
 
@@ -297,14 +297,14 @@ public class Bot extends Module {
       this.list3.clear();
       this.list4.clear();
       if (this.mode.is(Bot.Mode.TridentDupe)) {
-         this.c();
+         this.cycleTridentDupe();
       }
    }
 
    @EventListener(priority = 201)
    private void onSendPacket(PacketEvent.Send event) {
       if (this.mode.is(Bot.Mode.TridentDupe)) {
-         if (!this.v) {
+         if (!this.cancelPackets) {
             return;
          }
 
@@ -320,7 +320,7 @@ public class Bot extends Module {
       }
    }
 
-   private void c() {
+   private void cycleTridentDupe() {
       int delayInt = this.delay.getValueInt() * 100;
       int lowestHotbarSlot = 0;
       int lowestHotbarDamage = 1000;
@@ -336,10 +336,10 @@ public class Bot extends Module {
       }
 
       mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
-      this.v = true;
+      this.cancelPackets = true;
       int finalLowestHotbarSlot = lowestHotbarSlot;
       this.scheduleTask(() -> {
-         this.v = false;
+         this.cancelPackets = false;
          if (this.durabilityManagement.getValue() && finalLowestHotbarSlot != 0) {
             mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 44, 0, ContainerInput.SWAP, mc.player);
             if (this.dropTridents.getValue()) {
@@ -356,8 +356,8 @@ public class Bot extends Module {
             mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 44, 0, ContainerInput.THROW, mc.player);
          }
 
-         this.v = true;
-         this.scheduleTask2(this::c, delayInt);
+         this.cancelPackets = true;
+         this.scheduleTask2(this::cycleTridentDupe, delayInt);
       }, delayInt);
    }
 
@@ -539,7 +539,7 @@ public class Bot extends Module {
                }
 
                if (this.closeToBox && this.boxPos != null) {
-                  this.c(this.boxPos);
+                  this.moveToward(this.boxPos);
                }
 
                if (!this.openTimeOut.passed(100L)) {
@@ -698,7 +698,7 @@ public class Bot extends Module {
                                  this.llama = llamaEntity;
                                  this.stage = Bot.Stage.Tame;
                               } else {
-                                 this.c(entityxxxxx.blockPosition());
+                                 this.moveToward(entityxxxxx.blockPosition());
                               }
 
                               return;
@@ -785,7 +785,7 @@ public class Bot extends Module {
                            }
 
                            if (mc.player.getEyePosition().distanceTo(this.llama.position()) > 5.0) {
-                              this.c(this.llama.blockPosition());
+                              this.moveToward(this.llama.blockPosition());
                               return;
                            }
 
@@ -883,7 +883,7 @@ public class Bot extends Module {
                         }
 
                         if (mc.player.position().distanceTo(this.llama.position()) > 1.0) {
-                           this.c(this.llama.blockPosition());
+                           this.moveToward(this.llama.blockPosition());
                         }
 
                         if (mc.player.position().distanceTo(this.llama.position()) > 2.0) {
@@ -891,7 +891,7 @@ public class Bot extends Module {
                         }
 
                         InventoryUtil.switchToSlot(swordSlot);
-                        if (this.d()) {
+                        if (this.isAttackReady()) {
                            FlowerClient.ROTATION.lookAt(this.llama.getEyePosition());
                            mc.gameMode.attack(mc.player, this.llama);
                            EntityUtil.swingHand(InteractionHand.MAIN_HAND, SwingSide.All);
@@ -909,7 +909,7 @@ public class Bot extends Module {
             case NPlusOneDupe:
                BlockPos placePos = SpeedMine.getBreakPos();
                if (placePos != null && BlockUtil.canPlace(placePos)) {
-                  this.a(placePos);
+                  this.placeShulkerBox(placePos);
                }
                break;
             case TridentDupe:
@@ -1304,7 +1304,7 @@ public class Bot extends Module {
                         return;
                      }
 
-                     if (this.ai.getValue()) {
+                     if (this.aiMine.getValue()) {
                         BaritoneUtil.mine(sandBlock);
                      }
 
@@ -1367,7 +1367,7 @@ public class Bot extends Module {
                      )
                      && !mc.level.isEmptyBlock(posxxx)
                      && BlockUtil.canReplace(posxxx.above())) {
-                     this.b(posxxx.above());
+                     this.placeSlab(posxxx.above());
                   }
                }
                break;
@@ -1450,12 +1450,12 @@ public class Bot extends Module {
       }
    }
 
-   private boolean d() {
+   private boolean isAttackReady() {
       int at = ((ILivingEntity)mc.player).getLastAttackedTicks();
       return Math.max(at / Aura.getAttackCooldownProgressPerTick(), 0.0F) >= 1.3;
    }
 
-   private void c(BlockPos pos) {
+   private void moveToward(BlockPos pos) {
       double speed = 0.19153333333333333;
       float forward = 1.0F;
       float side = 0.0F;
@@ -1509,7 +1509,7 @@ public class Bot extends Module {
          return "range";
       } else if (this.inventory == setting) {
          return "inventory";
-      } else if (this.ai == setting) {
+      } else if (this.aiMine == setting) {
          return "ai";
       } else if (this.nuker == setting) {
          return "nuker";

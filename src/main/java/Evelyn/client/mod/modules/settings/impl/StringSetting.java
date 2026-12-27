@@ -7,16 +7,16 @@ public class StringSetting extends Setting {
    private final String defaultValue;
    private String value;
 
-   public StringSetting(String name, String value) {
+   public StringSetting(String name, String initialValue) {
       super(name);
-      this.value = value;
-      this.defaultValue = value;
+      this.value = initialValue;
+      this.defaultValue = initialValue;
    }
 
-   public StringSetting(String name, String value, BooleanSupplier visibilityIn) {
+   public StringSetting(String name, String initialValue, BooleanSupplier visibilityIn) {
       super(name, visibilityIn);
-      this.value = value;
-      this.defaultValue = value;
+      this.value = initialValue;
+      this.defaultValue = initialValue;
    }
 
    public String getValue() {

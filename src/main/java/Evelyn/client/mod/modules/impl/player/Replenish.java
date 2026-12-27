@@ -48,14 +48,14 @@ public class Replenish extends Module {
          return;
       }
       for (int i = 0; i < 9; i++) {
-         if (this.a(i)) {
+         if (this.replenishSlot(i)) {
             this.timer.reset();
             return;
          }
       }
    }
 
-   private boolean a(int slot) {
+   private boolean replenishSlot(int slot) {
       ItemStack stack = mc.player.getInventory().getItem(slot);
       if (stack.isEmpty()) {
          return false;

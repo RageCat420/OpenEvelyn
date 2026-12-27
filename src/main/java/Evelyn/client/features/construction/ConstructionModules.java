@@ -27,15 +27,15 @@ public final class ConstructionModules {
    public Module module(String text) {
       return FlowerClient.MODULE == null
          ? null
-         : FlowerClient.MODULE.getModules().stream().filter(var1x -> var1x.getName().equals(text)).findFirst().orElse(null);
+         : FlowerClient.MODULE.getModules().stream().filter(candidate -> candidate.getName().equals(text)).findFirst().orElse(null);
    }
 
-   public void acquire(boolean var1) {
+   public void acquire(boolean packetMiningEnabled) {
       if (!this.originalStates.isEmpty()) {
          throw new IllegalStateException("施工已占用模块，请先释放");
       }
 
-      this.packetMining = var1;
+      this.packetMining = packetMiningEnabled;
       this.speed = this.module("SpeedMine");
       this.scaffold = this.module("Scaffold");
       this.printer = this.module("LitematicaPrinter");
@@ -46,10 +46,10 @@ public final class ConstructionModules {
       this.stopMining();
 
       for (Module module2 : FlowerClient.MODULE.getModules()) {
-         boolean var4 = Set.of("Movement", "Combat", "Mace", "Spear").contains(module2.getCategory().name())
+         boolean contains2 = Set.of("Movement", "Combat", "Mace", "Spear").contains(module2.getCategory().name())
             || module2.getCategory() == Module.Category.Player && !Set.of("SpeedMine", "BuildClear", "AutoBuilder").contains(module2.getName())
             || Set.of("AutoSignIn", "AutoPot", "Freecam", "Bot").contains(module2.getName());
-         if (var4 || module2 == this.speed) {
+         if (contains2 || module2 == this.speed) {
             this.originalStates.put(module2, module2.isOn());
          }
       }
@@ -64,13 +64,13 @@ public final class ConstructionModules {
             }
          }
 
-         if (var1 && this.speed.isOff()) {
+         if (packetMiningEnabled && this.speed.isOff()) {
             this.speed.enable();
          }
       }
 
       this.pauseConflicts();
-      if (var1 && (this.speed == null || this.speed.isOff())) {
+      if (packetMiningEnabled && (this.speed == null || this.speed.isOff())) {
          throw new IllegalStateException("SpeedMine 不可用，无法开始发包施工");
       }
    }
@@ -83,7 +83,7 @@ public final class ConstructionModules {
             }
          }
 
-         if (this.originalStates.keySet().stream().noneMatch(var1x -> (var1x != this.speed || !this.packetMining) && var1x.isOn())) {
+         if (this.originalStates.keySet().stream().noneMatch(candidate -> (candidate != this.speed || !this.packetMining) && candidate.isOn())) {
             return;
          }
       }
@@ -124,15 +124,15 @@ public final class ConstructionModules {
       }
 
       try {
-         Object value = method(this.printer.getClass(), "findSupport", BlockPos.class, BlockState.class).invoke(this.printer, pos, state2);
-         int var4 = (Integer)method(this.printer.getClass(), "findBlock", Block.class).invoke(this.printer, state2.getBlock());
-         if (value != null && var4 >= 0) {
+         Object support = method(this.printer.getClass(), "findSupport", BlockPos.class, BlockState.class).invoke(this.printer, pos, state2);
+         int blockIndex = (Integer)method(this.printer.getClass(), "findBlock", Block.class).invoke(this.printer, state2.getBlock());
+         if (support != null && blockIndex >= 0) {
             Class type = Class.forName(this.printer.getClass().getName() + "$Placement", true, this.printer.getClass().getClassLoader());
             Constructor constructor = type.getDeclaredConstructor(BlockPos.class, BlockState.class);
             constructor.setAccessible(true);
             return Boolean.TRUE
                .equals(
-                  method(this.printer.getClass(), "place", type, Direction.class, int.class).invoke(this.printer, constructor.newInstance(pos, state2), value, var4)
+                  method(this.printer.getClass(), "place", type, Direction.class, int.class).invoke(this.printer, constructor.newInstance(pos, state2), support, blockIndex)
                );
          } else {
             return false;
@@ -148,12 +148,12 @@ public final class ConstructionModules {
       }
 
       BooleanSetting booleanSetting = null;
-      boolean var3 = false;
+      boolean previousYawStep = false;
 
       for (Setting setting : this.scaffold.getSettings()) {
          if (setting.getName().equals("YawStep") && setting instanceof BooleanSetting booleanSetting2) {
             booleanSetting = booleanSetting2;
-            var3 = booleanSetting2.getValue();
+            previousYawStep = booleanSetting2.getValue();
             booleanSetting2.setValueWithoutTask(false);
             break;
          }
@@ -163,7 +163,7 @@ public final class ConstructionModules {
          return Boolean.TRUE.equals(invoke(this.scaffold, "b", new Class[]{BlockPos.class}, pos));
       } finally {
          if (booleanSetting != null) {
-            booleanSetting.setValueWithoutTask(var3);
+            booleanSetting.setValueWithoutTask(previousYawStep);
          }
       }
    }
@@ -178,10 +178,10 @@ public final class ConstructionModules {
       } finally {
          this.originalSettings.forEach(BooleanSetting::setValueWithoutTask);
          this.originalSettings.clear();
-         boolean var10 = this.originalStates.isEmpty();
+         boolean empty = this.originalStates.isEmpty();
 
          try {
-            for (int index = 0; index < 8 && !var10; index++) {
+            for (int index = 0; index < 8 && !empty; index++) {
                for (Entry entry : this.originalStates.entrySet()) {
                   try {
                      if (((Module)entry.getKey()).isOn() != (Boolean)entry.getValue()) {
@@ -198,10 +198,10 @@ public final class ConstructionModules {
                   }
                }
 
-               var10 = this.originalStates.entrySet().stream().allMatch(entry2 -> entry2.getKey().isOn() == entry2.getValue());
+               empty = this.originalStates.entrySet().stream().allMatch(entry2 -> entry2.getKey().isOn() == entry2.getValue());
             }
 
-            if (!var10 && error3 == null) {
+            if (!empty && error3 == null) {
                new IllegalStateException("施工已停止，部分模块无法恢复，请检查授权或手动恢复");
             }
          } finally {
@@ -220,9 +220,9 @@ public final class ConstructionModules {
       return method2;
    }
 
-   private static Object invoke(Object value, String text, Class<?>[] array2, Object... array) {
+   private static Object invoke(Object target, String text, Class<?>[] array2, Object... array) {
       try {
-         return method(value.getClass(), text, array2).invoke(value, array);
+         return method(target.getClass(), text, array2).invoke(target, array);
       } catch (InvocationTargetException error2) {
          throw new IllegalStateException("施工联动执行失败：" + text, error2.getCause());
       } catch (ReflectiveOperationException error) {

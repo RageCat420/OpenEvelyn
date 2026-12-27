@@ -29,7 +29,7 @@ public class BoatFly extends Module {
    );
    private final SliderSetting doubleTapDelay = this.add(new SliderSetting("DoubleTapDelay", 300, 100, 1000));
    private final Timer timer = new Timer();
-   private boolean e = false;
+   private boolean wasSneakPressed = false;
 
    public BoatFly() {
       super("BoatFly", Module.Category.Movement);
@@ -40,7 +40,7 @@ public class BoatFly extends Module {
    @Override
    public void onEnable() {
       this.timer.reset();
-      this.e = false;
+      this.wasSneakPressed = false;
    }
 
    @Override
@@ -76,7 +76,7 @@ public class BoatFly extends Module {
          Entity vehicle = mc.player.getVehicle();
          if (vehicle != null && vehicle instanceof Boat) {
             boolean isSneakKeyDown = mc.options.keyShift.isDown();
-            if (isSneakKeyDown && !this.e) {
+            if (isSneakKeyDown && !this.wasSneakPressed) {
                if (!this.timer.passed((long)this.doubleTapDelay.getValue())) {
                   mc.player.removeVehicle();
                } else {
@@ -84,7 +84,7 @@ public class BoatFly extends Module {
                }
             }
 
-            this.e = isSneakKeyDown;
+            this.wasSneakPressed = isSneakKeyDown;
             InputCompatibility.setSneaking(mc.player.input, false);
          }
       }

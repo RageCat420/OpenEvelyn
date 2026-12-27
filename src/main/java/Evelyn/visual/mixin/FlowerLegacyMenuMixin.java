@@ -21,11 +21,11 @@ public abstract class FlowerLegacyMenuMixin {
    protected abstract void extractMenuBackground(GuiGraphicsExtractor graphics);
 
    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true, require = 1)
-   private void flowerPort$legacyBackground(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
-      boolean var6 = (Object)this instanceof RepositoryGuiScreen;
-      if (var6 || !MenuThemes.isScreenThemeSetsuna()) {
+   private void flowerPort$legacyBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
+      boolean instance = (Object)this instanceof RepositoryGuiScreen;
+      if (instance || !MenuThemes.isScreenThemeSetsuna()) {
          Minecraft client = Minecraft.getInstance();
-         if (var6 || client.level != null) {
+         if (instance || client.level != null) {
             callbackInfo.cancel();
             if (MenuThemes.claimBackground()) {
                if (client.level == null) {
@@ -51,7 +51,7 @@ public abstract class FlowerLegacyMenuMixin {
    }
 
    @Inject(method = "extractBackground", at = @At("TAIL"))
-   private void flowerPort$disconnectReadability(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
+   private void flowerPort$disconnectReadability(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick, CallbackInfo callbackInfo) {
       if (!MenuThemes.isScreenThemeSetsuna() && (Object)this instanceof DisconnectedScreen) {
          graphics.fillGradient(0, 0, graphics.guiWidth(), graphics.guiHeight(), -1727591918, -1005517032);
       }

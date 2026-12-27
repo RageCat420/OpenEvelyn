@@ -16,10 +16,10 @@ public abstract class Setting<T> {
    private TranslationKey title;
    private String displayNameOverride;
 
-   protected Setting(String text, T var2) {
+   protected Setting(String text, T visibilityIn) {
       this.name = text;
-      this.defaultValue = (T)var2;
-      this.value = (T)var2;
+      this.defaultValue = (T)visibilityIn;
+      this.value = (T)visibilityIn;
    }
 
    public String name() {
@@ -30,9 +30,9 @@ public abstract class Setting<T> {
       return this.value;
    }
 
-   public void set(T var1) {
-      if (!Objects.equals(this.value, var1)) {
-         this.value = (T)var1;
+   public void set(T newValue) {
+      if (!Objects.equals(this.value, newValue)) {
+         this.value = (T)newValue;
          if (this.onChange != null) {
             this.onChange.accept(this.value);
          }

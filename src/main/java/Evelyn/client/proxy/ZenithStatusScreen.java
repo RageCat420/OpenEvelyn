@@ -55,7 +55,7 @@ public class ZenithStatusScreen extends Screen {
             Thread t = new Thread(() -> {
                try {
                   Thread.sleep(500L);
-               } catch (InterruptedException var1x) {
+               } catch (InterruptedException interrupted) {
                }
 
                ProxyManager.ensureStartedAsync();

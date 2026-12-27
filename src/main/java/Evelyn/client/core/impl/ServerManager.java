@@ -33,8 +33,8 @@ public class ServerManager implements Wrapper {
       FlowerClient.EVENT_BUS.subscribe(this);
    }
 
-   public static float round2(double value) {
-      BigDecimal bd = new BigDecimal(value);
+   public static float round2(double number) {
+      BigDecimal bd = new BigDecimal(number);
       bd = bd.setScale(2, RoundingMode.HALF_UP);
       return bd.floatValue();
    }
@@ -98,8 +98,8 @@ public class ServerManager implements Wrapper {
             this.tpsResult.add(20.0F * (1000.0F / (float)this.tickTime));
             float average = 0.0F;
 
-            for (Float value : this.tpsResult) {
-               average += MathUtil.clamp(value, 0.0F, 20.0F);
+            for (Float sample : this.tpsResult) {
+               average += MathUtil.clamp(sample, 0.0F, 20.0F);
             }
 
             this.tps = average / this.tpsResult.size();

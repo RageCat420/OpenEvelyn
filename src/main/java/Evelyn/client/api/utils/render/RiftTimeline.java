@@ -11,30 +11,30 @@ public final class RiftTimeline {
    private long lastSpawn;
    private boolean spawned;
 
-   public static RiftTimeline.Trigger correction(Vec3 vec, double var1, double var3) {
+   public static RiftTimeline.Trigger correction(Vec3 vec, double minDistance, double teleportDistance) {
       double count = vec.length();
-      if (Double.isFinite(count) && !(count < var1)) {
-         return count >= var3 ? RiftTimeline.Trigger.Teleport : RiftTimeline.Trigger.Lagback;
+      if (Double.isFinite(count) && !(count < minDistance)) {
+         return count >= teleportDistance ? RiftTimeline.Trigger.Teleport : RiftTimeline.Trigger.Lagback;
       } else {
          return RiftTimeline.Trigger.Ignore;
       }
    }
 
-   public boolean spawn(Vec3 vec, long var2, double var4, double var6) {
-      return this.spawn(vec, var2, var4, var6, 0.0F, -15.0F);
+   public boolean spawn(Vec3 vec, long now, double durationSeconds, double cooldownSeconds) {
+      return this.spawn(vec, now, durationSeconds, cooldownSeconds, 0.0F, -15.0F);
    }
 
-   public boolean spawn(Vec3 vec, long var2, double var4, double var6, float var8, float var9) {
-      this.expire(var2);
+   public boolean spawn(Vec3 vec, long now, double durationSeconds, double cooldownSeconds, float yaw, float tilt) {
+      this.expire(now);
       if (Double.isFinite(vec.x)
          && Double.isFinite(vec.y)
          && Double.isFinite(vec.z)
-         && Double.isFinite(var4)
-         && !(var4 <= 0.0)
-         && Double.isFinite(var6)
-         && Float.isFinite(var8)
-         && Float.isFinite(var9)) {
-         if (this.spawned && var2 - this.lastSpawn < (long)(Math.max(0.0, var6) * 1e+09)) {
+         && Double.isFinite(durationSeconds)
+         && !(durationSeconds <= 0.0)
+         && Double.isFinite(cooldownSeconds)
+         && Float.isFinite(yaw)
+         && Float.isFinite(tilt)) {
+         if (this.spawned && now - this.lastSpawn < (long)(Math.max(0.0, cooldownSeconds) * 1e+09)) {
             return false;
          }
 
@@ -46,16 +46,16 @@ public final class RiftTimeline {
             .add(
                new RiftTimeline.Rift(
                   vec,
-                  var2,
+                  now,
                   (long)(
-                     Math.clamp(var4, 0.1, 30.0)
+                     Math.clamp(durationSeconds, 0.1, 30.0)
                         * 1e+09
                   ),
-                  var8 % 360.0F,
-                  var9 % 360.0F
+                  yaw % 360.0F,
+                  tilt % 360.0F
                )
             );
-         this.lastSpawn = var2;
+         this.lastSpawn = now;
          this.spawned = true;
          return true;
       } else {
@@ -67,8 +67,8 @@ public final class RiftTimeline {
       return this.view;
    }
 
-   public void expire(long var1) {
-      this.active.removeIf(rift -> var1 - rift.start >= rift.duration);
+   public void expire(long now) {
+      this.active.removeIf(rift -> now - rift.start >= rift.duration);
    }
 
    public void clear() {
@@ -78,8 +78,8 @@ public final class RiftTimeline {
    }
 
    public record Rift(Vec3 center, long start, long duration, float yaw, float tilt) {
-      public double progress(long var1) {
-         return Math.clamp((double)(var1 - this.start) / this.duration, 0.0, 1.0);
+      public double progress(long now) {
+         return Math.clamp((double)(now - this.start) / this.duration, 0.0, 1.0);
       }
    }
 

@@ -28,13 +28,13 @@ public abstract class MixinDecoderHandler {
    @WrapMethod(method = "decode")
    private void wrapDecode(ChannelHandlerContext channelHandlerContext, ByteBuf byteBuf, List<Object> list, Operation<Void> operation) throws Exception {
       IncomingPacketShield.Policy policy2 = PacketShield.policy();
-      boolean var6 = policy2.enabled() && this.protocolInfo.id() == ConnectionProtocol.PLAY && this.protocolInfo.flow() == PacketFlow.CLIENTBOUND;
-      if (!var6 && this.flower$shield != null) {
+      boolean shieldActive = policy2.enabled() && this.protocolInfo.id() == ConnectionProtocol.PLAY && this.protocolInfo.flow() == PacketFlow.CLIENTBOUND;
+      if (!shieldActive && this.flower$shield != null) {
          this.flower$shield.reset();
       }
 
       IncomingPacketShield.Kind kind2 = IncomingPacketShield.Kind.OTHER;
-      if (var6) {
+      if (shieldActive) {
          if (this.flower$shield == null) {
             this.flower$shield = new IncomingPacketShield();
          }
@@ -52,7 +52,7 @@ public abstract class MixinDecoderHandler {
       try {
          operation.call(new Object[]{channelHandlerContext, byteBuf, list});
       } catch (Throwable error) {
-         if (var6 && this.flower$shield.recoverable(kind2, policy2, error)) {
+         if (shieldActive && this.flower$shield.recoverable(kind2, policy2, error)) {
             list.subList(count, list.size()).clear();
             byteBuf.skipBytes(byteBuf.readableBytes());
             PacketShield.recordBlocked();
@@ -67,7 +67,7 @@ public abstract class MixinDecoderHandler {
          throw error;
       }
 
-      if (var6) {
+      if (shieldActive) {
          for (int index = count; index < list.size(); index++) {
             if (list.get(index) instanceof Packet packet2 && this.flower$shield.blockDecoded(packet2, policy2)) {
                list.remove(index--);

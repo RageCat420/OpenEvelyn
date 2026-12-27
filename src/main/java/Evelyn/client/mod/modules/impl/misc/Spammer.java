@@ -33,7 +33,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import net.minecraft.client.multiplayer.PlayerInfo;
 
 public class Spammer extends Module {
-   private static final String a = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+   private static final String ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
    public final EnumSetting<Spammer.Type> type = this.add(new EnumSetting<>("Type", Spammer.Type.Custom));
    public final StringSetting message = this.add(new StringSetting("Message", "不笑得是gay.骗你的.笑得也是", () -> this.type.getValue() == Spammer.Type.Custom));
    public final StringSetting lyricSongName = this.add(
@@ -636,10 +636,10 @@ public class Spammer extends Module {
    private final BooleanSetting autoDisable = this.add(new BooleanSetting("AutoDisable", true));
    private final Timer timer = new Timer();
    private final Queue<String> queue = new ConcurrentLinkedQueue<>();
-   private int g = 0;
-   private int h = 0;
+   private int sequentialIndex = 0;
+   private int lyricIndex = 0;
    private final List<String> list2 = new CopyOnWriteArrayList<>();
-   private boolean j = false;
+   private boolean lyricLoading = false;
    private String text2 = "";
 
    public Spammer() {
@@ -649,8 +649,8 @@ public class Spammer extends Module {
 
    @Override
    public void onEnable() {
-      this.g = 0;
-      this.h = 0;
+      this.sequentialIndex = 0;
+      this.lyricIndex = 0;
    }
 
    @Override
@@ -672,17 +672,17 @@ public class Spammer extends Module {
             String targetSong = this.lyricSongName.getValue().trim();
             if (!targetSong.isEmpty() && !targetSong.equals(this.text2)) {
                this.text2 = targetSong;
-               this.a(targetSong);
+               this.fetchLyrics(targetSong);
             }
 
-            if (this.j || this.list2.isEmpty()) {
+            if (this.lyricLoading || this.list2.isEmpty()) {
                return;
             }
          }
 
          if (this.timer.passedS(this.delay.getValue())) {
             this.timer.reset();
-            String randomString = this.a(this.randoms.getValueInt());
+            String randomString = this.generateRandomString(this.randoms.getValueInt());
             if (!randomString.isEmpty()) {
                randomString = " " + randomString;
             }
@@ -703,10 +703,10 @@ public class Spammer extends Module {
                      return;
                   }
 
-                  finalMessage = this.sequentialList.get(this.g) + randomString;
-                  this.g++;
-                  if (this.g >= this.sequentialList.size()) {
-                     this.g = 0;
+                  finalMessage = this.sequentialList.get(this.sequentialIndex) + randomString;
+                  this.sequentialIndex++;
+                  if (this.sequentialIndex >= this.sequentialList.size()) {
+                     this.sequentialIndex = 0;
                   }
                   break;
                case Lyric:
@@ -714,10 +714,10 @@ public class Spammer extends Module {
                      return;
                   }
 
-                  finalMessage = this.list2.get(this.h) + randomString;
-                  this.h++;
-                  if (this.h >= this.list2.size()) {
-                     this.h = 0;
+                  finalMessage = this.list2.get(this.lyricIndex) + randomString;
+                  this.lyricIndex++;
+                  if (this.lyricIndex >= this.list2.size()) {
+                     this.lyricIndex = 0;
                   }
             }
 
@@ -730,22 +730,22 @@ public class Spammer extends Module {
                   }
                   break;
                case Random:
-                  this.c(finalMessage);
+                  this.sendRandomMessage(finalMessage);
                   break;
                case Single:
-                  this.b(finalMessage);
+                  this.sendSingleMessage(finalMessage);
                   break;
                case Friend:
-                  this.d(finalMessage);
+                  this.sendFriendMessage(finalMessage);
             }
          }
       }
    }
 
-   private void a(String songName) {
-      this.j = true;
+   private void fetchLyrics(String songName) {
+      this.lyricLoading = true;
       this.list2.clear();
-      this.h = 0;
+      this.lyricIndex = 0;
       new Thread(() -> {
          try {
             String encodedName = URLEncoder.encode(songName, StandardCharsets.UTF_8);
@@ -772,19 +772,19 @@ public class Spammer extends Module {
          } catch (Exception e) {
             this.list2.add("[系统] 获取歌词网络异常: " + e.getMessage());
          } finally {
-            this.j = false;
+            this.lyricLoading = false;
          }
       }, "AlienV4-LyricFetcher").start();
    }
 
-   private void b(String content) {
+   private void sendSingleMessage(String content) {
       String target = this.targetName.getValue();
       if (target != null && !target.trim().isEmpty() && mc.getConnection() != null) {
          mc.getConnection().sendCommand("tell " + target.trim() + " " + content);
       }
    }
 
-   private void c(String content) {
+   private void sendRandomMessage(String content) {
       if (mc.getConnection() != null) {
          Collection<PlayerInfo> players = mc.getConnection().getOnlinePlayers();
          List<PlayerInfo> list = new ArrayList<>(players);
@@ -803,12 +803,12 @@ public class Spammer extends Module {
       }
    }
 
-   private void d(String content) {
+   private void sendFriendMessage(String content) {
       if (mc.getConnection() != null && mc.player != null) {
          if (this.queue.isEmpty()) {
             for (PlayerInfo entry : mc.getConnection().getOnlinePlayers()) {
                String playerName = entry.getProfile().name();
-               if (!playerName.equals(mc.player.getName().getString()) && this.e(playerName)) {
+               if (!playerName.equals(mc.player.getName().getString()) && this.isFriend(playerName)) {
                   this.queue.add(playerName);
                }
             }
@@ -823,7 +823,7 @@ public class Spammer extends Module {
       }
    }
 
-   private boolean e(String name) {
+   private boolean isFriend(String name) {
       try {
          return FlowerClient.FRIEND.isFriend(name);
       } catch (Exception e) {
@@ -831,7 +831,7 @@ public class Spammer extends Module {
       }
    }
 
-   private String a(int length) {
+   private String generateRandomString(int length) {
       if (length <= 0) {
          return "";
       }

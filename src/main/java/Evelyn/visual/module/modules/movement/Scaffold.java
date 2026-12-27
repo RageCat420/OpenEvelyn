@@ -21,14 +21,14 @@ public final class Scaffold extends Module {
    public boolean isEnabled() {
       ModuleManager moduleManager = FlowerClient.MODULE;
       Evelyn.client.mod.modules.Module module = moduleManager == null ? null : moduleManager.getModuleByName("Scaffold");
-      boolean var3 = module != null && module.isOn();
-      if (var3 && !this.active) {
+      boolean enabled = module != null && module.isOn();
+      if (enabled && !this.active) {
          this.initialCount = this.getBlockCount();
          this.session++;
       }
 
-      this.active = var3;
-      return var3;
+      this.active = enabled;
+      return enabled;
    }
 
    public int getBlockCount() {
@@ -36,16 +36,16 @@ public final class Scaffold extends Module {
          return 0;
       }
 
-      int var1 = 0;
+      int total = 0;
 
       for (int index = 0; index < 36; index++) {
          ItemStack stack = this.mc.player.getInventory().getItem(index);
          if (stack.getItem() instanceof BlockItem) {
-            var1 += stack.getCount();
+            total += stack.getCount();
          }
       }
 
-      return var1;
+      return total;
    }
 
    public int getInitialBlockCount() {

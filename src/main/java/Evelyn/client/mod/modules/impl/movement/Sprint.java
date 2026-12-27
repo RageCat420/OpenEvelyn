@@ -111,13 +111,13 @@ public class Sprint extends Module {
    );
    boolean pause = false;
    private Sprint.BoostPhase boostPhase = Sprint.BoostPhase.IDLE;
-   private double b = 0.0;
-   private double c = 0.0;
-   private int d = 0;
-   private int e = 0;
-   private double f = 0.0;
-   private double g = 0.0;
-   private long h = 0L;
+   private double targetBoostSpeed = 0.0;
+   private double boostSpeed = 0.0;
+   private int elapsedRampTicks = 0;
+   private int rampDuration = 0;
+   private double rampIncrement = 0.0;
+   private double lastMoveDistance = 0.0;
+   private long lastBoostTime = 0L;
 
    public Sprint() {
       super("Sprint", "Permanently keeps player in sprinting mode.", Module.Category.Movement);
@@ -127,17 +127,17 @@ public class Sprint extends Module {
 
    @Override
    public void onDisable() {
-      this.a();
+      this.resetBoost();
    }
 
-   private void a() {
+   private void resetBoost() {
       this.boostPhase = Sprint.BoostPhase.IDLE;
-      this.b = 0.0;
-      this.c = 0.0;
-      this.d = 0;
-      this.e = 0;
-      this.f = 0.0;
-      this.g = 0.0;
+      this.targetBoostSpeed = 0.0;
+      this.boostSpeed = 0.0;
+      this.elapsedRampTicks = 0;
+      this.rampDuration = 0;
+      this.rampIncrement = 0.0;
+      this.lastMoveDistance = 0.0;
    }
 
    @EventListener
@@ -145,59 +145,59 @@ public class Sprint extends Module {
       if (mc.player != null && mc.level != null) {
          if (this.lagPause.getValue() && event.getPacket() instanceof ClientboundPlayerPositionPacket) {
             this.pause = true;
-            this.a();
+            this.resetBoost();
          }
 
          if (this.mode.getValue() == Sprint.Mode.Instance && this.entityBoost.getValue()) {
             if (event.getPacket() instanceof ClientboundExplodePacket packet) {
-               this.a(packet);
+               this.handleExplosionBoost(packet);
             }
 
             if (event.getPacket() instanceof ClientboundSetEntityMotionPacket packet && packet.id() == mc.player.getId()) {
-               this.a(packet);
+               this.handleMotionBoost(packet);
             }
          }
       }
    }
 
-   private void a(ClientboundExplodePacket packet) {
-      if (!(System.currentTimeMillis() - this.h < this.perBoostDelay.getValue())) {
+   private void handleExplosionBoost(ClientboundExplodePacket packet) {
+      if (!(System.currentTimeMillis() - this.lastBoostTime < this.perBoostDelay.getValue())) {
          double vx = PacketMotion.explosion(packet).x;
          double vz = PacketMotion.explosion(packet).z;
          double incomingSpeed = Math.hypot(vx, vz);
          if (!(incomingSpeed < 0.01)) {
-            double newPeak = this.c + incomingSpeed * this.peakMultiplier.getValue();
+            double newPeak = this.boostSpeed + incomingSpeed * this.peakMultiplier.getValue();
             newPeak = Math.min(newPeak, this.maxBoostSpeed.getValue());
-            this.h = System.currentTimeMillis();
-            this.a(newPeak);
+            this.lastBoostTime = System.currentTimeMillis();
+            this.startBoost(newPeak);
          }
       }
    }
 
-   private void a(ClientboundSetEntityMotionPacket packet) {
-      if (!(System.currentTimeMillis() - this.h < this.perBoostDelay.getValue())) {
+   private void handleMotionBoost(ClientboundSetEntityMotionPacket packet) {
+      if (!(System.currentTimeMillis() - this.lastBoostTime < this.perBoostDelay.getValue())) {
          double vx = packet.movement().x;
          double vz = packet.movement().z;
          double incomingSpeed = Math.hypot(vx, vz);
          if (!(incomingSpeed < 0.1)) {
-            double newPeak = this.c + incomingSpeed * this.peakMultiplier.getValue();
+            double newPeak = this.boostSpeed + incomingSpeed * this.peakMultiplier.getValue();
             newPeak = Math.min(newPeak, this.maxBoostSpeed.getValue());
-            this.h = System.currentTimeMillis();
-            this.a(newPeak);
+            this.lastBoostTime = System.currentTimeMillis();
+            this.startBoost(newPeak);
          }
       }
    }
 
-   private void a(double targetPeak) {
-      this.b = targetPeak;
-      this.e = this.rampUpTicks.getValueInt();
-      this.d = 0;
-      double speedDifference = this.b - this.c;
+   private void startBoost(double targetPeak) {
+      this.targetBoostSpeed = targetPeak;
+      this.rampDuration = this.rampUpTicks.getValueInt();
+      this.elapsedRampTicks = 0;
+      double speedDifference = this.targetBoostSpeed - this.boostSpeed;
       if (speedDifference <= 0.0) {
-         this.c = this.b;
+         this.boostSpeed = this.targetBoostSpeed;
          this.boostPhase = Sprint.BoostPhase.DECAY;
       } else {
-         this.f = speedDifference / this.e;
+         this.rampIncrement = speedDifference / this.rampDuration;
          this.boostPhase = Sprint.BoostPhase.RAMP_UP;
       }
    }
@@ -210,25 +210,25 @@ public class Sprint extends Module {
                if (this.boostPhase != Sprint.BoostPhase.IDLE) {
                   switch (this.boostPhase) {
                      case RAMP_UP:
-                        this.d++;
-                        this.c = this.c + this.f;
-                        if (this.d >= this.e) {
-                           this.c = this.b;
+                        this.elapsedRampTicks++;
+                        this.boostSpeed = this.boostSpeed + this.rampIncrement;
+                        if (this.elapsedRampTicks >= this.rampDuration) {
+                           this.boostSpeed = this.targetBoostSpeed;
                            this.boostPhase = Sprint.BoostPhase.DECAY;
                         }
                         break;
                      case DECAY:
-                        this.c = this.c * this.decayFriction.getValue();
-                        if (this.g > 0.0) {
-                           double baseSpeed = this.b();
-                           double expectedTotal = baseSpeed + this.c;
-                           if (this.g < expectedTotal * 0.8) {
-                              this.c = this.c * 0.8;
+                        this.boostSpeed = this.boostSpeed * this.decayFriction.getValue();
+                        if (this.lastMoveDistance > 0.0) {
+                           double baseSpeed = this.computeBaseSpeed();
+                           double expectedTotal = baseSpeed + this.boostSpeed;
+                           if (this.lastMoveDistance < expectedTotal * 0.8) {
+                              this.boostSpeed = this.boostSpeed * 0.8;
                            }
                         }
 
-                        if (this.c < this.cutoffThreshold.getValue()) {
-                           this.a();
+                        if (this.boostSpeed < this.cutoffThreshold.getValue()) {
+                           this.resetBoost();
                         }
                   }
                }
@@ -243,7 +243,7 @@ public class Sprint extends Module {
          if (this.mode.getValue() == Sprint.Mode.Instance) {
             double dx = mc.player.getX() - mc.player.xo;
             double dz = mc.player.getZ() - mc.player.zo;
-            this.g = Math.sqrt(dx * dx + dz * dz);
+            this.lastMoveDistance = Math.sqrt(dx * dx + dz * dz);
          }
       }
    }
@@ -266,13 +266,13 @@ public class Sprint extends Module {
                         MovementUtil.setMotionX(0.0);
                         MovementUtil.setMotionZ(0.0);
                         if (this.boostPhase != Sprint.BoostPhase.IDLE) {
-                           this.c = this.c * 0.5;
-                           if (this.c < this.cutoffThreshold.getValue()) {
-                              this.a();
+                           this.boostSpeed = this.boostSpeed * 0.5;
+                           if (this.boostSpeed < this.cutoffThreshold.getValue()) {
+                              this.resetBoost();
                            }
                         }
                      } else {
-                        double baseSpeed = this.b();
+                        double baseSpeed = this.computeBaseSpeed();
                         if (Speed.INSTANCE != null && Speed.INSTANCE.isOn()) {
                            double currentSpeed = Math.hypot(MovementUtil.getMotionX(), MovementUtil.getMotionZ());
                            baseSpeed = Math.max(baseSpeed, currentSpeed);
@@ -280,7 +280,7 @@ public class Sprint extends Module {
 
                         double finalSpeed = baseSpeed;
                         if (this.boostPhase != Sprint.BoostPhase.IDLE && this.entityBoost.getValue()) {
-                           finalSpeed = baseSpeed + this.c;
+                           finalSpeed = baseSpeed + this.boostSpeed;
                            finalSpeed = Math.min(finalSpeed, baseSpeed + this.maxBoostSpeed.getValue());
                         }
 
@@ -295,7 +295,7 @@ public class Sprint extends Module {
       }
    }
 
-   private double b() {
+   private double computeBaseSpeed() {
       double n = this.strafeSpeed.getValue();
       if (this.speedEffect.getValue() && mc.player.hasEffect(MobEffects.SPEED) && !mc.player.hasEffect(MobEffects.SLOWNESS)) {
          n *= 1.0
@@ -345,7 +345,7 @@ public class Sprint extends Module {
                } else if (this.mode.getValue() == Sprint.Mode.PressKey) {
                   mc.options.keySprint.setDown(true);
                } else {
-                  mc.player.setSprinting(this.c());
+                  mc.player.setSprinting(this.shouldSprint());
                }
             }
          }
@@ -371,7 +371,7 @@ public class Sprint extends Module {
             } else {
                if (!this.mode.is(Sprint.Mode.PressKey) && !this.inWater()) {
                   event.cancel();
-                  event.setSprint(this.c());
+                  event.setSprint(this.shouldSprint());
                }
             }
          }
@@ -404,7 +404,7 @@ public class Sprint extends Module {
       return this.inWaterPause.getValue() && mc.player.isInLiquid();
    }
 
-   private boolean c() {
+   private boolean shouldSprint() {
       if ((mc.player.getFoodData().getFoodLevel() > 6 || mc.player.isCreative())
          && MovementUtil.isMoving()
          && !this.pause

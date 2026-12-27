@@ -100,10 +100,10 @@ public class BlockStrafe extends Module {
       )
    );
    private final BooleanSetting asfAutoSneak = this.add(new BooleanSetting("ASF AutoSneak", false, () -> this.antiSlowFalling.getValue()));
-   private boolean m = false;
-   private boolean n = false;
-   private int o = 0;
-   private boolean p = false;
+   private boolean antiSlowFallingActive = false;
+   private boolean autoSneakActive = false;
+   private int pushDelayTicks = 0;
+   private boolean pushPacketsActive = false;
    private Random random = new Random();
 
    public BlockStrafe() {
@@ -114,21 +114,21 @@ public class BlockStrafe extends Module {
 
    @Override
    public void onEnable() {
-      this.m = false;
-      this.n = false;
-      this.p = false;
-      this.o = 0;
+      this.antiSlowFallingActive = false;
+      this.autoSneakActive = false;
+      this.pushPacketsActive = false;
+      this.pushDelayTicks = 0;
       this.random = new Random();
    }
 
    @Override
    public void onDisable() {
-      if (this.m) {
-         this.f();
+      if (this.antiSlowFallingActive) {
+         this.sendCurrentPosition();
       }
 
-      if (this.n) {
-         this.a(false);
+      if (this.autoSneakActive) {
+         this.setSneakDown(false);
       }
    }
 
@@ -161,62 +161,62 @@ public class BlockStrafe extends Module {
          boolean hasSlowFalling = mc.player.hasEffect(MobEffects.SLOW_FALLING);
          boolean isInsideBlock = EntityUtil.isInsideBlock();
          if (hasSlowFalling && isInsideBlock) {
-            this.a();
+            this.handleAntiSlowFalling();
          } else {
-            this.b();
+            this.resetAntiSlowFalling();
          }
 
-         if (this.n && !mc.options.keyShift.isDown()) {
+         if (this.autoSneakActive && !mc.options.keyShift.isDown()) {
             mc.options.keyShift.setDown(true);
          }
       }
    }
 
-   private void a() {
-      if (!this.m) {
-         this.m = true;
-         this.o = 0;
-         this.p = false;
+   private void handleAntiSlowFalling() {
+      if (!this.antiSlowFallingActive) {
+         this.antiSlowFallingActive = true;
+         this.pushDelayTicks = 0;
+         this.pushPacketsActive = false;
          if (this.asfAutoSneak.getValue()) {
-            this.a(true);
+            this.setSneakDown(true);
          }
 
          if (this.antiSlowFallingMode.getValue() == BlockStrafe.AntiSlowFallingMode.SendOffsetPacket) {
-            this.f();
-            this.e();
-            this.p = true;
+            this.sendCurrentPosition();
+            this.sendOffsetPackets();
+            this.pushPacketsActive = true;
          }
       }
 
       switch ((BlockStrafe.AntiSlowFallingMode)this.antiSlowFallingMode.getValue()) {
          case SendOffsetPacket:
-            if (this.p && this.o++ >= this.asfPushDelay.getValueInt()) {
-               this.e();
-               this.o = 0;
+            if (this.pushPacketsActive && this.pushDelayTicks++ >= this.asfPushDelay.getValueInt()) {
+               this.sendOffsetPackets();
+               this.pushDelayTicks = 0;
             }
             break;
          case NCPAlign:
-            this.c();
+            this.handleNcpAlign();
       }
    }
 
-   private void b() {
-      if (this.m) {
-         this.f();
-         if (this.asfAutoSneak.getValue() && this.n) {
-            this.a(false);
+   private void resetAntiSlowFalling() {
+      if (this.antiSlowFallingActive) {
+         this.sendCurrentPosition();
+         if (this.asfAutoSneak.getValue() && this.autoSneakActive) {
+            this.setSneakDown(false);
          }
 
-         this.m = false;
-         this.p = false;
+         this.antiSlowFallingActive = false;
+         this.pushPacketsActive = false;
       }
 
-      this.o = 0;
+      this.pushDelayTicks = 0;
    }
 
-   private void c() {
+   private void handleNcpAlign() {
       if (mc.player != null && mc.getConnection() != null) {
-         if (this.asfAutoJump.getValue() && this.d() && mc.player.onGround()) {
+         if (this.asfAutoJump.getValue() && this.isMovementKeyPressed() && mc.player.onGround()) {
             double height = this.asfJumpHeight.getValue();
             mc.player.setDeltaMovement(mc.player.getDeltaMovement().x, height, mc.player.getDeltaMovement().z);
          } else {
@@ -232,11 +232,11 @@ public class BlockStrafe extends Module {
       }
    }
 
-   private boolean d() {
+   private boolean isMovementKeyPressed() {
       return mc.options.keyUp.isDown() || mc.options.keyDown.isDown() || mc.options.keyLeft.isDown() || mc.options.keyRight.isDown();
    }
 
-   private void e() {
+   private void sendOffsetPackets() {
       if (mc.getConnection() != null && mc.player != null) {
          double baseX = mc.player.getX();
          double baseY = mc.player.getY();
@@ -245,25 +245,25 @@ public class BlockStrafe extends Module {
          float pitch = mc.player.getXRot();
          double upOffset = this.asfPushUp.getValue();
          double downOffset = this.asfPushDown.getValue();
-         this.a(baseX, baseY, baseZ, upOffset, downOffset);
+         this.sendVerticalOffsetPackets(baseX, baseY, baseZ, upOffset, downOffset);
          if (this.asfExtraPackets.getValue()) {
-            this.a(baseX, baseY, baseZ, upOffset, downOffset, yaw, pitch);
+            this.sendExtraOffsetPackets(baseX, baseY, baseZ, upOffset, downOffset, yaw, pitch);
          }
 
-         this.a(baseX, baseY - downOffset * 0.2, baseZ, true);
+         this.sendPositionPacket(baseX, baseY - downOffset * 0.2, baseZ, true);
       }
    }
 
-   private void a(double x, double y, double z, double up, double down) {
-      this.a(x, y + up, z, false);
+   private void sendVerticalOffsetPackets(double x, double y, double z, double up, double down) {
+      this.sendPositionPacket(x, y + up, z, false);
       if (this.random.nextBoolean() && mc.getConnection() != null) {
          mc.getConnection().send(new Rot(mc.player.getYRot(), mc.player.getXRot(), false, MovementPackets.horizontalCollision()));
       }
 
-      this.a(x, y - down, z, true);
+      this.sendPositionPacket(x, y - down, z, true);
    }
 
-   private void a(double baseX, double baseY, double baseZ, double up, double down, float yaw, float pitch) {
+   private void sendExtraOffsetPackets(double baseX, double baseY, double baseZ, double up, double down, float yaw, float pitch) {
       int extraCount = this.random.nextInt(3);
 
       for (int i = 0; i < extraCount; i++) {
@@ -273,7 +273,7 @@ public class BlockStrafe extends Module {
             ? this.random.nextDouble() * up * 0.5
             : -this.random.nextDouble() * down * 0.3;
          boolean onGround = this.random.nextDouble() < 0.3;
-         this.a(baseX + offsetX, baseY + offsetY, baseZ + offsetZ, onGround);
+         this.sendPositionPacket(baseX + offsetX, baseY + offsetY, baseZ + offsetZ, onGround);
          if (this.random.nextFloat() < 0.4F && mc.getConnection() != null) {
             mc.getConnection()
                .send(
@@ -288,28 +288,28 @@ public class BlockStrafe extends Module {
       }
    }
 
-   private void a(double x, double y, double z, boolean onGround) {
+   private void sendPositionPacket(double x, double y, double z, boolean onGround) {
       if (mc.getConnection() != null) {
          mc.getConnection().send(new Pos(x, y, z, onGround, MovementPackets.horizontalCollision()));
       }
    }
 
-   private void f() {
+   private void sendCurrentPosition() {
       if (mc.player != null && mc.getConnection() != null) {
          mc.getConnection().send(new Pos(mc.player.getX(), mc.player.getY(), mc.player.getZ(), mc.player.onGround(), MovementPackets.horizontalCollision()));
       }
    }
 
-   private void a(boolean pressed) {
+   private void setSneakDown(boolean pressed) {
       if (mc.options != null) {
          mc.options.keyShift.setDown(pressed);
-         this.n = pressed;
+         this.autoSneakActive = pressed;
       }
    }
 
    @Override
    public String getInfo() {
-      return this.antiSlowFalling.getValue() && this.m ? "ASF:" + this.antiSlowFallingMode.getValue().toString() : null;
+      return this.antiSlowFalling.getValue() && this.antiSlowFallingActive ? "ASF:" + this.antiSlowFallingMode.getValue().toString() : null;
    }
 
    @Override

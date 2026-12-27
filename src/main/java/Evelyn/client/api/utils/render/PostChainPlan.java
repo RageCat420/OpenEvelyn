@@ -12,11 +12,11 @@ public record PostChainPlan(List<PostChainPlan.Target> targets, List<PostChainPl
    public static PostChainPlan parse(JsonObject json) {
       List<PostChainPlan.Target> targets = new ArrayList<>();
 
-      for (JsonElement value : json.getAsJsonArray("targets")) {
-         if (value.isJsonPrimitive()) {
-            targets.add(new PostChainPlan.Target(value.getAsString(), 0, 0));
+      for (JsonElement passElement : json.getAsJsonArray("targets")) {
+         if (passElement.isJsonPrimitive()) {
+            targets.add(new PostChainPlan.Target(passElement.getAsString(), 0, 0));
          } else {
-            JsonObject target = value.getAsJsonObject();
+            JsonObject target = passElement.getAsJsonObject();
             targets.add(
                new PostChainPlan.Target(
                   target.get("name").getAsString(),
@@ -29,8 +29,8 @@ public record PostChainPlan(List<PostChainPlan.Target> targets, List<PostChainPl
 
       List<PostChainPlan.Pass> passes = new ArrayList<>();
 
-      for (JsonElement value : json.getAsJsonArray("passes")) {
-         JsonObject pass = value.getAsJsonObject();
+      for (JsonElement passElement : json.getAsJsonArray("passes")) {
+         JsonObject pass = passElement.getAsJsonObject();
          List<PostChainPlan.Auxiliary> auxiliary = new ArrayList<>();
          if (pass.has("auxtargets")) {
             for (JsonElement element : pass.getAsJsonArray("auxtargets")) {
@@ -86,7 +86,7 @@ public record PostChainPlan(List<PostChainPlan.Target> targets, List<PostChainPl
 
             result.put(name, data);
          });
-         overrides.forEach((name, value) -> result.put(name, (float[])value.clone()));
+         overrides.forEach((name, overrideValues) -> result.put(name, (float[])overrideValues.clone()));
          return result;
       }
    }

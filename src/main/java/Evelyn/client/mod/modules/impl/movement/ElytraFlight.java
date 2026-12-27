@@ -599,51 +599,51 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
       }
 
       double cruiseSpeedRampTimeValue = Math.max(1.0, this.cruiseSpeedRampTime.getValue() * 1000.0);
-      double var7 = this.cruiseRampTimer.getMs();
-      double var9 = Math.min(1.0, var7 / cruiseSpeedRampTimeValue);
+      double ms = this.cruiseRampTimer.getMs();
+      double rampProgress = Math.min(1.0, ms / cruiseSpeedRampTimeValue);
       if (this.cruiseOscillate.getValue() && !(cruiseSpeedMaxValue <= cruiseSpeedValue)) {
          double cruiseDropSpeedValue = Math.min(this.cruiseDropSpeed.getValue(), cruiseSpeedMaxValue);
          if (cruiseDropSpeedValue <= cruiseSpeedValue) {
-            if (var7 >= cruiseSpeedRampTimeValue) {
+            if (ms >= cruiseSpeedRampTimeValue) {
                this.cruiseCurrentSpeed = cruiseSpeedMaxValue;
                return cruiseSpeedMaxValue;
             } else {
-               this.cruiseCurrentSpeed = this.cruiseSegStart + (cruiseSpeedMaxValue - this.cruiseSegStart) * var9;
+               this.cruiseCurrentSpeed = this.cruiseSegStart + (cruiseSpeedMaxValue - this.cruiseSegStart) * rampProgress;
                return this.cruiseCurrentSpeed;
             }
          } else if (this.cruisePhase == ElytraFlight.CruisePhase.UP) {
-            if (var7 >= cruiseSpeedRampTimeValue) {
+            if (ms >= cruiseSpeedRampTimeValue) {
                this.cruiseCurrentSpeed = cruiseSpeedMaxValue;
                this.cruisePhase = ElytraFlight.CruisePhase.DOWN;
                this.cruiseSegStart = cruiseSpeedMaxValue;
                this.cruiseRampTimer.reset();
                return cruiseSpeedMaxValue;
             } else {
-               this.cruiseCurrentSpeed = this.cruiseSegStart + (cruiseSpeedMaxValue - this.cruiseSegStart) * var9;
+               this.cruiseCurrentSpeed = this.cruiseSegStart + (cruiseSpeedMaxValue - this.cruiseSegStart) * rampProgress;
                return this.cruiseCurrentSpeed;
             }
-         } else if (var7 >= cruiseSpeedRampTimeValue) {
+         } else if (ms >= cruiseSpeedRampTimeValue) {
             this.cruiseCurrentSpeed = cruiseDropSpeedValue;
             this.cruisePhase = ElytraFlight.CruisePhase.UP;
             this.cruiseSegStart = cruiseDropSpeedValue;
             this.cruiseRampTimer.reset();
             return cruiseDropSpeedValue;
          } else {
-            this.cruiseCurrentSpeed = cruiseSpeedMaxValue + (cruiseDropSpeedValue - cruiseSpeedMaxValue) * var9;
+            this.cruiseCurrentSpeed = cruiseSpeedMaxValue + (cruiseDropSpeedValue - cruiseSpeedMaxValue) * rampProgress;
             return this.cruiseCurrentSpeed;
          }
-      } else if (var7 >= cruiseSpeedRampTimeValue) {
+      } else if (ms >= cruiseSpeedRampTimeValue) {
          this.cruiseCurrentSpeed = cruiseSpeedMaxValue;
          return cruiseSpeedMaxValue;
       } else {
-         this.cruiseCurrentSpeed = this.cruiseSegStart + (cruiseSpeedMaxValue - this.cruiseSegStart) * var9;
+         this.cruiseCurrentSpeed = this.cruiseSegStart + (cruiseSpeedMaxValue - this.cruiseSegStart) * rampProgress;
          return this.cruiseCurrentSpeed;
       }
    }
 
-   private void startCruiseRamp(double var1, double var3) {
+   private void startCruiseRamp(double baseSpeed, double targetSpeed) {
       boolean resumeStartSpeed2 = this.resumeStartSpeed.getValue() && this.cruiseFirstStartConsumed && this.cruiseResumePending;
-      double resumeSpeedValue = resumeStartSpeed2 ? Math.min(this.resumeSpeed.getValue(), var3) : var1;
+      double resumeSpeedValue = resumeStartSpeed2 ? Math.min(this.resumeSpeed.getValue(), targetSpeed) : baseSpeed;
       this.cruiseRampActive = true;
       this.cruisePhase = ElytraFlight.CruisePhase.UP;
       this.cruiseSegStart = resumeSpeedValue;
@@ -654,13 +654,13 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
    }
 
    private boolean isLagSpeedResetActive() {
-      long var1 = this.lastLagTriggerMs;
-      if (var1 <= 0L) {
+      long lastLagTriggerMs2 = this.lastLagTriggerMs;
+      if (lastLagTriggerMs2 <= 0L) {
          return false;
       }
 
-      long var3 = System.currentTimeMillis();
-      return var3 - var1 < Math.max(1L, Math.round(this.resetDuration.getValue() * 1000.0));
+      long now = System.currentTimeMillis();
+      return now - lastLagTriggerMs2 < Math.max(1L, Math.round(this.resetDuration.getValue() * 1000.0));
    }
 
    private void resetLagState() {
@@ -679,10 +679,10 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
             && this.slownessModifier.getValue()
             && mc.player != null) {
             Vec3 vec = PacketMotion.correctionOffset(mc.player.position(), clientboundPlayerPositionPacket);
-            double var4 = vec.x;
-            double var6 = vec.y;
-            double var8 = vec.z;
-            if (Math.sqrt(var4 * var4 + var6 * var6 + var8 * var8) > 0.5) {
+            double offsetX = vec.x;
+            double offsetY = vec.y;
+            double offsetZ = vec.z;
+            if (Math.sqrt(offsetX * offsetX + offsetY * offsetY + offsetZ * offsetZ) > 0.5) {
                this.handleSlownessLagDetection();
             }
          }
@@ -694,17 +694,17 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
                return;
             }
 
-            long var15 = System.currentTimeMillis();
+            long now = System.currentTimeMillis();
             long lagWindowValue = Math.max(1L, Math.round(this.lagWindow.getValue() * 1000.0));
             synchronized (this.lagResetLock) {
-               if (this.lagWindowStart == 0L || var15 - this.lagWindowStart > lagWindowValue) {
-                  this.lagWindowStart = var15;
+               if (this.lagWindowStart == 0L || now - this.lagWindowStart > lagWindowValue) {
+                  this.lagWindowStart = now;
                   this.lagEventCount = 0;
                }
 
                this.lagEventCount++;
                if (this.lagEventCount >= this.lagThreshold.getValueInt()) {
-                  this.lastLagTriggerMs = var15;
+                  this.lastLagTriggerMs = now;
                   this.lagWindowStart = 0L;
                   this.lagEventCount = 0;
                }
@@ -780,29 +780,29 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
 
             this.resetBypassState();
          } else {
-            double var2 = this.getBypassStartSpeed();
+            double bypassStartSpeed = this.getBypassStartSpeed();
             double speedValue = this.speed.getValue();
             if (!this.boostBindHeld) {
                this.boostBindHeld = true;
                this.speedIncrementTimer.reset();
-               this.currentBypassSpeed = var2;
+               this.currentBypassSpeed = bypassStartSpeed;
                if (slownessDebug2) {
-                  this.sendMessage("§a[SLOW] START ramp: " + String.format("%.2f", var2) + " -> " + String.format("%.2f", speedValue));
+                  this.sendMessage("§a[SLOW] START ramp: " + String.format("%.2f", bypassStartSpeed) + " -> " + String.format("%.2f", speedValue));
                }
-            } else if (!(this.currentBypassSpeed >= speedValue) && !(speedValue <= var2)) {
-               double bypassRateValue = (speedValue - var2) / Math.max(0.001, this.bypassRate.getValue());
+            } else if (!(this.currentBypassSpeed >= speedValue) && !(speedValue <= bypassStartSpeed)) {
+               double bypassRateValue = (speedValue - bypassStartSpeed) / Math.max(0.001, this.bypassRate.getValue());
                double rateTimeValue = bypassRateValue * this.rateTime.getValue();
-               double var10 = this.speedIncrementTimer.getMs();
-               double var12 = Math.min(1.0, var10 / Math.max(1.0, rateTimeValue));
-               this.currentBypassSpeed = var2 + (speedValue - var2) * var12;
+               double ms2 = this.speedIncrementTimer.getMs();
+               double rampProgress = Math.min(1.0, ms2 / Math.max(1.0, rateTimeValue));
+               this.currentBypassSpeed = bypassStartSpeed + (speedValue - bypassStartSpeed) * rampProgress;
                if (slownessDebug2 && this.debugTick++ % 10 == 0) {
                   this.sendMessage(
                      "§b[SLOW] ramp: "
                         + String.format("%.2f", this.currentBypassSpeed)
                         + " | prog="
-                        + String.format("%.0f%%", var12 * 100.0)
+                        + String.format("%.0f%%", rampProgress * 100.0)
                         + " | "
-                        + String.format("%.0f", var10)
+                        + String.format("%.0f", ms2)
                         + "/"
                         + String.format("%.0f", rateTimeValue)
                         + "ms"
@@ -836,37 +836,37 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
       }
 
       if (!nullCheck() && mc.player != null && mc.level != null) {
-         boolean var2 = this.isElytraEquipped();
-         boolean var3 = !var2;
-         if (this.autoMend.getValue() && var2) {
+         boolean hasElytraEquipped = this.isElytraEquipped();
+         boolean shouldLand = !hasElytraEquipped;
+         if (this.autoMend.getValue() && hasElytraEquipped) {
             ItemStack stack = mc.player.getItemBySlot(EquipmentSlot.CHEST);
-            double var5 = (double)(stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage() * 100.0;
-            int var7 = InventoryUtil.getItemCount(Items.EXPERIENCE_BOTTLE);
-            boolean var8 = false;
+            double durabilityPercent = (double)(stack.getMaxDamage() - stack.getDamageValue()) / stack.getMaxDamage() * 100.0;
+            int expBottleCount = InventoryUtil.getItemCount(Items.EXPERIENCE_BOTTLE);
+            boolean hasMending = false;
 
             try {
                ItemEnchantments itemEnchantments = EnchantmentHelper.getEnchantmentsForCrafting(stack);
-               var8 = itemEnchantments.keySet().contains(mc.level.registryAccess().lookupOrThrow(Enchantments.MENDING.registryKey()).get(Enchantments.MENDING).get());
+               hasMending = itemEnchantments.keySet().contains(mc.level.registryAccess().lookupOrThrow(Enchantments.MENDING.registryKey()).get(Enchantments.MENDING).get());
             } catch (Exception error) {
             }
 
-            if (var5 < this.mendThreshold.getValue() && var7 > 0 && var8 && !this.isMending) {
+            if (durabilityPercent < this.mendThreshold.getValue() && expBottleCount > 0 && hasMending && !this.isMending) {
                this.isMending = true;
-               ClientMessage.display(Component.literal("§6[AutoPilot] Elytra durability is low (" + (int)var5 + "%). Landing for repairs."), false);
+               ClientMessage.display(Component.literal("§6[AutoPilot] Elytra durability is low (" + (int)durabilityPercent + "%). Landing for repairs."), false);
             }
 
             if (this.isMending) {
-               var3 = true;
+               shouldLand = true;
                if (mc.player.onGround()) {
                   mc.player.setDeltaMovement(0.0, mc.player.getDeltaMovement().y, 0.0);
-                  if (!(var5 >= 99.0) && var7 != 0 && var8) {
+                  if (!(durabilityPercent >= 99.0) && expBottleCount != 0 && hasMending) {
                      if (this.mendTimer.passed((long)(this.mendDelay.getValue() * 50.0))) {
                         this.throwExp();
                         this.mendTimer.reset();
                      }
                   } else {
                      this.isMending = false;
-                     ClientMessage.display(Component.literal("§a[AutoPilot] Repair complete. Durability: " + (int)var5 + "%. Resuming flight."), false);
+                     ClientMessage.display(Component.literal("§a[AutoPilot] Repair complete. Durability: " + (int)durabilityPercent + "%. Resuming flight."), false);
                   }
                } else if (this.isGotoActive && !this.isBaritoneWalking) {
                   this.isBaritoneWalking = true;
@@ -877,8 +877,8 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
 
          if (this.isGotoActive && this.gotoTarget != null && this.mode.is(ElytraFlight.Mode.NCP) && !this.isMending) {
             Vec3 vec2 = mc.player.position();
-            double var18 = vec2.distanceTo(this.gotoTarget.getCenter());
-            if (var18 < 2.0) {
+            double targetDistance = vec2.distanceTo(this.gotoTarget.getCenter());
+            if (targetDistance < 2.0) {
                this.stopGoto();
                ClientMessage.display(Component.literal("§a[AutoPilot] Destination reached."), false);
                return;
@@ -889,14 +889,14 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
             }
 
             Vec3 vec = this.gotoTarget.getCenter();
-            double var20 = vec.x - vec2.x;
-            double var10 = vec.y - vec2.y;
-            double var12 = vec.z - vec2.z;
-            double var14 = Math.sqrt(var20 * var20 + var12 * var12);
-            this.autoPilotYaw = (float)Math.toDegrees(Math.atan2(var12, var20)) - 90.0F;
-            this.autoPilotPitch = (float)(-Math.toDegrees(Math.atan2(var10, var14)));
+            double deltaX = vec.x - vec2.x;
+            double deltaY = vec.y - vec2.y;
+            double deltaZ = vec.z - vec2.z;
+            double distance = Math.sqrt(deltaX * deltaX + deltaZ * deltaZ);
+            this.autoPilotYaw = (float)Math.toDegrees(Math.atan2(deltaZ, deltaX)) - 90.0F;
+            this.autoPilotPitch = (float)(-Math.toDegrees(Math.atan2(deltaY, distance)));
             if (this.decisionTimer.passed(150L)) {
-               if (var3) {
+               if (shouldLand) {
                   if (!this.isBaritoneWalking) {
                      this.isBaritoneWalking = true;
                      if (mc.player.isFallFlying()) {
@@ -913,7 +913,7 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
                this.decisionTimer.reset();
             }
 
-            if (!this.isBaritoneWalking && !var3 && !mc.player.isFallFlying() && var2 && !this.isMending) {
+            if (!this.isBaritoneWalking && !shouldLand && !mc.player.isFallFlying() && hasElytraEquipped && !this.isMending) {
                if (mc.player.onGround()) {
                   mc.player.jumpFromGround();
                } else {
@@ -974,13 +974,13 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
       FlightHooks.beginTravel(event, this.noDrag.getValue() ^ true, this.upFactor.getValue(), this.sneakDownSpeed.getValue(), this.getEffectiveNcpSpeed());
       if (!nullCheck() && this.mode.is(ElytraFlight.Mode.NCP) && this.isElytraEquipped() && this.isFallFlying() && !event.isPost() && !this.isMending) {
          this.updateFlightProtection();
-         double var2 = mc.player.getDeltaMovement().horizontalDistance();
-         boolean var4 = false;
-         boolean var5 = FlightHooks.jumping(InputCompatibility.jumping(mc.player.input));
-         boolean var6 = FlightHooks.sneaking(InputCompatibility.sneaking(mc.player.input));
+         double horizontalDistance2 = mc.player.getDeltaMovement().horizontalDistance();
+         boolean preserveHorizontalMotion = false;
+         boolean isJumping = FlightHooks.jumping(InputCompatibility.jumping(mc.player.input));
+         boolean isSneaking = FlightHooks.sneaking(InputCompatibility.sneaking(mc.player.input));
          if (this.isGotoActive && !this.isBaritoneWalking) {
-            var5 = false;
-            var6 = false;
+            isJumping = false;
+            isSneaking = false;
             this.setY(0.0);
          } else if (!mc.player.onGround() && mc.player.getDeltaMovement().y < -0.05) {
             this.setY(0.0);
@@ -988,18 +988,18 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
 
          if (this.ncpFirework.getValue()) {
             if (!this.isGotoActive || this.isBaritoneWalking) {
-               if (var6 && var5) {
+               if (isSneaking && isJumping) {
                   this.setY(0.0);
-               } else if (var6) {
+               } else if (isSneaking) {
                   this.setY(-FlightHooks.down(this.sneakDownSpeed.getValue()));
-               } else if (var5) {
+               } else if (isJumping) {
                   this.setY(this.upFactor.getValue());
                } else {
                   this.setY(-3e-11 * this.downFactor.getValue());
                }
             }
 
-            if (!var4) {
+            if (!preserveHorizontalMotion) {
                if (this.isGotoActive && !this.isBaritoneWalking) {
                   this.setX(-Math.sin(Math.toRadians(this.autoPilotYaw)) * this.getEffectiveNcpSpeed());
                   this.setZ(Math.cos(Math.toRadians(this.autoPilotYaw)) * this.getEffectiveNcpSpeed());
@@ -1013,38 +1013,38 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
             Vec3 vec = this.isGotoActive && !this.isBaritoneWalking
                ? this.getRotationVecFromAngles(this.autoPilotPitch, this.autoPilotYaw)
                : FlightHooks.look(this.getRotationVec(mc.getDeltaTracker().getGameTimeDeltaPartialTick(true)));
-            double var8 = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
-            double var10 = Math.sqrt(this.getX() * this.getX() + this.getZ() * this.getZ());
+            double distance = Math.sqrt(vec.x * vec.x + vec.z * vec.z);
+            double distance2 = Math.sqrt(this.getX() * this.getX() + this.getZ() * this.getZ());
             if (!this.isGotoActive || this.isBaritoneWalking) {
-               if (var6) {
+               if (isSneaking) {
                   this.setY(-FlightHooks.down(this.sneakDownSpeed.getValue()));
-               } else if (!var5) {
+               } else if (!isJumping) {
                   this.setY(-3e-11 * this.downFactor.getValue());
                }
             }
 
-            if (var5 && (!this.isGotoActive || this.isBaritoneWalking)) {
-               if (var10 > this.upFactor.getValue() / this.upFactor.getMax()) {
-                  double var12 = var10 * 0.01325;
-                  this.setY(this.getY() + var12 * 3.2);
-                  if (!var4) {
-                     this.setX(this.getX() - vec.x * var12 / var8);
-                     this.setZ(this.getZ() - vec.z * var12 / var8);
+            if (isJumping && (!this.isGotoActive || this.isBaritoneWalking)) {
+               if (distance2 > this.upFactor.getValue() / this.upFactor.getMax()) {
+                  double boostAmount = distance2 * 0.01325;
+                  this.setY(this.getY() + boostAmount * 3.2);
+                  if (!preserveHorizontalMotion) {
+                     this.setX(this.getX() - vec.x * boostAmount / distance);
+                     this.setZ(this.getZ() - vec.z * boostAmount / distance);
                   }
-               } else if (!var4) {
+               } else if (!preserveHorizontalMotion) {
                   double[] array = this.getNcpDirectionSpeed(this.getEffectiveNcpSpeed());
                   this.setX(array[0]);
                   this.setZ(array[1]);
                }
             }
 
-            if (!var4) {
-               if (var8 > 0.0) {
-                  this.setX(this.getX() + (vec.x / var8 * var10 - this.getX()) * 0.1);
-                  this.setZ(this.getZ() + (vec.z / var8 * var10 - this.getZ()) * 0.1);
+            if (!preserveHorizontalMotion) {
+               if (distance > 0.0) {
+                  this.setX(this.getX() + (vec.x / distance * distance2 - this.getX()) * 0.1);
+                  this.setZ(this.getZ() + (vec.z / distance * distance2 - this.getZ()) * 0.1);
                }
 
-               if (!var5) {
+               if (!isJumping) {
                   if (this.isGotoActive && !this.isBaritoneWalking) {
                      this.setX(-Math.sin(Math.toRadians(this.autoPilotYaw)) * this.getEffectiveNcpSpeed());
                      this.setZ(Math.cos(Math.toRadians(this.autoPilotYaw)) * this.getEffectiveNcpSpeed());
@@ -1059,17 +1059,17 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
 
          if (!this.noDrag.getValue()) {
             this.setY(this.getY() * 0.9900000095367432);
-            if (!var4) {
+            if (!preserveHorizontalMotion) {
                this.setX(this.getX() * 0.9800000190734863);
                this.setZ(this.getZ() * 0.9900000095367432);
             }
          }
 
-         if (!var4) {
-            double var15 = Math.sqrt(this.getX() * this.getX() + this.getZ() * this.getZ());
-            if (this.speedLimit.getValue() && var15 > this.maxSpeed.getValue()) {
-               this.setX(this.getX() * this.maxSpeed.getValue() / var15);
-               this.setZ(this.getZ() * this.maxSpeed.getValue() / var15);
+         if (!preserveHorizontalMotion) {
+            double distance3 = Math.sqrt(this.getX() * this.getX() + this.getZ() * this.getZ());
+            if (this.speedLimit.getValue() && distance3 > this.maxSpeed.getValue()) {
+               this.setX(this.getX() * this.maxSpeed.getValue() / distance3);
+               this.setZ(this.getZ() * this.maxSpeed.getValue() / distance3);
             }
          }
 
@@ -1082,7 +1082,7 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
             this.setY(double2);
          }
 
-         this.applyObstacleSlowdown(var2);
+         this.applyObstacleSlowdown(horizontalDistance2);
          FlightHooks.beforeMove(this.noDrag.getValue() ^ true, this.upFactor.getValue(), this.sneakDownSpeed.getValue());
          event.cancel();
          mc.player.move(MoverType.SELF, mc.player.getDeltaMovement());
@@ -1128,7 +1128,7 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
          && effect2.getAmplifier() >= 3;
    }
 
-   private void applyObstacleSlowdown(double var1) {
+   private void applyObstacleSlowdown(double currentDistance) {
       if (FlightHooks.suppressAcceleration()) {
          this.resetFlightProtection();
       } else {
@@ -1138,21 +1138,21 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
                this.obstacleNearby = false;
                this.lastObstacleTick = Integer.MIN_VALUE;
             } else {
-               long var3 = System.nanoTime();
-               if (this.proximity.shouldScan(var3)) {
+               long now = System.nanoTime();
+               if (this.proximity.shouldScan(now)) {
                   if (this.lastObstacleTick != mc.player.tickCount) {
                      this.lastObstacleTick = mc.player.tickCount;
                      this.obstacleNearby = FlightObstacleScanner.hasObstacle(mc.level, mc.player, this.obstacleRadius.getValue());
                   }
 
-                  double var5 = mc.player.getDeltaMovement().horizontalDistance();
+                  double horizontalDistance2 = mc.player.getDeltaMovement().horizontalDistance();
                   double slownessModifierValue = this.slownessModifier.getValue() && this.hasSlownessEffect() ? this.getBypassStartSpeed() : this.cruiseSpeed.getValue();
                   double obstacleSlowTimeValue = this.proximity
-                     .limit(var5, var1, slownessModifierValue, this.obstacleNearby, var3, this.obstacleSlowTime.getValue(), this.cruiseSpeedRampTime.getValue());
-                  if (var5 > 1e-08 && obstacleSlowTimeValue < var5) {
-                     double var11 = obstacleSlowTimeValue / var5;
-                     this.setX(this.getX() * var11);
-                     this.setZ(this.getZ() * var11);
+                     .limit(horizontalDistance2, currentDistance, slownessModifierValue, this.obstacleNearby, now, this.obstacleSlowTime.getValue(), this.cruiseSpeedRampTime.getValue());
+                  if (horizontalDistance2 > 1e-08 && obstacleSlowTimeValue < horizontalDistance2) {
+                     double slowdownFactor = obstacleSlowTimeValue / horizontalDistance2;
+                     this.setX(this.getX() * slowdownFactor);
+                     this.setZ(this.getZ() * slowdownFactor);
                   }
                }
             }
@@ -1162,14 +1162,14 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
 
    private void handleNCPMode() {
       if (this.isElytraEquipped()) {
-         boolean var1 = mc.options.keyShift.isDown();
+         boolean isSneakKeyDown = mc.options.keyShift.isDown();
          if (!this.isFallFlying()
             && !mc.player.onGround()
             && mc.player.getDeltaMovement().y() < -0.1
             && mc.player.fallDistance > 0.20000000298023224
             && !this.isBaritoneWalking
             && !this.isGotoActive
-            && !var1) {
+            && !isSneakKeyDown) {
             mc.getConnection().send(new ServerboundPlayerCommandPacket(mc.player, Action.START_FALL_FLYING));
             mc.player.startFallFlying();
          }
@@ -1229,22 +1229,22 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
             this.packetDelayCounter++;
             if (this.packetDelayCounter > (int)this.packetDelay.getValue()) {
                this.packetDelayCounter = 0;
-               int var1 = InventoryUtil.findItem(Items.ELYTRA);
-               if (var1 != -1) {
-                  mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, var1, ContainerInput.SWAP, mc.player);
+               int elytraHotbarSlot = InventoryUtil.findItem(Items.ELYTRA);
+               if (elytraHotbarSlot != -1) {
+                  mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, elytraHotbarSlot, ContainerInput.SWAP, mc.player);
                   this.sendStartFlyingPacket();
                   if (this.shouldUseFirework()) {
                      this.handleGrimFirework();
                   }
 
-                  mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, var1, ContainerInput.SWAP, mc.player);
+                  mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, elytraHotbarSlot, ContainerInput.SWAP, mc.player);
                } else {
-                  int var2 = InventoryUtil.findItemInventorySlot(Items.ELYTRA);
-                  if (var2 == -1) {
+                  int elytraInventorySlot = InventoryUtil.findItemInventorySlot(Items.ELYTRA);
+                  if (elytraInventorySlot == -1) {
                      return;
                   }
 
-                  mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, var2, 0, ContainerInput.PICKUP, mc.player);
+                  mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, elytraInventorySlot, 0, ContainerInput.PICKUP, mc.player);
                   mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, 0, ContainerInput.PICKUP, mc.player);
                   this.sendStartFlyingPacket();
                   if (this.shouldUseFirework()) {
@@ -1252,7 +1252,7 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
                   }
 
                   mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, 6, 0, ContainerInput.PICKUP, mc.player);
-                  mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, var2, 0, ContainerInput.PICKUP, mc.player);
+                  mc.gameMode.handleContainerInput(mc.player.containerMenu.containerId, elytraInventorySlot, 0, ContainerInput.PICKUP, mc.player);
                }
 
                if (this.controlRotation.getValue() && this.isFallFlying()) {
@@ -1274,15 +1274,15 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
    }
 
    private void updateGrimRotation() {
-      boolean var1 = mc.options.keyUp.isDown();
-      boolean var2 = mc.options.keyDown.isDown();
-      boolean var3 = mc.options.keyLeft.isDown();
-      boolean var4 = mc.options.keyRight.isDown();
-      boolean var5 = mc.options.keyJump.isDown();
-      boolean var6 = mc.options.keyShift.isDown();
-      boolean var7 = var1 || var2 || var3 || var4;
-      boolean var8 = var5 || var6;
-      if (var7) {
+      boolean upKeyDown = mc.options.keyUp.isDown();
+      boolean downKeyDown = mc.options.keyDown.isDown();
+      boolean leftKeyDown = mc.options.keyLeft.isDown();
+      boolean rightKeyDown = mc.options.keyRight.isDown();
+      boolean jumpKeyDown = mc.options.keyJump.isDown();
+      boolean sneakKeyDown = mc.options.keyShift.isDown();
+      boolean horizontalKeyDown = upKeyDown || downKeyDown || leftKeyDown || rightKeyDown;
+      boolean verticalKeyDown = jumpKeyDown || sneakKeyDown;
+      if (horizontalKeyDown) {
          this.overrideYaw = true;
          this.controlYaw = getSprintYaw(mc.player.getYRot());
       } else {
@@ -1290,18 +1290,18 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
       }
 
       this.overridePitch = true;
-      if (var8) {
-         if (var7) {
-            if (var5 && !var6) {
+      if (verticalKeyDown) {
+         if (horizontalKeyDown) {
+            if (jumpKeyDown && !sneakKeyDown) {
                this.controlPitch = (float)this.upPitch.getValue();
-            } else if (var6 && !var5) {
+            } else if (sneakKeyDown && !jumpKeyDown) {
                this.controlPitch = (float)this.downPitch.getValue();
             } else {
                this.controlPitch = (float)this.defaultPitch.getValue();
             }
-         } else if (var5 && !var6) {
+         } else if (jumpKeyDown && !sneakKeyDown) {
             this.controlPitch = -90.0F;
-         } else if (var6 && !var5) {
+         } else if (sneakKeyDown && !jumpKeyDown) {
             this.controlPitch = 90.0F;
          } else {
             this.controlPitch = (float)this.defaultPitch.getValue();
@@ -1311,39 +1311,39 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
       }
    }
 
-   private static float getSprintYaw(float var0) {
+   private static float getSprintYaw(float yaw) {
       if (mc.options.keyUp.isDown() && !mc.options.keyDown.isDown()) {
          if (mc.options.keyLeft.isDown() && !mc.options.keyRight.isDown()) {
-            var0 -= 45.0F;
+            yaw -= 45.0F;
          } else if (mc.options.keyRight.isDown() && !mc.options.keyLeft.isDown()) {
-            var0 += 45.0F;
+            yaw += 45.0F;
          }
       } else if (mc.options.keyDown.isDown() && !mc.options.keyUp.isDown()) {
-         var0 += 180.0F;
+         yaw += 180.0F;
          if (mc.options.keyLeft.isDown() && !mc.options.keyRight.isDown()) {
-            var0 += 45.0F;
+            yaw += 45.0F;
          } else if (mc.options.keyRight.isDown() && !mc.options.keyLeft.isDown()) {
-            var0 -= 45.0F;
+            yaw -= 45.0F;
          }
       } else if (mc.options.keyLeft.isDown() && !mc.options.keyRight.isDown()) {
-         var0 -= 90.0F;
+         yaw -= 90.0F;
       } else if (mc.options.keyRight.isDown() && !mc.options.keyLeft.isDown()) {
-         var0 += 90.0F;
+         yaw += 90.0F;
       }
 
-      return Mth.wrapDegrees(var0);
+      return Mth.wrapDegrees(yaw);
    }
 
    @EventListener
    public void onGrimTravel(TravelEvent event) {
       if (!nullCheck() && mc.player != null && this.mode.is(ElytraFlight.Mode.Grim) && this.airStop.getValue() && this.isFallFlying() && !event.isPost()) {
-         boolean var2 = mc.options.keyUp.isDown()
+         boolean hasMovementInput = mc.options.keyUp.isDown()
             || mc.options.keyDown.isDown()
             || mc.options.keyLeft.isDown()
             || mc.options.keyRight.isDown()
             || mc.options.keyJump.isDown()
             || mc.options.keyShift.isDown();
-         if (!var2) {
+         if (!hasMovementInput) {
             MovementUtil.setMotionX(0.0);
             MovementUtil.setMotionY(0.0);
             MovementUtil.setMotionZ(0.0);
@@ -1396,19 +1396,19 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
          if (mc.player.getMainHandItem().is(Items.FIREWORK_ROCKET)) {
             this.sendFireworkPacket();
          } else {
-            int var1 = InventoryUtil.findItemInventorySlot(Items.FIREWORK_ROCKET);
-            if (var1 != -1) {
-               InventoryUtil.inventorySwap(var1, mc.player.getInventory().getSelectedSlot());
+            int fireworkSlot = InventoryUtil.findItemInventorySlot(Items.FIREWORK_ROCKET);
+            if (fireworkSlot != -1) {
+               InventoryUtil.inventorySwap(fireworkSlot, mc.player.getInventory().getSelectedSlot());
                this.sendFireworkPacket();
-               InventoryUtil.inventorySwap(var1, mc.player.getInventory().getSelectedSlot());
+               InventoryUtil.inventorySwap(fireworkSlot, mc.player.getInventory().getSelectedSlot());
                EntityUtil.syncInventory();
             } else {
-               var1 = InventoryUtil.findItem(Items.FIREWORK_ROCKET);
-               if (var1 != -1) {
-                  int var2 = mc.player.getInventory().getSelectedSlot();
-                  InventoryUtil.switchToSlot(var1);
+               fireworkSlot = InventoryUtil.findItem(Items.FIREWORK_ROCKET);
+               if (fireworkSlot != -1) {
+                  int selectedSlot = mc.player.getInventory().getSelectedSlot();
+                  InventoryUtil.switchToSlot(fireworkSlot);
                   this.sendFireworkPacket();
-                  InventoryUtil.switchToSlot(var2);
+                  InventoryUtil.switchToSlot(selectedSlot);
                }
             }
          }
@@ -1417,75 +1417,75 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
 
    private void sendFireworkPacket() {
       sendSequencedPacket(
-         var0 -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, var0, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch())
+         sequence -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, sequence, FlowerClient.ROTATION.getLastYaw(), FlowerClient.ROTATION.getLastPitch())
       );
    }
 
    private void throwExp() {
-      int var1 = mc.player.getInventory().getSelectedSlot();
-      int var2;
-      if ((var2 = InventoryUtil.findItemInventorySlotFromZero(Items.EXPERIENCE_BOTTLE)) != -1) {
-         InventoryUtil.inventorySwap(var2, mc.player.getInventory().getSelectedSlot());
+      int selectedSlot = mc.player.getInventory().getSelectedSlot();
+      int expBottleSlot;
+      if ((expBottleSlot = InventoryUtil.findItemInventorySlotFromZero(Items.EXPERIENCE_BOTTLE)) != -1) {
+         InventoryUtil.inventorySwap(expBottleSlot, mc.player.getInventory().getSelectedSlot());
          sendSequencedPacket(
-            var0 -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, var0, FlowerClient.ROTATION.getLastYaw(), 88.0F)
+            swapSequence -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, swapSequence, FlowerClient.ROTATION.getLastYaw(), 88.0F)
          );
          mc.player.swing(InteractionHand.MAIN_HAND);
-         InventoryUtil.inventorySwap(var2, mc.player.getInventory().getSelectedSlot());
+         InventoryUtil.inventorySwap(expBottleSlot, mc.player.getInventory().getSelectedSlot());
          EntityUtil.syncInventory();
-      } else if ((var2 = InventoryUtil.findItem(Items.EXPERIENCE_BOTTLE)) != -1) {
-         InventoryUtil.switchToSlot(var2);
+      } else if ((expBottleSlot = InventoryUtil.findItem(Items.EXPERIENCE_BOTTLE)) != -1) {
+         InventoryUtil.switchToSlot(expBottleSlot);
          sendSequencedPacket(
-            var0 -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, var0, FlowerClient.ROTATION.getLastYaw(), 88.0F)
+            switchSequence -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, switchSequence, FlowerClient.ROTATION.getLastYaw(), 88.0F)
          );
          mc.player.swing(InteractionHand.MAIN_HAND);
-         InventoryUtil.switchToSlot(var1);
+         InventoryUtil.switchToSlot(selectedSlot);
       }
    }
 
-   private Vec3 getRotationVecFromAngles(float var1, float var2) {
-      float var3 = var1 * 0.017453292F;
-      float var4 = -var2 * 0.017453292F;
-      float var5 = Mth.cos(var4);
-      float var6 = Mth.sin(var4);
-      float var7 = Mth.cos(var3);
-      float var8 = Mth.sin(var3);
-      return new Vec3(var6 * var7, -var8, var5 * var7);
+   private Vec3 getRotationVecFromAngles(float pitch, float yaw) {
+      float pitchRad = pitch * 0.017453292F;
+      float negYawRad = -yaw * 0.017453292F;
+      float cosYaw = Mth.cos(negYawRad);
+      float sinYaw = Mth.sin(negYawRad);
+      float cosPitch = Mth.cos(pitchRad);
+      float sinPitch = Mth.sin(pitchRad);
+      return new Vec3(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
    }
 
-   private Vec3 getRotationVec(float var1) {
-      float var2 = 0.0F;
-      float var3 = mc.player.getViewYRot(var1);
-      float var4 = var2 * 0.017453292F;
-      float var5 = -var3 * 0.017453292F;
-      float var6 = Mth.cos(var5);
-      float var7 = Mth.sin(var5);
-      float var8 = Mth.cos(var4);
-      float var9 = Mth.sin(var4);
-      return new Vec3(var7 * var8, -var9, var6 * var8);
+   private Vec3 getRotationVec(float partialTick) {
+      float pitch = 0.0F;
+      float viewYaw = mc.player.getViewYRot(partialTick);
+      float pitchRad = pitch * 0.017453292F;
+      float negYawRad = -viewYaw * 0.017453292F;
+      float cosYaw = Mth.cos(negYawRad);
+      float sinYaw = Mth.sin(negYawRad);
+      float cosPitch = Mth.cos(pitchRad);
+      float sinPitch = Mth.sin(pitchRad);
+      return new Vec3(sinYaw * cosPitch, -sinPitch, cosYaw * cosPitch);
    }
 
    private double getX() {
       return MovementUtil.getMotionX();
    }
 
-   private void setX(double var1) {
-      MovementUtil.setMotionX(var1);
+   private void setX(double x) {
+      MovementUtil.setMotionX(x);
    }
 
    private double getY() {
       return MovementUtil.getMotionY();
    }
 
-   private void setY(double var1) {
-      MovementUtil.setMotionY(var1);
+   private void setY(double y) {
+      MovementUtil.setMotionY(y);
    }
 
    private double getZ() {
       return MovementUtil.getMotionZ();
    }
 
-   private void setZ(double var1) {
-      MovementUtil.setMotionZ(var1);
+   private void setZ(double z) {
+      MovementUtil.setMotionZ(z);
    }
 
    public boolean isFallFlying() {
@@ -1506,8 +1506,8 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
       return this.flower$autoPath.getValue();
    }
 
-   public void flower$setAutoPath(boolean var1) {
-      this.flower$autoPath.setValueWithoutTask(var1);
+   public void flower$setAutoPath(boolean enabled) {
+      this.flower$autoPath.setValueWithoutTask(enabled);
    }
 
    public void flower$resetNavigationRamp() {
@@ -1518,20 +1518,20 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
    }
 
    private void updateFireworkRotation() {
-      boolean var1 = MovementUtil.isMoving();
-      boolean var2 = mc.options.keyJump.isDown();
-      boolean var3 = mc.options.keyShift.isDown();
+      boolean playerMoving = MovementUtil.isMoving();
+      boolean jumpKeyDown = mc.options.keyJump.isDown();
+      boolean sneakKeyDown = mc.options.keyShift.isDown();
       Double double2 = this.getFollowerVerticalMotion();
       if (double2 != null) {
-         var2 = double2 > 0.0;
-         var3 = double2 < 0.0;
+         jumpKeyDown = double2 > 0.0;
+         sneakKeyDown = double2 < 0.0;
       }
 
-      if (var1) {
-         this.fireworkPitch = var2 ? -45.0F : (var3 ? 45.0F : -1.9F);
-      } else if (var2) {
+      if (playerMoving) {
+         this.fireworkPitch = jumpKeyDown ? -45.0F : (sneakKeyDown ? 45.0F : -1.9F);
+      } else if (jumpKeyDown) {
          this.fireworkPitch = -89.0F;
-      } else if (var3) {
+      } else if (sneakKeyDown) {
          this.fireworkPitch = 89.0F;
       }
 
@@ -1583,12 +1583,12 @@ public class ElytraFlight extends Module implements NcpFlightAccess {
       }
    }
 
-   private double[] getNcpDirectionSpeed(double var1) {
+   private double[] getNcpDirectionSpeed(double movementSpeed) {
       if (!this.shouldApplyFireworkRotation()) {
-         return FlightHooks.direction(var1);
+         return FlightHooks.direction(movementSpeed);
       } else {
          return MovementUtil.isMoving()
-            ? MovementUtil.directionSpeed(var1, this.fireworkYaw)
+            ? MovementUtil.directionSpeed(movementSpeed, this.fireworkYaw)
             : new double[]{0.0, 0.0};
       }
    }

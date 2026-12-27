@@ -20,12 +20,12 @@ abstract class PrismSliderMixin {
       ),
       require = 1
    )
-   private void prism$track(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7, int var8) {
+   private void prism$track(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height, int color) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7, var8);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height, color);
       } else {
          AbstractSliderButton abstractSliderButton = (AbstractSliderButton)(Object)this;
-         PrismNative.panel(graphics, var4, var5, var6, var7, var8 >>> 24, abstractSliderButton.isFocused());
+         PrismNative.panel(graphics, x, y, width, height, color >>> 24, abstractSliderButton.isFocused());
       }
    }
 
@@ -38,12 +38,12 @@ abstract class PrismSliderMixin {
       ),
       require = 1
    )
-   private void prism$thumb(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int var4, int var5, int var6, int var7, int var8) {
+   private void prism$thumb(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier id, int x, int y, int width, int height, int color) {
       if (!PrismNative.widgets()) {
-         graphics.blitSprite(renderPipeline, id, var4, var5, var6, var7, var8);
+         graphics.blitSprite(renderPipeline, id, x, y, width, height, color);
       } else {
          AbstractSliderButton abstractSliderButton = (AbstractSliderButton)(Object)this;
-         PrismNative.track(graphics, var4, var5, var6, var7, true, abstractSliderButton.active, var8 >>> 24);
+         PrismNative.track(graphics, x, y, width, height, true, abstractSliderButton.active, color >>> 24);
       }
    }
 }

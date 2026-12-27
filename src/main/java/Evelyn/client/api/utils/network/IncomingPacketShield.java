@@ -23,15 +23,15 @@ public final class IncomingPacketShield {
    private final Set<Integer> hiddenItems = new HashSet<>();
 
    public IncomingPacketShield.Kind kind(ByteBuf byteBuf) {
-      long var2 = peekVarInt(byteBuf, byteBuf.readerIndex());
-      if (var2 < 0L) {
+      long peekVarInt2 = peekVarInt(byteBuf, byteBuf.readerIndex());
+      if (peekVarInt2 < 0L) {
          return IncomingPacketShield.Kind.OTHER;
       } else {
-         int var4 = (int)var2;
-         if (var4 == ENTITY_DATA_ID) {
+         int packetId = (int)peekVarInt2;
+         if (packetId == ENTITY_DATA_ID) {
             return IncomingPacketShield.Kind.ENTITY_DATA;
          } else {
-            return var4 == BLOCK_ENTITY_DATA_ID ? IncomingPacketShield.Kind.BLOCK_ENTITY_DATA : IncomingPacketShield.Kind.OTHER;
+            return packetId == BLOCK_ENTITY_DATA_ID ? IncomingPacketShield.Kind.BLOCK_ENTITY_DATA : IncomingPacketShield.Kind.OTHER;
          }
       }
    }
@@ -43,9 +43,9 @@ public final class IncomingPacketShield {
       }
 
       if (kind2 == IncomingPacketShield.Kind.ENTITY_DATA && policy.droppedItems()) {
-         long var4 = peekVarInt(byteBuf, byteBuf.readerIndex());
-         long var6 = var4 < 0L ? -1L : peekVarInt(byteBuf, (int)(var4 >>> 32));
-         if (var6 >= 0L && this.hiddenItems.contains((int)var6)) {
+         long peekVarInt2 = peekVarInt(byteBuf, byteBuf.readerIndex());
+         long entityId = peekVarInt2 < 0L ? -1L : peekVarInt(byteBuf, (int)(peekVarInt2 >>> 32));
+         if (entityId >= 0L && this.hiddenItems.contains((int)entityId)) {
             return true;
          }
       }
@@ -55,10 +55,10 @@ public final class IncomingPacketShield {
 
    public boolean recoverable(IncomingPacketShield.Kind kind2, IncomingPacketShield.Policy policy, Throwable error) {
       if (policy.enabled() && policy.malformedData() && selected(kind2, policy)) {
-         boolean var4 = false;
-         int var5 = 0;
+         boolean malformed = false;
+         int depth = 0;
 
-         while (error != null && var5 < 32) {
+         while (error != null && depth < 32) {
             if (error instanceof Error) {
                return false;
             }
@@ -68,14 +68,14 @@ public final class IncomingPacketShield {
                || error instanceof NbtAccounterException
                || error instanceof IllegalArgumentException
                || error instanceof IndexOutOfBoundsException) {
-               var4 = true;
+               malformed = true;
             }
 
-            var5++;
+            depth++;
             error = error.getCause();
          }
 
-         return error == null && var4;
+         return error == null && malformed;
       } else {
          return false;
       }
@@ -95,8 +95,8 @@ public final class IncomingPacketShield {
          IntListIterator intListIterator = clientboundRemoveEntitiesPacket.getEntityIds().iterator();
 
          while (intListIterator.hasNext()) {
-            int var5 = intListIterator.next();
-            this.hiddenItems.remove(var5);
+            int entityId = intListIterator.next();
+            this.hiddenItems.remove(entityId);
          }
       }
 
@@ -120,18 +120,18 @@ public final class IncomingPacketShield {
          || kind2 == IncomingPacketShield.Kind.BLOCK_ENTITY_DATA && policy.blockEntityData();
    }
 
-   private static long peekVarInt(ByteBuf byteBuf, int var1) {
-      int var2 = 0;
+   private static long peekVarInt(ByteBuf byteBuf, int cursor) {
+      int accumulator = 0;
 
-      for (byte var3 = 0; var3 < 35 && var1 < byteBuf.writerIndex(); var3 += 7) {
-         short var4 = byteBuf.getUnsignedByte(var1++);
-         if (var3 == 28 && (var4 & 240) != 0) {
+      for (byte index = 0; index < 35 && cursor < byteBuf.writerIndex(); index += 7) {
+         short currentByte = byteBuf.getUnsignedByte(cursor++);
+         if (index == 28 && (currentByte & 240) != 0) {
             return -1L;
          }
 
-         var2 |= (var4 & 127) << var3;
-         if ((var4 & 128) == 0) {
-            return (long)var1 << 32 | Integer.toUnsignedLong(var2);
+         accumulator |= (currentByte & 127) << index;
+         if ((currentByte & 128) == 0) {
+            return (long)cursor << 32 | Integer.toUnsignedLong(accumulator);
          }
       }
 
@@ -140,13 +140,13 @@ public final class IncomingPacketShield {
 
    static {
       int[] array = new int[]{-1, -1};
-      GameProtocols.CLIENTBOUND_TEMPLATE.details().listPackets((packetType, var2) -> {
+      GameProtocols.CLIENTBOUND_TEMPLATE.details().listPackets((packetType, value) -> {
          if (packetType.equals(GamePacketTypes.CLIENTBOUND_SET_ENTITY_DATA)) {
-            array[0] = var2;
+            array[0] = value;
          }
 
          if (packetType.equals(GamePacketTypes.CLIENTBOUND_BLOCK_ENTITY_DATA)) {
-            array[1] = var2;
+            array[1] = value;
          }
       });
       ENTITY_DATA_ID = array[0];

@@ -7,10 +7,10 @@ import net.minecraft.world.item.ItemStack;
 
 public class PeekCommand extends Command {
    private static final ItemStack[] ITEMS;
-   private static final String a;
+   private static final String COMMAND_NAME;
 
    public PeekCommand() {
-      super(a, "");
+      super(COMMAND_NAME, "");
    }
 
    @Override
@@ -19,7 +19,7 @@ public class PeekCommand extends Command {
    }
 
    @Override
-   public String[] getAutocorrect(int var1, List<String> list) {
+   public String[] getAutocorrect(int count, List<String> list) {
       return null;
    }
 
@@ -28,7 +28,7 @@ public class PeekCommand extends Command {
    
    
    static {
-      a = "peek";
+      COMMAND_NAME = "peek";
       ITEMS = new ItemStack[27];
    }
 }

@@ -15,16 +15,16 @@ import net.minecraft.world.item.ItemStack;
 
 public class Armor extends Module implements HudElement {
    public static Armor INSTANCE;
-   private int a = -1;
-   private int b = -1;
+   private int elementX = -1;
+   private int elementY = -1;
    private HudElement.AlignMode alignMode = HudElement.AlignMode.LEFT;
-   private static final int d = 16;
-   private static final int e = 20;
-   private static final int f = 4;
+   private static final int ARMOR_SLOT_SIZE = 16;
+   private static final int ARMOR_SLOT_SPACING = 20;
+   private static final int ARMOR_SLOT_COUNT = 4;
    public final BooleanSetting shadow = this.add(new BooleanSetting("Shadow", true));
    public final BooleanSetting durability = this.add(new BooleanSetting("Durability", true));
-   private static final Color g = new Color(196, 0, 0);
-   private static final Color h = new Color(0, 227, 0);
+   private static final Color LOW_DURABILITY_COLOR = new Color(196, 0, 0);
+   private static final Color HIGH_DURABILITY_COLOR = new Color(0, 227, 0);
 
    public Armor() {
       super("Armor", Module.Category.HUD);
@@ -32,10 +32,10 @@ public class Armor extends Module implements HudElement {
       INSTANCE = this;
    }
 
-   private void a() {
+   private void initDefaultPosition() {
       if (mc != null && mc.getWindow() != null) {
-         this.a = mc.getWindow().getGuiScaledWidth() / 2 - this.getElementWidth() / 2;
-         this.b = mc.getWindow().getGuiScaledHeight() - 55;
+         this.elementX = mc.getWindow().getGuiScaledWidth() / 2 - this.getElementWidth() / 2;
+         this.elementY = mc.getWindow().getGuiScaledHeight() - 55;
          this.alignMode = HudElement.AlignMode.LEFT;
       }
    }
@@ -52,34 +52,34 @@ public class Armor extends Module implements HudElement {
 
    @Override
    public int getElementX() {
-      if (this.a < 0) {
-         this.a();
+      if (this.elementX < 0) {
+         this.initDefaultPosition();
       }
 
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a - this.getElementWidth() : this.a;
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX - this.getElementWidth() : this.elementX;
    }
 
    @Override
    public void setElementX(int x) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.a = x + this.getElementWidth();
+         this.elementX = x + this.getElementWidth();
       } else {
-         this.a = x;
+         this.elementX = x;
       }
    }
 
    @Override
    public int getElementY() {
-      if (this.b < 0) {
-         this.a();
+      if (this.elementY < 0) {
+         this.initDefaultPosition();
       }
 
-      return this.b;
+      return this.elementY;
    }
 
    @Override
    public void setElementY(int y) {
-      this.b = y;
+      this.elementY = y;
    }
 
    @Override
@@ -106,9 +106,9 @@ public class Armor extends Module implements HudElement {
    public void setAlignMode(HudElement.AlignMode mode) {
       if (mode != this.alignMode) {
          if (mode == HudElement.AlignMode.RIGHT && this.alignMode == HudElement.AlignMode.LEFT) {
-            this.a = this.a + this.getElementWidth();
+            this.elementX = this.elementX + this.getElementWidth();
          } else if (mode == HudElement.AlignMode.LEFT && this.alignMode == HudElement.AlignMode.RIGHT) {
-            this.a = this.a - this.getElementWidth();
+            this.elementX = this.elementX - this.getElementWidth();
          }
 
          this.alignMode = mode;
@@ -117,15 +117,15 @@ public class Armor extends Module implements HudElement {
 
    @Override
    public int getRightAnchorX() {
-      return this.alignMode == HudElement.AlignMode.RIGHT ? this.a : this.a + this.getElementWidth();
+      return this.alignMode == HudElement.AlignMode.RIGHT ? this.elementX : this.elementX + this.getElementWidth();
    }
 
    @Override
    public void setRightAnchorX(int rightX) {
       if (this.alignMode == HudElement.AlignMode.RIGHT) {
-         this.a = rightX;
+         this.elementX = rightX;
       } else {
-         this.a = rightX - this.getElementWidth();
+         this.elementX = rightX - this.getElementWidth();
       }
    }
 
@@ -143,7 +143,7 @@ public class Armor extends Module implements HudElement {
                context.itemDecorations(mc.font, stack, drawX, baseY);
                if (this.durability.getValue() && stack.isDamageableItem()) {
                   int damage = EntityUtil.getDamagePercent(stack);
-                  Color color = ColorUtil.fadeColor(g, h, damage / 100.0F);
+                  Color color = ColorUtil.fadeColor(LOW_DURABILITY_COLOR, HIGH_DURABILITY_COLOR, damage / 100.0F);
                   if (FontManager.isCustom()) {
                      FontManager.getSmall()
                         .drawString(

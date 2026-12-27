@@ -108,10 +108,10 @@ public class WindLongJump extends Module {
                this.disable();
             }
          } else if (this.thrown && this.boostStartTime != 0L) {
-            long var2 = System.currentTimeMillis() - this.boostStartTime;
+            long now = System.currentTimeMillis() - this.boostStartTime;
             long throwDelayValue = (long)this.throwDelay.getValue();
             long maintainTimeValue = throwDelayValue + (long)this.maintainTime.getValue();
-            if (var2 >= throwDelayValue && var2 < maintainTimeValue) {
+            if (now >= throwDelayValue && now < maintainTimeValue) {
                if (!this.jumped) {
                   if (mc.player.onGround()) {
                      mc.player.jumpFromGround();
@@ -121,11 +121,11 @@ public class WindLongJump extends Module {
                   this.jumped = true;
                }
 
-               double var8 = Math.toRadians(mc.player.getYRot());
+               double yawRadians = Math.toRadians(mc.player.getYRot());
                double forwardSpeedValue = this.forwardSpeed.getValue();
-               MovementUtil.setMotionX(-Math.sin(var8) * forwardSpeedValue);
-               MovementUtil.setMotionZ(Math.cos(var8) * forwardSpeedValue);
-            } else if (var2 >= maintainTimeValue) {
+               MovementUtil.setMotionX(-Math.sin(yawRadians) * forwardSpeedValue);
+               MovementUtil.setMotionZ(Math.cos(yawRadians) * forwardSpeedValue);
+            } else if (now >= maintainTimeValue) {
                MovementUtil.setMotionX(0.0);
                MovementUtil.setMotionZ(0.0);
                this.stopping = true;
@@ -136,39 +136,39 @@ public class WindLongJump extends Module {
    }
 
    private boolean throwCharge() {
-      int var1 = -1;
-      boolean var2 = false;
+      int slot = -1;
+      boolean inInventory = false;
       if (mc.player.getMainHandItem().getItem() == Items.WIND_CHARGE) {
-         var1 = mc.player.getInventory().getSelectedSlot();
+         slot = mc.player.getInventory().getSelectedSlot();
       } else {
-         var1 = InventoryUtil.findItem(Items.WIND_CHARGE);
-         if (var1 == -1 && (var1 = InventoryUtil.findItemInventorySlotFromZero(Items.WIND_CHARGE)) != -1) {
-            var2 = true;
+         slot = InventoryUtil.findItem(Items.WIND_CHARGE);
+         if (slot == -1 && (slot = InventoryUtil.findItemInventorySlotFromZero(Items.WIND_CHARGE)) != -1) {
+            inInventory = true;
          }
       }
 
-      if (var1 == -1) {
+      if (slot == -1) {
          return false;
       }
 
-      float var3 = mc.player.getYRot();
+      float yaw = mc.player.getYRot();
       FlowerClient.ROTATION.snapBack();
-      FlowerClient.ROTATION.snapAt(var3, 90.0F);
+      FlowerClient.ROTATION.snapAt(yaw, 90.0F);
       if (mc.player.getMainHandItem().getItem() == Items.WIND_CHARGE) {
-         sendSequencedPacket(var1x -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, var1x, var3, 90.0F));
+         sendSequencedPacket(mainHandSequence -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, mainHandSequence, yaw, 90.0F));
          mc.player.swing(InteractionHand.MAIN_HAND);
-      } else if (var2) {
-         InventoryUtil.inventorySwap(var1, mc.player.getInventory().getSelectedSlot());
-         sendSequencedPacket(var1x -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, var1x, var3, 90.0F));
+      } else if (inInventory) {
+         InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
+         sendSequencedPacket(swapSequence -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, swapSequence, yaw, 90.0F));
          mc.player.swing(InteractionHand.MAIN_HAND);
-         InventoryUtil.inventorySwap(var1, mc.player.getInventory().getSelectedSlot());
+         InventoryUtil.inventorySwap(slot, mc.player.getInventory().getSelectedSlot());
          EntityUtil.syncInventory();
       } else {
-         int var4 = mc.player.getInventory().getSelectedSlot();
-         InventoryUtil.switchToSlot(var1);
-         sendSequencedPacket(var1x -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, var1x, var3, 90.0F));
+         int selectedSlot = mc.player.getInventory().getSelectedSlot();
+         InventoryUtil.switchToSlot(slot);
+         sendSequencedPacket(slotSequence -> new ServerboundUseItemPacket(InteractionHand.MAIN_HAND, slotSequence, yaw, 90.0F));
          mc.player.swing(InteractionHand.MAIN_HAND);
-         InventoryUtil.switchToSlot(var4);
+         InventoryUtil.switchToSlot(selectedSlot);
       }
 
       FlowerClient.ROTATION.snapBack();

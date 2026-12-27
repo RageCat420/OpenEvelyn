@@ -29,8 +29,8 @@ public final class NewHudMenuBridge extends Module {
          }
 
          @Override
-         public void setValue(int var1x) {
-            module2.setKeyBind(var1x);
+         public void setValue(int keyCode) {
+            module2.setKeyBind(keyCode);
          }
 
          @Override
@@ -39,8 +39,8 @@ public final class NewHudMenuBridge extends Module {
          }
 
          @Override
-         public void setHoldEnable(boolean var1x) {
-            module2.setBind(new InputBind(module2.keyBind(), var1x ? InputBind.BindAction.HOLD : InputBind.BindAction.TOGGLE, module2.bind().modifiers()));
+         public void setHoldEnable(boolean holdEnabled) {
+            module2.setBind(new InputBind(module2.keyBind(), holdEnabled ? InputBind.BindAction.HOLD : InputBind.BindAction.TOGGLE, module2.bind().modifiers()));
          }
       };
       this.add(this.sharedBind);
@@ -72,8 +72,8 @@ public final class NewHudMenuBridge extends Module {
    }
 
    @Override
-   public void setState(boolean var1) {
-      this.hud.setEnabled(var1);
+   public void setState(boolean state2) {
+      this.hud.setEnabled(state2);
    }
 
    @Override
@@ -106,13 +106,13 @@ public final class NewHudMenuBridge extends Module {
             }
 
             @Override
-            public void setValue(boolean var1) {
-               booleanSetting.set(var1);
+            public void setValue(boolean enabled) {
+               booleanSetting.set(enabled);
             }
 
             @Override
-            public void setValueWithoutTask(boolean var1) {
-               booleanSetting.set(var1);
+            public void setValueWithoutTask(boolean enabled) {
+               booleanSetting.set(enabled);
             }
          });
       } else if (setting instanceof IntSetting intSetting) {
@@ -133,8 +133,8 @@ public final class NewHudMenuBridge extends Module {
             }
 
             @Override
-            public void setValue(double var1) {
-               intSetting.set((int)Math.round(var1));
+            public void setValue(double value) {
+               intSetting.set((int)Math.round(value));
             }
          });
       } else if (setting instanceof DoubleSetting doubleSetting) {
@@ -155,8 +155,8 @@ public final class NewHudMenuBridge extends Module {
             }
 
             @Override
-            public void setValue(double var1) {
-               doubleSetting.set(var1);
+            public void setValue(double value) {
+               doubleSetting.set(value);
             }
          });
       } else if (setting instanceof EnumSetting enumSetting) {
@@ -189,8 +189,8 @@ public final class NewHudMenuBridge extends Module {
             }
 
             @Override
-            public void setValue(int var1) {
-               colorSetting.set(new Color(var1, true));
+            public void setValue(int argb) {
+               colorSetting.set(new Color(argb, true));
             }
          }).allowClientColor(false));
       } else if (setting instanceof StringSetting stringSetting) {

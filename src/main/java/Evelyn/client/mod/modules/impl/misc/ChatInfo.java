@@ -13,7 +13,7 @@ public final class ChatInfo extends Module {
    public final BooleanSetting keepHistory = this.add(new BooleanSetting("KeepHistory", true));
    public final BooleanSetting keepVisible = this.add(new BooleanSetting("KeepVisible", true));
    public final BooleanSetting timestamp = this.add(new BooleanSetting("Timestamp", false));
-   private static final DateTimeFormatter a = DateTimeFormatter.ofPattern("HH:mm:ss");
+   private static final DateTimeFormatter TIMESTAMP_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
    public ChatInfo() {
       super("ChatInfo", Module.Category.Misc);
@@ -31,7 +31,7 @@ public final class ChatInfo extends Module {
 
    public static Component decorate(Component message) {
       return (Component)(INSTANCE != null && INSTANCE.isOn() && INSTANCE.timestamp.getValue()
-         ? Component.empty().append(Component.literal("[" + LocalTime.now().format(a) + "] ").withStyle(ChatFormatting.GRAY)).append(message.copy())
+         ? Component.empty().append(Component.literal("[" + LocalTime.now().format(TIMESTAMP_FORMATTER) + "] ").withStyle(ChatFormatting.GRAY)).append(message.copy())
          : message);
    }
 

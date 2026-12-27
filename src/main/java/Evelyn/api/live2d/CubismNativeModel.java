@@ -95,18 +95,18 @@ public class CubismNativeModel implements Closeable {
       this.core.csmUpdateModel(this.model);
    }
 
-   public void setParameter(String id, float value) {
+   public void setParameter(String id, float parameterValue) {
       Integer index = this.parameterIndices.get(id);
       if (index != null) {
-         this.setParameter(index, value);
+         this.setParameter(index, parameterValue);
       }
    }
 
-   public void setParameter(int index, float value) {
+   public void setParameter(int index, float parameterValue) {
       if (index >= 0 && index < this.parameterCount) {
          float min = this.core.csmGetParameterMinimumValues(this.model).getFloat(index * 4L);
          float max = this.core.csmGetParameterMaximumValues(this.model).getFloat(index * 4L);
-         float clamped = Math.max(min, Math.min(max, value));
+         float clamped = Math.max(min, Math.min(max, parameterValue));
          this.core.csmGetParameterValues(this.model).setFloat(index * 4L, clamped);
       }
    }

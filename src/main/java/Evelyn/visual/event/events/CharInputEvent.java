@@ -7,10 +7,10 @@ public final class CharInputEvent extends CancellableEvent {
    private final String text;
    private final boolean allowedChatCharacter;
 
-   public CharInputEvent(int var1, String text2, boolean var3) {
-      this.codepoint = var1;
+   public CharInputEvent(int x, String text2, boolean arg2) {
+      this.codepoint = x;
       this.text = text2;
-      this.allowedChatCharacter = var3;
+      this.allowedChatCharacter = arg2;
    }
 
    public int codepoint() {

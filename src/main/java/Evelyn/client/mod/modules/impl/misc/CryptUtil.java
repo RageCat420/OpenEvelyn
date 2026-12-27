@@ -14,9 +14,9 @@ public class CryptUtil {
    public static String encode(byte[] array) {
       StringBuilder builder = new StringBuilder(array.length * 2);
 
-      for (byte var5 : array) {
-         builder.append(CB[var5 >> 4 & 15]);
-         builder.append(CB[var5 & 15]);
+      for (byte currentByte : array) {
+         builder.append(CB[currentByte >> 4 & 15]);
+         builder.append(CB[currentByte & 15]);
       }
 
       return builder.toString();
@@ -31,44 +31,44 @@ public class CryptUtil {
       byte[] array = new byte[text.length() / 2];
 
       for (int index = 0; index < text.length(); index += 2) {
-         int var4 = CB_MAP[text.charAt(index)];
-         int var5 = CB_MAP[text.charAt(index + 1)];
-         if (var4 < 0 || var5 < 0) {
+         int character = CB_MAP[text.charAt(index)];
+         int character2 = CB_MAP[text.charAt(index + 1)];
+         if (character < 0 || character2 < 0) {
             return null;
          }
 
-         array[index / 2] = (byte)(var4 << 4 | var5);
+         array[index / 2] = (byte)(character << 4 | character2);
       }
 
       return array;
    }
 
-   public static int nearestPaletteIndex(int var0) {
-      int var1 = var0 >> 16 & 0xFF;
-      int var2 = var0 >> 8 & 0xFF;
-      int var3 = var0 & 0xFF;
-      int var4 = 0;
-      int var5 = Integer.MAX_VALUE;
+   public static int nearestPaletteIndex(int rgb) {
+      int red = rgb >> 16 & 0xFF;
+      int green = rgb >> 8 & 0xFF;
+      int blue = rgb & 0xFF;
+      int bestIndex = 0;
+      int bestDistance = Integer.MAX_VALUE;
 
       for (int index = 0; index < PALETTE.length; index++) {
-         int var7 = PALETTE[index] >> 16 & 0xFF;
-         int var8 = PALETTE[index] >> 8 & 0xFF;
-         int var9 = PALETTE[index] & 0xFF;
-         int var10 = var1 - var7;
-         int var11 = var2 - var8;
-         int var12 = var3 - var9;
-         int var13 = var10 * var10 + var11 * var11 + var12 * var12;
-         if (var13 < var5) {
-            var5 = var13;
-            var4 = index;
+         int paletteRed = PALETTE[index] >> 16 & 0xFF;
+         int paletteGreen = PALETTE[index] >> 8 & 0xFF;
+         int paletteBlue = PALETTE[index] & 0xFF;
+         int deltaRed = red - paletteRed;
+         int deltaGreen = green - paletteGreen;
+         int deltaBlue = blue - paletteBlue;
+         int distance = deltaRed * deltaRed + deltaGreen * deltaGreen + deltaBlue * deltaBlue;
+         if (distance < bestDistance) {
+            bestDistance = distance;
+            bestIndex = index;
          }
       }
 
-      return var4;
+      return bestIndex;
    }
 
-   public static int paletteColor(int var0) {
-      return PALETTE[var0 & 15];
+   public static int paletteColor(int index) {
+      return PALETTE[index & 15];
    }
 
    private static byte[] xorStream(byte[] array, String text, String text2) {
@@ -99,8 +99,8 @@ public class CryptUtil {
    private static String toHex(byte[] array) {
       StringBuilder builder = new StringBuilder(array.length * 2);
 
-      for (byte var5 : array) {
-         builder.append(String.format("%02x", var5));
+      for (byte currentByte : array) {
+         builder.append(String.format("%02x", currentByte));
       }
 
       return builder.toString();
@@ -108,28 +108,28 @@ public class CryptUtil {
 
    public static String encryptCodebook(String text, String text2) {
       try {
-         int var2 = text.indexOf(123);
-         if (var2 >= 0 && text.startsWith("EnemyHere")) {
-            int var3 = text.indexOf(125, var2);
-            if (var3 < 0) {
+         int openBrace = text.indexOf(123);
+         if (openBrace >= 0 && text.startsWith("EnemyHere")) {
+            int closeBrace = text.indexOf(125, openBrace);
+            if (closeBrace < 0) {
                return null;
             }
 
-            String[] array3 = text.substring(var2 + 1, var3).split(",");
+            String[] array3 = text.substring(openBrace + 1, closeBrace).split(",");
             if (array3.length != 4) {
                return null;
             }
 
-            int var5 = Integer.parseInt(array3[0]);
-            int var6 = Integer.parseInt(array3[1]);
-            int var7 = Integer.parseInt(array3[2]);
-            int var8 = Integer.parseInt(array3[3]);
+            int coordX = Integer.parseInt(array3[0]);
+            int coordY = Integer.parseInt(array3[1]);
+            int coordZ = Integer.parseInt(array3[2]);
+            int color = Integer.parseInt(array3[3]);
             byte[] array4 = new byte[9];
             array4[0] = 1;
-            putInt24(array4, 1, var5);
-            array4[4] = (byte)(var6 & 0xFF);
-            putInt24(array4, 5, var7);
-            array4[8] = (byte)nearestPaletteIndex(var8);
+            putInt24(array4, 1, coordX);
+            array4[4] = (byte)(coordY & 0xFF);
+            putInt24(array4, 5, coordZ);
+            array4[8] = (byte)nearestPaletteIndex(color);
             byte[] array2 = new byte[7];
             new SecureRandom().nextBytes(array2);
             byte[] array = xorStream(array4, text2, toHex(array2));
@@ -152,11 +152,11 @@ public class CryptUtil {
             byte[] array2 = Arrays.copyOf(array3, 7);
             byte[] array = xorStream(Arrays.copyOfRange(array3, 7, array3.length), text2, toHex(array2));
             if (array.length >= 9 && array[0] == 1) {
-               int var5 = getInt24(array, 1);
-               int var6 = array[4] & 255;
-               int var7 = getInt24(array, 5);
-               int var8 = paletteColor(array[8] & 15);
-               return "EnemyHere{" + var5 + "," + var6 + "," + var7 + "," + var8 + "}";
+               int int24 = getInt24(array, 1);
+               int coordY = array[4] & 255;
+               int int242 = getInt24(array, 5);
+               int paletteColor2 = paletteColor(array[8] & 15);
+               return "EnemyHere{" + int24 + "," + coordY + "," + int242 + "," + paletteColor2 + "}";
             } else {
                return null;
             }
@@ -170,28 +170,28 @@ public class CryptUtil {
 
    public static String encryptLegacy(String text, String text2) {
       try {
-         int var2 = text.indexOf(123);
-         if (var2 >= 0 && text.startsWith("EnemyHere")) {
-            int var3 = text.indexOf(125, var2);
-            if (var3 < 0) {
+         int openBrace = text.indexOf(123);
+         if (openBrace >= 0 && text.startsWith("EnemyHere")) {
+            int closeBrace = text.indexOf(125, openBrace);
+            if (closeBrace < 0) {
                return null;
             }
 
-            String[] array3 = text.substring(var2 + 1, var3).split(",");
+            String[] array3 = text.substring(openBrace + 1, closeBrace).split(",");
             if (array3.length != 4) {
                return null;
             }
 
-            int var5 = Integer.parseInt(array3[0]);
-            int var6 = Integer.parseInt(array3[1]);
-            int var7 = Integer.parseInt(array3[2]);
-            int var8 = Integer.parseInt(array3[3]);
+            int coordX = Integer.parseInt(array3[0]);
+            int coordY = Integer.parseInt(array3[1]);
+            int coordZ = Integer.parseInt(array3[2]);
+            int color = Integer.parseInt(array3[3]);
             byte[] array2 = new byte[15];
             array2[0] = 1;
-            putInt32(array2, 1, var5);
-            putShort16(array2, 5, (short)var6);
-            putInt32(array2, 7, var7);
-            putInt32(array2, 11, var8);
+            putInt32(array2, 1, coordX);
+            putShort16(array2, 5, (short)coordY);
+            putInt32(array2, 7, coordZ);
+            putInt32(array2, 11, color);
             byte[] array = new byte[8];
             new SecureRandom().nextBytes(array);
             byte[] array5 = xorStream(array2, text2, toHex(array));
@@ -220,11 +220,11 @@ public class CryptUtil {
                byte[] array3 = Arrays.copyOf(array2, 8);
                byte[] array = xorStream(Arrays.copyOfRange(array2, 8, array2.length), text3, toHex(array3));
                if (array.length >= 15 && array[0] == 1) {
-                  int var6 = getInt32(array, 1);
-                  short var7 = getShort16(array, 5);
-                  int var8 = getInt32(array, 7);
-                  int var9 = getInt32(array, 11);
-                  return "EnemyHere{" + var6 + "," + var7 + "," + var8 + "," + var9 + "}";
+                  int int32 = getInt32(array, 1);
+                  short short16 = getShort16(array, 5);
+                  int int322 = getInt32(array, 7);
+                  int int323 = getInt32(array, 11);
+                  return "EnemyHere{" + int32 + "," + short16 + "," + int322 + "," + int323 + "}";
                } else {
                   return null;
                }
@@ -253,47 +253,47 @@ public class CryptUtil {
       return decryptAny(text2, text);
    }
 
-   private static void putInt24(byte[] array, int var1, int var2) {
-      array[var1] = (byte)(var2 >> 16);
-      array[var1 + 1] = (byte)(var2 >> 8);
-      array[var1 + 2] = (byte)var2;
+   private static void putInt24(byte[] array, int offset, int intValue) {
+      array[offset] = (byte)(intValue >> 16);
+      array[offset + 1] = (byte)(intValue >> 8);
+      array[offset + 2] = (byte)intValue;
    }
 
-   private static int getInt24(byte[] array, int var1) {
-      int var2 = (array[var1] & 255) << 16 | (array[var1 + 1] & 255) << 8 | array[var1 + 2] & 255;
-      if ((var2 & 8388608) != 0) {
-         var2 |= -16777216;
+   private static int getInt24(byte[] array, int offset) {
+      int result = (array[offset] & 255) << 16 | (array[offset + 1] & 255) << 8 | array[offset + 2] & 255;
+      if ((result & 8388608) != 0) {
+         result |= -16777216;
       }
 
-      return var2;
+      return result;
    }
 
-   private static void putInt32(byte[] array, int var1, int var2) {
-      array[var1] = (byte)(var2 >> 24);
-      array[var1 + 1] = (byte)(var2 >> 16);
-      array[var1 + 2] = (byte)(var2 >> 8);
-      array[var1 + 3] = (byte)var2;
+   private static void putInt32(byte[] array, int offset, int intValue) {
+      array[offset] = (byte)(intValue >> 24);
+      array[offset + 1] = (byte)(intValue >> 16);
+      array[offset + 2] = (byte)(intValue >> 8);
+      array[offset + 3] = (byte)intValue;
    }
 
-   private static int getInt32(byte[] array, int var1) {
-      return (array[var1] & 0xFF) << 24 | (array[var1 + 1] & 0xFF) << 16 | (array[var1 + 2] & 0xFF) << 8 | array[var1 + 3] & 0xFF;
+   private static int getInt32(byte[] array, int offset) {
+      return (array[offset] & 0xFF) << 24 | (array[offset + 1] & 0xFF) << 16 | (array[offset + 2] & 0xFF) << 8 | array[offset + 3] & 0xFF;
    }
 
-   private static void putShort16(byte[] array, int var1, short var2) {
-      array[var1] = (byte)(var2 >> 8);
-      array[var1 + 1] = (byte)var2;
+   private static void putShort16(byte[] array, int offset, short shortValue) {
+      array[offset] = (byte)(shortValue >> 8);
+      array[offset + 1] = (byte)shortValue;
    }
 
-   private static short getShort16(byte[] array, int var1) {
-      return (short)((array[var1] & 255) << 8 | array[var1 + 1] & 0xFF);
+   private static short getShort16(byte[] array, int offset) {
+      return (short)((array[offset] & 255) << 8 | array[offset + 1] & 0xFF);
    }
 
    static {
       Arrays.fill(CB_MAP, -1);
-      int var0 = 0;
+      int value = 0;
 
-      while (var0 < CB.length) {
-         CB_MAP[CB[var0]] = var0++;
+      while (value < CB.length) {
+         CB_MAP[CB[value]] = value++;
       }
 
       PALETTE = new int[]{

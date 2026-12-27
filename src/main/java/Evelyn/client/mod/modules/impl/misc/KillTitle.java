@@ -103,13 +103,13 @@ public class KillTitle extends Module {
    private void recordAttack(Packet<?> packet) {
       if (packet instanceof ServerboundAttackPacket serverboundAttackPacket && !Module.nullCheck()) {
          Entity entity = mc.level.getEntity(serverboundAttackPacket.entityId());
-         long var4 = System.currentTimeMillis();
+         long now = System.currentTimeMillis();
          if (entity instanceof Player && entity != mc.player) {
-            this.credit.struck(entity.getId(), var4);
+            this.credit.struck(entity.getId(), now);
          } else if (entity instanceof EndCrystal) {
             for (Player targetPlayer : mc.level.players()) {
                if (targetPlayer != mc.player && targetPlayer.distanceToSqr(entity) <= 64.0) {
-                  this.credit.struck(targetPlayer.getId(), var4);
+                  this.credit.struck(targetPlayer.getId(), now);
                }
             }
          }
@@ -124,10 +124,10 @@ public class KillTitle extends Module {
             return;
          }
 
-         int var5 = clientboundDamageEventPacket.sourceCauseId();
-         if (var5 == mc.player.getId()) {
+         int sourceCauseId2 = clientboundDamageEventPacket.sourceCauseId();
+         if (sourceCauseId2 == mc.player.getId()) {
             this.credit.damagedByMe(clientboundDamageEventPacket.entityId(), System.currentTimeMillis());
-         } else if (var5 != clientboundDamageEventPacket.entityId() && mc.level.getEntity(var5) instanceof Player) {
+         } else if (sourceCauseId2 != clientboundDamageEventPacket.entityId() && mc.level.getEntity(sourceCauseId2) instanceof Player) {
             this.credit.damagedByOther(clientboundDamageEventPacket.entityId(), System.currentTimeMillis());
          }
       } else if (packet instanceof ClientboundSetTitlesAnimationPacket clientboundSetTitlesAnimationPacket) {
@@ -178,8 +178,8 @@ public class KillTitle extends Module {
    }
 
    public void announce(String text3) {
-      long var2 = System.currentTimeMillis();
-      if (var2 - this.shownAt > 1500L) {
+      long now = System.currentTimeMillis();
+      if (now - this.shownAt > 1500L) {
          this.names.clear();
       }
 
@@ -190,35 +190,35 @@ public class KillTitle extends Module {
          this.names.remove(0);
       }
 
-      this.shownAt = var2;
+      this.shownAt = now;
       String text4 = String.join("、", this.names);
       String text2 = this.message.getValue();
       if (this.look.is(KillTitle.Look.ActionBar)) {
          mc.gui.setOverlayMessage(this.line(text2, text4), false);
       } else {
-         Object value = Component.empty();
+         Object titleComponent = Component.empty();
          Component component2 = this.line(text2, text4);
          if (this.look.is(KillTitle.Look.Title)) {
             Component component = fits(component2, 4) ? component2 : this.line(text2, text3);
             if (fits(component, 4)) {
-               value = component;
+               titleComponent = component;
                component2 = this.quote();
             } else {
-               value = this.line(text2.replaceAll("\\s*\\{player}\\s*", ""), "");
+               titleComponent = this.line(text2.replaceAll("\\s*\\{player}\\s*", ""), "");
                component2 = this.line("{player}", text3);
             }
          }
 
          mc.gui.setTimes(4, this.stay(), 10);
          mc.gui.setSubtitle(component2);
-         mc.gui.setTitle((Component)value);
+         mc.gui.setTitle((Component)titleComponent);
          this.ours = true;
          this.serverSubtitle = false;
       }
    }
 
-   private static boolean fits(Component component, int var1) {
-      return mc.font == null || mc.font.width(component) * var1 <= mc.getWindow().getGuiScaledWidth() - 8;
+   private static boolean fits(Component component, int scale) {
+      return mc.font == null || mc.font.width(component) * scale <= mc.getWindow().getGuiScaledWidth() - 8;
    }
 
    private Component quote() {
@@ -262,14 +262,14 @@ public class KillTitle extends Module {
    private Component line(String text3, String text2) {
       MutableComponent mutableComponent = Component.empty();
       Style style2 = this.style(this.text);
-      int var5 = text3.indexOf("{player}");
-      if (var5 < 0) {
+      int playerIndex = text3.indexOf("{player}");
+      if (playerIndex < 0) {
          return mutableComponent.append(Component.literal(text3).setStyle(style2));
       }
 
-      mutableComponent.append(Component.literal(text3.substring(0, var5)).setStyle(style2));
+      mutableComponent.append(Component.literal(text3.substring(0, playerIndex)).setStyle(style2));
       mutableComponent.append(Component.literal(text2).setStyle(this.style(this.nameColor)));
-      return mutableComponent.append(Component.literal(text3.substring(var5 + 8)).setStyle(style2));
+      return mutableComponent.append(Component.literal(text3.substring(playerIndex + 8)).setStyle(style2));
    }
 
    private Style style(ColorSetting colorSetting) {
@@ -304,23 +304,23 @@ public class KillTitle extends Module {
          this.struck.clear();
       }
 
-      void damagedByMe(int var1, long var2) {
-         this.mine.put(var1, var2);
+      void damagedByMe(int entityId, long timestamp) {
+         this.mine.put(entityId, timestamp);
       }
 
-      void damagedByOther(int var1, long var2) {
-         this.others.put(var1, var2);
+      void damagedByOther(int entityId, long timestamp) {
+         this.others.put(entityId, timestamp);
       }
 
-      void struck(int var1, long var2) {
-         this.struck.put(var1, var2);
+      void struck(int entityId, long timestamp) {
+         this.struck.put(entityId, timestamp);
       }
 
-      boolean died(int var1, long var2) {
-         Long long3 = this.mine.remove(var1);
-         Long long4 = this.others.remove(var1);
-         Long long2 = this.struck.remove(var1);
-         return long3 != null && var2 - long3 <= 8000L ? long4 == null || long4 <= long3 : long4 == null && long2 != null && var2 - long2 <= 1000L;
+      boolean died(int entityId, long timestamp) {
+         Long long3 = this.mine.remove(entityId);
+         Long long4 = this.others.remove(entityId);
+         Long long2 = this.struck.remove(entityId);
+         return long3 != null && timestamp - long3 <= 8000L ? long4 == null || long4 <= long3 : long4 == null && long2 != null && timestamp - long2 <= 1000L;
       }
    }
 

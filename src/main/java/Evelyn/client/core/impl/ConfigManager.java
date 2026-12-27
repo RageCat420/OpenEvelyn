@@ -30,7 +30,6 @@ import org.apache.commons.io.IOUtils;
 public class ConfigManager extends Manager {
    public static File options;
    private final Hashtable<String, String> settings = new Hashtable<>();
-   public static int a;
 
    public ConfigManager() {
       this.read();
@@ -40,20 +39,20 @@ public class ConfigManager extends Manager {
       this.settings.put(text, text2);
    }
 
-   public void set(String text, int var2) {
-      this.settings.put(text, String.valueOf(var2));
+   public void set(String text, int newValue) {
+      this.settings.put(text, String.valueOf(newValue));
    }
 
-   public void set(String text, float var2) {
-      this.settings.put(text, String.valueOf(var2));
+   public void set(String text, float newValue) {
+      this.settings.put(text, String.valueOf(newValue));
    }
 
-   public void set(String text, double var2) {
-      this.settings.put(text, String.valueOf(var2));
+   public void set(String text, double newValue) {
+      this.settings.put(text, String.valueOf(newValue));
    }
 
-   public void set(String text, boolean var2) {
-      this.settings.put(text, String.valueOf(var2));
+   public void set(String text, boolean newValue) {
+      this.settings.put(text, String.valueOf(newValue));
    }
 
    public void load() {
@@ -80,15 +79,15 @@ public class ConfigManager extends Manager {
       hudElement.setAlignMode(alignMode);
    }
 
-   private void forceSetAnchorX(HudElement hudElement, int var2) {
+   private void forceSetAnchorX(HudElement hudElement, int anchorX) {
       try {
          if (hudElement.getAlignMode() == HudElement.AlignMode.RIGHT) {
-            hudElement.setRightAnchorX(var2);
+            hudElement.setRightAnchorX(anchorX);
          } else {
-            hudElement.setElementX(var2);
+            hudElement.setElementX(anchorX);
          }
       } catch (Exception error) {
-         hudElement.setElementX(var2);
+         hudElement.setElementX(anchorX);
       }
    }
 
@@ -270,9 +269,9 @@ public class ConfigManager extends Manager {
       this.loadSingleSetting(text, setting);
    }
 
-   private void safeSetModuleState(Module module, boolean var2) {
+   private void safeSetModuleState(Module module, boolean flag) {
       try {
-         module.setState(var2);
+         module.setState(flag);
       } catch (Throwable error2) {
          System.err.println("[FlowerClient/Config] Failed to apply state for " + FlowerConfigKeys.moduleKey(module) + ": " + error2.getMessage());
 
@@ -334,14 +333,14 @@ public class ConfigManager extends Manager {
       }
    }
 
-   public int getInt(String text2, int var2) {
+   public int getInt(String text2, int defaultValue) {
       String text = this.settings.get(text2);
-      return text != null && this.isInteger(text) ? Integer.parseInt(text) : var2;
+      return text != null && this.isInteger(text) ? Integer.parseInt(text) : defaultValue;
    }
 
-   public float getFloat(String text, float var2) {
+   public float getFloat(String text, float defaultValue) {
       String text2 = this.settings.get(text);
-      return text2 != null && this.isFloat(text2) ? Float.parseFloat(text2) : var2;
+      return text2 != null && this.isFloat(text2) ? Float.parseFloat(text2) : defaultValue;
    }
 
    public boolean getBoolean(String text2) {
@@ -349,12 +348,12 @@ public class ConfigManager extends Manager {
       return Boolean.parseBoolean(text);
    }
 
-   public boolean getBoolean(String text2, boolean var2) {
+   public boolean getBoolean(String text2, boolean defaultValue) {
       if (this.settings.get(text2) != null) {
          String text = this.settings.get(text2);
          return Boolean.parseBoolean(text);
       } else {
-         return var2;
+         return defaultValue;
       }
    }
 

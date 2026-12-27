@@ -69,25 +69,25 @@ public class DFWeapon extends Module {
          1.0
       )
    );
-   private static final float a = 118.0F;
-   private static final float b = 34.0F;
-   private static final float c = 2.5F;
-   private static final Color d = new Color(1593835520, true);
-   private static final String e = "EndCrystal";
-   private static final Color f = new Color(-1426063361, true);
-   private static final Color g = new Color(-1, true);
-   private static final Color h = new Color(-1090519041, true);
-   private static final boolean i = true;
-   private static final float j = 3.0F;
-   private static final float k = 3.0F;
-   private static final float l = 1.75F;
-   private static final float m = 6.0F;
-   private static final float n = 2.0F;
-   private static final float o = 8.0F;
-   private static final float p = 18.0F;
-   private static final float q = 9.0F;
-   private static final float r = 1.0F;
-   private static final DisplayItem s = new DisplayItem(Items.END_CRYSTAL);
+   private static final float PANEL_WIDTH = 118.0F;
+   private static final float PANEL_HEIGHT = 34.0F;
+   private static final float CORNER_RADIUS = 2.5F;
+   private static final Color BACKGROUND_COLOR = new Color(1593835520, true);
+   private static final String WEAPON_NAME = "EndCrystal";
+   private static final Color LABEL_COLOR = new Color(-1426063361, true);
+   private static final Color HOTBAR_COUNT_COLOR = new Color(-1, true);
+   private static final Color TOTAL_COUNT_COLOR = new Color(-1090519041, true);
+   private static final boolean TEXT_SHADOW = true;
+   private static final float LABEL_X_OFFSET = 3.0F;
+   private static final float LABEL_Y_OFFSET = 3.0F;
+   private static final float ICON_SCALE = 1.75F;
+   private static final float COUNT_RIGHT_PADDING = 6.0F;
+   private static final float COUNT_BASELINE_OFFSET = 2.0F;
+   private static final float LABEL_FONT_SIZE = 8.0F;
+   private static final float BIG_COUNT_FONT_SIZE = 18.0F;
+   private static final float SMALL_COUNT_FONT_SIZE = 9.0F;
+   private static final float COUNT_GAP = 1.0F;
+   private static final DisplayItem ICON_ITEM = new DisplayItem(Items.END_CRYSTAL);
 
    public DFWeapon() {
       super("DFWeapon", Module.Category.HUD);
@@ -103,16 +103,16 @@ public class DFWeapon extends Module {
          float screenHeight = mc.getWindow().getGuiScaledHeight();
          float x = screenWidth - 118.0F + this.xOffset.getValueFloat();
          float y = screenHeight - 34.0F + this.yOffset.getValueFloat();
-         Render2DUtil.drawRoundedRect(matrices, x, y, 118.0F, 34.0F, 2.5F, d);
-         int hotbarCrystalCount = this.a();
-         int totalCrystalCount = this.b();
-         this.a(drawContext, x, y);
-         this.b(drawContext, x, y);
-         this.a(drawContext, x, y, hotbarCrystalCount, totalCrystalCount);
+         Render2DUtil.drawRoundedRect(matrices, x, y, 118.0F, 34.0F, 2.5F, BACKGROUND_COLOR);
+         int hotbarCrystalCount = this.countHotbarCrystals();
+         int totalCrystalCount = this.countTotalCrystals();
+         this.drawIcon(drawContext, x, y);
+         this.drawLabel(drawContext, x, y);
+         this.drawCounts(drawContext, x, y, hotbarCrystalCount, totalCrystalCount);
       }
    }
 
-   private void a(GuiGraphicsExtractor drawContext, float x, float y) {
+   private void drawIcon(GuiGraphicsExtractor drawContext, float x, float y) {
       Matrix3x2fStack matrices = drawContext.pose();
       float scaledSize = 28.0F;
       float drawX = x + this.iconX.getValueFloat() - scaledSize / 2.0F;
@@ -120,18 +120,18 @@ public class DFWeapon extends Module {
       matrices.pushMatrix();
       matrices.translate(drawX, drawY);
       matrices.scale(1.75F, 1.75F);
-      drawContext.item(s.get(), 0, 0);
+      drawContext.item(ICON_ITEM.get(), 0, 0);
       matrices.popMatrix();
    }
 
-   private void b(GuiGraphicsExtractor drawContext, float x, float y) {
+   private void drawLabel(GuiGraphicsExtractor drawContext, float x, float y) {
       FontRenderer font = FontManager.get(8.0F);
       float textX = x + 3.0F;
       float textY = y + 34.0F - font.getFontHeight("EndCrystal") - 3.0F;
-      this.a(drawContext, font, "EndCrystal", textX, textY, f, true);
+      this.drawText(drawContext, font, "EndCrystal", textX, textY, LABEL_COLOR, true);
    }
 
-   private void a(GuiGraphicsExtractor drawContext, float x, float y, int hotbarCount, int totalCount) {
+   private void drawCounts(GuiGraphicsExtractor drawContext, float x, float y, int hotbarCount, int totalCount) {
       FontRenderer bigFont = FontManager.get(18.0F);
       FontRenderer smallFont = FontManager.get(9.0F);
       String bigText = String.valueOf(hotbarCount);
@@ -145,11 +145,11 @@ public class DFWeapon extends Module {
       float startX = x + 118.0F - 6.0F - totalWidth;
       float bigY = baselineBottom - bigHeight + this.leftCountY.getValueFloat();
       float smallY = baselineBottom - smallHeight + this.rightCountY.getValueFloat();
-      this.a(drawContext, bigFont, bigText, startX, bigY, g, true);
-      this.a(drawContext, smallFont, smallText, startX + bigWidth + 1.0F, smallY, h, true);
+      this.drawText(drawContext, bigFont, bigText, startX, bigY, HOTBAR_COUNT_COLOR, true);
+      this.drawText(drawContext, smallFont, smallText, startX + bigWidth + 1.0F, smallY, TOTAL_COUNT_COLOR, true);
    }
 
-   private void a(GuiGraphicsExtractor drawContext, FontRenderer font, String text, float x, float y, Color color, boolean shadow) {
+   private void drawText(GuiGraphicsExtractor drawContext, FontRenderer font, String text, float x, float y, Color color, boolean shadow) {
       Matrix3x2fStack matrices = drawContext.pose();
       font.drawString(
          matrices,
@@ -164,7 +164,7 @@ public class DFWeapon extends Module {
       );
    }
 
-   private int a() {
+   private int countHotbarCrystals() {
       if (mc.player == null) {
          return 0;
       }
@@ -181,7 +181,7 @@ public class DFWeapon extends Module {
       return count;
    }
 
-   private int b() {
+   private int countTotalCrystals() {
       if (mc.player == null) {
          return 0;
       }

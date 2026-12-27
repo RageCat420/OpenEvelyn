@@ -19,7 +19,7 @@ abstract class EscScreenPassMixin {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;extractBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V"),
       require = 1
    )
-   private boolean evelyn$pageBackground(Screen screen, GuiGraphicsExtractor graphics, int var3, int var4, float var5) {
+   private boolean evelyn$pageBackground(Screen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta) {
       if (EscPages.contains(screen) && !(screen instanceof SocialInteractionsScreen)) {
          if (!(screen instanceof PauseScreen pauseScreen && !pauseScreen.showsPauseMenu())) {
             Minecraft.getInstance().gui.extractDeferredSubtitles();
@@ -32,7 +32,7 @@ abstract class EscScreenPassMixin {
    }
 
    @Inject(method = "extractBackground", at = @At("HEAD"), cancellable = true, require = 1)
-   private void evelyn$baseBackground(GuiGraphicsExtractor graphics, int var2, int var3, float var4, CallbackInfo callbackInfo) {
+   private void evelyn$baseBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float delta, CallbackInfo callbackInfo) {
       if (EscPages.active()) {
          Minecraft.getInstance().gui.extractDeferredSubtitles();
          callbackInfo.cancel();

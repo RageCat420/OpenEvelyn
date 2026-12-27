@@ -35,37 +35,37 @@ public final class LocalizedText {
    static String translateTerms(String text) {
       String text2 = ACRONYM_BOUNDARY.matcher(CAMEL_BOUNDARY.matcher(text).replaceAll(" ")).replaceAll(" ");
       StringBuilder builder = new StringBuilder(text2.length());
-      boolean var3 = false;
-      int var4 = 0;
+      boolean translated = false;
+      int termStart = 0;
 
       for (int index = 0; index <= text2.length(); index++) {
          boolean count = index == text2.length() || Character.isWhitespace(text2.charAt(index)) || text2.charAt(index) == '/' || text2.charAt(index) == '-';
          if (count) {
-            if (var4 < index) {
-               String text3 = text2.substring(var4, index);
+            if (termStart < index) {
+               String text3 = text2.substring(termStart, index);
                String text4 = StringUtil.slug(text3);
                TranslationKey translationKey = text4.isEmpty() ? null : TranslationKey.of("setsuna.term." + text4, text3);
                if (translationKey != null && translationKey.exists()) {
                   builder.append(translationKey.get());
-                  var3 = true;
+                  translated = true;
                } else {
                   builder.append(text3);
                }
             }
 
             if (index < text2.length()) {
-               char var10 = text2.charAt(index);
-               if (var10 == '/') {
+               char character = text2.charAt(index);
+               if (character == '/') {
                   builder.append(" / ");
-               } else if (var10 == '-') {
+               } else if (character == '-') {
                   builder.append('-');
                }
             }
 
-            var4 = index + 1;
+            termStart = index + 1;
          }
       }
 
-      return var3 ? builder.toString() : text;
+      return translated ? builder.toString() : text;
    }
 }

@@ -27,15 +27,15 @@ public class BooleanSetting extends Setting {
       return this.value;
    }
 
-   public void setValue(boolean value) {
-      this.value = value;
+   public void setValue(boolean newValue) {
+      this.value = newValue;
       if (this.injectTask) {
          this.task.run();
       }
    }
 
-   public void setValueWithoutTask(boolean value) {
-      this.value = value;
+   public void setValueWithoutTask(boolean newValue) {
+      this.value = newValue;
    }
 
    public boolean isOpen() {
